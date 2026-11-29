@@ -27,6 +27,24 @@ and review files. It does not overwrite the running database or application file
 Keep an off-device protected copy: a local backup alone cannot survive disk loss.
 Archives contain personal data and password hashes; never place them in public storage.
 
+## Automatic daily copy to R2
+
+The scheduler runs `php artisan backup:r2` daily at 04:00 Nepal time (see
+app/Console/Kernel.php; the scheduler itself runs in the web container via
+`schedule:work`, see backend/docker/entrypoint.sh). It creates and verifies a
+local backup exactly as above, then stores a copy in the private R2
+learning-content bucket under backups/YYYY-MM-DD-HHMMSS-BACKUP-UUID.zip,
+keeping the 7 most recent copies and deleting older ones. The local archive
+stays in place, so the admin Download button keeps working, and the Backups
+page shows when each backup was stored on R2. Archives already in R2 are
+excluded from later local backups, so copies never nest inside each other.
+
+Restore from R2: download the zip from the Cloudflare dashboard (or `aws s3
+cp` against the R2 endpoint with the same credentials), then follow the
+restore procedure above. Aiven also takes its own automated daily backups of
+the live Postgres database; the R2 copy is the off-device second copy of the
+application backup (database + uploads).
+
 ## Restore procedure
 
 1. Choose a verified backup and record the matching application revision. Stop the

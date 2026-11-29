@@ -44,7 +44,7 @@ class LocalBackup {
             foreach(['public','protected-media','learning-content'] as $diskName) {
                 $disk=Storage::disk($diskName);
                 foreach($disk->allFiles() as $file) {
-                    if($diskName==='learning-content' && (str_starts_with($file,'pdf-previews/') || str_starts_with($file,'translation-builds/'))) continue;
+                    if($diskName==='learning-content' && (str_starts_with($file,'pdf-previews/') || str_starts_with($file,'translation-builds/') || str_starts_with($file,'backups/'))) continue;
                     $name='files/'.$diskName.'/'.$file;
                     // The learning-content disk is remote: hash and zip
                     // the downloaded bytes instead of a local path.
@@ -168,6 +168,33 @@ class LocalBackup {
         if(!is_array($info) || !in_array($info['status'] ?? null,['Created','Verified'],true)) return null;
         if(!isset($info['sha256']) || !hash_equals($info['sha256'],hash_file('sha256',$path))) return null;
         return $path;
+    }
+    /**
+     * Store a verified local backup in the private R2 bucket (the
+     * learning-content disk) under backups/, record the copy in the
+     * backup metadata, and prune older remote copies, keeping $keep.
+     * The local archive is left in place: the admin Download button
+     * keeps serving it. Returns the remote key.
+     */
+    public function uploadToRemote(string $id, int $keep=7): string {
+        $path=$this->downloadPath($id);
+        if($path===null) throw new RuntimeException('Backup is not verified or its archive is missing.');
+        $keep=max(1,$keep);
+        $disk=Storage::disk('learning-content');
+        $key='backups/'.now()->format('Y-m-d-His').'-'.$id.'.zip';
+        $stream=fopen($path,'rb');
+        if($stream===false) throw new RuntimeException('Could not read backup archive.');
+        try { $disk->put($key,$stream); } finally { fclose($stream); }
+        if($disk->size($key)!==filesize($path)) { $disk->delete($key); throw new RuntimeException('Remote backup size mismatch.'); }
+        $metadata=$this->root().'/'.$id.'.json';$info=json_decode(file_get_contents($metadata),true);
+        $info['r2_key']=$key;$info['r2_uploaded_at']=now()->toIso8601String();file_put_contents($metadata,json_encode($info));
+        $this->pruneRemote($disk,$keep);
+        return $key;
+    }
+    private function pruneRemote($disk, int $keep): void {
+        $files=$disk->files('backups');
+        usort($files,fn($a,$b)=>$disk->lastModified($b)<=>$disk->lastModified($a));
+        foreach(array_slice($files,$keep) as $old) $disk->delete($old);
     }
     public function verify(string $id): array {
         try { return $this->verifyArchive($id); }
