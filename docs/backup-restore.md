@@ -45,6 +45,24 @@ restore procedure above. Aiven also takes its own automated daily backups of
 the live Postgres database; the R2 copy is the off-device second copy of the
 application backup (database + uploads).
 
+## Backup encryption
+
+When BACKUP_AGE_PUBLIC_KEY is set (Render dashboard, same age1 key as the
+EcoVate/MealMate backups), every backup is encrypted with age after it is
+created and verified, and only the encrypted `.zip.age` file is stored,
+downloaded or uploaded to R2 — the plaintext zip is deleted. The matching
+private key stays with the owner and is never on the server. Decrypt a copy
+with:
+
+    age -d -i <private-key-file> learn-to-drive-backup-<id>.zip.age > backup.zip
+
+then follow the restore procedure above on the decrypted zip. The server
+cannot re-verify the contents of an encrypted backup (it has no private
+key): the Verify button only proves the file is intact and unchanged, while
+the full content check already ran at creation, before encryption. When the
+key is not set, backups are stored unencrypted, as before, and the Backups
+page shows "No" in the Encrypted column.
+
 ## Restore procedure
 
 1. Choose a verified backup and record the matching application revision. Stop the

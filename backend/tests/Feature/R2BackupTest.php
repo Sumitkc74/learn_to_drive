@@ -13,6 +13,19 @@ class R2BackupTest extends TestCase {
             }
         };
     }
+    private function ageBinary(): ?string {
+        $bin='/home/hatch/workspace/tools/age/age/age';
+        return is_executable($bin) ? $bin : null;
+    }
+    private function ageKeypair(string $age): array {
+        $dir=storage_path('framework/testing/age-'.\Illuminate\Support\Str::uuid());mkdir($dir,0700,true);
+        $keyFile=$dir.'/key.txt';
+        $process=new \Symfony\Component\Process\Process([dirname($age).'/age-keygen','-o',$keyFile]);
+        $process->run();
+        if(!$process->isSuccessful()) throw new \RuntimeException('age-keygen failed: '.$process->getErrorOutput());
+        if(!preg_match('/# public key: (age1[0-9a-z]+)/',file_get_contents($keyFile),$m)) throw new \RuntimeException('age-keygen produced no public key.');
+        return ['private'=>$keyFile,'public'=>$m[1]];
+    }
     public function test_r2_backup_uploads_verified_copy_and_records_it(): void {
         if(!class_exists(\ZipArchive::class)) $this->markTestSkipped('ZIP extension required.');
         foreach(['public','protected-media','learning-content'] as $disk) Storage::fake($disk);
@@ -44,5 +57,22 @@ class R2BackupTest extends TestCase {
         $zip=new \ZipArchive();$zip->open($service->root().'/'.$entries[0]['id'].'.zip');
         $manifest=json_decode($zip->getFromName('manifest.json'),true);$zip->close();
         foreach(array_keys($manifest) as $name) $this->assertStringNotContainsString('files/learning-content/backups/',$name);
+    }
+    public function test_r2_backup_uploads_encrypted_copy(): void {
+        if(!class_exists(\ZipArchive::class)) $this->markTestSkipped('ZIP extension required.');
+        $age=$this->ageBinary();
+        if($age===null) $this->markTestSkipped('age binary required.');
+        foreach(['public','protected-media','learning-content'] as $disk) Storage::fake($disk);
+        $keys=$this->ageKeypair($age);
+        config(['backup.age_public_key'=>$keys['public'],'backup.age_binary'=>$age]);
+        $service=$this->backupService();$this->app->instance(\App\Services\LocalBackup::class,$service);
+        $this->artisan('backup:r2')->assertExitCode(0);
+        $entries=$service->entries();$this->assertCount(1,$entries);
+        $info=$entries[0];
+        $this->assertSame('age',$info['encrypted'] ?? null);
+        $this->assertStringEndsWith('.zip.age',$info['r2_key'] ?? '');
+        $remote=Storage::disk('learning-content')->files('backups');$this->assertCount(1,$remote);
+        $this->assertSame($info['r2_key'],$remote[0]);
+        $this->assertStringStartsWith('age-encryption.org/v1',Storage::disk('learning-content')->get($info['r2_key']));
     }
 }

@@ -58,7 +58,8 @@ class LocalBackup {
             if($driver==='sqlite' && $version!==$pdo->query('PRAGMA data_version')->fetchColumn()) throw new RuntimeException('Database changed during backup. Retry during a quiet period.');
             $info['status']='Created';$info['files']=count(array_filter(array_keys($manifest),fn($key)=>str_starts_with($key,'files/')));$info['sha256']=hash_file('sha256',$zipPath);
             file_put_contents($root.'/'.$id.'.json',json_encode($info));
-            return $this->verify($id);
+            $info=$this->verify($id);
+            return $this->encryptArchive($id,$info);
         } catch(\Throwable $e) {
             $info['status']='Failed';$info['error']='Backup creation or verification failed. Check extensions, disk space and logs, then retry during a quiet period.';
             file_put_contents($root.'/'.$id.'.json',json_encode($info));
@@ -163,9 +164,11 @@ class LocalBackup {
     public function downloadPath(string $id): ?string {
         if(!Str::isUuid($id)) return null;
         $root=$this->root();$metadata=$root.'/'.$id.'.json';$path=$root.'/'.$id.'.zip';
-        if(!is_file($metadata) || !is_file($path)) return null;
+        if(!is_file($metadata)) return null;
         $info=json_decode(file_get_contents($metadata),true);
         if(!is_array($info) || !in_array($info['status'] ?? null,['Created','Verified'],true)) return null;
+        $path=$root.'/'.$this->archiveFile($info);
+        if(!is_file($path)) return null;
         if(!isset($info['sha256']) || !hash_equals($info['sha256'],hash_file('sha256',$path))) return null;
         return $path;
     }
@@ -181,7 +184,7 @@ class LocalBackup {
         if($path===null) throw new RuntimeException('Backup is not verified or its archive is missing.');
         $keep=max(1,$keep);
         $disk=Storage::disk('learning-content');
-        $key='backups/'.now()->format('Y-m-d-His').'-'.$id.'.zip';
+        $key='backups/'.now()->format('Y-m-d-His').'-'.basename($path);
         $stream=fopen($path,'rb');
         if($stream===false) throw new RuntimeException('Could not read backup archive.');
         try { $disk->put($key,$stream); } finally { fclose($stream); }
@@ -195,6 +198,37 @@ class LocalBackup {
         $files=$disk->files('backups');
         usort($files,fn($a,$b)=>$disk->lastModified($b)<=>$disk->lastModified($a));
         foreach(array_slice($files,$keep) as $old) $disk->delete($old);
+    }
+    private function archiveFile(array $info): string { return $info['archive'] ?? ($info['id'].'.zip'); }
+    /**
+     * Encrypt a verified backup with age, using the configured public
+     * key as recipient. Only the matching private key (held by the
+     * owner, never on the server) can decrypt it. The plaintext zip
+     * is deleted once the encrypted file exists, and the metadata
+     * then describes the encrypted archive. When no key is
+     * configured the backup stays unencrypted, as before.
+     */
+    public function encryptArchive(string $id, array $info): array {
+        $key=(string)config('backup.age_public_key','');
+        if($key==='') return $info;
+        if(!str_starts_with($key,'age1')) throw new RuntimeException('BACKUP_AGE_PUBLIC_KEY is not an age recipient key.');
+        $binary=(string)config('backup.age_binary','age');
+        $plain=$this->root().'/'.$id.'.zip';
+        $encrypted=$this->root().'/'.$id.'.zip.age';
+        $process=new Process([$binary,'-r',$key,'-o',$encrypted,$plain]);
+        $process->setTimeout(300);
+        try {
+            $process->run();
+            if(!$process->isSuccessful()) throw new RuntimeException('Backup encryption failed: '.trim($process->getErrorOutput() ?: 'age exited with code '.$process->getExitCode()));
+            if(!is_file($encrypted) || filesize($encrypted)===0) throw new RuntimeException('Backup encryption produced an empty file.');
+        } catch(\Throwable $e) {
+            if(is_file($encrypted)) unlink($encrypted);
+            throw $e;
+        }
+        unlink($plain);
+        $info['encrypted']='age';$info['archive']=$id.'.zip.age';$info['sha256']=hash_file('sha256',$encrypted);
+        file_put_contents($this->root().'/'.$id.'.json',json_encode($info));
+        return $info;
     }
     public function verify(string $id): array {
         try { return $this->verifyArchive($id); }
@@ -214,8 +248,15 @@ class LocalBackup {
         if(!Str::isUuid($id)) throw new RuntimeException('Invalid backup ID.');
         $root=$this->root();$metadata=$root.'/'.$id.'.json';
         if(!is_file($metadata)) throw new RuntimeException('Backup not found.');
-        $info=json_decode(file_get_contents($metadata),true);$path=$root.'/'.$id.'.zip';
+        $info=json_decode(file_get_contents($metadata),true);$path=$root.'/'.$this->archiveFile($info);
         if(!is_file($path) || !isset($info['sha256']) || !hash_equals($info['sha256'],hash_file('sha256',$path))) throw new RuntimeException('Backup checksum mismatch.');
+        if(($info['encrypted'] ?? null)==='age') {
+            // The server never holds the private key, so an encrypted
+            // archive cannot be opened here: creation already verified
+            // its contents before encryption, and this re-check proves
+            // the file is intact and unchanged.
+            $info['status']='Verified';$info['verified_at']=now()->toIso8601String();file_put_contents($metadata,json_encode($info));return $info;
+        }
         $zip=new ZipArchive();if($zip->open($path)!==true) throw new RuntimeException('Cannot open backup.');
         $restore=$root.'/verify-'.Str::uuid().'.sqlite';
         try {

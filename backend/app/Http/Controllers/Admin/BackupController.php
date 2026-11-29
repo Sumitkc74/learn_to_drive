@@ -9,7 +9,7 @@ class BackupController extends \App\Http\Controllers\Controller {
     public function download(string $id, \App\Services\LocalBackup $backup){
         $path=$backup->downloadPath($id);
         if($path===null) abort(404);
-        return response()->download($path,'learn-to-drive-backup-'.$id.'.zip');
+        return response()->download($path,'learn-to-drive-backup-'.basename($path));
     }
     public function verify(string $id,\App\Services\LocalBackup $backup){
         try {$info=$backup->verify($id);return back()->with('success',($info['restore_verified'] ?? false) ? 'Backup integrity and isolated database restore verified.' : 'Backup integrity verified (database dump checked, not test-restored).');}

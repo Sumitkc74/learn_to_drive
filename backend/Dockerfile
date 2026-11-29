@@ -54,6 +54,20 @@ RUN curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmo
     && pg_dump --version | grep -q ' 18\.' \
     && rm -rf /var/lib/apt/lists/*
 
+# Backup encryption uses age (https://github.com/FiloSottile/age).
+# The verified backup zip is encrypted with the BACKUP_AGE_PUBLIC_KEY
+# recipient before it is stored or uploaded, so the file itself is
+# locked even if it is downloaded or shared. Only the matching
+# private key (held by the owner, never on the server) can decrypt
+# it. Pinned to v1.3.2 with a checksum check; the release tarball
+# also ships age-keygen, which is not needed in the image.
+RUN curl -fsSL -o /tmp/age.tar.gz https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz \
+    && echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  /tmp/age.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/age.tar.gz -C /tmp \
+    && install -m 0755 /tmp/age/age /usr/local/bin/age \
+    && age --version | grep -q 'v1.3.2' \
+    && rm -rf /tmp/age.tar.gz /tmp/age
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Application source. .dockerignore keeps vendor, node_modules, .env and
