@@ -158,15 +158,18 @@ class SeededMediaRepairTest extends TestCase
     {
         Storage::fake('public');
 
-        // First boot creates the 4 rows and attaches their PDFs (the
-        // creation loop attaches on creation, mirroring the sign
-        // diagrams); a later boot's repair only re-attaches after a
-        // wipe and must never duplicate.
+        // Exam info is admin-panel only now (Nov 29, 2026): the seeder
+        // no longer creates the rows. These stand in for admin-added
+        // entries; a boot's repair attaches each PDF once (no live
+        // media yet) and must never duplicate.
+        foreach (['Licence categories A and B', 'The written exam (Likhit)', 'The trial (practical) test', 'Documents and steps to apply'] as $name) {
+            ExamInformation::create(['name' => $name, 'description' => 'Test info.', 'language' => 'English']);
+        }
         $this->seed(RealContentSeeder::class);
         $this->assertSame(4, ExamInformation::count());
         foreach (ExamInformation::all() as $info) {
             $media = $info->getFirstMedia();
-            $this->assertNotNull($media, "First seed did not attach a PDF to '{$info->name}'.");
+            $this->assertNotNull($media, "Repair did not attach a PDF to '{$info->name}'.");
             $this->assertSame(1, $info->getMedia()->count());
             $this->assertTrue(Storage::disk($media->disk)->exists($media->getPathRelativeToRoot()));
         }

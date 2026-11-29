@@ -7,7 +7,6 @@ use App\Models\ExamInformation;
 use App\Models\ExamPaper;
 use App\Models\Question;
 use App\Models\TrafficSign;
-use App\Models\Tutorial;
 use App\Models\VisionTest;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
@@ -18,9 +17,8 @@ use Illuminate\Support\Facades\Storage;
  * ~/workspace/learn-to-drive-content/SOURCES.md.
  *
  * Idempotent: every row is created with firstOrCreate on its natural
- * unique key (question text, tutorial title, exam-information name), so
- * running this seeder repeatedly never duplicates rows. No demo markers,
- * no demo accounts, no environment restriction.
+ * unique key, so running this seeder repeatedly never duplicates rows.
+ * No demo markers, no demo accounts, no environment restriction.
  *
  * Version gate: the entrypoint runs this seeder on every boot, which used
  * to re-check every row (~200 queries) on each cold start. run() now
@@ -30,7 +28,9 @@ use Illuminate\Support\Facades\Storage;
  * 2 = Nepali translations; 3 = traffic signs; 4 = 4 schools as Pending
  * (removed Nov 18, 2026: real schools must register and be approved by
  * an admin, never be seeded as partners);
- * 5 = traffic-sign library records) or new rows will never seed.
+ * 5 = traffic-sign library records; 6 = tutorials and exam info no
+ * longer seeded (Nov 29, 2026: admin panel only)) or new rows will
+ * never seed.
  * A deleted row is likewise not restored until the version is bumped.
  *
  * Media repair is NOT version-gated: seeded sign diagrams live on the
@@ -49,8 +49,8 @@ use Illuminate\Support\Facades\Storage;
  *
  * Deliberately omitted: specific licence fees, written-exam pass marks
  * and question counts, and fine amounts. Published guides disagree on
- * those figures and they change by province and year, so the
- * ExamInformation entries below tell learners to check the current
+ * those figures and they change by province and year, so the exam
+ * information (admin panel) tells learners to check the current
  * DoTM notice and their province portal instead of stating a figure
  * that may be wrong. Traffic signs are seeded as library records with
  * their official diagrams attached, so the signs list, flashcards
@@ -58,7 +58,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 5;
+    public const VERSION = 6;
 
     public function run(): void
     {
@@ -148,28 +148,10 @@ class RealContentSeeder extends Seeder
             }
         }
 
-        foreach ($this->tutorials() as [$title, $description]) {
-            Tutorial::firstOrCreate(['title' => $title], [
-                'description' => $description,
-                'videoLink' => '',
-            ]);
-        }
-
-        foreach ($this->examInformation() as [$name, $description]) {
-            $info = ExamInformation::firstOrCreate(['name' => $name], [
-                'description' => $description,
-                'language' => 'English',
-            ]);
-            // Attach the PDF on creation (same idempotent pattern as the
-            // sign diagrams above), so a fresh install is complete on the
-            // first boot; the every-boot repair below re-attaches it
-            // after a disk wipe.
-            $pdfs = array_column($this->examInformationPdfs(), 0, 1);
-            $path = isset($pdfs[$name]) ? database_path('seeders/data/exam-information/'.$pdfs[$name]) : null;
-            if ($info->getMedia()->isEmpty() && $path && is_file($path)) {
-                $info->addMedia($path)->preservingOriginal()->withCustomProperties(['language' => $info->language])->toMediaCollection();
-            }
-        }
+        // Tutorials and exam information are NOT seeded: they are added
+        // from the admin panel only (Nov 29, 2026). Rows already live
+        // stay put, and the every-boot repair below still re-attaches
+        // their PDFs when a disk wipe orphans them.
 
         AppSetting::updateOrCreate(['key' => 'real_content_version'], ['value' => (string) self::VERSION]);
     }
@@ -725,43 +707,4 @@ class RealContentSeeder extends Seeder
         ];
     }
 
-    /** @return array<int, array{string, string}> */
-    private function tutorials(): array
-    {
-        return [
-            ['How the Nepal driving licence process works',
-                'Apply through your province transport portal, complete biometrics and document checks, pass the written exam, then pass the trial. Fees and pass marks change, so check the current DoTM notice and your province portal before you apply.'],
-            ['Reading road signs: shapes and colours',
-                'Learn the system, not just single signs: red-bordered triangles warn, red-bordered circles prohibit, blue circles give mandatory instructions, and rectangular signs inform. If you know the shape and colour, you can read a sign you have never seen before.'],
-            ['Overtaking safely on Nepal’s roads',
-                'Overtake only on the right, only where you can see far ahead, and never on a bend, a blind hilltop, a bridge or a crossing. Signal, check mirrors and the blind spot, pass briskly without speeding, and return to the left once you are safely clear.'],
-            ['Driving in rain and on mountain roads',
-                'Slow down before bends, not during them, and use a lower gear on descents so your brakes do not overheat. In rain, double your following gap, brake gently, and never drive through fast-flowing water across the road.'],
-            ['Night driving',
-                'Dip your headlights for oncoming traffic and when following closely, and drive only as fast as your headlights let you see and stop. If dazzled, look to the left edge of the road and slow down instead of staring at the lights.'],
-            ['What to do in a breakdown or brake failure',
-                'For a breakdown, get off the carriageway if you can, switch on hazard lights, and warn traffic from a safe distance. For brake failure, pump the pedal, change down, and steer to a safe place to stop; use the handbrake gently, never yank it at speed.'],
-            ['Motorcycle safety: helmet, balance and visibility',
-                'Wear a helmet on every ride, keep both hands on the bars, and ride where drivers can see you rather than in their blind spots. Wet roads, painted lines and gravel cut grip sharply, so brake earlier and more gently than in the dry.'],
-            ['Preparing for the trial test',
-                'Practise the marked stations until they are routine: figure-8, narrow plank, U-turn, traffic lights, bumps, ramp and behaviour checks. The trial is scored out of 100 with 70 needed to pass, and a foot down on the plank can fail you outright.'],
-            ['Sharing the road with pedestrians and cyclists',
-                'Give pedestrians priority at crossings and extra care near schools, bus stops and markets. Pass cyclists with a wide gap, check for them before opening a door or turning across a cycle lane, and never overtake into oncoming cyclists.'],
-        ];
-    }
-
-    /** @return array<int, array{string, string}> */
-    private function examInformation(): array
-    {
-        return [
-            ['Licence categories A and B',
-                'Category A is for motorcycles and scooters (minimum age 16) and Category B is for cars, jeeps and vans (minimum age 18). Heavier vehicles use further categories; confirm the exact category lettering with your transport office before applying.'],
-            ['The written exam (Likhit)',
-                'A computer-based multiple-choice exam in Nepali or English, drawn from the DoTM question bank and covering signs, rules, safety and vehicle basics. Question counts and pass marks have changed over time, so check the current DoTM notice before exam day.'],
-            ['The trial (practical) test',
-                'A marked course scored out of 100, with 70 needed to pass, covering stations such as the figure-8, narrow plank, U-turn, traffic lights, bumps and ramp. You get three attempts on one written pass; a foot down on the plank can fail you at once.'],
-            ['Documents and steps to apply',
-                'Apply through your province transport portal, then attend in person for biometrics and document checks. Bring your citizenship certificate and a passport photo, and be ready for blood-group and eye checks. Use your name exactly as on your citizenship.'],
-        ];
-    }
 }

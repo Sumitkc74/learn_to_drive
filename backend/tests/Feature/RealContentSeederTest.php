@@ -24,8 +24,10 @@ class RealContentSeederTest extends TestCase
         $first = $this->counts();
 
         $this->assertGreaterThanOrEqual(40, $first['questions']);
-        $this->assertGreaterThanOrEqual(8, $first['tutorials']);
-        $this->assertGreaterThanOrEqual(3, $first['exam_information']);
+        // Tutorials and exam information are admin-panel only since
+        // Nov 29, 2026: the seeder must not create them.
+        $this->assertSame(0, $first['tutorials']);
+        $this->assertSame(0, $first['exam_information']);
 
         $this->seed(RealContentSeeder::class);
         $this->assertSame($first, $this->counts(), 'Seeding twice must not duplicate rows.');
