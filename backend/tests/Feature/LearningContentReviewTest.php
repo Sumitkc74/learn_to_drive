@@ -209,6 +209,15 @@ class LearningContentReviewTest extends TestCase
             ->assertSee(LearningContentStorage::UNAVAILABLE_MESSAGE);
     }
 
+    public function test_learning_content_disk_stores_private_files_without_caching(): void
+    {
+        // The disk config carries the no-store object metadata, so
+        // every file written to the private R2 bucket — review copies,
+        // previews, translated PDFs, uploads, backup copies — is
+        // stored uncacheable.
+        $this->assertSame('private, no-store', config('filesystems.disks.learning-content.options.CacheControl'));
+    }
+
     public function test_review_requires_a_file_metadata_and_confirmation(): void
     {
         $this->admin();

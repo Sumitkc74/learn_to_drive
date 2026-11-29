@@ -56,6 +56,10 @@ return [
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
             'throw' => true,
+            // Every object written here is a private review copy, so it
+            // is stored with no-store metadata: nothing downstream may
+            // cache it, whatever serves it later.
+            'options' => ['CacheControl' => 'private, no-store'],
         ],
 
         'local' => [
