@@ -20,7 +20,7 @@ WORKDIR /var/www/html
 # Render because config/pdf-tools.php defaults to a `python` binary
 # that does not exist in this image.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    git unzip curl postgresql-client libcurl4-openssl-dev libpng-dev libjpeg-dev libfreetype6-dev libzip-dev \
+    git unzip curl gnupg postgresql-client libcurl4-openssl-dev libpng-dev libjpeg-dev libfreetype6-dev libzip-dev \
     libonig-dev libxml2-dev libicu-dev libexif-dev libpq-dev \
     python3 python3-venv python3-dev build-essential pkg-config \
     libtesseract-dev libleptonica-dev tesseract-ocr tesseract-ocr-eng tesseract-ocr-nep \
@@ -28,6 +28,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-install -j"$(nproc)" \
         pdo_mysql pdo_pgsql mbstring zip gd exif bcmath intl xml curl fileinfo \
     && a2enmod rewrite \
+    && rm -rf /var/lib/apt/lists/*
+
+# Postgres backup needs pg_dump at least as new as the database server
+# (Aiven runs PostgreSQL 18; Debian bookworm only ships client 15, and
+# pg_dump refuses servers newer than itself, which is why the backup
+# failed after the Postgres cutover). Install the PostgreSQL 18 client
+# from PostgreSQL's own apt repository (PGDG). If Aiven moves to a newer
+# major, bump the client version here to match. The version check fails
+# the build if the installed pg_dump is not 18.x.
+RUN curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/postgresql.gpg \
+    && chmod 644 /usr/share/keyrings/postgresql.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update && apt-get install -y --no-install-recommends postgresql-client-18 \
+    && pg_dump --version | grep -q ' 18\.' \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
