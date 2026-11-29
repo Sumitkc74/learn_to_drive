@@ -7,6 +7,7 @@ use App\Models\LearningContentImport;
 use App\Models\TrafficSign;
 use App\Models\User;
 use App\Services\LearningContentCollector;
+use App\Support\LearningContentStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -193,6 +194,19 @@ class LearningContentReviewTest extends TestCase
         $this->post(route('learningContent.review', $item), $this->approval())->assertStatus(409);
         $this->post(route('learningContent.download', $item))->assertStatus(409);
         Http::assertSentCount(1);
+    }
+
+    public function test_failed_private_download_shows_its_error_on_the_detail_page(): void
+    {
+        // Without a learning-content disk the download fails, and the
+        // detail page used to swallow the error: the admin clicked
+        // "Save Private Copy" and nothing visibly happened.
+        $this->admin();
+        $item = $this->resource();
+        $this->followingRedirects()->from(route('learningContent.show', $item))
+            ->post(route('learningContent.download', $item))
+            ->assertOk()
+            ->assertSee(LearningContentStorage::UNAVAILABLE_MESSAGE);
     }
 
     public function test_review_requires_a_file_metadata_and_confirmation(): void
