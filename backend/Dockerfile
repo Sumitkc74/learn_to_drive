@@ -20,7 +20,7 @@ WORKDIR /var/www/html
 # Render because config/pdf-tools.php defaults to a `python` binary
 # that does not exist in this image.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    git unzip curl gnupg postgresql-client libcurl4-openssl-dev libpng-dev libjpeg-dev libfreetype6-dev libzip-dev \
+    git unzip curl gnupg postgresql-client libldap-2.5-0 libcurl4-openssl-dev libpng-dev libjpeg-dev libfreetype6-dev libzip-dev \
     libonig-dev libxml2-dev libicu-dev libexif-dev libpq-dev \
     python3 python3-venv python3-dev build-essential pkg-config \
     libtesseract-dev libleptonica-dev tesseract-ocr tesseract-ocr-eng tesseract-ocr-nep \
@@ -37,10 +37,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # from PostgreSQL's own apt repository (PGDG). If Aiven moves to a newer
 # major, bump the client version here to match. The version check fails
 # the build if the installed pg_dump is not 18.x.
+# Two hard lessons from the first attempt (f3c893e, build failed):
+# 1. libldap-2.5-0 is installed explicitly in the step above, from
+#    Debian, so this step never depends on Debian's archive being
+#    reachable again — the first build failed because apt could not
+#    satisfy libpq5's libldap dependency in this step.
+# 2. Both packages are pinned to their 18.7 PGDG revisions: unpinned,
+#    apt picks libpq5 19.0 (newest) from the same repo, and the client
+#    must stay on the 18 generation to match the server. If PGDG
+#    supersedes these revisions, bump the pins to the current 18.7
+#    (or newer 18.x) revisions.
 RUN curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/postgresql.gpg \
     && chmod 644 /usr/share/keyrings/postgresql.gpg \
     && echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
-    && apt-get update && apt-get install -y --no-install-recommends postgresql-client-18 \
+    && apt-get update && apt-get install -y --no-install-recommends postgresql-client-18=18.7-1.pgdg12+5 libpq5=18.7-1.pgdg12+2 \
     && pg_dump --version | grep -q ' 18\.' \
     && rm -rf /var/lib/apt/lists/*
 
