@@ -13,6 +13,7 @@
 
     @include('admin.dashboard-components.stat-boxes')
     @include('admin.dashboard-components.import-alerts')
+    @include('admin.dashboard-components.link-check')
     @include('admin.dashboard-components.start-here')
     @include('admin.dashboard-components.review-workload')
     @include('admin.dashboard-components.readiness-health')

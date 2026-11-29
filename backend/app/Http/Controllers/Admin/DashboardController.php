@@ -114,6 +114,11 @@ class DashboardController extends Controller
             'failed_ai' => $this->safe(fn () => LearningContentImport::where('ai_status', 'Failed')->count() + GovernmentNoticeImport::where('ai_status', 'Failed')->count()),
             'expiring' => $this->safe(fn () => Notice::visibleToLearners()->whereBetween('expires_at', [now(), now()->addDays(7)])->count()),
             'declined_rates' => $this->safe(fn () => DrivingSchool::whereNotNull('rates_declined_at')->count()),
+            'link_check' => $this->safe(function () {
+                $decoded = json_decode((string) AppSetting::read('link_check_report'), true);
+
+                return is_array($decoded) ? $decoded : null;
+            }),
         ];
     }
 
