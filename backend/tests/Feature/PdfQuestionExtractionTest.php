@@ -7,6 +7,7 @@ use App\Models\PdfQuestionImport;
 use App\Models\Question;
 use App\Models\User;
 use App\Services\PdfQuestionExtractor;
+use App\Support\LearningContentStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -54,6 +55,55 @@ class PdfQuestionExtractionTest extends TestCase
     private function candidate(LearningContentImport $source): PdfQuestionImport
     {
         return PdfQuestionImport::create(['learning_content_import_id' => $source->id, 'fingerprint' => hash('sha256', 'candidate'), 'source_hash' => $source->file_hash, 'page' => 3, 'number' => 1, 'payload' => $this->row(), 'raw_text' => 'Original PDF text', 'warnings' => ['Check the original.']]);
+    }
+
+    private function diskDownSource(): LearningContentImport
+    {
+        // Same row as source(), but with no Storage::fake: the
+        // learning-content disk cannot be resolved in this test.
+        $source = LearningContentImport::create(['source_key' => 'kalanki', 'source_name' => 'Official bank', 'source_url' => 'https://tmokalanki.bagamati.gov.np/', 'asset_url' => 'https://giwmscdnone.gov.np/example.pdf', 'url_hash' => hash('sha256', 'pdf'), 'kind' => 'question-bank-document', 'title' => 'Question bank', 'fetched_at' => now()]);
+        $source->forceFill(['file_path' => 'original.pdf', 'file_hash' => hash('sha256', 'test source')])->save();
+
+        return $source;
+    }
+
+    public function test_extraction_shows_the_storage_error_when_the_disk_is_down(): void
+    {
+        $this->actingAs(User::where('is_seed_admin', true)->firstOrFail());
+        $source = $this->diskDownSource();
+        $this->followingRedirects()->from(route('pdfQuestions', $source))
+            ->post(route('pdfQuestions.extract', $source), ['from_page' => 1, 'to_page' => 10])
+            ->assertOk()
+            ->assertSee(LearningContentStorage::UNAVAILABLE_MESSAGE);
+    }
+
+    public function test_ocr_shows_the_storage_error_when_the_disk_is_down(): void
+    {
+        $this->actingAs(User::where('is_seed_admin', true)->firstOrFail());
+        $source = $this->diskDownSource();
+        $this->followingRedirects()->from(route('pdfQuestions', $source))
+            ->post(route('pdfQuestions.ocr', $source), ['ocr_page' => 5])
+            ->assertOk()
+            ->assertSee(LearningContentStorage::UNAVAILABLE_MESSAGE);
+    }
+
+    public function test_page_preview_degrades_to_422_when_the_disk_is_down(): void
+    {
+        $this->actingAs(User::where('is_seed_admin', true)->firstOrFail());
+        $source = $this->diskDownSource();
+        $candidate = $this->candidate($source);
+        $this->get(route('pdfQuestions.page', ['candidate' => $candidate, 'page' => 3]))->assertStatus(422);
+    }
+
+    public function test_import_review_returns_503_when_the_disk_is_down(): void
+    {
+        $admin = User::where('is_seed_admin', true)->firstOrFail();
+        $this->actingAs($admin);
+        $source = $this->diskDownSource();
+        $candidate = $this->candidate($source);
+        $data = $this->row() + ['decision' => 'Imported', 'confirmed' => 1];
+        $this->post(route('pdfQuestions.review', $candidate), $data)->assertStatus(503);
+        $this->assertSame('Pending', $candidate->fresh()->status);
     }
 
     public function test_parser_handles_inline_and_multiline_questions_and_uses_tick_coordinates(): void

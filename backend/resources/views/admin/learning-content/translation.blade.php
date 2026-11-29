@@ -2,6 +2,7 @@
 @section('title', 'Review PDF Translation')
 @section('content')
 <div class="ltd-page-header"><h1>PDF Translation #{{ $translation->id }}</h1><a href="{{ route('learningContent.show', $translation->resource) }}" class="btn btn-outline-secondary">Original Reference</a></div>
+@error('translation')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
 <div class="ltd-panel mb-3"><p>{{ $translation->source_language === 'en' ? 'English → Nepali' : 'Nepali → English' }} · {{ $translation->status }} · {{ $translation->pages()->count() }} / {{ $translation->total_pages ?? '?' }} pages processed</p>
 @if(in_array($translation->status, ['Queued','Running']))<p>Translation runs on the PDF queue worker. Refresh to see progress. No learner content is published.</p><a href="{{ request()->fullUrl() }}" class="btn btn-outline-primary">Refresh Progress</a>@endif
 @if($translation->status === 'Failed')<p>{{ $translation->error ?: 'Processing failed. Check the translation provider and OCR setup.' }} Retry resumes at the unfinished page.</p><form method="POST" action="{{ route('pdfTranslations.retry', $translation) }}">@csrf<button class="btn btn-primary">Retry</button></form>@endif

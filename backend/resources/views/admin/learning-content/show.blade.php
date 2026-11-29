@@ -70,6 +70,7 @@
         <p><a href="{{ route('pdfTranslations.show', $translation) }}">Translation #{{ $translation->id }} — {{ $translation->status }}</a></p>
     @endforeach
     @if(app(\App\Services\PdfTextTranslator::class)->ready())
+    @error('translation')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
     <form method="POST" action="{{ route('pdfTranslations.start', $resource) }}">@csrf
         <div class="form-group"><label for="source-language">Original PDF language</label><select id="source-language" name="source_language" class="form-control"><option value="en">English → Nepali</option><option value="ne">Nepali → English</option></select></div>
         <p>Processes up to 100 pages in the background. Review every translated page before generating the second PDF.</p>

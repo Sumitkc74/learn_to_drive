@@ -15,6 +15,7 @@
 </div>
 <div class="ltd-panel mb-4">
     <p>Use text extraction for English banks, or local OCR below for Nepali tables and scanned pages. Diagrams are not extracted.</p>
+    @error('pdf')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
     <form method="POST" action="{{ route('pdfQuestions.extract', $resource) }}">
         @csrf
         <div class="row align-items-end">
@@ -28,6 +29,7 @@
 <div class="ltd-panel mb-4">
     <h2 class="ltd-panel__title">Nepali PDF OCR</h2>
     <p>Read one PDF page using local OCR. Review every word and choose the correct answers yourself. For the saved Nepali banks, questions begin on PDF page 5.</p>
+    @error('ocr')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
     <form method="POST" action="{{ route('pdfQuestions.ocr', $resource) }}" class="form-inline" data-ocr-form>
         @csrf<label for="ocr-page" class="mr-2">PDF page</label><input id="ocr-page" name="ocr_page" type="number" min="1" max="1000" value="{{ old('ocr_page', 5) }}" class="form-control mr-2" required>
         <button class="btn btn-primary" @disabled($resource->status === 'Rejected')>Extract Page with OCR</button>

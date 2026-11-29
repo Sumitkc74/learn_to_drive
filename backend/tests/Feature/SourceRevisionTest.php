@@ -2,6 +2,7 @@
 namespace Tests\Feature;
 use App\Models\LearningContentImport;
 use App\Services\{LearningContentDownload,SourceRevisionCheck};
+use App\Support\LearningContentStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Queue,Storage};
 use Tests\TestCase;
@@ -31,5 +32,32 @@ class SourceRevisionTest extends TestCase {
         $this->mock(LearningContentDownload::class)->shouldReceive('fetch')->once()->andReturn(['file_path'=>'same.pdf','file_hash'=>hash('sha256','changed')]);
         app(SourceRevisionCheck::class)->check($original->fresh());
         $this->assertSame('Unchanged',$original->fresh()->source_check_status);
+    }
+    private function approved(): LearningContentImport
+    {
+        $original = LearningContentImport::create(['source_key'=>'kalanki','source_name'=>'Official','source_url'=>'https://example.org','asset_url'=>'https://example.org/bank.pdf','url_hash'=>hash('sha256','revision-source'),'title'=>'Bank','kind'=>'question-bank-document','fetched_at'=>now()]);
+        $original->forceFill(['status'=>'Approved','file_path'=>'old.pdf','file_hash'=>hash('sha256','original')])->save();
+
+        return $original->fresh();
+    }
+    public function test_failed_revision_check_records_failure_when_the_disk_is_down(): void
+    {
+        // No Storage::fake: the learning-content disk cannot be
+        // resolved, so the fetch fails and the check must record the
+        // failure instead of throwing out of the job.
+        $original = $this->approved();
+        $this->mock(LearningContentDownload::class)->shouldReceive('fetch')->once()->andThrow(new \RuntimeException(LearningContentStorage::UNAVAILABLE_MESSAGE));
+        app(SourceRevisionCheck::class)->check($original);
+        $this->assertSame('Check failed', $original->fresh()->source_check_status);
+    }
+    public function test_unchanged_revision_cleanup_survives_a_down_disk(): void
+    {
+        // The fetched file matches, so the check keeps nothing and
+        // cleans up the temp copy. With no disk at all that cleanup
+        // used to throw out of the finally block and fail the job.
+        $original = $this->approved();
+        $this->mock(LearningContentDownload::class)->shouldReceive('fetch')->once()->andReturn(['file_path'=>'temp.pdf','file_hash'=>hash('sha256','original'),'file_size'=>8,'mime_type'=>'application/pdf','downloaded_at'=>now()]);
+        app(SourceRevisionCheck::class)->check($original);
+        $this->assertSame('Unchanged', $original->fresh()->source_check_status);
     }
 }

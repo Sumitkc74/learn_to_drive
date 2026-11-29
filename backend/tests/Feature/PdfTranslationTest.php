@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\LocalPdfTools;
 use App\Services\PdfTextTranslator;
 use App\Services\ReviewedTranslationPdf;
+use App\Support\LearningContentStorage;
 use App\Jobs\TranslatePdfPage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -89,5 +90,87 @@ class PdfTranslationTest extends TestCase {
         Http::assertSent(fn($r)=>$r['source']==='ne' && $r['target']==='en');
         $this->expectExceptionMessage('Translation failed. Check provider configuration and retry.');
         app(PdfTextTranslator::class)->translate('रोक्नुहोस्','ne','en');
+    }
+    private function diskDownSource(array $overrides = []): LearningContentImport
+    {
+        // A saved PDF row with no Storage::fake: the learning-content
+        // disk cannot be resolved in these tests.
+        $source = LearningContentImport::create(['source_key' => 'admin-upload', 'source_name' => 'Admin uploaded PDF',
+            'source_url' => route('learningContent'), 'asset_url' => route('learningContent'),
+            'url_hash' => hash('sha256', 'disk-down'), 'kind' => 'question-bank-document', 'title' => 'Bank', 'fetched_at' => now()]);
+        $source->forceFill(array_merge(['file_path' => 'bank.pdf', 'file_hash' => hash('sha256', 'test source')], $overrides))->save();
+
+        return $source;
+    }
+    private function reviewRun(LearningContentImport $source, int $adminId): PdfTranslation
+    {
+        $run = PdfTranslation::create(['learning_content_import_id' => $source->id, 'source_hash' => $source->file_hash,
+            'source_language' => 'en', 'target_language' => 'ne', 'status' => 'Review', 'total_pages' => 1, 'created_by' => $adminId]);
+        $run->pages()->create(['page' => 1, 'source_text' => 'Stop', 'translated_text' => 'रोक्नुहोस्', 'reviewed_by' => $adminId, 'reviewed_at' => now()]);
+
+        return $run->fresh();
+    }
+    public function test_upload_shows_the_storage_error_when_the_disk_is_down(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'Admin']));
+        $pdf = \Illuminate\Http\UploadedFile::fake()->createWithContent('bank.pdf', "%PDF-1.4\n%%EOF");
+        $this->followingRedirects()->from(route('learningContent'))
+            ->post(route('pdfTranslations.upload'), ['title' => 'Bank', 'pdf' => $pdf])
+            ->assertOk()
+            ->assertSee(LearningContentStorage::UNAVAILABLE_MESSAGE);
+    }
+    public function test_translation_start_shows_the_storage_error_when_the_disk_is_down(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'Admin']));
+        config(['pdf-translation.google_key' => 'test-key']);
+        $source = $this->diskDownSource();
+        $this->followingRedirects()->from(route('learningContent.show', $source))
+            ->post(route('pdfTranslations.start', $source), ['source_language' => 'en', 'confirmed' => 1])
+            ->assertOk()
+            ->assertSee(LearningContentStorage::UNAVAILABLE_MESSAGE);
+    }
+    public function test_translation_page_save_shows_the_storage_error_when_the_disk_is_down(): void
+    {
+        $admin = User::factory()->create(['role' => 'Admin']);
+        $this->actingAs($admin);
+        $run = $this->reviewRun($this->diskDownSource(), $admin->id);
+        $page = $run->pages()->firstOrFail();
+        $this->followingRedirects()->from(route('pdfTranslations.show', $run))
+            ->post(route('pdfTranslations.page', $run), ['page' => 1, 'translated_text' => 'रोक्नुहोस्', 'confirmed' => 1, 'version' => hash('sha256', $page->translated_text)])
+            ->assertOk()
+            ->assertSee(LearningContentStorage::UNAVAILABLE_MESSAGE);
+    }
+    public function test_translation_finish_shows_the_storage_error_when_the_disk_is_down(): void
+    {
+        $admin = User::factory()->create(['role' => 'Admin']);
+        $this->actingAs($admin);
+        $source = $this->diskDownSource(['status' => 'Approved', 'language' => 'English', 'licence_category' => 'B', 'edition' => '2078']);
+        $run = $this->reviewRun($source, $admin->id);
+        $this->followingRedirects()->from(route('pdfTranslations.show', $run))
+            ->post(route('pdfTranslations.finish', $run), ['confirmed' => 1])
+            ->assertOk()
+            ->assertSee(LearningContentStorage::UNAVAILABLE_MESSAGE);
+        $this->assertSame('Review', $run->fresh()->status);
+    }
+    public function test_translation_finish_surfaces_the_storage_error_when_saving_fails(): void
+    {
+        $admin = User::factory()->create(['role' => 'Admin']);
+        $this->actingAs($admin);
+        $source = $this->diskDownSource(['status' => 'Approved', 'language' => 'English', 'licence_category' => 'B', 'edition' => '2078']);
+        $run = $this->reviewRun($source, $admin->id);
+        $this->mock(LocalPdfTools::class)->shouldReceive('sourcePath')->andReturn('/private/bank.pdf');
+        $this->mock(ReviewedTranslationPdf::class)->shouldReceive('generate')->once()->andThrow(new \RuntimeException(LearningContentStorage::UNAVAILABLE_MESSAGE));
+        $this->followingRedirects()->from(route('pdfTranslations.show', $run))
+            ->post(route('pdfTranslations.finish', $run), ['confirmed' => 1])
+            ->assertOk()
+            ->assertSee(LearningContentStorage::UNAVAILABLE_MESSAGE);
+        $this->assertSame('Review', $run->fresh()->status);
+    }
+    public function test_translation_preview_degrades_to_422_when_the_disk_is_down(): void
+    {
+        $admin = User::factory()->create(['role' => 'Admin']);
+        $this->actingAs($admin);
+        $run = $this->reviewRun($this->diskDownSource(), $admin->id);
+        $this->get(route('pdfTranslations.preview', ['translation' => $run, 'page' => 1]))->assertStatus(422);
     }
 }

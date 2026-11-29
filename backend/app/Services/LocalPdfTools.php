@@ -3,8 +3,8 @@
 namespace App\Services;
 
 use App\Models\LearningContentImport;
+use App\Support\LearningContentStorage;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -49,14 +49,26 @@ class LocalPdfTools
         if ($resource->kind !== 'question-bank-document' || ! $resource->file_path) {
             throw new RuntimeException('Save a private PDF copy first.');
         }
-        $disk = Storage::disk('learning-content');
-        if (! $disk->exists($resource->file_path)) {
-            throw new RuntimeException('Save a private PDF copy first.');
+        // A down learning-content disk is a plain failure with the
+        // fix-it message, never a raw adapter error: every caller
+        // turns a RuntimeException into a visible error or a 422/503.
+        $disk = LearningContentStorage::disk();
+        if (! $disk) {
+            throw new RuntimeException(LearningContentStorage::UNAVAILABLE_MESSAGE);
+        }
+        try {
+            if (! $disk->exists($resource->file_path)) {
+                throw new RuntimeException('Save a private PDF copy first.');
+            }
+            $bytes = $disk->get($resource->file_path);
+        } catch (RuntimeException $exception) {
+            throw $exception;
+        } catch (\Throwable) {
+            throw new RuntimeException(LearningContentStorage::UNAVAILABLE_MESSAGE);
         }
         // The disk is remote, so there is no local path to hand to the
         // PDF tools: download the bytes, verify them, and stage a local
         // copy instead.
-        $bytes = $disk->get($resource->file_path);
         if (strlen($bytes) > 20 * 1024 * 1024 || ! hash_equals((string) $resource->file_hash, hash('sha256', $bytes))) {
             throw new RuntimeException('The source PDF has changed or exceeds the 20 MB limit.');
         }
@@ -70,7 +82,10 @@ class LocalPdfTools
         if ($page < 1 || $page > 1000) {
             throw new RuntimeException('Invalid PDF page.');
         }
-        $disk = Storage::disk('learning-content');
+        $disk = LearningContentStorage::disk();
+        if (! $disk) {
+            throw new RuntimeException(LearningContentStorage::UNAVAILABLE_MESSAGE);
+        }
         $path = 'pdf-previews/'.$resource->file_hash.'/'.$page.'.png';
 
         return Cache::lock('pdf-preview:'.$resource->file_hash.':'.$page, 60)->block(5, function () use ($disk, $path, $source, $page) {

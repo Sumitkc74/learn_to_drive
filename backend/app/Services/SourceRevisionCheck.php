@@ -1,7 +1,8 @@
 <?php
 namespace App\Services;
 use App\Models\LearningContentImport;
-use Illuminate\Support\Facades\{DB,Storage};
+use App\Support\LearningContentStorage;
+use Illuminate\Support\Facades\DB;
 class SourceRevisionCheck {
     public function check(LearningContentImport $resource): void {
         if($resource->status!=='Approved' || $resource->parent_resource_id || !$resource->file_hash) return;
@@ -30,7 +31,9 @@ class SourceRevisionCheck {
         } catch(\Throwable $e) {
             $resource->forceFill(['source_checked_at'=>now(),'source_check_status'=>'Check failed'])->save();
         } finally {
-            if($file && !$retained) Storage::disk('learning-content')->delete($file['file_path']);
+            // Best-effort temp-file cleanup: a down disk must not turn
+            // a handled check failure into a failed job.
+            if($file && !$retained) LearningContentStorage::delete($file['file_path']);
         }
     }
 }

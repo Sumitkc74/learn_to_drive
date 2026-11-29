@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Models\LearningContentImport;
 use App\Models\PdfQuestionImport;
+use App\Support\LearningContentStorage;
 use App\Support\QuestionReviewIndex;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Smalot\PdfParser\Config;
 use Smalot\PdfParser\Parser;
@@ -17,13 +17,22 @@ class PdfQuestionExtractor
         if ($resource->kind !== 'question-bank-document' || $resource->status === 'Rejected' || ! $resource->file_path) {
             throw new RuntimeException('Save a private question-bank PDF before extracting. Rejected resources cannot be extracted.');
         }
-        $disk = Storage::disk('learning-content');
-        if (! $disk->exists($resource->file_path)) {
-            throw new RuntimeException('Save a private question-bank PDF before extracting. Rejected resources cannot be extracted.');
+        $disk = LearningContentStorage::disk();
+        if (! $disk) {
+            throw new RuntimeException(LearningContentStorage::UNAVAILABLE_MESSAGE);
+        }
+        try {
+            if (! $disk->exists($resource->file_path)) {
+                throw new RuntimeException('Save a private question-bank PDF before extracting. Rejected resources cannot be extracted.');
+            }
+            $bytes = $disk->get($resource->file_path);
+        } catch (RuntimeException $exception) {
+            throw $exception;
+        } catch (\Throwable) {
+            throw new RuntimeException(LearningContentStorage::UNAVAILABLE_MESSAGE);
         }
         // The disk is remote: verify the bytes from the disk, then stage
         // a local copy for the parser, which needs a real file path.
-        $bytes = $disk->get($resource->file_path);
         if (strlen($bytes) > 20 * 1024 * 1024 || ! hash_equals((string) $resource->file_hash, hash('sha256', $bytes))) {
             throw new RuntimeException('The saved PDF has changed or exceeds the 20 MB extraction limit.');
         }

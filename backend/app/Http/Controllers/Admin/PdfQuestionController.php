@@ -13,10 +13,10 @@ use App\Services\NepaliQuestionOcr;
 use App\Services\PdfQuestionExtractor;
 use App\Services\SimilarQuestions;
 use App\Support\CandidateReviewQuery;
+use App\Support\LearningContentStorage;
 use App\Support\QuestionReviewIndex;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -33,7 +33,7 @@ class PdfQuestionController extends Controller
             abort(422, 'Page preview unavailable. Check the page number or download the source PDF.');
         }
 
-        return Storage::disk('learning-content')->response($path, 'page-'.$page.'.png', [
+        return LearningContentStorage::diskOrAbort()->response($path, 'page-'.$page.'.png', [
             'Content-Type' => 'image/png', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
         ]);
@@ -132,8 +132,16 @@ class PdfQuestionController extends Controller
             if ($request->input('decision') === 'Imported') {
                 abort_unless($source->status !== 'Rejected' && hash_equals($locked->source_hash, (string) $source->file_hash), 409, 'The source is rejected or has changed.');
                 abort_unless($source->file_path, 409, 'The private source PDF is missing or has changed.');
-                $disk = Storage::disk('learning-content');
-                abort_unless($disk->exists($source->file_path) && hash_equals($locked->source_hash, hash('sha256', $disk->get($source->file_path))), 409, 'The private source PDF is missing or has changed.');
+                // A down disk is a 503 with the fix-it message, not a
+                // 500 inside the review transaction.
+                $disk = LearningContentStorage::disk();
+                abort_unless($disk, 503, LearningContentStorage::UNAVAILABLE_MESSAGE);
+                try {
+                    $verified = $disk->exists($source->file_path) && hash_equals($locked->source_hash, hash('sha256', $disk->get($source->file_path)));
+                } catch (\Throwable) {
+                    abort(503, LearningContentStorage::UNAVAILABLE_MESSAGE);
+                }
+                abort_unless($verified, 409, 'The private source PDF is missing or has changed.');
                 if (Question::withTrashed()->where('question_hash', hash('sha256', QuestionReviewIndex::normalize($data['question'])))->exists()) {
                     throw ValidationException::withMessages(['question' => 'This question already exists, including in trash.']);
                 }
