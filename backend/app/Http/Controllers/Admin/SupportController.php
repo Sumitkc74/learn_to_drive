@@ -33,6 +33,7 @@ class SupportController extends Controller
             }
             $record->forceFill(['status' => $data['status'], 'updated_at' => now()])->save();
         });
+        if (!empty($data['message']) && $ticket->user_id) \App\Services\SchoolNotifications::send($ticket->user_id, 'The admin team replied to your support request.', 'ticket', route('learn.support.show', $ticket));
         return back()->with('success', 'Support ticket updated.');
     }
 }

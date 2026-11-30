@@ -42,7 +42,7 @@ class LibraryController extends \App\Http\Controllers\Controller {
         abort_unless(isset(self::TYPES[$type]),404);[$class,$title,$field,$intro]=self::TYPES[$type];
         $query=$class::query();if($type==='notice')$query->visibleToLearners();else $query->with('media');
         $item=$query->findOrFail($id);
-        if($type==='notice' && auth()->check()) \App\Support\NoticeBell::markRead(auth()->id(), $item->id);
+        if($type==='notice' && auth()->check()) \App\Models\NoticeRead::firstOrCreate(['user_id'=>auth()->id(),'notice_id'=>$item->id],['read_at'=>now()]);
         return view('learner.detail',compact('type','title','field','item'));
     }
     public function account(Request $request){

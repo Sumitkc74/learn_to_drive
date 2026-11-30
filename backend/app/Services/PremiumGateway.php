@@ -74,6 +74,7 @@ class PremiumGateway {
             : now()->addYears(100);
         $user->forceFill(['premium_until'=>$until])->save();
         $payment->update(['status'=>'Paid','transaction_id'=>$transaction,'paid_at'=>now(),'access_until'=>$until]);
+        SchoolNotifications::send($payment->user_id,'Premium access is active. Your study chatbot and revision modules are unlocked.','premium',route('learn.premium'));
     }
 
     public function refund(PremiumPayment $payment, ?string $reason = null): bool

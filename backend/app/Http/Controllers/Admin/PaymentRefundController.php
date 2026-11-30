@@ -77,6 +77,10 @@ class PaymentRefundController extends Controller
 
         $payment->update(['status' => 'Rejected', 'review_note' => $data['reason'] ?? null]);
 
+        $message = 'Your manual payment was rejected. No Premium access was added.';
+        if (!empty($data['reason'])) $message .= ' Reason: '.\Illuminate\Support\Str::limit($data['reason'], 200);
+        \App\Services\SchoolNotifications::send($payment->user_id, $message, 'payment', route('learn.payments'));
+
         return redirect()->back()->with('success', __('Manual payment rejected. No Premium access was added.'));
     }
 }

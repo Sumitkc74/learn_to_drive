@@ -50,6 +50,32 @@ class Notice extends Model
             ->where(fn ($builder) => $builder->whereNull('expires_at')->orWhere('expires_at', '>', now()));
     }
 
+    // Words that mark a notice as exam-related for the notifications bell.
+    public const EXAM_KEYWORDS = ['exam', 'trial', 'license', 'licence', 'परीक्षा', 'लिखित', 'लाइसेन्स', 'अनुमतिपत्र'];
+
+    // Admin-written notices (not imported from a government site) are the
+    // app's own announcements: new features and updates.
+    public function isAnnouncement(): bool
+    {
+        return $this->government_notice_import_id === null;
+    }
+
+    public function isExamRelated(): bool
+    {
+        $text = mb_strtolower(collect([$this->title, $this->description, $this->nepaliTitle, $this->nepaliDescription])->filter()->implode(' '));
+        foreach (self::EXAM_KEYWORDS as $word) {
+            if (str_contains($text, mb_strtolower($word))) return true;
+        }
+        return false;
+    }
+
+    // Personally relevant to a learner: exam news or an app announcement.
+    // Every other notice still lives in the full notices list.
+    public function isRelevant(): bool
+    {
+        return $this->isAnnouncement() || $this->isExamRelated();
+    }
+
     public function getPublicationStateAttribute(): string
     {
         if ($this->status !== 'Published') return $this->status;

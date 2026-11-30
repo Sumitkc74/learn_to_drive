@@ -64,12 +64,13 @@ class AppServiceProvider extends ServiceProvider
         Media::observe(QuestionMediaReadinessObserver::class);
         AppSetting::observe(AdminAuditObserver::class);
         Notice::observe(AdminAuditObserver::class);
+        Notice::observe(\App\Observers\NoticeNotificationObserver::class);
         GovernmentNoticeImport::observe(AdminAuditObserver::class);
         LearningContentImport::observe(AdminAuditObserver::class);
         PdfQuestionImport::observe(AdminAuditObserver::class);
         PdfExtractionRun::observe(AdminAuditObserver::class);
         \Illuminate\Support\Facades\View::composer('learner.layout', function ($view) {
-            $view->with('noticeBell', \App\Support\NoticeBell::data());
+            $view->with('learnerNotifications', \App\Support\LearnerNotifications::data());
         });
     }
 }
