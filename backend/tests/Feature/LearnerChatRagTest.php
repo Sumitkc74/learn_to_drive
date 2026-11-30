@@ -4,7 +4,7 @@ use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use App\Models\{User,DrivingLesson,DrivingSchool,LessonVehicle,PremiumChatTurn,SchoolMembership};
+use App\Models\{User,DrivingLesson,DrivingSchool,LessonVehicle,PremiumChatTurn,Question,SchoolMembership};
 use App\Services\LearnerChat;
 class LearnerChatRagTest extends TestCase {
     use RefreshDatabase;
@@ -38,6 +38,39 @@ class LearnerChatRagTest extends TestCase {
                 && str_contains($instruction,'1500')
                 && str_contains($instruction,'driving-lesson');
         });
+    }
+    private function question(): void
+    {
+        Question::create(['question'=>'A sample study question','option1'=>'One','option2'=>'Two','option3'=>'Three','option4'=>'Four','correctOption'=>'A','explanation'=>'Explanation to study','status'=>'Published','category'=>'General','difficulty'=>'Easy']);
+    }
+    public function test_learner_prompt_has_role_boundary_and_no_user_totals(): void
+    {
+        config(['pdf-translation.gemini_key'=>'fake-key','payments.amount_paisa'=>50000,'payments.lifetime'=>true]);
+        Http::fake(['*'=>Http::response(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>'That information is only available to admins.']]]]]])]);
+        $this->schoolWithLesson('Nepal Driving Center',1000);
+        $this->question();
+        $this->question();
+        User::factory()->count(2)->create(['is_active'=>true]);
+        $user=User::factory()->create(['is_active'=>true,'role'=>'PremiumUser']);
+        $this->actingAs($user);
+        $this->post(route('learn.premium.message'),['message'=>'how many users are there in total?'])->assertRedirect();
+        Http::assertSent(function($request){
+            $instruction=$request['systemInstruction']['parts'][0]['text'];
+            return str_contains($instruction,'only available to admins')
+                && str_contains($instruction,'Premium costs Rs 500')
+                && str_contains($instruction,'2 published questions')
+                && str_contains($instruction,'1 approved driving schools')
+                && !str_contains($instruction,'"users":{"total"');
+        });
+    }
+    public function test_learner_prompt_omits_price_when_unconfigured(): void
+    {
+        config(['pdf-translation.gemini_key'=>'fake-key','payments.amount_paisa'=>0]);
+        Http::fake(['*'=>Http::response(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>'See the Premium page for the current price.']]]]]])]);
+        $user=User::factory()->create(['is_active'=>true,'role'=>'PremiumUser']);
+        $this->actingAs($user);
+        $this->post(route('learn.premium.message'),['message'=>'how much is Premium?'])->assertRedirect();
+        Http::assertSent(fn($request)=>!str_contains($request['systemInstruction']['parts'][0]['text'],'Premium costs Rs'));
     }
     public function test_gemini_failure_reason_is_in_the_exception(): void
     {

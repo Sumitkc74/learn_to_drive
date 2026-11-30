@@ -55,6 +55,13 @@ class AdminDataContext
         foreach (['premium_payments','school_lesson_payments'] as $table) {
             $stats[$table] = DB::table($table)->select('status','live')->selectRaw('COUNT(*) as total')->groupBy('status','live')->get()->toArray();
         }
+        // The Premium plan, so the admin chat can answer price and access questions.
+        $stats['premium'] = [
+            'amount_paisa' => (int) config('payments.amount_paisa'),
+            'lifetime' => (bool) config('payments.lifetime'),
+            'days' => (int) config('payments.days'),
+            'daily_chat_limit' => (int) config('premium.daily_chat_limit'),
+        ];
         $stats['health'] = app(AdminSystemHealth::class)->snapshot();
         $stats['imports_by_status'] = $this->counts(LearningContentImport::query(), 'status');
         $stats['imports_ai_screening'] = $this->counts(LearningContentImport::query(), 'ai_status');

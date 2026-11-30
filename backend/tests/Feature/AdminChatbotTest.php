@@ -49,6 +49,32 @@ class AdminChatbotTest extends TestCase
         );
     }
 
+    public function test_admin_chat_answers_user_total_and_premium_price_from_context(): void
+    {
+        config(['pdf-translation.gemini_key'=>'admin-key','premium.chat_model'=>'gemini-test','payments.amount_paisa'=>50000,'payments.lifetime'=>true]);
+        Http::fake([
+            '*' => Http::response([
+                'candidates' => [[
+                    'finishReason' => 'STOP',
+                    'content' => ['parts' => [['text' => 'See the user total in the context.']]],
+                ]],
+            ]),
+        ]);
+
+        $admin = User::factory()->create(['is_active' => true, 'role' => 'Admin']);
+        User::factory()->count(2)->create(['is_active' => true]);
+        $total = User::count();
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.ai-chat.send'), ['message' => 'how many users are there?'])
+            ->assertOk();
+
+        Http::assertSent(fn ($request) =>
+            str_contains($request['systemInstruction']['parts'][0]['text'], '"users":{"total":'.$total)
+            && str_contains($request['systemInstruction']['parts'][0]['text'], '"premium":{"amount_paisa":50000')
+        );
+    }
+
     public function test_chat_failure_keeps_history_and_returns_inline_error(): void
     {
         $admin = User::factory()->create(['is_active' => true, 'role' => 'Admin']);
