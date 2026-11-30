@@ -10,7 +10,7 @@
 @if($related && $related[0]::whereKey($ticket->content_id)->exists())<a href="{{ route($related[1],$ticket->content_id) }}">Open content</a>@else<span class="text-muted">Content unavailable</span>@endif</p>@endif
 <p style="white-space:pre-wrap">{{ $ticket->message }}</p>
 </div>
-@foreach($replies as $reply)<div class="ltd-panel mb-3" style="overflow-wrap:anywhere"><strong>{{ $reply->author_role }} · {{ $reply->created_at->format('M j, Y H:i') }}</strong><p style="white-space:pre-wrap">{{ $reply->message }}</p></div>@endforeach
+@foreach($replies as $reply)<div class="ltd-panel mb-3" style="overflow-wrap:anywhere"><strong>{{ $reply->author_role }} · {{ \App\Support\NepalTime::format($reply->created_at, 'M j, Y H:i') }}</strong><p style="white-space:pre-wrap">{{ $reply->message }}</p></div>@endforeach
 {{ $replies->links() }}
 <form class="ltd-panel" method="POST" action="{{ route('support.update', $ticket) }}">@csrf
 <div class="form-group"><label for="reply">Reply to user (optional)</label><textarea id="reply" name="message" maxlength="5000" rows="5" class="form-control">{{ old('message') }}</textarea><small>Replies are visible to the user.</small></div>

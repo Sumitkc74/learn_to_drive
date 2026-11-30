@@ -18,7 +18,7 @@
     @else<div class="text-center py-4"><i class="fas fa-file-pdf fa-3x" aria-hidden="true"></i><p>{{ $media->mime_type }}</p></div>@endif
 @elseif($row['exists'] === false)<p class="text-danger">File missing from storage. Open the content item to upload a replacement.</p>
 @else<p class="text-warning">Storage could not be checked. Try again later.</p>@endif
-<h2 class="h6 mt-3">{{ $media->file_name }}</h2><p class="small text-muted">{{ $row['label'] }} · {{ number_format($media->size/1024,1) }} KB · {{ $media->created_at->format('M j, Y') }}</p>
+<h2 class="h6 mt-3">{{ $media->file_name }}</h2><p class="small text-muted">{{ $row['label'] }} · {{ number_format($media->size/1024,1) }} KB · {{ \App\Support\NepalTime::format($media->created_at, 'M j, Y') }}</p>
 <p>{{ \Illuminate\Support\Str::limit($row['title'],100) }}</p>
 @if($media->getCustomProperty('language'))<p class="small">Language: {{ $media->getCustomProperty('language') }}</p>@endif
 <div class="d-flex flex-wrap" style="gap:.5rem">@if($row['exists'] === true)<a class="btn btn-sm btn-outline-primary" href="{{ $media->getUrl() }}" target="_blank" rel="noopener noreferrer">Open File</a>@endif

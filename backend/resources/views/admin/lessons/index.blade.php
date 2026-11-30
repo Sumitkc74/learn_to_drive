@@ -51,7 +51,7 @@
                         <td>{{ $lesson->vehicle->instructor->name ?? '—' }}</td>
                         <td>{{ $lesson->vehicle->name ?? '—' }}@if($lesson->vehicle?->registration) · {{ $lesson->vehicle->registration }}@endif</td>
                         <td>{{ $lesson->meeting_point }}</td>
-                        <td>{{ $lesson->starts_at->format('M j, Y g:i A') }}</td>
+                        <td>{{ \App\Support\NepalTime::format($lesson->starts_at, 'M j, Y g:i A') }}</td>
                         <td>{{ $lesson->starts_at->diffInMinutes($lesson->ends_at) }} {{ __('min') }}</td>
                         <td>Rs {{ number_format($lesson->price_npr) }}</td>
                         <td><span class="badge badge-{{ $lesson->cancelled ? 'danger' : 'success' }}">{{ $lesson->cancelled ? __('Cancelled') : __('Scheduled') }}</span></td>

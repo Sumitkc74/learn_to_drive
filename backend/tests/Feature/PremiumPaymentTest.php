@@ -74,7 +74,7 @@ class PremiumPaymentTest extends TestCase {
             ->assertOk()
             ->assertSee($user->name)
             ->assertSee('Submitted')
-            ->assertSee($p->created_at->format('M j, Y H:i'))
+            ->assertSee(\App\Support\NepalTime::format($p->created_at, 'M j, Y H:i'))
             ->assertSee('Refund reason')
             ->assertSee(route('admin.payments.refund', $p));
     }

@@ -28,7 +28,7 @@
 <div class="ltd-panel mb-4" style="overflow-wrap:anywhere">
     <h2 class="ltd-panel__title">{{ $resource->title }}</h2>
     <p>{{ $resource->source_name }} <span class="badge badge-secondary">{{ $resource->status }}</span></p>
-    <p class="small text-muted">Added by {{ $resource->creator?->name ?? ($resource->created_by ? 'Former admin' : 'System') }} on {{ $resource->fetched_at->format('M j, Y') }}</p>
+    <p class="small text-muted">Added by {{ $resource->creator?->name ?? ($resource->created_by ? 'Former admin' : 'System') }} on {{ \App\Support\NepalTime::format($resource->fetched_at, 'M j, Y') }}</p>
     <div class="d-flex flex-wrap mb-3" style="gap:.75rem">
         <a class="btn btn-outline-secondary" href="{{ $resource->source_url }}" target="_blank" rel="noopener noreferrer">Open Source Page</a>
         <a class="btn btn-outline-secondary" href="{{ $resource->asset_url }}" target="_blank" rel="noopener noreferrer">Open Source File</a>
@@ -55,7 +55,7 @@
             </figure>
         @endif
         <a class="btn btn-primary" href="{{ route('learningContent.file', $resource) }}">Download Private Copy</a>
-        <span class="small text-muted ml-2">{{ $resource->file_size !== null ? number_format($resource->file_size / 1024).' KB' : 'Size unknown' }} · Saved {{ $resource->downloaded_at?->format('M j, Y') ?? 'Unknown' }}</span>
+        <span class="small text-muted ml-2">{{ $resource->file_size !== null ? number_format($resource->file_size / 1024).' KB' : 'Size unknown' }} · Saved {{ \App\Support\NepalTime::format($resource->downloaded_at, 'M j, Y') ?? 'Unknown' }}</span>
         <details class="mt-3"><summary>File verification details</summary><p class="small mt-2 mb-0">SHA-256: {{ $resource->file_hash }}</p></details>
     @elseif($resource->status === 'Pending')
         @error('download')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
@@ -134,7 +134,7 @@
 </div>
 @else
 <div class="ltd-panel"><h2 class="ltd-panel__title">Review Record</h2>
-    <p>{{ $resource->reviewer?->name ?? 'Former admin' }} · {{ $resource->reviewed_at?->format('M j, Y g:i A') }}</p>
+    <p>{{ $resource->reviewer?->name ?? 'Former admin' }} · {{ \App\Support\NepalTime::format($resource->reviewed_at, 'M j, Y g:i A') }}</p>
     @if($resource->status === 'Approved')<p>Language: {{ $resource->language }} · Category: {{ $resource->licence_category }} · Edition: {{ $resource->edition }}</p>@endif
     <p style="white-space:pre-wrap;overflow-wrap:anywhere">{{ $resource->review_notes }}</p>
 </div>

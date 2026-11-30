@@ -56,8 +56,8 @@
                         </td>
                         <td><span class="badge badge-{{ $row->publication_state === 'Active' ? 'success' : ($row->publication_state === 'Scheduled' ? 'info' : ($row->publication_state === 'Draft' ? 'secondary' : 'dark')) }}">{{ $row->publication_state }}</span></td>
                         <td class="ltd-col-narrow">
-                            <span class="d-block small">{{ __('Published') }}: {{ $row->publish_at?->format('M j, Y g:i A') ?? __('Immediately') }}</span>
-                            <span class="d-block small text-muted">{{ __('Expires') }}: {{ $row->expires_at?->format('M j, Y g:i A') ?? __('No expiration') }}</span>
+                            <span class="d-block small">{{ __('Published') }}: {{ \App\Support\NepalTime::format($row->publish_at, 'M j, Y g:i A') ?? __('Immediately') }}</span>
+                            <span class="d-block small text-muted">{{ __('Expires') }}: {{ \App\Support\NepalTime::format($row->expires_at, 'M j, Y g:i A') ?? __('No expiration') }}</span>
                         </td>
                         <td>@include('admin.crud.partials.creator', ['record' => $row])</td>
                         <td>

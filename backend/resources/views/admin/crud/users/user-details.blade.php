@@ -15,7 +15,7 @@
             <div class="d-flex align-items-center flex-wrap mb-2"><h2 class="mb-0 mr-2">{{ $user->name }}</h2><span class="badge badge-primary mr-2">{{ $user->role === 'PremiumUser' ? 'Premium User' : $user->role }}</span><span class="badge badge-{{ $user->is_active ? 'success' : 'danger' }}">{{ $user->is_active ? 'Active' : 'Suspended' }}</span></div>
             <p class="mb-2"><i class="fas fa-envelope mr-2 text-muted"></i>{{ $user->email }} <span class="badge badge-{{ $user->hasVerifiedEmail() ? 'success' : 'warning' }}">{{ $user->hasVerifiedEmail() ? 'Verified' : 'Not verified' }}</span></p>
             <p class="mb-2"><i class="fas fa-phone-alt mr-2 text-muted"></i>{{ $user->phoneNumber }} <span class="badge badge-{{ $user->phone_verified_at ? 'success' : 'warning' }}">{{ $user->phone_verified_at ? 'Verified' : 'Not verified' }}</span></p>
-            <p class="mb-1 text-muted">Joined {{ $user->created_at->format('M j, Y') }}</p><p class="mb-0 text-muted">Last login: {{ $user->last_login_at?->format('M j, Y g:i A') ?? 'Never' }}</p>
+            <p class="mb-1 text-muted">Joined {{ \App\Support\NepalTime::format($user->created_at, 'M j, Y') }}</p><p class="mb-0 text-muted">Last login: {{ \App\Support\NepalTime::format($user->last_login_at, 'M j, Y g:i A') ?? 'Never' }}</p>
         </div>
         <div class="col-md-auto mt-3 mt-md-0"><a href="{{ route('editUser', $user->id) }}" class="btn btn-primary"><i class="fas fa-edit mr-2"></i>Edit Account</a></div>
     </div>
@@ -41,7 +41,7 @@
         <div class="text-center py-5"><i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i><h4>No attempts yet</h4><p class="text-muted mb-0">This user has not completed any recorded practice or exam attempts.</p></div>
     @else
         <div class="table-responsive"><table class="table table-hover align-middle"><th scope="col"ead><tr><th scope="col">Date</th><th scope="col">Questions</th><th scope="col">Correct</th><th scope="col">Score</th></tr></thead><tbody>
-        @foreach($attempts as $attempt)<tr><td>{{ $attempt->created_at->format('M j, Y g:i A') }}</td><td>{{ $attempt->question_count }}</td><td>{{ $attempt->correct_count }}</td><td><span class="badge badge-{{ $attempt->score_percentage >= 80 ? 'success' : ($attempt->score_percentage >= 60 ? 'warning' : 'danger') }}">{{ $attempt->score_percentage }}%</span></td></tr>@endforeach
+        @foreach($attempts as $attempt)<tr><td>{{ \App\Support\NepalTime::format($attempt->created_at, 'M j, Y g:i A') }}</td><td>{{ $attempt->question_count }}</td><td>{{ $attempt->correct_count }}</td><td><span class="badge badge-{{ $attempt->score_percentage >= 80 ? 'success' : ($attempt->score_percentage >= 60 ? 'warning' : 'danger') }}">{{ $attempt->score_percentage }}%</span></td></tr>@endforeach
         </tbody></table></div>
     @endif
 </div>

@@ -56,14 +56,14 @@
                             @endif
                         </td>
                         <td>NPR {{ number_format($payment->amount_paisa / 100, 2) }}</td>
-                        <td>{{ $payment->created_at->format('M j, Y H:i') }}</td>
+                        <td>{{ \App\Support\NepalTime::format($payment->created_at, 'M j, Y H:i') }}</td>
                         <td>
                             <span class="badge badge-{{ $payment->status === 'Paid' ? 'success' : ($payment->status === 'Refunded' ? 'secondary' : ($payment->status === 'Rejected' ? 'danger' : 'warning')) }}">
                                 {{ $payment->status }}
                             </span>
                         </td>
-                        <td>{{ $payment->paid_at?->format('M j, Y H:i') ?? '—' }}</td>
-                        <td>{{ $payment->access_until?->format('M j, Y H:i') ?? '—' }}</td>
+                        <td>{{ \App\Support\NepalTime::format($payment->paid_at, 'M j, Y H:i') ?? '—' }}</td>
+                        <td>{{ \App\Support\NepalTime::format($payment->access_until, 'M j, Y H:i') ?? '—' }}</td>
                         <td>
                             @if($payment->gateway === 'manual' && $payment->status === 'Pending')
                                 <form action="{{ route('admin.payments.manual-approve', $payment) }}" method="POST" class="d-inline" onsubmit="return confirm('Approve this manual payment and activate Premium?');">

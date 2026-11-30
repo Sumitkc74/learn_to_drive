@@ -44,7 +44,7 @@
                     <tr>
                         <td>{{ $booking->id }}</td>
                         <td>{{ $booking->learner->name ?? '—' }}@if($booking->learner?->email)<div class="small text-muted">{{ $booking->learner->email }}</div>@endif</td>
-                        <td>{{ $booking->lesson->starts_at->format('M j, Y g:i A') }}<div class="small text-muted">{{ $booking->lesson->vehicle->name ?? '—' }}@if($booking->lesson->vehicle?->instructor) · {{ $booking->lesson->vehicle->instructor->name }}@endif</div></td>
+                        <td>{{ \App\Support\NepalTime::format($booking->lesson->starts_at, 'M j, Y g:i A') }}<div class="small text-muted">{{ $booking->lesson->vehicle->name ?? '—' }}@if($booking->lesson->vehicle?->instructor) · {{ $booking->lesson->vehicle->instructor->name }}@endif</div></td>
                         <td>{{ $booking->lesson->vehicle->school->name ?? '—' }}</td>
                         <td><span class="badge badge-{{ $booking->status === 'Booked' ? 'success' : 'secondary' }}">{{ __($booking->status) }}</span></td>
                         <td>@if($booking->payment)NPR {{ number_format($booking->payment->amount_paisa / 100, 2) }} · {{ __($booking->payment->status) }}@else<span class="text-muted">{{ __('No payment') }}</span>@endif</td>

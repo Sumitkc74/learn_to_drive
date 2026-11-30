@@ -12,7 +12,7 @@
     <span class="ltd-creator__avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($creatorLabel, 0, 1)) }}</span>
     <span>
         <strong>{{ $creatorLabel }}</strong>
-        <small>{{ $record->created_at?->format('M j, Y') ?? 'Date unavailable' }}</small>
+        <small>{{ \App\Support\NepalTime::format($record->created_at, 'M j, Y') ?? 'Date unavailable' }}</small>
     </span>
 </div>
 

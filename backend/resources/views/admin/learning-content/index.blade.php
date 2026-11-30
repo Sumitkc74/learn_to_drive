@@ -48,7 +48,7 @@
     @forelse($imports as $item)
         <tr>
             <td style="min-width:200px;max-width:350px;overflow-wrap:anywhere"><a href="{{ route('learningContent.show', $item) }}">{{ $item->title }}</a><div class="small text-muted">{{ $categories[$item->kind] ?? $item->kind }}</div></td>
-            <td style="max-width:260px;overflow-wrap:anywhere">{{ $item->source_name }}<div class="small text-muted">{{ $item->fetched_at->format('M j, Y') }}</div></td>
+            <td style="max-width:260px;overflow-wrap:anywhere">{{ $item->source_name }}<div class="small text-muted">{{ \App\Support\NepalTime::format($item->fetched_at, 'M j, Y') }}</div></td>
             <td>{{ $item->creator?->name ?? ($item->created_by ? 'Former admin' : 'System') }}</td>
             <td><span class="badge badge-{{ $item->status === 'Pending' ? 'warning' : ($item->status === 'Approved' ? 'success' : 'secondary') }}">{{ $item->status }}</span></td>
             <td><a class="btn btn-sm btn-outline-primary" href="{{ route('learningContent.show', $item) }}">{{ $item->status === 'Pending' ? 'Review' : 'View review' }}</a></td>

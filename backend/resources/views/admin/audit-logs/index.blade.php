@@ -17,7 +17,7 @@
     @else
         <div class="table-responsive"><table class="table table-hover align-middle"><th scope="col"ead><tr><th scope="col">Date</th><th scope="col">Administrator</th><th scope="col">Action</th><th scope="col">Resource</th><th scope="col">Item</th><th scope="col">Changes</th></tr></thead><tbody>
         @foreach($logs as $log)<tr>
-            <td>{{ $log->created_at->format('M j, Y g:i A') }}</td><td>{{ $log->actor?->name ?? 'System' }}</td>
+            <td>{{ \App\Support\NepalTime::format($log->created_at, 'M j, Y g:i A') }}</td><td>{{ $log->actor?->name ?? 'System' }}</td>
             <td><span class="badge badge-{{ $log->event === 'created' || $log->event === 'restored' ? 'success' : ($log->event === 'updated' ? 'info' : 'danger') }}">{{ str_replace('_', ' ', ucfirst($log->event)) }}</span></td>
             <td>{{ $log->subject_type }}</td><td>{{ $log->subject_label ?? '#'.$log->subject_id }}</td>
             <td>@if($log->event === 'updated')<small>{{ implode(', ', array_keys($log->new_values ?? [])) ?: 'No field changes' }}</small>@else<span class="text-muted">—</span>@endif</td>
