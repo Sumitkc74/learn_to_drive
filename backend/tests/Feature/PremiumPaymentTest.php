@@ -73,6 +73,8 @@ class PremiumPaymentTest extends TestCase {
             ->get(route('admin.premium-payments.index'))
             ->assertOk()
             ->assertSee($user->name)
+            ->assertSee('Submitted')
+            ->assertSee($p->created_at->format('M j, Y H:i'))
             ->assertSee('Refund reason')
             ->assertSee(route('admin.payments.refund', $p));
     }

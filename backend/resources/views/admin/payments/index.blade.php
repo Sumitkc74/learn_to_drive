@@ -31,6 +31,7 @@
                     <th scope="col">User</th>
                     <th scope="col">Gateway</th>
                     <th scope="col">Amount</th>
+                    <th scope="col">Submitted</th>
                     <th scope="col">Status</th>
                     <th scope="col">Paid</th>
                     <th scope="col">Access</th>
@@ -55,6 +56,7 @@
                             @endif
                         </td>
                         <td>NPR {{ number_format($payment->amount_paisa / 100, 2) }}</td>
+                        <td>{{ $payment->created_at->format('M j, Y H:i') }}</td>
                         <td>
                             <span class="badge badge-{{ $payment->status === 'Paid' ? 'success' : ($payment->status === 'Refunded' ? 'secondary' : ($payment->status === 'Rejected' ? 'danger' : 'warning')) }}">
                                 {{ $payment->status }}
