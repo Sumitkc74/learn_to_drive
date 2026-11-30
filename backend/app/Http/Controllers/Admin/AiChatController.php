@@ -43,6 +43,7 @@ class AiChatController extends Controller
             $adminPrompt .= "\nThe context may instead be an operational database snapshot. For counts, health and notices use that snapshot directly, including its date, definitions and limits. Do not ask for a support ticket for a statistics question. Refer to recorded check times and explain stale or missing evidence. Never invent numbers. Other date ranges or individual records not included require clarification or the linked admin tools. No personal account details are included in aggregate statistics.";
             $answer = $context['reply'] ?? app(LearnerChat::class)->answer($data['message'], $conversation, collect(), $adminPrompt);
         } catch (\Throwable $e) {
+            report($e);
             if ($request->expectsJson()) {
                 return response()->json(['message' => __('The admin AI assistant is not available right now.')], 503);
             }

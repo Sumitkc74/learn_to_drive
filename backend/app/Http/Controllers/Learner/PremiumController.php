@@ -69,6 +69,7 @@ class PremiumController extends \App\Http\Controllers\Controller {
             $turn->update(['answer'=>$answer,'status'=>'Complete']);
         }catch(\Throwable $e){
             $turn->update(['status'=>'Failed']);
+            report($e);
             if($request->expectsJson())return response()->json(['message'=>__('The chatbot could not respond. Please try again later.')],503);
             return redirect()->route('learn.premium.chat')->with('error',__('The chatbot could not respond. Please try again later.'));
         }
