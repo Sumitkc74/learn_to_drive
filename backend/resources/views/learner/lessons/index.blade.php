@@ -30,6 +30,19 @@
     @else<a class="button" href="{{ route('learn.login', ['redirect' => request()->fullUrlWithQuery(['lesson' => $lesson->id]).'#lesson-'.$lesson->id]) }}">{{ __('Sign in to book this course') }}</a>@endauth
     </div>
 </article>
-@empty<section class="card">@if(collect(['school','transmission','date','car','instructor','availability'])->contains(fn ($key) => request()->filled($key)))<p>{{ __('No course times are available. Try another date or transmission.') }}</p>@else<p>{{ __('No upcoming courses are available right now') }}</p><p><a class="button" href="{{ route('learn.private-lessons') }}">{{ __('Request a private session') }}</a></p>@endif</section>@endforelse</div>
+@empty
+<section class="card">
+    @if($school && ! collect(['transmission','date','car','instructor','availability'])->contains(fn ($key) => request()->filled($key)))
+        <p>{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}</p>
+        <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a></p>
+        <p><a href="{{ route('learn.lessons') }}">{{ __('View courses from all schools') }}</a></p>
+    @elseif(collect(['school','transmission','date','car','instructor','availability'])->contains(fn ($key) => request()->filled($key)))
+        <p>{{ __('No course times are available. Try another date or transmission.') }}</p>
+    @else
+        <p>{{ __('No upcoming courses are available right now') }}</p>
+        <p><a class="button" href="{{ route('learn.private-lessons') }}">{{ __('Request a private session') }}</a></p>
+    @endif
+</section>
+@endforelse</div>
 {{ $lessons->links('pagination::simple-default') }}
 @endsection
