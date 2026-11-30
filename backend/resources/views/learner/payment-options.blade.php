@@ -1,6 +1,7 @@
 @php($gateways=collect(['khalti','esewa'])->filter(fn($g)=>app(\App\Services\PremiumGateway::class)->ready($g)))
 @php($manualMethods=app(\App\Http\Controllers\Learner\PaymentController::class)->manualMethods())
 @php($pendingManual=auth()->check() ? \App\Models\PremiumPayment::where('user_id',auth()->id())->where('gateway','manual')->where('status','Pending')->first() : null)
+@php($pendingRequest=auth()->check() ? \App\Models\SupportTicket::where('user_id',auth()->id())->where('subject','Premium upgrade request')->whereIn('status',['New','In Progress'])->first() : null)
 <section class="card premium-upgrade"><h2>{{ __($premium?'Extend Premium':'Upgrade to Premium') }}</h2>
 @if($gateways->isNotEmpty())
 @if((int)config('payments.amount_paisa')>0)
@@ -12,7 +13,16 @@
 @endif
 @else
 <p>{{ __('Online checkout (Khalti / eSewa) is coming soon. Premium is Rs 500, a one-time payment for lifetime access.') }}</p>
-@unless($premium)@auth<form action="{{ route('learn.premium.request') }}" method="post">@csrf<button class="button">{{ __('Request Premium upgrade') }}</button></form>@endauth @endunless
+@unless($premium)@auth
+@if($pendingRequest)
+<p>{{ __('Your Premium request is with the admin team. No payment has been taken.') }} <a href="{{ route('learn.support.show',$pendingRequest) }}">{{ __('View status →') }}</a></p>
+@else
+<details class="premium-request"><summary class="button">{{ __('Request Premium upgrade') }}</summary>
+<form action="{{ route('learn.premium.request') }}" method="post" class="stack">@csrf
+<label>{{ __('Message to the admin team (optional)') }}<textarea name="message" rows="3" maxlength="2000" placeholder="{{ __('Anything you want the admin team to know (optional).') }}"></textarea></label>
+<button class="button">{{ __('Send request') }}</button></form></details>
+@endif
+@endauth @endunless
 @endif
 @if(!$premium && config('payments.manual.enabled'))
 <h3>{{ __('Pay manually') }}</h3>

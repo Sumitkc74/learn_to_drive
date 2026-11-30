@@ -1265,5 +1265,9 @@
   "· Lifetime access. One-time payment; no automatic renewal.": "· आजीवन पहुँच। एक पटकको भुक्तानी; स्वचालित नवीकरण छैन।",
   "Confirmed": "पुष्टि भएको",
   "Rejected": "अस्वीकृत",
-  "Active": "सक्रिय"
+  "Active": "सक्रिय",
+  "I would like Premium access to the study chatbot and personalized revision modules. Please let me know the upgrade arrangements.": "म अध्ययन च्याटबट र व्यक्तिगत पुनरावलोकन मोड्युलहरूमा प्रिमियम पहुँच चाहन्छु। कृपया अपग्रेडको व्यवस्था बारे जानकारी दिनुहोस्।",
+  "Message to the admin team (optional)": "प्रशासक टोलीलाई सन्देश (वैकल्पिक)",
+  "Anything you want the admin team to know (optional).": "प्रशासक टोलीलाई थाहा दिन चाहनुभएको कुनै कुरा भए लेख्नुहोस् (वैकल्पिक)।",
+  "Send request": "अनुरोध पठाउनुहोस्"
 }

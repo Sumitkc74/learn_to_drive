@@ -24,13 +24,15 @@ class PremiumController extends \App\Http\Controllers\Controller {
     }
     public function requestUpgrade(Request $request){
         if($request->user()->hasPremium())return $request->expectsJson()?response()->json(['message'=>__('Premium is active')]):redirect()->route('learn.premium');
-        $ticket=DB::transaction(function()use($request){
+        $data=$request->validate(['message'=>['nullable','string','max:2000']]);
+        $message=trim($data['message'] ?? '');
+        $ticket=DB::transaction(function()use($request,$message){
             User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
             $existing=\App\Models\SupportTicket::where('user_id',$request->user()->id)->where('subject','Premium upgrade request')->whereIn('status',['New','In Progress'])->first();
             if($existing)return $existing;
             return \App\Models\SupportTicket::firstOrCreate([
                 'user_id'=>$request->user()->id,'type'=>'Feature request','subject'=>'Premium upgrade request','status'=>'New',
-            ],['message'=>'I would like Premium access to the study chatbot and personalized revision modules. Please let me know the upgrade arrangements.']);
+            ],['message'=>$message!==''?$message:__('I would like Premium access to the study chatbot and personalized revision modules. Please let me know the upgrade arrangements.')]);
         });
         if($request->expectsJson())return response()->json(['data'=>['ticket_id'=>$ticket->id],'message'=>__('Your Premium request is with the admin team. No payment has been taken.')]);
         return redirect()->route('learn.support.show',$ticket)->with('success',__('Your Premium request is with the admin team. No payment has been taken.'));
