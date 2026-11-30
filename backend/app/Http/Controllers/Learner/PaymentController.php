@@ -16,12 +16,24 @@ class PaymentController extends \App\Http\Controllers\Controller {
         $methods=$this->manualMethods();
         $data=$r->validate([
             'method'=>['required',Rule::in($methods)],
+            'sender_name'=>['required','string','max:100'],
             'sender'=>['required','string','max:100'],
+            'screenshot'=>['nullable','image','mimes:jpg,jpeg,png,webp','max:5120'],
             'note'=>['nullable','string','max:500'],
         ]);
         $existing=PremiumPayment::where('user_id',$r->user()->id)->where('gateway','manual')->where('status','Pending')->first();
         if($existing)return redirect()->route('learn.payments.show',$existing)->with('error',__('You already have a manual payment waiting for review.'));
-        $p=PremiumPayment::create(['id'=>(string)Str::uuid(),'user_id'=>$r->user()->id,'gateway'=>'manual','live'=>true,'amount_paisa'=>config('payments.amount_paisa'),'access_days'=>config('payments.lifetime')?0:config('payments.days'),'provider_id'=>null,'manual_method'=>$data['method'],'manual_sender'=>$data['sender'],'manual_note'=>$data['note']??null]);
+        $id=(string)Str::uuid();
+        $screenshotPath=null;
+        if ($r->hasFile('screenshot')) {
+            try {
+                $screenshotPath=$r->file('screenshot')->storeAs('manual-payment-proofs/'.$id, 'proof.'.$r->file('screenshot')->extension(), 'learning-content');
+            } catch (\Throwable $e) {
+                report($e);
+                return redirect()->back()->withInput()->with('error',__('Your screenshot could not be saved. Try again, or submit without it.'));
+            }
+        }
+        $p=PremiumPayment::create(['id'=>$id,'user_id'=>$r->user()->id,'gateway'=>'manual','live'=>true,'amount_paisa'=>config('payments.amount_paisa'),'access_days'=>config('payments.lifetime')?0:config('payments.days'),'provider_id'=>null,'manual_method'=>$data['method'],'manual_sender'=>$data['sender'],'manual_sender_name'=>$data['sender_name'],'manual_screenshot_path'=>$screenshotPath,'manual_note'=>$data['note']??null]);
         return redirect()->route('learn.payments.show',$p)->with('success',__('Manual payment submitted. The admin team will check your payment and activate Premium.'));
     }
     // Only payment methods with receiving details configured are offered.

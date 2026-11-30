@@ -2,21 +2,24 @@
 namespace Tests\Feature;
 use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use App\Models\{User,PremiumPayment,SupportTicket};
 class ManualPremiumPaymentTest extends TestCase {
     use RefreshDatabase;
     protected function setUp():void {parent::setUp();config(['payments.enabled'=>false,'payments.live'=>true,'payments.amount_paisa'=>50000,'payments.days'=>0,'payments.lifetime'=>true,'payments.manual.enabled'=>true,'payments.manual.esewa_id'=>'ESEWA-OWNER-1','payments.manual.khalti_id'=>'KHALTI-OWNER-1','payments.manual.bank_details'=>'Test Bank, 1234567890']);}
-    private function submit($user,$over=[]) {return $this->actingAs($user)->post(route('learn.payments.manual'),array_merge(['method'=>'esewa','sender'=>'9800000001'],$over));}
-    private function pending($user) {return PremiumPayment::create(['id'=>(string)Str::uuid(),'user_id'=>$user->id,'gateway'=>'manual','live'=>true,'amount_paisa'=>50000,'access_days'=>0,'provider_id'=>null,'manual_method'=>'esewa','manual_sender'=>'9800000001']);}
+    private function admin() {return User::factory()->create(['role'=>'Admin','is_active'=>true]);}
+    private function submit($user,$over=[]) {return $this->actingAs($user)->post(route('learn.payments.manual'),array_merge(['method'=>'esewa','sender_name'=>'Sumit K C','sender'=>'9800000001'],$over));}
+    private function pending($user,$screenshotPath=null) {return PremiumPayment::create(['id'=>(string)Str::uuid(),'user_id'=>$user->id,'gateway'=>'manual','live'=>true,'amount_paisa'=>50000,'access_days'=>0,'provider_id'=>null,'manual_method'=>'esewa','manual_sender'=>'9800000001','manual_screenshot_path'=>$screenshotPath]);}
     public function test_manual_submit_creates_pending_payment_with_server_price():void {
         $user=User::factory()->create(['is_active'=>true]);
         $this->submit($user,['amount_paisa'=>1])->assertRedirect();
         $p=PremiumPayment::first();
         $this->assertSame('manual',$p->gateway);$this->assertSame('Pending',$p->status);$this->assertSame(50000,$p->amount_paisa);
         $this->assertSame(0,$p->access_days);$this->assertNull($p->provider_id);$this->assertSame('esewa',$p->manual_method);
-        $this->assertSame('9800000001',$p->manual_sender);$this->assertTrue($p->live);
+        $this->assertSame('9800000001',$p->manual_sender);$this->assertSame('Sumit K C',$p->manual_sender_name);$this->assertTrue($p->live);
         $this->assertFalse($user->fresh()->hasPremium());
     }
     public function test_manual_submit_rejects_unconfigured_method_and_second_pending():void {
@@ -104,5 +107,46 @@ class ManualPremiumPaymentTest extends TestCase {
         $this->actingAs($user)->get(route('learn.premium'))->assertOk();
         Http::assertNothingSent();
         $this->assertSame('Pending',PremiumPayment::first()->status);
+    }
+    public function test_screenshot_upload_is_stored_on_the_private_disk():void {
+        Storage::fake('learning-content');
+        $user=User::factory()->create(['is_active'=>true]);
+        $this->submit($user,['screenshot'=>UploadedFile::fake()->create('proof.jpg',100,'image/jpeg')])->assertRedirect();
+        $p=PremiumPayment::first();
+        $this->assertNotNull($p->manual_screenshot_path);
+        Storage::disk('learning-content')->assertExists($p->manual_screenshot_path);
+    }
+    public function test_non_image_screenshot_is_rejected():void {
+        $user=User::factory()->create(['is_active'=>true]);
+        $this->submit($user,['screenshot'=>UploadedFile::fake()->create('proof.pdf',100,'application/pdf')])->assertSessionHasErrors('screenshot');
+        $this->assertSame(0,PremiumPayment::count());
+    }
+    public function test_admin_can_view_the_screenshot_and_learner_cannot():void {
+        Storage::fake('learning-content');
+        $path='manual-payment-proofs/test-proof.jpg';
+        Storage::disk('learning-content')->put($path,'fake-image-bytes');
+        $user=User::factory()->create(['is_active'=>true]);$p=$this->pending($user,$path);
+        $this->actingAs($this->admin())->get(route('admin.payments.screenshot',$p))->assertOk();
+        $this->actingAs($user)->get(route('admin.payments.screenshot',$p))->assertForbidden();
+    }
+    public function test_approve_deletes_the_screenshot():void {
+        Storage::fake('learning-content');
+        $path='manual-payment-proofs/test-proof.jpg';
+        Storage::disk('learning-content')->put($path,'fake-image-bytes');
+        $user=User::factory()->create(['is_active'=>true]);$p=$this->pending($user,$path);
+        $this->actingAs($this->admin())->post(route('admin.payments.manual-approve',$p))->assertRedirect();
+        Storage::disk('learning-content')->assertMissing($path);
+        $this->assertNull($p->fresh()->manual_screenshot_path);
+        $this->assertSame('Paid',$p->fresh()->status);
+    }
+    public function test_reject_deletes_the_screenshot():void {
+        Storage::fake('learning-content');
+        $path='manual-payment-proofs/test-proof.jpg';
+        Storage::disk('learning-content')->put($path,'fake-image-bytes');
+        $user=User::factory()->create(['is_active'=>true]);$p=$this->pending($user,$path);
+        $this->actingAs($this->admin())->post(route('admin.payments.manual-reject',$p),['reason'=>'No match'])->assertRedirect();
+        Storage::disk('learning-content')->assertMissing($path);
+        $this->assertNull($p->fresh()->manual_screenshot_path);
+        $this->assertSame('Rejected',$p->fresh()->status);
     }
 }

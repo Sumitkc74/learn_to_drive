@@ -41,7 +41,19 @@
                 @forelse($payments as $payment)
                     <tr>
                         <td>{{ $payment->user?->name ?? 'Unknown user' }}</td>
-                        <td>@if($payment->gateway === 'manual')Manual ({{ $payment->manual_method === 'esewa' ? 'eSewa' : ($payment->manual_method === 'khalti' ? 'Khalti' : 'Bank transfer') }})<br><small class="text-muted">@if($payment->provider_id)Ref: {{ $payment->provider_id }} · @endif From: {{ $payment->manual_sender }}</small>@if($payment->manual_note)<br><small class="text-muted">{{ $payment->manual_note }}</small>@endif@else{{ $payment->gateway === 'esewa' ? 'eSewa' : 'Khalti' }} {{ $payment->live ? '' : '(sandbox)' }}@endif</td>
+                        <td>
+                            @if($payment->gateway === 'manual')
+                                Manual ({{ $payment->manual_method === 'esewa' ? 'eSewa' : ($payment->manual_method === 'khalti' ? 'Khalti' : 'Bank transfer') }})<br>
+                                <small class="text-muted">
+                                    @if($payment->provider_id)Ref: {{ $payment->provider_id }} · @endif
+                                    From: @if($payment->manual_sender_name){{ $payment->manual_sender_name }} ({{ $payment->manual_sender }})@else{{ $payment->manual_sender }}@endif
+                                </small>
+                                @if($payment->manual_note)<br><small class="text-muted">{{ $payment->manual_note }}</small>@endif
+                                @if($payment->manual_screenshot_path)<br><a href="{{ route('admin.payments.screenshot', $payment) }}" target="_blank">{{ __('View proof') }}</a>@endif
+                            @else
+                                {{ $payment->gateway === 'esewa' ? 'eSewa' : 'Khalti' }} {{ $payment->live ? '' : '(sandbox)' }}
+                            @endif
+                        </td>
                         <td>NPR {{ number_format($payment->amount_paisa / 100, 2) }}</td>
                         <td>
                             <span class="badge badge-{{ $payment->status === 'Paid' ? 'success' : ($payment->status === 'Refunded' ? 'secondary' : ($payment->status === 'Rejected' ? 'danger' : 'warning')) }}">

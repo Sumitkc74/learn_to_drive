@@ -37,10 +37,12 @@
 @if(in_array('khalti',$manualMethods))<li>{{ __('Khalti ID:') }} {{ config('payments.manual.khalti_id') }}</li>@endif
 @if(in_array('bank',$manualMethods))<li>{{ __('Bank transfer:') }} {{ config('payments.manual.bank_details') }}</li>@endif
 </ul>
-@auth<form method="post" action="{{ route('learn.payments.manual') }}" class="stack">@csrf
+@auth<form method="post" action="{{ route('learn.payments.manual') }}" class="stack" enctype="multipart/form-data">@csrf
 <label>{{ __('How did you pay?') }}<select name="method" required>@foreach($manualMethods as $method)<option value="{{ $method }}" @selected(old('method')===$method)>{{ $method==='esewa'?'eSewa':($method==='khalti'?'Khalti':__('Bank transfer')) }}</option>@endforeach</select></label>
-<label>{{ __('Your wallet number / account name') }}<input name="sender" required maxlength="100" value="{{ old('sender') }}"></label>
+<label>{{ __('Your name') }}<input name="sender_name" required maxlength="100" value="{{ old('sender_name') }}"></label>
+<label>{{ __('Your account number / wallet number') }}<input name="sender" required maxlength="100" value="{{ old('sender') }}"></label>
 <label>{{ __('Note (optional)') }}<input name="note" maxlength="500" value="{{ old('note') }}"></label>
+<x-upload-field name="screenshot" accept=".jpg,.jpeg,.png,.webp" :label="__('Payment screenshot (optional)')" :max-size-kb="5120" :invalid="$errors->has('screenshot')" />
 <button class="button">{{ __('Submit manual payment') }}</button></form>@endauth
 @else
 <p class="alert">{{ __('The price is not available right now. Please try again later.') }}</p>

@@ -7,6 +7,7 @@ use App\Models\PremiumPayment;
 use App\Models\SupportTicket;
 use App\Services\PremiumGateway;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class PaymentRefundController extends Controller
 {
@@ -43,6 +44,37 @@ class PaymentRefundController extends Controller
     // Manual payment review: the admin has checked the learner's
     // reference against the receiving account. Approving grants Premium
     // and closes any open Premium upgrade request from that learner.
+    public function screenshot(PremiumPayment $payment)
+    {
+        abort_unless(request()->user()?->role === 'Admin', 403);
+        abort_unless($payment->gateway === 'manual' && $payment->manual_screenshot_path, 404);
+        $disk = Storage::disk('learning-content');
+        abort_unless($disk->exists($payment->manual_screenshot_path), 404);
+        $mime = match (strtolower(pathinfo($payment->manual_screenshot_path, PATHINFO_EXTENSION))) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => 'application/octet-stream',
+        };
+
+        return $disk->response($payment->manual_screenshot_path, null, ['Content-Type'=>$mime,'X-Content-Type-Options'=>'nosniff','Cache-Control'=>'private, no-store']);
+    }
+
+    // Deletes the proof screenshot once the admin has decided, and clears
+    // the stored path only when the delete succeeded, so a failed delete
+    // never loses the reference to a file still on the disk.
+    private function deleteScreenshot(PremiumPayment $payment): void
+    {
+        if (! $payment->manual_screenshot_path) return;
+        try {
+            if (Storage::disk('learning-content')->delete($payment->manual_screenshot_path)) {
+                $payment->update(['manual_screenshot_path'=>null]);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     public function approveManual(Request $request, PremiumPayment $payment, PremiumGateway $gateway)
     {
         abort_unless($request->user()?->role === 'Admin', 403);
@@ -57,6 +89,7 @@ class PaymentRefundController extends Controller
                 ->where('subject', 'Premium upgrade request')
                 ->whereIn('status', ['New', 'In Progress'])
                 ->update(['status' => 'Resolved']);
+            $this->deleteScreenshot($payment);
             return redirect()->back()->with('success', __('Manual payment approved. Premium access is active.'));
         } catch (\Throwable $e) {
             return redirect()->back()->with('error', $e->getMessage());
@@ -76,6 +109,7 @@ class PaymentRefundController extends Controller
         }
 
         $payment->update(['status' => 'Rejected', 'review_note' => $data['reason'] ?? null]);
+        $this->deleteScreenshot($payment);
 
         $message = 'Your manual payment was rejected. No Premium access was added.';
         if (!empty($data['reason'])) $message .= ' Reason: '.\Illuminate\Support\Str::limit($data['reason'], 200);

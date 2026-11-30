@@ -110,6 +110,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/admin/payments/{payment}/refund', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'refund'])->whereUuid('payment')->name('admin.payments.refund');
     Route::post('/admin/payments/{payment}/manual-approve', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'approveManual'])->whereUuid('payment')->name('admin.payments.manual-approve');
     Route::post('/admin/payments/{payment}/manual-reject', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'rejectManual'])->whereUuid('payment')->name('admin.payments.manual-reject');
+    Route::get('/admin/payments/{payment}/screenshot', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'screenshot'])->whereUuid('payment')->name('admin.payments.screenshot');
     Route::get('/admin/learning-content', [\App\Http\Controllers\Admin\LearningContentController::class, 'index'])->name('learningContent');
     Route::get('/admin/content-readiness',[\App\Http\Controllers\Admin\ContentReadinessController::class,'index'])->name('contentReadiness');
     Route::post('/admin/content-readiness/{question}/verify',[\App\Http\Controllers\Admin\ContentReadinessController::class,'verify'])->whereNumber('question')->name('contentReadiness.verify');
