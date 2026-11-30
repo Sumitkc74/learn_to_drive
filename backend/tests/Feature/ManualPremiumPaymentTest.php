@@ -1,0 +1,97 @@
+<?php
+namespace Tests\Feature;
+use Tests\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use App\Models\{User,PremiumPayment,SupportTicket};
+class ManualPremiumPaymentTest extends TestCase {
+    use RefreshDatabase;
+    protected function setUp():void {parent::setUp();config(['payments.enabled'=>false,'payments.live'=>true,'payments.amount_paisa'=>50000,'payments.days'=>0,'payments.lifetime'=>true,'payments.manual.enabled'=>true,'payments.manual.esewa_id'=>'ESEWA-OWNER-1','payments.manual.khalti_id'=>'KHALTI-OWNER-1','payments.manual.bank_details'=>'Test Bank, 1234567890']);}
+    private function submit($user,$over=[]) {return $this->actingAs($user)->post(route('learn.payments.manual'),array_merge(['method'=>'esewa','reference'=>'TXN-1','sender'=>'9800000001'],$over));}
+    private function pending($user,$ref='TXN-1') {return PremiumPayment::create(['id'=>(string)Str::uuid(),'user_id'=>$user->id,'gateway'=>'manual','live'=>true,'amount_paisa'=>50000,'access_days'=>0,'provider_id'=>$ref,'manual_method'=>'esewa','manual_sender'=>'9800000001']);}
+    public function test_manual_submit_creates_pending_payment_with_server_price():void {
+        $user=User::factory()->create(['is_active'=>true]);
+        $this->submit($user,['amount_paisa'=>1])->assertRedirect();
+        $p=PremiumPayment::first();
+        $this->assertSame('manual',$p->gateway);$this->assertSame('Pending',$p->status);$this->assertSame(50000,$p->amount_paisa);
+        $this->assertSame(0,$p->access_days);$this->assertSame('TXN-1',$p->provider_id);$this->assertSame('esewa',$p->manual_method);
+        $this->assertSame('9800000001',$p->manual_sender);$this->assertTrue($p->live);
+        $this->assertFalse($user->fresh()->hasPremium());
+    }
+    public function test_manual_submit_rejects_unconfigured_method_duplicate_reference_and_second_pending():void {
+        $user=User::factory()->create(['is_active'=>true]);$other=User::factory()->create(['is_active'=>true]);
+        config(['payments.manual.bank_details'=>null]);
+        $this->submit($user,['method'=>'bank'])->assertSessionHasErrors('method');
+        $this->submit($user)->assertRedirect();
+        $this->submit($other,['reference'=>'TXN-1'])->assertSessionHas('error');
+        $this->assertSame(1,PremiumPayment::count());
+        $this->submit($user,['reference'=>'TXN-2'])->assertRedirect(route('learn.payments.show',PremiumPayment::first()));
+        $this->assertSame(1,PremiumPayment::count());
+    }
+    public function test_manual_disabled_returns_503():void {
+        $user=User::factory()->create(['is_active'=>true]);
+        config(['payments.manual.enabled'=>false]);
+        $this->submit($user)->assertStatus(503);
+        $this->assertSame(0,PremiumPayment::count());
+    }
+    public function test_premium_page_shows_coming_soon_online_and_manual_form():void {
+        $user=User::factory()->create(['is_active'=>true]);
+        $this->actingAs($user)->get(route('learn.premium'))->assertOk()
+            ->assertSee('coming soon')->assertSee('Pay manually')->assertSee('eSewa ID:')->assertSee('Demo only')
+            ->assertDontSee('Pay with eSewa')->assertSee(route('learn.payments.manual'));
+    }
+    public function test_demo_banner_hidden_when_demo_off():void {
+        $user=User::factory()->create(['is_active'=>true]);
+        config(['payments.manual.demo'=>false]);
+        $this->actingAs($user)->get(route('learn.premium'))->assertOk()
+            ->assertSee('Pay manually')->assertDontSee('Demo only');
+    }
+    public function test_only_real_details_are_offered_when_demo_off():void {
+        $user=User::factory()->create(['is_active'=>true]);
+        config(['payments.manual.demo'=>false,'payments.manual.esewa_id'=>'REAL-ESEWA-1','payments.manual.khalti_id'=>null,'payments.manual.bank_details'=>null]);
+        $this->actingAs($user)->get(route('learn.premium'))->assertOk()
+            ->assertSee('REAL-ESEWA-1')->assertDontSee('Khalti ID:')->assertDontSee('Bank transfer:')
+            ->assertDontSee('Demo only');
+        $this->submit($user,['method'=>'khalti'])->assertSessionHasErrors('method');
+    }
+    public function test_manual_show_page_has_no_gateway_verify_button():void {
+        $user=User::factory()->create(['is_active'=>true]);$p=$this->pending($user);
+        $this->actingAs($user)->get(route('learn.payments.show',$p))->assertOk()
+            ->assertSee('waiting for review')->assertDontSee('Check payment status');
+    }
+    public function test_admin_approve_grants_lifetime_premium_and_resolves_ticket():void {
+        $admin=User::factory()->create(['role'=>'Admin','is_active'=>true]);
+        $user=User::factory()->create(['is_active'=>true]);$p=$this->pending($user);
+        $ticket=SupportTicket::create(['user_id'=>$user->id,'type'=>'Feature request','subject'=>'Premium upgrade request','status'=>'New','message'=>'Please upgrade me.']);
+        $this->actingAs($admin)->post(route('admin.payments.manual-approve',$p))->assertRedirect();
+        $this->assertSame('Paid',$p->fresh()->status);$this->assertSame('TXN-1',$p->fresh()->transaction_id);
+        $this->assertNotNull($p->fresh()->paid_at);$this->assertTrue($user->fresh()->hasPremium());
+        $this->assertTrue($user->fresh()->premium_until->greaterThan(now()->addYears(90)));
+        $this->assertSame('Resolved',$ticket->fresh()->status);
+        $until=$user->fresh()->premium_until;
+        $this->actingAs($admin)->post(route('admin.payments.manual-approve',$p))->assertSessionHas('error');
+        $this->assertTrue($until->equalTo($user->fresh()->premium_until));
+    }
+    public function test_admin_reject_marks_rejected_without_premium():void {
+        $admin=User::factory()->create(['role'=>'Admin','is_active'=>true]);
+        $user=User::factory()->create(['is_active'=>true]);$p=$this->pending($user);
+        $this->actingAs($admin)->post(route('admin.payments.manual-reject',$p),['reason'=>'Reference not found.'])->assertRedirect();
+        $this->assertSame('Rejected',$p->fresh()->status);$this->assertSame('Reference not found.',$p->fresh()->review_note);
+        $this->assertFalse($user->fresh()->hasPremium());
+        $this->actingAs($user)->get(route('learn.payments.show',$p))->assertOk()->assertSee('not approved')->assertSee('Reference not found.');
+    }
+    public function test_non_admin_cannot_approve_or_reject_manual():void {
+        $user=User::factory()->create(['is_active'=>true]);$p=$this->pending($user);
+        $this->actingAs($user)->post(route('admin.payments.manual-approve',$p))->assertForbidden();
+        $this->actingAs($user)->post(route('admin.payments.manual-reject',$p))->assertForbidden();
+        $this->assertSame('Pending',$p->fresh()->status);
+    }
+    public function test_premium_auto_verify_skips_manual_payments():void {
+        $user=User::factory()->create(['is_active'=>true]);$this->pending($user);
+        Http::fake();
+        $this->actingAs($user)->get(route('learn.premium'))->assertOk();
+        Http::assertNothingSent();
+        $this->assertSame('Pending',PremiumPayment::first()->status);
+    }
+}

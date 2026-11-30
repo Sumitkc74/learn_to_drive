@@ -1,4 +1,13 @@
 <?php
+// Manual payment receiving details. Real values come from Render; when
+// none of the three is set, clearly-marked demo test accounts are shown
+// instead so the flow can be tried end to end. Setting any one of them
+// in Render switches the page to the real values automatically — demo
+// test accounts are never mixed in with real ones.
+$manualEsewaId = env('MANUAL_PAYMENT_ESEWA_ID');
+$manualKhaltiId = env('MANUAL_PAYMENT_KHALTI_ID');
+$manualBankDetails = env('MANUAL_PAYMENT_BANK_DETAILS');
+$manualDemo = ! ($manualEsewaId || $manualKhaltiId || $manualBankDetails);
 return [
     'enabled'=>(bool)env('PREMIUM_PAYMENTS_ENABLED',false),
     'live'=>(bool)env('PREMIUM_PAYMENTS_LIVE',false),
@@ -12,4 +21,14 @@ return [
     'khalti_key'=>env('KHALTI_SECRET_KEY'),
     'esewa_code'=>env('ESEWA_PRODUCT_CODE'),
     'esewa_secret'=>env('ESEWA_SECRET_KEY'),
+    // Manual payment: the learner pays by bank transfer or to the
+    // owner's personal eSewa/Khalti wallet, then submits the transaction
+    // reference; an admin reviews it and approves.
+    'manual'=>[
+        'enabled'=>(bool)env('MANUAL_PAYMENTS_ENABLED',true),
+        'demo'=>$manualDemo,
+        'esewa_id'=>$manualEsewaId ?: ($manualDemo ? '9806800001' : null),
+        'khalti_id'=>$manualKhaltiId ?: ($manualDemo ? '9800000000' : null),
+        'bank_details'=>$manualBankDetails ?: ($manualDemo ? 'Demo Bank — Account 0000000000' : null),
+    ],
 ];

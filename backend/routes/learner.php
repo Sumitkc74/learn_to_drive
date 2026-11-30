@@ -71,6 +71,7 @@ Route::prefix('learn')->name('learn.')->group(function () {
         });
         Route::get('premium/payments',[\App\Http\Controllers\Learner\PaymentController::class,'index'])->name('payments');
         Route::post('premium/checkout',[\App\Http\Controllers\Learner\PaymentController::class,'checkout'])->middleware('throttle:3,1,premium-payment')->name('payments.checkout');
+        Route::post('premium/manual',[\App\Http\Controllers\Learner\PaymentController::class,'manual'])->middleware('throttle:3,1,premium-payment')->name('payments.manual');
         Route::get('premium/payments/{id}',[\App\Http\Controllers\Learner\PaymentController::class,'show'])->name('payments.show');
         Route::get('premium/payments/{id}/return',[\App\Http\Controllers\Learner\PaymentController::class,'verify'])->middleware('throttle:6,1,payment-check')->name('payments.return');
         Route::post('premium/payments/{id}/verify',[\App\Http\Controllers\Learner\PaymentController::class,'verify'])->middleware('throttle:6,1,payment-check')->name('payments.verify');

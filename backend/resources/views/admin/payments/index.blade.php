@@ -19,8 +19,8 @@
         'items' => $payments,
         'sortOptions' => ['created_at' => 'Date', 'amount_paisa' => 'Amount', 'status' => 'Status', 'gateway' => 'Gateway'],
         'filters' => [
-            'status' => ['label' => 'Status', 'options' => ['Pending' => 'Pending', 'Paid' => 'Paid', 'Refunded' => 'Refunded']],
-            'gateway' => ['label' => 'Gateway', 'options' => ['khalti' => 'Khalti', 'esewa' => 'eSewa']],
+            'status' => ['label' => 'Status', 'options' => ['Pending' => 'Pending', 'Paid' => 'Paid', 'Refunded' => 'Refunded', 'Rejected' => 'Rejected']],
+            'gateway' => ['label' => 'Gateway', 'options' => ['khalti' => 'Khalti', 'esewa' => 'eSewa', 'manual' => 'Manual']],
         ],
     ])
 
@@ -41,17 +41,27 @@
                 @forelse($payments as $payment)
                     <tr>
                         <td>{{ $payment->user?->name ?? 'Unknown user' }}</td>
-                        <td>{{ $payment->gateway === 'esewa' ? 'eSewa' : 'Khalti' }} {{ $payment->live ? '' : '(sandbox)' }}</td>
+                        <td>@if($payment->gateway === 'manual')Manual ({{ $payment->manual_method === 'esewa' ? 'eSewa' : ($payment->manual_method === 'khalti' ? 'Khalti' : 'Bank transfer') }})<br><small class="text-muted">Ref: {{ $payment->provider_id }} · From: {{ $payment->manual_sender }}</small>@if($payment->manual_note)<br><small class="text-muted">{{ $payment->manual_note }}</small>@endif@else{{ $payment->gateway === 'esewa' ? 'eSewa' : 'Khalti' }} {{ $payment->live ? '' : '(sandbox)' }}@endif</td>
                         <td>NPR {{ number_format($payment->amount_paisa / 100, 2) }}</td>
                         <td>
-                            <span class="badge badge-{{ $payment->status === 'Paid' ? 'success' : ($payment->status === 'Refunded' ? 'secondary' : 'warning') }}">
+                            <span class="badge badge-{{ $payment->status === 'Paid' ? 'success' : ($payment->status === 'Refunded' ? 'secondary' : ($payment->status === 'Rejected' ? 'danger' : 'warning')) }}">
                                 {{ $payment->status }}
                             </span>
                         </td>
                         <td>{{ $payment->paid_at?->format('M j, Y H:i') ?? '—' }}</td>
                         <td>{{ $payment->access_until?->format('M j, Y H:i') ?? '—' }}</td>
                         <td>
-                            @if($payment->status === 'Paid')
+                            @if($payment->gateway === 'manual' && $payment->status === 'Pending')
+                                <form action="{{ route('admin.payments.manual-approve', $payment) }}" method="POST" class="d-inline" onsubmit="return confirm('Approve this manual payment and activate Premium?');">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                </form>
+                                <form action="{{ route('admin.payments.manual-reject', $payment) }}" method="POST" class="d-flex align-items-center gap-2 mt-1" onsubmit="return confirm('Reject this manual payment?');">
+                                    @csrf
+                                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="Rejection reason" aria-label="Rejection reason" maxlength="1000" style="min-width: 180px;">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                </form>
+                            @elseif($payment->status === 'Paid')
                                 <form action="{{ route('admin.payments.refund', $payment) }}" method="POST" class="d-flex align-items-center gap-2" onsubmit="return confirm('Refund this payment and revoke access?');">
                                     @csrf
                                     <input type="text" name="reason" class="form-control form-control-sm" placeholder="Refund reason" aria-label="Refund reason" maxlength="1000" style="min-width: 180px;">

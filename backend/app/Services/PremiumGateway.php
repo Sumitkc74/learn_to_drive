@@ -50,16 +50,30 @@ class PremiumGateway {
         DB::transaction(function()use($p,$transaction){
             $payment=PremiumPayment::lockForUpdate()->findOrFail($p->id);
             if($payment->status==='Paid')return;
-            $user=User::lockForUpdate()->findOrFail($payment->user_id);
-            // access_days 0 means lifetime: a 100-year expiry, which
-            // hasPremium() treats as active. Timed access stacks onto
-            // any existing future expiry; lifetime resets to now + 100y.
-            $until=$payment->access_days>0
-                ? ($user->premium_until?->isFuture()?$user->premium_until->copy():now())->addDays($payment->access_days)
-                : now()->addYears(100);
-            $user->forceFill(['premium_until'=>$until])->save();
-            $payment->update(['status'=>'Paid','transaction_id'=>$transaction,'paid_at'=>now(),'access_until'=>$until]);
+            $this->grant($payment,$transaction);
         });return true;
+    }
+    // Manual payment approval: the admin has checked the learner's
+    // transaction reference against the receiving account, so no gateway
+    // lookup runs. Same grant as a verified gateway payment.
+    public function grantManual(PremiumPayment $p,string $transactionId):void {
+        DB::transaction(function()use($p,$transactionId){
+            $payment=PremiumPayment::lockForUpdate()->findOrFail($p->id);
+            if($payment->status==='Paid')return;
+            if($payment->gateway!=='manual' || $payment->status!=='Pending')throw new \RuntimeException('Only a pending manual payment can be approved.');
+            $this->grant($payment,$transactionId);
+        });
+    }
+    private function grant(PremiumPayment $payment,string $transaction):void {
+        $user=User::lockForUpdate()->findOrFail($payment->user_id);
+        // access_days 0 means lifetime: a 100-year expiry, which
+        // hasPremium() treats as active. Timed access stacks onto
+        // any existing future expiry; lifetime resets to now + 100y.
+        $until=$payment->access_days>0
+            ? ($user->premium_until?->isFuture()?$user->premium_until->copy():now())->addDays($payment->access_days)
+            : now()->addYears(100);
+        $user->forceFill(['premium_until'=>$until])->save();
+        $payment->update(['status'=>'Paid','transaction_id'=>$transaction,'paid_at'=>now(),'access_until'=>$until]);
     }
 
     public function refund(PremiumPayment $payment, ?string $reason = null): bool

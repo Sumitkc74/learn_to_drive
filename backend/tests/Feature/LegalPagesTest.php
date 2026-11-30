@@ -137,8 +137,8 @@ class LegalPagesTest extends TestCase
     public function test_premium_page_shows_not_live_and_refund_lines_to_guests(): void
     {
         $this->get(route('learn.premium'))->assertOk()
-            ->assertSee('Online checkout is not available yet')
-            ->assertSee('no money is taken')
+            ->assertSee('Online checkout is coming soon')
+            ->assertSee('You can pay manually after creating an account')
             ->assertSee('Rs 500, a one-time payment for lifetime access')
             ->assertSee('no automatic renewal')
             ->assertSee('we will look into a refund');

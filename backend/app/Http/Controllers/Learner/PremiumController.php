@@ -16,7 +16,7 @@ class PremiumController extends \App\Http\Controllers\Controller {
             $last=session('premium_auto_verify_at');
             if(!$last || now()->diffInMinutes($last)>=5){
                 session(['premium_auto_verify_at'=>now()]);
-                $pending=\App\Models\PremiumPayment::where('user_id',auth()->id())->where('status','Pending')->where('created_at','>=',now()->subDay())->latest()->limit(3)->get();
+                $pending=\App\Models\PremiumPayment::where('user_id',auth()->id())->where('status','Pending')->where('gateway','!=','manual')->where('created_at','>=',now()->subDay())->latest()->limit(3)->get();
                 foreach($pending as $p){try{$gateway->verify($p);}catch(\Throwable $e){}}
             }
         }

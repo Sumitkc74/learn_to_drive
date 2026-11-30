@@ -2,10 +2,38 @@
 namespace App\Http\Controllers\Learner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use App\Models\PremiumPayment;
 use App\Services\PremiumGateway;
 class PaymentController extends \App\Http\Controllers\Controller {
     public function index(Request $r){return view('learner.payments',['payments'=>PremiumPayment::where('user_id',$r->user()->id)->latest()->paginate(10)]);}
+    // Manual payment: the learner has already paid by bank transfer or
+    // to the owner's personal wallet. Only the reference is recorded
+    // here; Premium activates when an admin approves it.
+    public function manual(Request $r){
+        abort_unless(config('payments.manual.enabled') && (int)config('payments.amount_paisa')>=1000,503,__('Manual payment is not available yet.'));
+        if($r->user()->hasPremium())return redirect()->route('learn.premium')->with('success',__('Premium is active'));
+        $methods=$this->manualMethods();
+        $data=$r->validate([
+            'method'=>['required',Rule::in($methods)],
+            'reference'=>['required','string','max:100'],
+            'sender'=>['required','string','max:100'],
+            'note'=>['nullable','string','max:500'],
+        ]);
+        $existing=PremiumPayment::where('user_id',$r->user()->id)->where('gateway','manual')->where('status','Pending')->first();
+        if($existing)return redirect()->route('learn.payments.show',$existing)->with('error',__('You already have a manual payment waiting for review.'));
+        if(PremiumPayment::where('gateway','manual')->where('provider_id',$data['reference'])->exists())return back()->withInput()->with('error',__('This transaction reference has already been submitted.'));
+        $p=PremiumPayment::create(['id'=>(string)Str::uuid(),'user_id'=>$r->user()->id,'gateway'=>'manual','live'=>true,'amount_paisa'=>config('payments.amount_paisa'),'access_days'=>config('payments.lifetime')?0:config('payments.days'),'provider_id'=>$data['reference'],'manual_method'=>$data['method'],'manual_sender'=>$data['sender'],'manual_note'=>$data['note']??null]);
+        return redirect()->route('learn.payments.show',$p)->with('success',__('Manual payment submitted. The admin team will review your reference and activate Premium.'));
+    }
+    // Only payment methods with receiving details configured are offered.
+    public function manualMethods():array {
+        $methods=[];
+        if(config('payments.manual.esewa_id'))$methods[]='esewa';
+        if(config('payments.manual.khalti_id'))$methods[]='khalti';
+        if(config('payments.manual.bank_details'))$methods[]='bank';
+        return $methods;
+    }
     public function checkout(Request $r,PremiumGateway $gateway){
         $data=$r->validate(['gateway'=>'required|in:khalti,esewa']);
         abort_unless($gateway->ready($data['gateway']),503,__('This payment option is not configured.'));

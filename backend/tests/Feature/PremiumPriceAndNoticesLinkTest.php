@@ -51,6 +51,6 @@ class PremiumPriceAndNoticesLinkTest extends TestCase
             ->assertOk()
             ->assertSee('Rs 500')
             ->assertSee('one-time payment for lifetime access')
-            ->assertSee('Online checkout is not available yet.');
+            ->assertSee('Online checkout (Khalti / eSewa) is coming soon.');
     }
 }
