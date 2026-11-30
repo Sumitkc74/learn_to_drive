@@ -14,7 +14,7 @@
         <div class="col-md">
             <div class="d-flex align-items-center flex-wrap mb-2"><h2 class="mb-0 mr-2">{{ $user->name }}</h2><span class="badge badge-primary mr-2">{{ $user->role === 'PremiumUser' ? 'Premium User' : $user->role }}</span><span class="badge badge-{{ $user->is_active ? 'success' : 'danger' }}">{{ $user->is_active ? 'Active' : 'Suspended' }}</span></div>
             <p class="mb-2"><i class="fas fa-envelope mr-2 text-muted"></i>{{ $user->email }} <span class="badge badge-{{ $user->hasVerifiedEmail() ? 'success' : 'warning' }}">{{ $user->hasVerifiedEmail() ? 'Verified' : 'Not verified' }}</span></p>
-            <p class="mb-2"><i class="fas fa-phone mr-2 text-muted"></i>{{ $user->phoneNumber }} <span class="badge badge-{{ $user->phone_verified_at ? 'success' : 'warning' }}">{{ $user->phone_verified_at ? 'Verified' : 'Not verified' }}</span></p>
+            <p class="mb-2"><i class="fas fa-phone-alt mr-2 text-muted"></i>{{ $user->phoneNumber }} <span class="badge badge-{{ $user->phone_verified_at ? 'success' : 'warning' }}">{{ $user->phone_verified_at ? 'Verified' : 'Not verified' }}</span></p>
             <p class="mb-1 text-muted">Joined {{ $user->created_at->format('M j, Y') }}</p><p class="mb-0 text-muted">Last login: {{ $user->last_login_at?->format('M j, Y g:i A') ?? 'Never' }}</p>
         </div>
         <div class="col-md-auto mt-3 mt-md-0"><a href="{{ route('editUser', $user->id) }}" class="btn btn-primary"><i class="fas fa-edit mr-2"></i>Edit Account</a></div>

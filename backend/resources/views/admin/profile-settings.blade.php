@@ -266,7 +266,7 @@
                 </div>
 
                 <div class="ltd-profile-item">
-                    <span class="ltd-profile-item__icon"><i class="fas fa-phone"></i></span>
+                    <span class="ltd-profile-item__icon"><i class="fas fa-phone-alt"></i></span>
                     <div>
                         <span class="ltd-profile-item__label">Phone Number</span>
                         <span class="ltd-profile-item__value">
