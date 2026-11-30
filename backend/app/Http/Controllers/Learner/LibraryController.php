@@ -35,7 +35,7 @@ class LibraryController extends \App\Http\Controllers\Controller {
             $table=(new $class)->getTable();
             $query->orderByRaw("(SELECT CASE WHEN file_name IN ('question-bank-english.pdf','question-bank-nepali.pdf') THEN 0 ELSE 1 END FROM media WHERE media.model_type = ? AND media.model_id = {$table}.id ORDER BY media.id LIMIT 1)",[(new $class)->getMorphClass()]);
         }
-        $items=$query->latest('id')->paginate(12)->withQueryString();
+        $items=$query->latest('id')->paginate($type==='notice' ? 25 : 12)->withQueryString();
         return view('learner.library',compact('type','title','field','intro','items'));
     }
     public function show(string $type,int $id){

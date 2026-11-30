@@ -31,7 +31,7 @@
 @elseif($manualMethods)
 @if((int)config('payments.amount_paisa')>0)
 @if(config('payments.manual.demo'))<p class="alert">{{ __('Demo only — these are test accounts. Do not send real money.') }}</p>@endif
-<p>{{ __('Pay') }} <strong>{{ __('NPR') }} {{ number_format(config('payments.amount_paisa')/100,2) }}</strong> {{ __('to one of these accounts, then submit your transaction reference below. The admin team will check it and activate Premium.') }}</p>
+<p>{{ __('Pay') }} <strong>{{ __('NPR') }} {{ number_format(config('payments.amount_paisa')/100,2) }}</strong> {{ __('to one of these accounts, then submit your details below. The admin team will check it and activate Premium.') }}</p>
 <ul>
 @if(in_array('esewa',$manualMethods))<li>{{ __('eSewa ID:') }} {{ config('payments.manual.esewa_id') }}</li>@endif
 @if(in_array('khalti',$manualMethods))<li>{{ __('Khalti ID:') }} {{ config('payments.manual.khalti_id') }}</li>@endif
@@ -39,7 +39,6 @@
 </ul>
 @auth<form method="post" action="{{ route('learn.payments.manual') }}" class="stack">@csrf
 <label>{{ __('How did you pay?') }}<select name="method" required>@foreach($manualMethods as $method)<option value="{{ $method }}" @selected(old('method')===$method)>{{ $method==='esewa'?'eSewa':($method==='khalti'?'Khalti':__('Bank transfer')) }}</option>@endforeach</select></label>
-<label>{{ __('Transaction reference') }}<input name="reference" required maxlength="100" value="{{ old('reference') }}"></label>
 <label>{{ __('Your wallet number / account name') }}<input name="sender" required maxlength="100" value="{{ old('sender') }}"></label>
 <label>{{ __('Note (optional)') }}<input name="note" maxlength="500" value="{{ old('note') }}"></label>
 <button class="button">{{ __('Submit manual payment') }}</button></form>@endauth

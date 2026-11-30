@@ -8,25 +8,24 @@ use App\Models\{User,PremiumPayment,SupportTicket};
 class ManualPremiumPaymentTest extends TestCase {
     use RefreshDatabase;
     protected function setUp():void {parent::setUp();config(['payments.enabled'=>false,'payments.live'=>true,'payments.amount_paisa'=>50000,'payments.days'=>0,'payments.lifetime'=>true,'payments.manual.enabled'=>true,'payments.manual.esewa_id'=>'ESEWA-OWNER-1','payments.manual.khalti_id'=>'KHALTI-OWNER-1','payments.manual.bank_details'=>'Test Bank, 1234567890']);}
-    private function submit($user,$over=[]) {return $this->actingAs($user)->post(route('learn.payments.manual'),array_merge(['method'=>'esewa','reference'=>'TXN-1','sender'=>'9800000001'],$over));}
-    private function pending($user,$ref='TXN-1') {return PremiumPayment::create(['id'=>(string)Str::uuid(),'user_id'=>$user->id,'gateway'=>'manual','live'=>true,'amount_paisa'=>50000,'access_days'=>0,'provider_id'=>$ref,'manual_method'=>'esewa','manual_sender'=>'9800000001']);}
+    private function submit($user,$over=[]) {return $this->actingAs($user)->post(route('learn.payments.manual'),array_merge(['method'=>'esewa','sender'=>'9800000001'],$over));}
+    private function pending($user) {return PremiumPayment::create(['id'=>(string)Str::uuid(),'user_id'=>$user->id,'gateway'=>'manual','live'=>true,'amount_paisa'=>50000,'access_days'=>0,'provider_id'=>null,'manual_method'=>'esewa','manual_sender'=>'9800000001']);}
     public function test_manual_submit_creates_pending_payment_with_server_price():void {
         $user=User::factory()->create(['is_active'=>true]);
         $this->submit($user,['amount_paisa'=>1])->assertRedirect();
         $p=PremiumPayment::first();
         $this->assertSame('manual',$p->gateway);$this->assertSame('Pending',$p->status);$this->assertSame(50000,$p->amount_paisa);
-        $this->assertSame(0,$p->access_days);$this->assertSame('TXN-1',$p->provider_id);$this->assertSame('esewa',$p->manual_method);
+        $this->assertSame(0,$p->access_days);$this->assertNull($p->provider_id);$this->assertSame('esewa',$p->manual_method);
         $this->assertSame('9800000001',$p->manual_sender);$this->assertTrue($p->live);
         $this->assertFalse($user->fresh()->hasPremium());
     }
-    public function test_manual_submit_rejects_unconfigured_method_duplicate_reference_and_second_pending():void {
-        $user=User::factory()->create(['is_active'=>true]);$other=User::factory()->create(['is_active'=>true]);
+    public function test_manual_submit_rejects_unconfigured_method_and_second_pending():void {
+        $user=User::factory()->create(['is_active'=>true]);
         config(['payments.manual.bank_details'=>null]);
         $this->submit($user,['method'=>'bank'])->assertSessionHasErrors('method');
         $this->submit($user)->assertRedirect();
-        $this->submit($other,['reference'=>'TXN-1'])->assertSessionHas('error');
         $this->assertSame(1,PremiumPayment::count());
-        $this->submit($user,['reference'=>'TXN-2'])->assertRedirect(route('learn.payments.show',PremiumPayment::first()));
+        $this->submit($user)->assertRedirect(route('learn.payments.show',PremiumPayment::first()));
         $this->assertSame(1,PremiumPayment::count());
     }
     public function test_manual_disabled_returns_503():void {
@@ -77,7 +76,7 @@ class ManualPremiumPaymentTest extends TestCase {
         $user=User::factory()->create(['is_active'=>true]);$p=$this->pending($user);
         $ticket=SupportTicket::create(['user_id'=>$user->id,'type'=>'Feature request','subject'=>'Premium upgrade request','status'=>'New','message'=>'Please upgrade me.']);
         $this->actingAs($admin)->post(route('admin.payments.manual-approve',$p))->assertRedirect();
-        $this->assertSame('Paid',$p->fresh()->status);$this->assertSame('TXN-1',$p->fresh()->transaction_id);
+        $this->assertSame('Paid',$p->fresh()->status);$this->assertSame($p->id,$p->fresh()->transaction_id);
         $this->assertNotNull($p->fresh()->paid_at);$this->assertTrue($user->fresh()->hasPremium());
         $this->assertTrue($user->fresh()->premium_until->greaterThan(now()->addYears(90)));
         $this->assertSame('Resolved',$ticket->fresh()->status);

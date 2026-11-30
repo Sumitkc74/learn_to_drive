@@ -16,15 +16,13 @@ class PaymentController extends \App\Http\Controllers\Controller {
         $methods=$this->manualMethods();
         $data=$r->validate([
             'method'=>['required',Rule::in($methods)],
-            'reference'=>['required','string','max:100'],
             'sender'=>['required','string','max:100'],
             'note'=>['nullable','string','max:500'],
         ]);
         $existing=PremiumPayment::where('user_id',$r->user()->id)->where('gateway','manual')->where('status','Pending')->first();
         if($existing)return redirect()->route('learn.payments.show',$existing)->with('error',__('You already have a manual payment waiting for review.'));
-        if(PremiumPayment::where('gateway','manual')->where('provider_id',$data['reference'])->exists())return back()->withInput()->with('error',__('This transaction reference has already been submitted.'));
-        $p=PremiumPayment::create(['id'=>(string)Str::uuid(),'user_id'=>$r->user()->id,'gateway'=>'manual','live'=>true,'amount_paisa'=>config('payments.amount_paisa'),'access_days'=>config('payments.lifetime')?0:config('payments.days'),'provider_id'=>$data['reference'],'manual_method'=>$data['method'],'manual_sender'=>$data['sender'],'manual_note'=>$data['note']??null]);
-        return redirect()->route('learn.payments.show',$p)->with('success',__('Manual payment submitted. The admin team will review your reference and activate Premium.'));
+        $p=PremiumPayment::create(['id'=>(string)Str::uuid(),'user_id'=>$r->user()->id,'gateway'=>'manual','live'=>true,'amount_paisa'=>config('payments.amount_paisa'),'access_days'=>config('payments.lifetime')?0:config('payments.days'),'provider_id'=>null,'manual_method'=>$data['method'],'manual_sender'=>$data['sender'],'manual_note'=>$data['note']??null]);
+        return redirect()->route('learn.payments.show',$p)->with('success',__('Manual payment submitted. The admin team will check your payment and activate Premium.'));
     }
     // Only payment methods with receiving details configured are offered.
     public function manualMethods():array {
