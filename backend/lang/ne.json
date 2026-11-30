@@ -1204,5 +1204,6 @@
   "You can submit a new manual payment from the Premium page.": "तपाईँले प्रिमियम पृष्ठबाट नयाँ म्यानुअल भुक्तानी बुझाउन सक्नुहुन्छ।",
   "Your manual payment is waiting for review. The admin team will check your transaction reference and activate Premium. Do not pay again while this payment is pending.": "तपाईँको म्यानुअल भुक्तानी समीक्षाको प्रतीक्षामा छ। एडमिन टोलीले तपाईँको कारोबार सन्दर्भ जाँचेर प्रिमियम सक्रिय गर्नेछ। यो भुक्तानी विचाराधीन रह्दा फेरि भुक्तानी नगर्नुहोस्।",
   "Pay": "भुक्तानी गर्नुहोस्",
-  "Demo only — these are test accounts. Do not send real money.": "डेमो मात्र — यी परीक्षण खाताहरू हुन्। वास्तविक पैसा नपठाउनुहोस्।"
+  "Demo only — these are test accounts. Do not send real money.": "डेमो मात्र — यी परीक्षण खाताहरू हुन्। वास्तविक पैसा नपठाउनुहोस्।",
+  "The price is not available right now. Please try again later.": "मूल्य अहिले उपलब्ध छैन। पछि फेरि प्रयास गर्नुहोस्।"
 }

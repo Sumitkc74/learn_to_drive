@@ -20,6 +20,12 @@ class PremiumPaymentTest extends TestCase {
         config(['payments.enabled'=>false]);
         $this->post(route('learn.payments.checkout'),['gateway'=>'khalti'])->assertStatus(503);
     }
+    public function test_checkout_returns_503_when_price_is_missing():void {
+        $user=User::factory()->create(['is_active'=>true]);$this->actingAs($user);
+        config(['payments.amount_paisa'=>0]);
+        $this->post(route('learn.payments.checkout'),['gateway'=>'khalti'])->assertStatus(503);
+        $this->assertSame(0,PremiumPayment::count());
+    }
     public function test_khalti_grant_is_verified_owned_idempotent_and_expires():void {
         $user=User::factory()->create(['is_active'=>true]);$p=$this->order($user);
         Http::fake(['*'=>Http::response(['pidx'=>$p->provider_id,'status'=>'Completed','total_amount'=>49900,'transaction_id'=>'txn-one','refunded'=>false])]);

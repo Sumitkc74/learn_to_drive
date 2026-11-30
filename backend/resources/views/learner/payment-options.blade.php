@@ -3,9 +3,13 @@
 @php($pendingManual=auth()->check() ? \App\Models\PremiumPayment::where('user_id',auth()->id())->where('gateway','manual')->where('status','Pending')->first() : null)
 <section class="card premium-upgrade"><h2>{{ __($premium?'Extend Premium':'Upgrade to Premium') }}</h2>
 @if($gateways->isNotEmpty())
+@if((int)config('payments.amount_paisa')>0)
 @if(config('payments.lifetime'))<p><strong>{{ __('NPR') }} {{ number_format(config('payments.amount_paisa')/100,2) }}</strong> {{ __('· Lifetime access. One-time payment; no automatic renewal.') }}</p>@else<p><strong>{{ __('NPR') }} {{ number_format(config('payments.amount_paisa')/100,2) }}</strong> {{ __('for') }} {{ config('payments.days') }} {{ __('days. One-time payment; no automatic renewal.') }}</p>@endif
 @unless(config('payments.live'))<p class="alert">{{ __('Sandbox checkout — test payments only.') }}</p>@endunless
 @auth<div class="actions">@foreach($gateways as $gateway)<form method="post" action="{{ route('learn.payments.checkout') }}">@csrf<input type="hidden" name="gateway" value="{{ $gateway }}"><button class="button">{{ __('Pay with') }} {{ $gateway==='esewa'?'eSewa':'Khalti' }}</button></form>@endforeach</div>@endauth
+@else
+<p class="alert">{{ __('The price is not available right now. Please try again later.') }}</p>
+@endif
 @else
 <p>{{ __('Online checkout (Khalti / eSewa) is coming soon. Premium is Rs 500, a one-time payment for lifetime access.') }}</p>
 @unless($premium)@auth<form action="{{ route('learn.premium.request') }}" method="post">@csrf<button class="button">{{ __('Request Premium upgrade') }}</button></form>@endauth @endunless
@@ -15,6 +19,7 @@
 @if($pendingManual)
 <p>{{ __('Your manual payment is waiting for review.') }} <a href="{{ route('learn.payments.show',$pendingManual) }}">{{ __('View status →') }}</a></p>
 @elseif($manualMethods)
+@if((int)config('payments.amount_paisa')>0)
 @if(config('payments.manual.demo'))<p class="alert">{{ __('Demo only — these are test accounts. Do not send real money.') }}</p>@endif
 <p>{{ __('Pay') }} <strong>{{ __('NPR') }} {{ number_format(config('payments.amount_paisa')/100,2) }}</strong> {{ __('to one of these accounts, then submit your transaction reference below. The admin team will check it and activate Premium.') }}</p>
 <ul>
@@ -28,6 +33,9 @@
 <label>{{ __('Your wallet number / account name') }}<input name="sender" required maxlength="100" value="{{ old('sender') }}"></label>
 <label>{{ __('Note (optional)') }}<input name="note" maxlength="500" value="{{ old('note') }}"></label>
 <button class="button">{{ __('Submit manual payment') }}</button></form>@endauth
+@else
+<p class="alert">{{ __('The price is not available right now. Please try again later.') }}</p>
+@endif
 @else
 <p>{{ __('Manual payment details are being set up. Contact support and we will help you upgrade.') }}</p>
 @endif

@@ -41,6 +41,18 @@ class ManualPremiumPaymentTest extends TestCase {
             ->assertSee('coming soon')->assertSee('Pay manually')->assertSee('eSewa ID:')->assertSee('Demo only')
             ->assertDontSee('Pay with eSewa')->assertSee(route('learn.payments.manual'));
     }
+    public function test_premium_page_never_shows_zero_price():void {
+        $user=User::factory()->create(['is_active'=>true]);
+        config(['payments.amount_paisa'=>0]);
+        $this->actingAs($user)->get(route('learn.premium'))->assertOk()
+            ->assertSee('The price is not available right now. Please try again later.')
+            ->assertDontSee('NPR 0.00')->assertDontSee('eSewa ID:')->assertDontSee('ESEWA-OWNER-1');
+    }
+    public function test_premium_page_shows_configured_price():void {
+        $user=User::factory()->create(['is_active'=>true]);
+        $this->actingAs($user)->get(route('learn.premium'))->assertOk()
+            ->assertSee('NPR 500.00')->assertDontSee('The price is not available right now.');
+    }
     public function test_demo_banner_hidden_when_demo_off():void {
         $user=User::factory()->create(['is_active'=>true]);
         config(['payments.manual.demo'=>false]);
