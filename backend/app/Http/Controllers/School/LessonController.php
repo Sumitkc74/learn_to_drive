@@ -2,7 +2,8 @@
 namespace App\Http\Controllers\School;
 
 use App\Http\Controllers\Controller;
-use App\Models\{DrivingLesson, LessonBooking, LessonVehicle, PrivateLessonRequest, User};
+use App\Models\{DrivingLesson, LessonBooking, LessonSchedule, LessonVehicle, PrivateLessonRequest, User};
+use App\Services\RecurringLessonGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -27,7 +28,46 @@ class LessonController extends Controller
         $requests = PrivateLessonRequest::where('instructor_id', $request->user()->id)
             ->with(['learner:id,name,email', 'school:id,name', 'vehicle'])
             ->orderByRaw("CASE WHEN status = 'Pending' THEN 0 ELSE 1 END")->orderBy('starts_at')->take(20)->get();
-        return view('school.lessons', compact('schools', 'vehicles', 'lessons', 'requests'));
+        $schedules = LessonSchedule::where('instructor_id', $request->user()->id)->with('vehicle.school')->orderBy('id')->get();
+        return view('school.lessons', compact('schools', 'vehicles', 'lessons', 'requests', 'schedules'));
+    }
+
+    public function storeSchedule(Request $request)
+    {
+        $data = $request->validate(['lesson_vehicle_id' => ['required', 'integer'],
+            'days' => ['required', 'array', 'min:1'], 'days.*' => ['integer', 'min:0', 'max:6'],
+            'start_time' => ['required', 'date_format:H:i'], 'duration' => ['required', 'integer', 'min:15', 'max:180'],
+            'price_npr' => ['required', 'integer', 'min:0', 'max:100000'], 'meeting_point' => ['required', 'string', 'max:255']]);
+        $vehicle = LessonVehicle::where('instructor_id', $request->user()->id)
+            ->whereIn('driving_school_id', $this->schools($request)->pluck('driving_school_id'))->findOrFail($data['lesson_vehicle_id']);
+        $schedule = LessonSchedule::create(['instructor_id' => $request->user()->id, 'lesson_vehicle_id' => $vehicle->id, 'active' => true,
+            'days_of_week' => collect($data['days'])->map(fn ($d) => (int) $d)->unique()->sort()->values()->all(),
+            'start_time' => $data['start_time'], 'duration_minutes' => $data['duration'], 'price_npr' => $data['price_npr'],
+            'meeting_point' => $data['meeting_point']]);
+        // Slots appear at once; the daily job then keeps the next four
+        // weeks topped up as days pass.
+        $count = RecurringLessonGenerator::generateFor($schedule);
+        return back()->with('success', __('Recurring schedule created. :count lesson times published.', ['count' => $count]));
+    }
+
+    public function toggleSchedule(Request $request, int $schedule)
+    {
+        $schedule = LessonSchedule::where('instructor_id', $request->user()->id)->findOrFail($schedule);
+        $schedule->update(['active' => !$schedule->active]);
+        // Resuming re-publishes at once instead of waiting for the daily job.
+        $count = $schedule->active ? RecurringLessonGenerator::generateFor($schedule) : 0;
+        return back()->with('success', $schedule->active
+            ? __('Recurring schedule resumed. :count lesson times published.', ['count' => $count])
+            : __('Recurring schedule paused.'));
+    }
+
+    public function destroySchedule(Request $request, int $schedule)
+    {
+        $schedule = LessonSchedule::where('instructor_id', $request->user()->id)->findOrFail($schedule);
+        // Already published times stay as ordinary lessons; only future
+        // generation stops.
+        $schedule->delete();
+        return back()->with('success', __('Recurring schedule deleted. Already published lesson times stay as they are.'));
     }
 
     public function vehicle(Request $request)

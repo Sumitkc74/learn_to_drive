@@ -63,6 +63,9 @@ Route::prefix('learn')->name('learn.')->group(function () {
         Route::get('instructor/lessons', [\App\Http\Controllers\School\LessonController::class, 'index'])->name('instructor.lessons');
         Route::post('instructor/vehicles', [\App\Http\Controllers\School\LessonController::class, 'vehicle'])->middleware('throttle:10,1')->name('instructor.vehicles');
         Route::post('instructor/lessons', [\App\Http\Controllers\School\LessonController::class, 'store'])->middleware('throttle:20,1')->name('instructor.lessons.store');
+        Route::post('instructor/lesson-schedules', [\App\Http\Controllers\School\LessonController::class, 'storeSchedule'])->middleware('throttle:10,1')->name('instructor.lesson-schedules.store');
+        Route::post('instructor/lesson-schedules/{schedule}/toggle', [\App\Http\Controllers\School\LessonController::class, 'toggleSchedule'])->whereNumber('schedule')->middleware('throttle:10,1')->name('instructor.lesson-schedules.toggle');
+        Route::delete('instructor/lesson-schedules/{schedule}', [\App\Http\Controllers\School\LessonController::class, 'destroySchedule'])->whereNumber('schedule')->middleware('throttle:10,1')->name('instructor.lesson-schedules.destroy');
         Route::delete('instructor/lessons/{lesson}', [\App\Http\Controllers\School\LessonController::class, 'cancel'])->whereNumber('lesson')->middleware('throttle:10,1')->name('instructor.lessons.cancel');
         Route::post('instructor/private-lesson-requests/{privateRequest}/accept', [\App\Http\Controllers\School\LessonController::class, 'acceptRequest'])->whereNumber('privateRequest')->middleware('throttle:10,1')->name('instructor.private-lesson-requests.accept');
         Route::post('instructor/private-lesson-requests/{privateRequest}/decline', [\App\Http\Controllers\School\LessonController::class, 'declineRequest'])->whereNumber('privateRequest')->middleware('throttle:10,1')->name('instructor.private-lesson-requests.decline');

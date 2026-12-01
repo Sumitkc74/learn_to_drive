@@ -4,9 +4,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class DrivingLesson extends Model
 {
-    protected $fillable = ['lesson_vehicle_id', 'starts_at', 'ends_at', 'price_npr', 'meeting_point', 'cancelled'];
+    protected $fillable = ['lesson_vehicle_id', 'lesson_schedule_id', 'starts_at', 'ends_at', 'price_npr', 'meeting_point', 'cancelled'];
     protected $casts = ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'cancelled' => 'boolean'];
     public function vehicle() { return $this->belongsTo(LessonVehicle::class, 'lesson_vehicle_id'); }
+    public function schedule() { return $this->belongsTo(LessonSchedule::class, 'lesson_schedule_id'); }
     public function bookings() { return $this->hasMany(LessonBooking::class); }
     // Meeting points are often stored as "School name, area, city". Views
     // that already print the school name use this so the name is not shown

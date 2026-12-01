@@ -22,6 +22,28 @@
     <label>{{ __('Meeting point') }}<input name="meeting_point" maxlength="255" value="{{ old('meeting_point') }}" required></label>
     <button class="button">{{ __('Publish lesson') }}</button>
 </form></section>
+<section class="card"><h2>{{ __('Recurring schedule') }}</h2>
+<p>{{ __('Set a weekly pattern and lesson times are published automatically for the next four weeks.') }}</p>
+<form method="post" action="{{ route('learn.instructor.lesson-schedules.store') }}" class="stack">@csrf
+    <label>{{ __('Car') }}<select name="lesson_vehicle_id">@foreach($vehicles as $vehicle)<option value="{{ $vehicle->id }}" @selected(old('lesson_vehicle_id') == $vehicle->id)>{{ $vehicle->name }} · {{ $vehicle->registration }}</option>@endforeach</select></label>
+    <fieldset><legend>{{ __('Days') }}</legend>
+    @foreach([1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 0 => 'Sun'] as $value => $label)
+    <label><input type="checkbox" name="days[]" value="{{ $value }}" @checked(in_array($value, old('days', [])))> {{ __($label) }}</label>
+    @endforeach
+    </fieldset>
+    <label>{{ __('Start time (Nepal time)') }}<input name="start_time" type="time" value="{{ old('start_time', '09:00') }}" required></label>
+    <label>{{ __('Duration in minutes') }}<input name="duration" type="number" min="15" max="180" value="{{ old('duration', 60) }}" required></label>
+    <label>{{ __('Price (NPR)') }}<input name="price_npr" type="number" min="0" max="100000" value="{{ old('price_npr') }}" required></label>
+    <label>{{ __('Meeting point') }}<input name="meeting_point" maxlength="255" value="{{ old('meeting_point') }}" required></label>
+    <button class="button">{{ __('Create recurring schedule') }}</button>
+</form>
+@php($dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])
+@forelse($schedules as $schedule)<article>
+    <p><strong>{{ $schedule->vehicle->name }}</strong> · {{ collect($schedule->days_of_week)->sort()->map(fn ($d) => __($dayNames[$d]))->join(', ') }} · {{ substr($schedule->start_time, 0, 5) }} · {{ $schedule->duration_minutes }} {{ __('minutes') }} · {{ __('NPR') }} {{ number_format($schedule->price_npr) }} · {{ $schedule->meeting_point }} · <strong>{{ $schedule->active ? __('Active') : __('Paused') }}</strong></p>
+    <form method="post" action="{{ route('learn.instructor.lesson-schedules.toggle', $schedule->id) }}">@csrf<button class="button">{{ $schedule->active ? __('Pause') : __('Resume') }}</button></form>
+    <details><summary>{{ __('Delete recurring schedule') }}</summary><p>{{ __('Deleting stops future lesson times from being published. Already published times stay as they are.') }}</p><form method="post" action="{{ route('learn.instructor.lesson-schedules.destroy', $schedule->id) }}">@csrf @method('DELETE')<button class="button">{{ __('Delete recurring schedule') }}</button></form></details>
+</article>@empty<p>{{ __('No recurring schedules yet.') }}</p>@endforelse
+</section>
 @endif
 @if($requests->isNotEmpty())<h2>{{ __('Private session requests') }}</h2>
 @foreach($requests as $req)<article class="card">
@@ -45,6 +67,7 @@
 </article>@endforeach @endif
 <h2>{{ __('My lesson schedule') }}</h2>
 @forelse($lessons as $lesson)<article class="card">@include('learner.lessons.details')
+    @if($lesson->lesson_schedule_id)<p>{{ __('Recurring') }}</p>@endif
     @if($lesson->cancelled)<p>{{ __('Cancelled') }}</p>
     @elseif($lesson->bookings->isNotEmpty())@foreach($lesson->bookings as $booking)<p>{{ __('Booked') }}: {{ $booking->learner->name }} · {{ $booking->learner->email }}</p>@endforeach
     @else<p>{{ __('Available') }}</p>@endif
