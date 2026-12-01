@@ -4,6 +4,7 @@ use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Http\Client\ConnectionException;
 use App\Models\{User,DrivingLesson,DrivingSchool,LessonVehicle,PremiumChatTurn,Question,SchoolMembership};
 use App\Services\LearnerChat;
 class LearnerChatRagTest extends TestCase {
@@ -113,5 +114,45 @@ class LearnerChatRagTest extends TestCase {
             ->assertSee('Failed Study Chats')
             ->assertSee('Test Learner')
             ->assertSee('Chat unavailable (HTTP 503');
+    }
+    public function test_timeout_then_success_retries_once(): void
+    {
+        config(['pdf-translation.gemini_key'=>'fake-key']);
+        $calls=0;
+        Http::fake(function()use(&$calls){
+            $calls++;
+            if($calls===1)throw new ConnectionException('cURL error 28: Operation timed out after 60002 milliseconds with 0 bytes received');
+            return Http::response(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>'Nepal Driving Center is the cheapest.']]]]]]);
+        });
+        $answer=app(LearnerChat::class)->answer('hello',collect(),collect());
+        $this->assertSame('Nepal Driving Center is the cheapest.',$answer);
+        // The thrown first call is not recorded by the fake, so count the
+        // stub invocations themselves, not the recorded requests.
+        $this->assertSame(2,$calls);
+    }
+    public function test_server_error_then_success_retries_once(): void
+    {
+        config(['pdf-translation.gemini_key'=>'fake-key']);
+        $calls=0;
+        Http::fake(function()use(&$calls){
+            $calls++;
+            if($calls===1)return Http::response([],503);
+            return Http::response(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>'Nepal Driving Center is the cheapest.']]]]]]);
+        });
+        $answer=app(LearnerChat::class)->answer('hello',collect(),collect());
+        $this->assertSame('Nepal Driving Center is the cheapest.',$answer);
+        Http::assertSentCount(2);
+    }
+    public function test_both_attempts_failing_records_retry_in_the_reason(): void
+    {
+        config(['pdf-translation.gemini_key'=>'fake-key']);
+        Http::fake(['*'=>Http::response([],503)]);
+        $user=User::factory()->create(['is_active'=>true,'role'=>'PremiumUser']);
+        $this->actingAs($user);
+        $this->post(route('learn.premium.message'),['message'=>'Explain a concept'])->assertSessionHas('error');
+        $turn=PremiumChatTurn::where('status','Failed')->firstOrFail();
+        $this->assertStringContainsString('Chat unavailable (HTTP 503',$turn->error);
+        $this->assertStringContainsString('after 1 retry',$turn->error);
+        Http::assertSentCount(2);
     }
 }

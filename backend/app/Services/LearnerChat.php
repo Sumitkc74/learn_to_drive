@@ -33,6 +33,30 @@ class LearnerChat {
         $contents=[];
         foreach($history as $turn){$contents[]=['role'=>'user','parts'=>[['text'=>$turn->message]]];$contents[]=['role'=>'model','parts'=>[['text'=>$turn->answer]]];}
         $contents[]=['role'=>'user','parts'=>[['text'=>$message]]];
+        // The Gemini call sometimes hangs and hits the 60s timeout with
+        // 0 bytes received (cURL error 28, proven live Dec 1, 2026), while
+        // the same question answers in seconds on another attempt. Retry
+        // once on a connection failure or a 5xx, then fail with the reason.
+        // 4xx (e.g. 429), a blocked or non-STOP finish, and an empty
+        // answer fail at once: retrying those would not help.
+        $attempts=0;
+        while(true){
+            $attempts++;
+            try{
+                return $this->generate($instructionText,$contents,$model);
+            }catch(\Illuminate\Http\Client\ConnectionException $e){
+                if($attempts>=2)throw new \RuntimeException('Chat unavailable ('.$e->getMessage().' after 1 retry).');
+                continue;
+            }catch(\RuntimeException $e){
+                if($attempts<2 && str_starts_with($e->getMessage(),'Chat unavailable (HTTP 5'))continue;
+                if($attempts>1)throw new \RuntimeException($e->getMessage().' (after 1 retry).');
+                throw $e;
+            }
+        }
+    }
+
+    private function generate(string $instructionText,array $contents,string $model): string
+    {
         $response=Http::connectTimeout(10)->timeout(60)->withOptions(['allow_redirects'=>false,'verify'=>config('official-content.ca_bundle') ?: true])
             ->withHeaders(['x-goog-api-key'=>config('pdf-translation.gemini_key')])
             ->post('https://generativelanguage.googleapis.com/v1beta/models/'.$model.':generateContent',[
