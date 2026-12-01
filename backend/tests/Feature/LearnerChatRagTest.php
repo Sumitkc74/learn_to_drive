@@ -94,4 +94,24 @@ class LearnerChatRagTest extends TestCase {
         $this->assertSame(1,PremiumChatTurn::where('status','Failed')->count());
         Log::shouldHaveReceived('error');
     }
+    public function test_failed_chat_turn_stores_the_reason(): void
+    {
+        config(['pdf-translation.gemini_key'=>'fake-key']);
+        Http::fake(['*'=>Http::response([],503)]);
+        $user=User::factory()->create(['is_active'=>true,'role'=>'PremiumUser']);
+        $this->actingAs($user);
+        $this->post(route('learn.premium.message'),['message'=>'Explain a concept'])->assertSessionHas('error');
+        $turn=PremiumChatTurn::where('status','Failed')->firstOrFail();
+        $this->assertStringContainsString('Chat unavailable (HTTP 503',$turn->error);
+    }
+    public function test_admin_dashboard_shows_failed_chat_reason(): void
+    {
+        $admin=User::factory()->create(['is_active'=>true,'role'=>'Admin']);
+        $learner=User::factory()->create(['is_active'=>true,'role'=>'PremiumUser','name'=>'Test Learner']);
+        PremiumChatTurn::create(['user_id'=>$learner->id,'message'=>'which driving school has the best affordable fee?','status'=>'Failed','error'=>'Chat unavailable (HTTP 503, finishReason , blockReason )']);
+        $this->actingAs($admin)->get(route('adminDashboard'))->assertOk()
+            ->assertSee('Failed Study Chats')
+            ->assertSee('Test Learner')
+            ->assertSee('Chat unavailable (HTTP 503');
+    }
 }

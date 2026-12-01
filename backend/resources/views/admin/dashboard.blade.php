@@ -18,4 +18,5 @@
     @include('admin.dashboard-components.review-workload')
     @include('admin.dashboard-components.readiness-health')
     @include('admin.dashboard-components.recent-activity')
+    @include('admin.dashboard-components.chat-failures')
 @endsection

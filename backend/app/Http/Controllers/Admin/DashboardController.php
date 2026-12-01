@@ -12,6 +12,7 @@ use App\Models\LessonBooking;
 use App\Models\Notice;
 use App\Models\PdfExtractionRun;
 use App\Models\PdfQuestionImport;
+use App\Models\PremiumChatTurn;
 use App\Models\PremiumPayment;
 use App\Models\Question;
 use App\Models\SchoolLessonPayment;
@@ -96,8 +97,9 @@ class DashboardController extends Controller
         $reviewWorkload = $this->safe(fn () => PdfQuestionImport::where('status', 'Pending')->selectRaw('COUNT(*) AS pending, COALESCE(SUM(CASE WHEN needs_answer THEN 1 ELSE 0 END),0) AS answers, COALESCE(SUM(CASE WHEN needs_diagram THEN 1 ELSE 0 END),0) AS diagrams, COALESCE(SUM(CASE WHEN is_ocr THEN 1 ELSE 0 END),0) AS ocr')->first(), (object) ['pending' => null, 'answers' => null, 'diagrams' => null, 'ocr' => null]);
         $reviewBanks = $this->safe(fn () => PdfQuestionImport::where('status', 'Pending')->select('learning_content_import_id')->selectRaw('COUNT(*) AS pending')->groupBy('learning_content_import_id')->orderByDesc('pending')->limit(6)->with('resource:id,title')->get(), collect());
         $extractionIssues = $this->safe(fn () => PdfExtractionRun::whereIn('status', ['Queued', 'Running', 'Failed'])->with('resource:id,title')->latest('id')->limit(5)->get(), collect());
+        $chatFailures = $this->safe(fn () => PremiumChatTurn::where('status', 'Failed')->with('user:id,name,email')->latest('id')->limit(10)->get(), collect());
 
-        return compact('users', 'questions', 'operations', 'performance', 'signupLabels', 'signupCounts', 'recentActivity', 'mostMissed', 'reviewWorkload', 'reviewBanks', 'extractionIssues');
+        return compact('users', 'questions', 'operations', 'performance', 'signupLabels', 'signupCounts', 'recentActivity', 'mostMissed', 'reviewWorkload', 'reviewBanks', 'extractionIssues', 'chatFailures');
     }
 
     /**
