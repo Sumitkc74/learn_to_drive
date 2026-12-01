@@ -29,10 +29,51 @@ class SchoolCourseEmptyStateTest extends TestCase
     {
         $school = $this->school();
         $this->get(route('learn.lessons', ['school' => $school->id, 'transmission' => 'Automatic']))->assertOk()
-            ->assertSee('No upcoming courses at Bagmati Driving Center right now')
+            ->assertSee('No automatic courses match your filters')
+            ->assertDontSee('No upcoming courses at Bagmati Driving Center right now')
             ->assertSee(route('learn.private-lessons', ['school' => $school->id]))
             ->assertSee('Clear filters')
             ->assertSee('View courses from all schools')
+            ->assertDontSee('Try another date or transmission');
+    }
+
+    public function test_school_page_with_manual_filter_shows_manual_message(): void
+    {
+        $school = $this->school();
+        $this->get(route('learn.lessons', ['school' => $school->id, 'transmission' => 'Manual']))->assertOk()
+            ->assertSee('No manual courses match your filters')
+            ->assertDontSee('No upcoming courses at Bagmati Driving Center right now')
+            ->assertSee(route('learn.private-lessons', ['school' => $school->id]))
+            ->assertSee('Clear filters');
+    }
+
+    public function test_school_page_with_date_filter_shows_match_message(): void
+    {
+        $school = $this->school();
+        $this->get(route('learn.lessons', ['school' => $school->id, 'date' => now()->addDay()->toDateString()]))->assertOk()
+            ->assertSee('No courses match your filters')
+            ->assertDontSee('No upcoming courses at Bagmati Driving Center right now')
+            ->assertSee(route('learn.private-lessons', ['school' => $school->id]))
+            ->assertSee('Clear filters');
+    }
+
+    public function test_waitlist_view_without_school_shows_waitlist_message(): void
+    {
+        $this->school();
+        $this->get(route('learn.lessons', ['availability' => 'booked']))->assertOk()
+            ->assertSee('No booked courses are available to join the waitlist right now.')
+            ->assertSee('Clear filters')
+            ->assertDontSee('Try another date or transmission');
+    }
+
+    public function test_school_waitlist_view_shows_waitlist_message(): void
+    {
+        $school = $this->school();
+        $this->get(route('learn.lessons', ['school' => $school->id, 'availability' => 'booked']))->assertOk()
+            ->assertSee('No booked courses are available to join the waitlist right now.')
+            ->assertDontSee('No upcoming courses at Bagmati Driving Center right now')
+            ->assertSee(route('learn.private-lessons', ['school' => $school->id]))
+            ->assertSee('Clear filters')
             ->assertDontSee('Try another date or transmission');
     }
 

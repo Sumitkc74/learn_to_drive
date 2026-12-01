@@ -126,6 +126,15 @@ class GuestPremiumSignupTest extends TestCase {
         $this->get(route('learn.register', ['premium' => 1]))->assertOk()
             ->assertSee('name="premium" value="1"', false);
     }
+    public function test_register_page_with_premium_flag_explains_manual_upgrade(): void {
+        $this->get(route('learn.register', ['premium' => 1]))->assertOk()
+            ->assertSee('After creating your account, you will need to request a manual upgrade')
+            ->assertSee('online checkout is coming soon');
+    }
+    public function test_register_page_without_premium_flag_shows_no_manual_upgrade_note(): void {
+        $this->get(route('learn.register'))->assertOk()
+            ->assertDontSee('request a manual upgrade');
+    }
     public function test_register_with_premium_flag_lands_on_home_with_offer(): void {
         $this->gatewaysReady();
         $this->post(route('learn.register'),$this->registration('new@example.com',true))

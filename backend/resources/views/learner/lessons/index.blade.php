@@ -31,14 +31,29 @@
     </div>
 </article>
 @empty
+@php($activeFilters = collect(['transmission','date','car','instructor'])->contains(fn ($key) => request()->filled($key)) || request('availability') === 'booked')
+@php($showClear = collect(['transmission','date','car','instructor','availability'])->contains(fn ($key) => request()->filled($key)))
 <section class="card">
     @if($school)
+        @if(request('transmission') === 'Automatic')
+        <p>{{ __('No automatic courses match your filters') }}</p>
+        @elseif(request()->filled('transmission'))
+        <p>{{ __('No manual courses match your filters') }}</p>
+        @elseif(request('availability') === 'booked')
+        <p>{{ __('No booked courses are available to join the waitlist right now.') }}</p>
+        @elseif($activeFilters)
+        <p>{{ __('No courses match your filters') }}</p>
+        @else
         <p>{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}</p>
+        @endif
         <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a></p>
-        @if(collect(['transmission','date','car','instructor','availability'])->contains(fn ($key) => request()->filled($key)))
+        @if($showClear)
         <p><a href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('Clear filters') }}</a></p>
         @endif
         <p><a href="{{ route('learn.lessons') }}">{{ __('View courses from all schools') }}</a></p>
+    @elseif(request('availability') === 'booked')
+        <p>{{ __('No booked courses are available to join the waitlist right now.') }}</p>
+        <p><a href="{{ route('learn.lessons') }}">{{ __('Clear filters') }}</a></p>
     @elseif(collect(['school','transmission','date','car','instructor','availability'])->contains(fn ($key) => request()->filled($key)))
         <p>{{ __('No course times are available. Try another date or transmission.') }}</p>
         <p><a href="{{ route('learn.lessons') }}">{{ __('Clear filters') }}</a></p>
