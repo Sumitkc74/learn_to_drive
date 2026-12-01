@@ -81,6 +81,13 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertSee('You can pay manually below.')
             ->assertDontSee('You can pay manually after creating an account.');
     }
+    public function test_premium_user_sees_already_have_premium_instead_of_payment_pointer(): void {
+        $user=User::factory()->create(['is_active'=>true,'role'=>'PremiumUser']);
+        $this->actingAs($user)->get(route('learn.premium'))->assertOk()
+            ->assertSee('You already have Premium.')
+            ->assertDontSee('You can pay manually below.')
+            ->assertDontSee('You can pay manually after creating an account.');
+    }
     public function test_signed_in_user_keeps_upgrade_card_and_no_guest_cards(): void {
         $this->gatewaysReady();
         $user=User::factory()->create(['is_active'=>true]);
