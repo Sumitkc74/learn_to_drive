@@ -70,16 +70,19 @@ class LessonController extends Controller
         return back()->with('success', __('Lesson time published.'));
     }
 
-    private function pendingRequest(Request $request, int $privateRequest): PrivateLessonRequest
+    private function pendingRequest(Request $request, int $privateRequest, array $statuses = ['Pending']): PrivateLessonRequest
     {
         $record = PrivateLessonRequest::lockForUpdate()->findOrFail($privateRequest);
         abort_unless($record->instructor_id === $request->user()->id, 403, __('Only the addressed instructor can respond to this request.'));
-        if ($record->status !== 'Pending') {
+        if (!in_array($record->status, $statuses, true)) {
             throw ValidationException::withMessages(['request' => __('This request is no longer pending.')]);
         }
         return $record;
     }
 
+    // Accepting proposes the price: no lesson or booking is created yet.
+    // The learner reviews the proposed price and accepts or declines it;
+    // only the learner's accept creates the lesson and booking.
     public function acceptRequest(Request $request, int $privateRequest)
     {
         $data = $request->validate(['price_npr' => ['required', 'integer', 'min:0', 'max:100000']]);
@@ -103,21 +106,20 @@ class LessonController extends Controller
                     ->where('m.user_id', $record->learner_id)->where('s.cancelled', false)->where('s.starts_at', '<', $end)->where('s.ends_at', '>', $start)->exists()) {
                 throw ValidationException::withMessages(['starts_at' => __('The learner already has a booking at this time.')]);
             }
-            $lesson = DrivingLesson::create(['lesson_vehicle_id' => $record->lesson_vehicle_id, 'starts_at' => $start, 'ends_at' => $end,
-                'price_npr' => (int) $data['price_npr'], 'meeting_point' => $record->meeting_point]);
-            LessonBooking::create(['driving_lesson_id' => $lesson->id, 'active_lesson_id' => $lesson->id, 'learner_id' => $record->learner_id]);
-            $record->update(['status' => 'Accepted', 'driving_lesson_id' => $lesson->id]);
-            \App\Services\SchoolNotifications::send($record->learner_id, 'Your private session request was accepted. View My driving bookings.');
-            \App\Services\SchoolNotifications::send($record->instructor_id, 'You accepted a private session request.');
+            $record->update(['status' => 'PriceProposed', 'proposed_price_npr' => (int) $data['price_npr']]);
+            \App\Services\SchoolNotifications::send($record->learner_id, 'Your private session request has a proposed price of NPR '.number_format((int) $data['price_npr']).'. Review it to accept or decline.');
         });
-        return back()->with('success', __('Private session request accepted.'));
+        return back()->with('success', __('Price proposed. Waiting for the learner to review it.'));
     }
 
     public function declineRequest(Request $request, int $privateRequest)
     {
         $data = $request->validate(['decline_reason' => ['nullable', 'string', 'max:500']]);
         DB::transaction(function () use ($request, $data, $privateRequest) {
-            $record = $this->pendingRequest($request, $privateRequest);
+            // Declining also withdraws a proposed price: a request waiting
+            // on the learner can be taken back by the instructor, so the
+            // slot is never stuck on an unanswered proposal.
+            $record = $this->pendingRequest($request, $privateRequest, ['Pending', 'PriceProposed']);
             $record->update(['status' => 'Declined', 'decline_reason' => $data['decline_reason'] ?? null]);
             \App\Services\SchoolNotifications::send($record->learner_id, 'Your private session request was declined.');
         });

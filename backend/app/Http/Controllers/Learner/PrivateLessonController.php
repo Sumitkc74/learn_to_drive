@@ -107,7 +107,7 @@ class PrivateLessonController extends Controller
                 ->overlapping($start, $end)->exists()) return false;
         if (DB::table('school_class_sessions as s')->join('school_batches as b', 'b.id', '=', 's.school_batch_id')
                 ->where('b.instructor_id', $instructor->id)->where('s.cancelled', false)->where('s.starts_at', '<', $end)->where('s.ends_at', '>', $start)->exists()) return false;
-        return ! PrivateLessonRequest::where('instructor_id', $instructor->id)->where('status', 'Pending')->get()
+        return ! PrivateLessonRequest::where('instructor_id', $instructor->id)->whereIn('status', ['Pending', 'PriceProposed'])->get()
             ->contains(fn ($r) => $r->starts_at < $end && $r->endsAt() > $start);
     }
 
@@ -147,7 +147,7 @@ class PrivateLessonController extends Controller
                     ->where('b.instructor_id', $instructor->id)->where('s.cancelled', false)->where('s.starts_at', '<', $end)->where('s.ends_at', '>', $start)->exists()) {
                 throw ValidationException::withMessages(['starts_at' => __('This instructor already has a lesson at this time.')]);
             }
-            if (PrivateLessonRequest::where('instructor_id', $instructor->id)->where('status', 'Pending')->get()
+            if (PrivateLessonRequest::where('instructor_id', $instructor->id)->whereIn('status', ['Pending', 'PriceProposed'])->get()
                     ->contains(fn ($r) => $r->starts_at < $end && $r->endsAt() > $start)) {
                 throw ValidationException::withMessages(['starts_at' => __('This instructor already has a private session request at this time.')]);
             }
@@ -157,7 +157,7 @@ class PrivateLessonController extends Controller
                     ->where('m.user_id', $request->user()->id)->where('s.cancelled', false)->where('s.starts_at', '<', $end)->where('s.ends_at', '>', $start)->exists()) {
                 throw ValidationException::withMessages(['starts_at' => __('You already have a booking at this time.')]);
             }
-            if (PrivateLessonRequest::where('learner_id', $request->user()->id)->where('status', 'Pending')->get()
+            if (PrivateLessonRequest::where('learner_id', $request->user()->id)->whereIn('status', ['Pending', 'PriceProposed'])->get()
                     ->contains(fn ($r) => $r->starts_at < $end && $r->endsAt() > $start)) {
                 throw ValidationException::withMessages(['starts_at' => __('You already have a pending request at this time.')]);
             }
@@ -178,5 +178,55 @@ class PrivateLessonController extends Controller
         abort_unless($record->status === 'Pending', 422);
         $record->update(['status' => 'Cancelled']);
         return back()->with('success', __('Private session request cancelled.'));
+    }
+
+    // The learner accepts the instructor's proposed price: only now is
+    // the lesson created and the booking made, at the proposed price.
+    // The overlap checks run again here — the slot may have changed
+    // between the proposal and the learner's answer.
+    public function acceptPrice(Request $request, int $privateRequest)
+    {
+        DB::transaction(function () use ($request, $privateRequest) {
+            $record = PrivateLessonRequest::where('learner_id', $request->user()->id)->lockForUpdate()->findOrFail($privateRequest);
+            if ($record->status !== 'PriceProposed') {
+                throw ValidationException::withMessages(['request' => __('This request is no longer waiting for a price decision.')]);
+            }
+            $start = $record->starts_at->copy()->utc();
+            $end = $start->copy()->addMinutes((int) $record->duration_minutes);
+            if (!$start->isFuture()) {
+                throw ValidationException::withMessages(['starts_at' => __('Choose a future time within the next year.')]);
+            }
+            if (DrivingLesson::where('cancelled', false)->whereHas('vehicle', fn ($q) => $q->where('instructor_id', $record->instructor_id))
+                    ->overlapping($start, $end)->exists()
+                || DB::table('school_class_sessions as s')->join('school_batches as b', 'b.id', '=', 's.school_batch_id')
+                    ->where('b.instructor_id', $record->instructor_id)->where('s.cancelled', false)->where('s.starts_at', '<', $end)->where('s.ends_at', '>', $start)->exists()) {
+                throw ValidationException::withMessages(['starts_at' => __('The instructor already has a lesson at this time.')]);
+            }
+            if (LessonBooking::where('learner_id', $record->learner_id)->where('status', 'Booked')
+                    ->whereHas('lesson', fn ($q) => $q->overlapping($start, $end))->exists()
+                || DB::table('school_class_sessions as s')->join('school_batch_members as m', 'm.school_batch_id', '=', 's.school_batch_id')
+                    ->where('m.user_id', $record->learner_id)->where('s.cancelled', false)->where('s.starts_at', '<', $end)->where('s.ends_at', '>', $start)->exists()) {
+                throw ValidationException::withMessages(['starts_at' => __('You already have a booking at this time.')]);
+            }
+            $lesson = DrivingLesson::create(['lesson_vehicle_id' => $record->lesson_vehicle_id, 'starts_at' => $start, 'ends_at' => $end,
+                'price_npr' => (int) $record->proposed_price_npr, 'meeting_point' => $record->meeting_point]);
+            LessonBooking::create(['driving_lesson_id' => $lesson->id, 'active_lesson_id' => $lesson->id, 'learner_id' => $record->learner_id]);
+            $record->update(['status' => 'Accepted', 'driving_lesson_id' => $lesson->id]);
+            \App\Services\SchoolNotifications::send($record->learner_id, 'Your private session is confirmed. View My driving bookings.');
+            \App\Services\SchoolNotifications::send($record->instructor_id, 'The learner accepted your proposed price for the private session.');
+        });
+        return back()->with('success', __('Private session confirmed.'));
+    }
+
+    public function declinePrice(Request $request, int $privateRequest)
+    {
+        $data = $request->validate(['decline_reason' => ['nullable', 'string', 'max:500']]);
+        $record = PrivateLessonRequest::where('learner_id', $request->user()->id)->findOrFail($privateRequest);
+        if ($record->status !== 'PriceProposed') {
+            throw ValidationException::withMessages(['request' => __('This request is no longer waiting for a price decision.')]);
+        }
+        $record->update(['status' => 'Declined', 'decline_reason' => $data['decline_reason'] ?? null]);
+        \App\Services\SchoolNotifications::send($record->instructor_id, 'The learner declined your proposed price for the private session.');
+        return back()->with('success', __('You declined the proposed price.'));
     }
 }

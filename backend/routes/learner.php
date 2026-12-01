@@ -58,6 +58,8 @@ Route::prefix('learn')->name('learn.')->group(function () {
         Route::delete('driving-lessons/bookings/{booking}', [\App\Http\Controllers\Learner\DrivingLessonController::class, 'cancel'])->whereNumber('booking')->middleware('throttle:10,1')->name('lessons.cancel');
         Route::post('private-lessons', [\App\Http\Controllers\Learner\PrivateLessonController::class, 'store'])->middleware('throttle:10,1')->name('private-lessons.store');
         Route::post('private-lessons/{privateRequest}/cancel', [\App\Http\Controllers\Learner\PrivateLessonController::class, 'cancel'])->whereNumber('privateRequest')->middleware('throttle:10,1')->name('private-lessons.cancel');
+        Route::post('private-lessons/{privateRequest}/accept-price', [\App\Http\Controllers\Learner\PrivateLessonController::class, 'acceptPrice'])->whereNumber('privateRequest')->middleware('throttle:10,1')->name('private-lessons.accept-price');
+        Route::post('private-lessons/{privateRequest}/decline-price', [\App\Http\Controllers\Learner\PrivateLessonController::class, 'declinePrice'])->whereNumber('privateRequest')->middleware('throttle:10,1')->name('private-lessons.decline-price');
         Route::get('instructor/lessons', [\App\Http\Controllers\School\LessonController::class, 'index'])->name('instructor.lessons');
         Route::post('instructor/vehicles', [\App\Http\Controllers\School\LessonController::class, 'vehicle'])->middleware('throttle:10,1')->name('instructor.vehicles');
         Route::post('instructor/lessons', [\App\Http\Controllers\School\LessonController::class, 'store'])->middleware('throttle:20,1')->name('instructor.lessons.store');

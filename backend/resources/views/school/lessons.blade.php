@@ -29,11 +29,14 @@
     <p>{{ $req->starts_at->copy()->timezone('Asia/Kathmandu')->format('d M Y H:i') }} · {{ $req->duration_minutes }} {{ __('minutes') }} · {{ $req->meeting_point }}</p>
     @if($req->note)<p>{{ $req->note }}</p>@endif
     <p><strong>{{ __($req->status) }}</strong>@if($req->status === 'Declined' && $req->decline_reason) — {{ $req->decline_reason }}@endif</p>
+    @if($req->status === 'PriceProposed')<p>{{ __('Proposed price') }}: {{ __('NPR') }} {{ number_format($req->proposed_price_npr) }} · {{ __('Waiting for the learner\'s answer.') }}</p>@endif
     @if($req->status === 'Pending')
     <form method="post" action="{{ route('learn.instructor.private-lesson-requests.accept', $req->id) }}" class="stack">@csrf
         <label>{{ __('Price (NPR)') }}<input name="price_npr" type="number" min="0" max="100000" required></label>
         <button class="button">{{ __('Accept') }}</button>
     </form>
+    @endif
+    @if(in_array($req->status, ['Pending', 'PriceProposed']))
     <details><summary>{{ __('Decline') }}</summary><form method="post" action="{{ route('learn.instructor.private-lesson-requests.decline', $req->id) }}" class="stack">@csrf
         <label>{{ __('Decline reason (optional)') }}<input name="decline_reason" maxlength="500"></label>
         <button class="button">{{ __('Decline') }}</button>

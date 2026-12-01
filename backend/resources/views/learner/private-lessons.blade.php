@@ -2,7 +2,7 @@
 @section('title', __('Request a private session'))
 @section('content')
 <div class="page-heading"><h1>{{ __('Request a private session') }}</h1></div>
-<p>{{ __('Choose an instructor and vehicle, then request a time. The instructor sets the price when they accept.') }}</p>
+<p>{{ __('Choose an instructor and vehicle, then request a time. The instructor proposes a price, and you accept or decline it before anything is booked.') }}</p>
 <form method="get" action="{{ route('learn.private-lessons') }}" class="filters">
     <label>{{ __('School') }}<select name="school"><option value="">{{ __('All schools') }}</option>@foreach($schools as $s)<option value="{{ $s->id }}" @selected($school && $school->id === $s->id)>{{ $s->name }}</option>@endforeach</select></label>
     <label>{{ __('Instructor') }}<select name="instructor"><option value="">{{ __('All instructors') }}</option>@foreach($instructors as $u)<option value="{{ $u->id }}" @selected($instructor && $instructor->id === $u->id)>{{ $u->name }}</option>@endforeach</select></label>
@@ -81,6 +81,12 @@
     <p>{{ $req->starts_at->copy()->timezone('Asia/Kathmandu')->format('d M Y H:i') }} · {{ $req->duration_minutes }} {{ __('minutes') }} · {{ $req->meeting_point }}</p>
     @if($req->note)<p>{{ $req->note }}</p>@endif
     <p><strong>{{ __($req->status) }}</strong>@if($req->status === 'Declined' && $req->decline_reason) — {{ $req->decline_reason }}@endif</p>
+    @if($req->status === 'PriceProposed')<p>{{ __('Proposed price') }}: {{ __('NPR') }} {{ number_format($req->proposed_price_npr) }}</p>
+    <form method="post" action="{{ route('learn.private-lessons.accept-price', $req->id) }}">@csrf<button>{{ __('Accept price') }}</button></form>
+    <details><summary>{{ __('Decline price') }}</summary><form method="post" action="{{ route('learn.private-lessons.decline-price', $req->id) }}" class="stack">@csrf
+        <label>{{ __('Decline reason (optional)') }}<input name="decline_reason" maxlength="500"></label>
+        <button class="button">{{ __('Decline price') }}</button>
+    </form></details>@endif
     @if($req->status === 'Accepted' && $req->lesson)<p><a href="{{ route('learn.lessons.bookings') }}">{{ __('My driving bookings') }}</a></p>@endif
     @if($req->status === 'Pending')<form method="post" action="{{ route('learn.private-lessons.cancel', $req->id) }}">@csrf<button>{{ __('Cancel request') }}</button></form>@endif
 </article>@empty<p>{{ __('You have no private session requests yet.') }}</p>@endforelse

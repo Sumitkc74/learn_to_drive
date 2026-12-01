@@ -211,7 +211,7 @@ class PrivateLessonRequestTest extends TestCase
         $this->assertDatabaseCount('private_lesson_requests', 0);
     }
 
-    public function test_instructor_sees_request_and_accept_creates_lesson_and_booking(): void
+    public function test_instructor_accept_proposes_price_and_learner_accept_creates_lesson_and_booking(): void
     {
         $offering = $this->offering();
         [$teacher, $school, $car] = $offering;
@@ -219,7 +219,19 @@ class PrivateLessonRequestTest extends TestCase
         $request = $this->requestFor($offering, $learner);
         $this->actingAs($teacher)->get(route('learn.instructor.lessons'))->assertOk()
             ->assertSee('Private session requests')->assertSee($learner->name)->assertSee('School reception');
+        // The instructor's accept only proposes the price: nothing is
+        // booked yet, and the learner has not agreed to anything.
         $this->actingAs($teacher)->post(route('learn.instructor.private-lesson-requests.accept', $request), ['price_npr' => '1500'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('PriceProposed', $request->fresh()->status);
+        $this->assertSame(1500, $request->fresh()->proposed_price_npr);
+        $this->assertDatabaseCount('driving_lessons', 0);
+        $this->assertDatabaseCount('lesson_bookings', 0);
+        // The learner sees the proposed price and accepts it: only now
+        // is the lesson created and the booking made, at that price.
+        $this->actingAs($learner)->get(route('learn.private-lessons'))->assertOk()
+            ->assertSee('PriceProposed')->assertSee('1,500')->assertSee('Accept price');
+        $this->actingAs($learner)->post(route('learn.private-lessons.accept-price', $request))
             ->assertSessionHasNoErrors();
         $this->assertSame('Accepted', $request->fresh()->status);
         $lesson = DrivingLesson::firstOrFail();
@@ -229,9 +241,96 @@ class PrivateLessonRequestTest extends TestCase
         $this->assertDatabaseHas('lesson_bookings', [
             'driving_lesson_id' => $lesson->id, 'learner_id' => $learner->id, 'status' => 'Booked',
         ]);
-        // A second accept is refused: the request is no longer pending.
+        // A second accept on either side is refused: the request is no
+        // longer pending or waiting for a price decision.
         $this->actingAs($teacher)->post(route('learn.instructor.private-lesson-requests.accept', $request), ['price_npr' => '1500'])
             ->assertSessionHasErrors('request');
+        $this->actingAs($learner)->post(route('learn.private-lessons.accept-price', $request))
+            ->assertSessionHasErrors('request');
+    }
+
+    public function test_learner_decline_price_marks_request_declined(): void
+    {
+        $offering = $this->offering();
+        [$teacher] = $offering;
+        $learner = User::factory()->create(['is_active' => true]);
+        $request = $this->requestFor($offering, $learner);
+        $this->actingAs($teacher)->post(route('learn.instructor.private-lesson-requests.accept', $request), ['price_npr' => '1500'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('PriceProposed', $request->fresh()->status);
+        $this->actingAs($learner)->post(route('learn.private-lessons.decline-price', $request), ['decline_reason' => 'Too expensive.'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Declined', $request->fresh()->status);
+        $this->assertSame('Too expensive.', $request->fresh()->decline_reason);
+        $this->assertDatabaseCount('driving_lessons', 0);
+        $this->assertDatabaseCount('lesson_bookings', 0);
+    }
+
+    public function test_other_learner_cannot_answer_a_price(): void
+    {
+        $offering = $this->offering();
+        [$teacher] = $offering;
+        $learner = User::factory()->create(['is_active' => true]);
+        $other = User::factory()->create(['is_active' => true]);
+        $request = $this->requestFor($offering, $learner);
+        $this->actingAs($teacher)->post(route('learn.instructor.private-lesson-requests.accept', $request), ['price_npr' => '1500'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($other)->post(route('learn.private-lessons.accept-price', $request))->assertNotFound();
+        $this->actingAs($other)->post(route('learn.private-lessons.decline-price', $request))->assertNotFound();
+        $this->assertSame('PriceProposed', $request->fresh()->status);
+    }
+
+    public function test_accept_price_rechecks_overlaps_before_booking(): void
+    {
+        $offering = $this->offering();
+        [$teacher, $school, $car] = $offering;
+        $learner = User::factory()->create(['is_active' => true]);
+        $request = $this->requestFor($offering, $learner);
+        $this->actingAs($teacher)->post(route('learn.instructor.private-lesson-requests.accept', $request), ['price_npr' => '1500'])
+            ->assertSessionHasNoErrors();
+        // The learner books another lesson at the same time before
+        // answering the price: the accept must fail and book nothing.
+        $lesson = DrivingLesson::create(['lesson_vehicle_id' => $car->id,
+            'starts_at' => now()->addDays(2)->setTime(9, 0), 'ends_at' => now()->addDays(2)->setTime(10, 0),
+            'price_npr' => 1000, 'meeting_point' => 'School reception']);
+        LessonBooking::create(['driving_lesson_id' => $lesson->id, 'active_lesson_id' => $lesson->id, 'learner_id' => $learner->id]);
+        $this->actingAs($learner)->post(route('learn.private-lessons.accept-price', $request))
+            ->assertSessionHasErrors('starts_at');
+        $this->assertSame('PriceProposed', $request->fresh()->status);
+        $this->assertDatabaseCount('lesson_bookings', 1);
+    }
+
+    public function test_instructor_can_withdraw_a_proposed_price(): void
+    {
+        $offering = $this->offering();
+        [$teacher] = $offering;
+        $learner = User::factory()->create(['is_active' => true]);
+        $request = $this->requestFor($offering, $learner);
+        $this->actingAs($teacher)->post(route('learn.instructor.private-lesson-requests.accept', $request), ['price_npr' => '1500'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($teacher)->post(route('learn.instructor.private-lesson-requests.decline', $request), ['decline_reason' => 'Price changed.'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Declined', $request->fresh()->status);
+        $this->assertDatabaseCount('driving_lessons', 0);
+    }
+
+    public function test_proposed_price_blocks_an_overlapping_request(): void
+    {
+        $offering = $this->offering();
+        [$teacher, $school, $car] = $offering;
+        $learner = User::factory()->create(['is_active' => true]);
+        $request = $this->requestFor($offering, $learner);
+        $this->actingAs($teacher)->post(route('learn.instructor.private-lesson-requests.accept', $request), ['price_npr' => '1500'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($learner)->post(route('learn.private-lessons.store'), $this->payload([
+            'driving_school_id' => (string) $school->id, 'instructor_id' => (string) $teacher->id,
+            'lesson_vehicle_id' => (string) $car->id,
+            // The form submits Kathmandu clock times, so build the
+            // overlapping time from the request's stored start, not from
+            // now(): 30 minutes after it, formatted in Nepal time.
+            'starts_at' => $request->starts_at->copy()->addMinutes(30)->timezone('Asia/Kathmandu')->format('Y-m-d\\TH:i'),
+        ]))->assertSessionHasErrors('starts_at');
+        $this->assertDatabaseCount('private_lesson_requests', 1);
     }
 
     public function test_decline_marks_request_declined_with_reason(): void
