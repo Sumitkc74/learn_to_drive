@@ -23,7 +23,7 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertSee('Turn mistakes into understanding.')
             ->assertSee('Already available to guests')
             ->assertSee('Create a free account')
-            ->assertSee('Create an account to get Premium')
+            ->assertSee('Create an account to request Premium')
             ->assertSee('Create an account')
             ->assertSee('to upgrade to Premium.')
             ->assertSee('/learn/register?premium=1',false)
@@ -48,7 +48,7 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertSee('Turn mistakes into understanding.')
             ->assertSee('Already available to guests')
             ->assertSee('Create a free account')
-            ->assertSee('Create an account to get Premium')
+            ->assertSee('Create an account to request Premium')
             ->assertSee('href="'.route('learn.register').'" data-auth-open="signup"',false)
             ->assertDontSee('Premium — coming soon')
             ->assertSee('to upgrade to Premium.')
@@ -68,7 +68,7 @@ class GuestPremiumSignupTest extends TestCase {
         config(['payments.manual.enabled'=>false]);
         $this->get(route('learn.premium'))->assertOk()
             ->assertSee('Premium — coming soon')
-            ->assertDontSee('Create an account to get Premium');
+            ->assertDontSee('Create an account to request Premium');
     }
     public function test_guest_points_to_manual_payment_after_creating_an_account(): void {
         $this->get(route('learn.premium'))->assertOk()
@@ -95,7 +95,7 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertSee('Upgrade to Premium')
             ->assertSee('Pay with')
             ->assertDontSee('Your learning, saved.')
-            ->assertDontSee('Create an account to get Premium');
+            ->assertDontSee('Create an account to request Premium');
     }
     public function test_signed_in_user_sees_only_the_upgrade_card_no_feature_cards(): void {
         $this->gatewaysReady();
