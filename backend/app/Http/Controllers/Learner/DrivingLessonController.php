@@ -28,7 +28,21 @@ class DrivingLessonController extends Controller
                 $start = \Carbon\Carbon::parse($date, 'Asia/Kathmandu')->startOfDay()->utc();
                 $q->where('starts_at', '>=', $start)->where('starts_at', '<', $start->copy()->addDay());
             })->with(['vehicle.school.media', 'vehicle.instructor'])->orderBy('starts_at')->paginate(12)->withQueryString();
-        $waiting=$request->user()?\Illuminate\Support\Facades\DB::table('lesson_waitlist')->where('user_id',$request->user()->id)->whereIn('driving_lesson_id',$lessons->pluck('id'))->pluck('status','driving_lesson_id'):collect();
+        $waiting=$request->user()?collect():collect();
+        if ($request->user()) {
+            // Each entry the viewer holds on a listed lesson, with their
+            // place in that lesson's queue (join order) and the hold
+            // deadline when the seat is offered to them.
+            $rows=\Illuminate\Support\Facades\DB::table('lesson_waitlist')->whereIn('driving_lesson_id',$lessons->pluck('id'))
+                ->whereIn('status',['Waiting','Notified','Offered'])->orderBy('queued_at')->orderBy('id')->get();
+            foreach ($rows->groupBy('driving_lesson_id') as $lessonId => $entries) {
+                $mine=$entries->firstWhere('user_id',$request->user()->id);
+                if (!$mine) continue;
+                $waiting[$lessonId]=['status'=>$mine->status,
+                    'position'=>$entries->values()->search(fn ($e) => $e->id===$mine->id)+1,
+                    'held_until'=>$mine->held_until?\Carbon\Carbon::parse($mine->held_until):null];
+            }
+        }
         // A guest returning from sign-in (the sign-in link carries lesson=<id>)
         // lands with this card's confirmation open. Not a validated filter:
         // an absent, invalid, or unmatched id simply opens nothing.
@@ -59,6 +73,12 @@ class DrivingLessonController extends Controller
             if (LessonBooking::where('learner_id', $request->user()->id)->where('status', 'Booked')
                 ->whereHas('lesson', fn ($q) => $q->overlapping($slot->starts_at, $slot->ends_at))->exists()) {
                 throw ValidationException::withMessages(['lesson' => __('You already have a booking at this time.')]);
+            }
+            // A seat offered to the next learner in line is held for them
+            // until the hold ends; anyone else is turned away with the
+            // deadline instead of racing them for it.
+            if ($held = \App\Services\LessonWaitlist::heldByOther($slot->id, $request->user()->id)) {
+                throw ValidationException::withMessages(['lesson' => __('This seat is held for the next learner in line until :time Nepal time.', ['time' => \Carbon\Carbon::parse($held->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')])]);
             }
             if(DB::table('school_class_sessions as s')->join('school_batch_members as m','m.school_batch_id','=','s.school_batch_id')
                 ->where('m.user_id',$request->user()->id)->where('s.cancelled',false)->where('s.starts_at','<',$slot->ends_at)->where('s.ends_at','>',$slot->starts_at)->exists()) {

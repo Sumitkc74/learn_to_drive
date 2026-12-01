@@ -21,9 +21,16 @@
     @if(auth()->user()->id === $lesson->vehicle->instructor_id)
     <p>{{ __('You\'re teaching this course.') }}</p>
     @elseif(request('availability')==='booked')
-    <p>{{ __('Waitlist alerts do not reserve a slot. Confirm a booking when one becomes available.') }}</p>
+    @if($waiting->has($lesson->id))
+    <p>{{ __('You are number :position in the waitlist queue.', ['position' => $waiting[$lesson->id]['position']]) }}</p>
+    @else
+    <p>{{ __('Join the waitlist to be offered the seat in turn. An offer holds the seat for 24 hours.') }}</p>
+    @endif
     <form method="post" action="{{ route('learn.lessons.waitlist',$lesson->id) }}">@csrf<input type="hidden" name="action" value="{{ $waiting->has($lesson->id)?'leave':'join' }}"><button class="button">{{ $waiting->has($lesson->id)?__('Leave waitlist'):__('Join waitlist') }}</button></form>
     @else
+    @if($waiting->has($lesson->id) && $waiting[$lesson->id]['status'] === 'Offered')
+    <p>{{ __('This seat is held for you until :time Nepal time.', ['time' => $waiting[$lesson->id]['held_until']->copy()->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
+    @endif
     <details{{ ($openLessonId ?? null) === $lesson->id ? ' open' : '' }}><summary>{{ __('Book this course') }}</summary><p>{{ __('Confirm this course time and price before booking. The price covers this one session with the listed car and instructor. You can cancel before the course starts.') }}</p>
     <form method="post" action="{{ route('learn.lessons.book', $lesson->id) }}">@csrf<button class="button">{{ __('Confirm course booking') }}</button></form></details>
     @endif

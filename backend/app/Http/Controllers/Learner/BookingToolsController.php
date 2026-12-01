@@ -11,12 +11,21 @@ class BookingToolsController extends Controller {
         $d=$r->validate(['action'=>'required|in:join,leave']);
         DB::transaction(function()use($r,$lesson,$d){
             $slot=DrivingLesson::whereKey($lesson)->lockForUpdate()->firstOrFail();
-            if($d['action']==='leave') {DB::table('lesson_waitlist')->where('driving_lesson_id',$lesson)->where('user_id',$r->user()->id)->delete();return;}
+            if($d['action']==='leave') {
+                $row=DB::table('lesson_waitlist')->where('driving_lesson_id',$lesson)->where('user_id',$r->user()->id)->first();
+                DB::table('lesson_waitlist')->where('driving_lesson_id',$lesson)->where('user_id',$r->user()->id)->delete();
+                // Leaving with an offer passes the seat to the next
+                // learner in line instead of leaving the offer dangling.
+                if ($row && $row->status==='Offered') LessonWaitlist::released($lesson);
+                return;
+            }
             abort_unless(DrivingLesson::availableProvider()->whereKey($lesson)->exists() && !$slot->cancelled && $slot->starts_at->isFuture(),422);
             if($slot->vehicle->instructor_id===$r->user()->id) throw ValidationException::withMessages(['lesson'=>__('You can\'t join the waitlist for a lesson you\'re teaching.')]);
             abort_unless($slot->bookings()->where('status','Booked')->exists(),422);
             abort_if($slot->bookings()->where('status','Booked')->where('learner_id',$r->user()->id)->exists(),422);
-            DB::table('lesson_waitlist')->updateOrInsert(['driving_lesson_id'=>$lesson,'user_id'=>$r->user()->id],['status'=>'Waiting','created_at'=>now(),'updated_at'=>now()]);
+            // Joining never touches an entry the learner already holds:
+            // re-joining must not wipe an offer or move them in line.
+            DB::table('lesson_waitlist')->insertOrIgnore(['driving_lesson_id'=>$lesson,'user_id'=>$r->user()->id,'status'=>'Waiting','queued_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
         });
         return back()->with('success',__('Waitlist updated.'));
     }
@@ -43,6 +52,9 @@ class BookingToolsController extends Controller {
             if($next->vehicle->instructor_id===$r->user()->id) throw ValidationException::withMessages(['lesson_id'=>__('You can\'t reschedule to a lesson you\'re teaching.')]);
             abort_unless($old->vehicle->driving_school_id===$next->vehicle->driving_school_id && $old->price_npr===$next->price_npr,422);
             if($next->bookings()->where('status','Booked')->exists()) throw ValidationException::withMessages(['lesson_id'=>__('This course is no longer available.')]);
+            // Rescheduling onto a held seat would steal the offer: the
+            // next learner in line keeps it until their hold ends.
+            if ($held=LessonWaitlist::heldByOther($next->id,$r->user()->id)) throw ValidationException::withMessages(['lesson_id'=>__('This seat is held for the next learner in line until :time Nepal time.',['time'=>\Carbon\Carbon::parse($held->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')])]);
             if(LessonBooking::where('learner_id',$r->user()->id)->where('status','Booked')->where('id','!=',$record->id)->whereHas('lesson',fn($q)=>$q->overlapping($next->starts_at,$next->ends_at))->exists()
                 || DB::table('school_class_sessions as s')->join('school_batch_members as m','m.school_batch_id','=','s.school_batch_id')->where('m.user_id',$r->user()->id)->where('s.cancelled',false)->where('s.starts_at','<',$next->ends_at)->where('s.ends_at','>',$next->starts_at)->exists())
                 throw ValidationException::withMessages(['lesson_id'=>__('You already have a booking at this time.')]);

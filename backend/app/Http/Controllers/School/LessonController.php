@@ -132,7 +132,7 @@ class LessonController extends Controller
             $slot = DrivingLesson::whereHas('vehicle', fn ($q) => $q->where('instructor_id', $request->user()->id))->lockForUpdate()->findOrFail($lesson);
             abort_unless($slot->starts_at->isFuture(), 422);
             $slot->update(['cancelled' => true]);
-            foreach(DB::table('lesson_waitlist')->where('driving_lesson_id',$slot->id)->whereIn('status',['Waiting','Notified'])->get() as $entry)
+            foreach(DB::table('lesson_waitlist')->where('driving_lesson_id',$slot->id)->whereIn('status',['Waiting','Notified','Offered'])->get() as $entry)
                 \App\Services\SchoolNotifications::send($entry->user_id,'A lesson on your waitlist was cancelled by the instructor.');
             DB::table('lesson_waitlist')->where('driving_lesson_id',$slot->id)->update(['status'=>'Cancelled','updated_at'=>now()]);
             $bookings=$slot->bookings()->where('status','Booked')->lockForUpdate()->get();

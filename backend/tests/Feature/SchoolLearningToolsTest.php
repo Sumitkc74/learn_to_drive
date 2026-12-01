@@ -25,8 +25,9 @@ class SchoolLearningToolsTest extends TestCase {
         $this->post(route('learn.lessons.reschedule.save',$b->id),['lesson_id'=>$slots[1]->id])->assertSessionHasNoErrors();
         $this->assertSame($slots[1]->id,$b->fresh()->driving_lesson_id);$this->assertSame('Paid',$p->fresh()->status);
         $this->assertDatabaseHas('lesson_booking_changes',['lesson_booking_id'=>$b->id,'from_lesson_id'=>$slots[0]->id,'to_lesson_id'=>$slots[1]->id]);
-        $this->assertDatabaseHas('lesson_waitlist',['user_id'=>$other->id,'status'=>'Notified']);
-        $this->assertDatabaseHas('school_notifications',['user_id'=>$other->id,'message'=>'A lesson on your waitlist is available. Open available courses to book it.']);
+        $this->assertDatabaseHas('lesson_waitlist',['user_id'=>$other->id,'status'=>'Offered']);
+        $until=\Carbon\Carbon::parse(DB::table('lesson_waitlist')->where('user_id',$other->id)->value('held_until'))->timezone('Asia/Kathmandu')->format('d M Y H:i');
+        $this->assertDatabaseHas('school_notifications',['user_id'=>$other->id,'message'=>'A lesson on your waitlist is available. You have until '.$until.' Nepal time to book it.']);
         $this->actingAs($other)->post(route('learn.lessons.book',$slots[0]->id))->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('lesson_waitlist',['user_id'=>$other->id]);
     }
