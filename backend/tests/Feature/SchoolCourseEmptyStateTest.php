@@ -21,15 +21,28 @@ class SchoolCourseEmptyStateTest extends TestCase
             ->assertSee('No upcoming courses at Bagmati Driving Center right now')
             ->assertSee(route('learn.private-lessons', ['school' => $school->id]))
             ->assertSee('View courses from all schools')
+            ->assertDontSee('Try another date or transmission')
+            ->assertDontSee('Clear filters');
+    }
+
+    public function test_school_page_with_other_filters_keeps_private_session_and_offers_clear_filters(): void
+    {
+        $school = $this->school();
+        $this->get(route('learn.lessons', ['school' => $school->id, 'transmission' => 'Automatic']))->assertOk()
+            ->assertSee('No upcoming courses at Bagmati Driving Center right now')
+            ->assertSee(route('learn.private-lessons', ['school' => $school->id]))
+            ->assertSee('Clear filters')
+            ->assertSee('View courses from all schools')
             ->assertDontSee('Try another date or transmission');
     }
 
-    public function test_school_page_with_other_filters_keeps_try_another_message(): void
+    public function test_filtered_page_without_school_offers_clear_filters(): void
     {
-        $school = $this->school();
-        $this->get(route('learn.lessons', ['school' => $school->id, 'date' => now()->addDay()->toDateString()]))->assertOk()
+        $this->school();
+        $this->get(route('learn.lessons', ['transmission' => 'Automatic']))->assertOk()
             ->assertSee('No course times are available. Try another date or transmission.')
-            ->assertDontSee('No upcoming courses at Bagmati Driving Center right now');
+            ->assertSee('Clear filters')
+            ->assertDontSee('Request a private session');
     }
 
     public function test_general_page_with_no_courses_offers_private_session(): void
@@ -38,7 +51,8 @@ class SchoolCourseEmptyStateTest extends TestCase
         $this->get(route('learn.lessons'))->assertOk()
             ->assertSee('No upcoming courses are available right now')
             ->assertSee(route('learn.private-lessons'))
-            ->assertDontSee('Try another date or transmission');
+            ->assertDontSee('Try another date or transmission')
+            ->assertDontSee('Clear filters');
     }
 
     public function test_signed_in_lesson_param_opens_the_confirmation(): void

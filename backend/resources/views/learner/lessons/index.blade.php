@@ -32,12 +32,16 @@
 </article>
 @empty
 <section class="card">
-    @if($school && ! collect(['transmission','date','car','instructor','availability'])->contains(fn ($key) => request()->filled($key)))
+    @if($school)
         <p>{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}</p>
         <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a></p>
+        @if(collect(['transmission','date','car','instructor','availability'])->contains(fn ($key) => request()->filled($key)))
+        <p><a href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('Clear filters') }}</a></p>
+        @endif
         <p><a href="{{ route('learn.lessons') }}">{{ __('View courses from all schools') }}</a></p>
     @elseif(collect(['school','transmission','date','car','instructor','availability'])->contains(fn ($key) => request()->filled($key)))
         <p>{{ __('No course times are available. Try another date or transmission.') }}</p>
+        <p><a href="{{ route('learn.lessons') }}">{{ __('Clear filters') }}</a></p>
     @else
         <p>{{ __('No upcoming courses are available right now') }}</p>
         <p><a class="button" href="{{ route('learn.private-lessons') }}">{{ __('Request a private session') }}</a></p>

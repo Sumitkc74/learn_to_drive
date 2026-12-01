@@ -39,7 +39,7 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertDontSee('Request Premium upgrade')
             ->assertDontSee('You need an account first');
     }
-    public function test_guest_sees_plan_and_upgrade_line_when_checkout_unavailable(): void {
+    public function test_guest_sees_create_account_button_when_only_manual_payment_is_open(): void {
         $this->get(route('learn.premium'))->assertOk()
             ->assertSee('Start free. Grow with Premium.')
             ->assertSee('REGISTERED (FREE)')
@@ -48,9 +48,9 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertSee('Turn mistakes into understanding.')
             ->assertSee('Already available to guests')
             ->assertSee('Create a free account')
-            ->assertSee('Premium — coming soon')
+            ->assertSee('Create an account to get Premium')
             ->assertSee('href="'.route('learn.register').'" data-auth-open="signup"',false)
-            ->assertDontSee('Create an account to get Premium')
+            ->assertDontSee('Premium — coming soon')
             ->assertSee('to upgrade to Premium.')
             ->assertSee('/learn/register?premium=1',false)
             ->assertDontSee('data-open-upgrade-dialog',false)
@@ -63,6 +63,23 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertDontSee('Pay with')
             ->assertDontSee('Request Premium upgrade')
             ->assertDontSee('You need an account first');
+    }
+    public function test_guest_sees_premium_coming_soon_when_no_payment_option_is_open(): void {
+        config(['payments.manual.enabled'=>false]);
+        $this->get(route('learn.premium'))->assertOk()
+            ->assertSee('Premium — coming soon')
+            ->assertDontSee('Create an account to get Premium');
+    }
+    public function test_guest_points_to_manual_payment_after_creating_an_account(): void {
+        $this->get(route('learn.premium'))->assertOk()
+            ->assertSee('You can pay manually after creating an account.')
+            ->assertDontSee('You can pay manually below.');
+    }
+    public function test_signed_in_user_points_to_manual_payment_below(): void {
+        $user=User::factory()->create(['is_active'=>true]);
+        $this->actingAs($user)->get(route('learn.premium'))->assertOk()
+            ->assertSee('You can pay manually below.')
+            ->assertDontSee('You can pay manually after creating an account.');
     }
     public function test_signed_in_user_keeps_upgrade_card_and_no_guest_cards(): void {
         $this->gatewaysReady();

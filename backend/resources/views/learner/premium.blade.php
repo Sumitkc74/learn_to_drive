@@ -10,7 +10,15 @@
 @if($premium)<p class="badge">{{ __('Premium access active') }}</p>@endif
 @endguest
 @unless(config('payments.enabled'))
-<p class="muted">{{ __('Online checkout is coming soon. Premium is Rs 500, a one-time payment for lifetime access, with no automatic renewal. You can pay manually after creating an account. If something goes wrong with a payment, contact support and we will look into a refund.') }}</p>
+<p class="muted">{{ __('Online checkout is coming soon. Premium is Rs 500, a one-time payment for lifetime access, with no automatic renewal.') }}
+@if(config('payments.manual.enabled'))
+@auth
+{{ __('You can pay manually below.') }}
+@else
+{{ __('You can pay manually after creating an account.') }}
+@endauth
+@endif
+{{ __('If something goes wrong with a payment, contact support and we will look into a refund.') }}</p>
 @endunless
 <p class="muted">{{ __('Students enrolled at an approved driving school get Premium while they are enrolled — no separate payment needed.') }}</p>
 @auth
