@@ -1,7 +1,7 @@
 <?php
 namespace Tests\Feature;
 
-use App\Models\{DrivingLesson, DrivingSchool, LessonBooking, LessonSchedule, LessonVehicle, User};
+use App\Models\{DrivingLesson, DrivingSchool, LessonBooking, LessonSchedule, LessonVehicle, PrivateLessonRequest, User};
 use App\Services\RecurringLessonGenerator;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -89,6 +89,22 @@ class RecurringLessonTest extends TestCase
         $this->assertSame(count($expected) - 1, DrivingLesson::where('lesson_schedule_id', $schedule->id)->count());
         $this->assertDatabaseMissing('driving_lessons', ['lesson_schedule_id' => $schedule->id, 'starts_at' => $blocked->toDateTimeString()]);
         $this->assertDatabaseHas('driving_lessons', ['lesson_schedule_id' => null, 'starts_at' => $blocked->toDateTimeString()]);
+    }
+
+    public function test_private_proposal_blocks_that_generated_slot(): void
+    {
+        [$school, , $teacher, $learner, , $car] = $this->setupSchool();
+        $expected = $this->expectedStarts([1, 3, 5], '09:00');
+        $blocked = $expected[0];
+        PrivateLessonRequest::create([
+            'learner_id' => $learner->id, 'driving_school_id' => $school->id,
+            'instructor_id' => $teacher->id, 'lesson_vehicle_id' => $car->id,
+            'starts_at' => $blocked, 'duration_minutes' => 60,
+            'meeting_point' => 'School', 'status' => 'PriceProposed', 'proposed_price_npr' => 1500,
+        ]);
+        $schedule = $this->createSchedule($teacher, $car);
+        $this->assertSame(count($expected) - 1, DrivingLesson::where('lesson_schedule_id', $schedule->id)->count());
+        $this->assertDatabaseMissing('driving_lessons', ['lesson_schedule_id' => $schedule->id, 'starts_at' => $blocked->toDateTimeString()]);
     }
 
     public function test_pause_stops_generation_and_resume_restarts_it(): void

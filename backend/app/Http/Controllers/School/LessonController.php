@@ -101,7 +101,12 @@ class LessonController extends Controller
             }
             if (DrivingLesson::where('cancelled', false)->whereHas('vehicle', fn ($q) => $q->where('instructor_id', $request->user()->id))
                 ->overlapping($start, $end)->exists() || DB::table('school_class_sessions as s')->join('school_batches as b','b.id','=','s.school_batch_id')
-                    ->where('b.instructor_id',$request->user()->id)->where('s.cancelled',false)->where('s.starts_at','<',$end)->where('s.ends_at','>',$start)->exists()) {
+                    ->where('b.instructor_id',$request->user()->id)->where('s.cancelled',false)->where('s.starts_at','<',$end)->where('s.ends_at','>',$start)->exists()
+                // A private request awaiting the instructor or the learner
+                // holds its slot: publishing over it would strand the
+                // proposal on a time that can no longer be accepted.
+                || PrivateLessonRequest::where('instructor_id', $request->user()->id)->whereIn('status', ['Pending', 'PriceProposed'])->get()
+                    ->contains(fn ($r) => $r->starts_at < $end && $r->endsAt() > $start)) {
                 throw ValidationException::withMessages(['starts_at' => __('You already have a lesson at this time.')]);
             }
             DrivingLesson::create(['lesson_vehicle_id' => $vehicle->id, 'starts_at' => $start, 'ends_at' => $end,

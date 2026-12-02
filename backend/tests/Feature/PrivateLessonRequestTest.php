@@ -318,6 +318,58 @@ class PrivateLessonRequestTest extends TestCase
         $this->assertDatabaseCount('lesson_bookings', 1);
     }
 
+    public function test_proposed_time_cannot_be_published_over_before_learner_answers(): void
+    {
+        $offering = $this->offering();
+        [$teacher, $school, $car] = $offering;
+        $learner = User::factory()->create(['is_active' => true]);
+        $request = $this->requestFor($offering, $learner);
+        $this->actingAs($teacher)->post(route('learn.instructor.private-lesson-requests.accept', $request), ['price_npr' => '1500'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('PriceProposed', $request->fresh()->status);
+        // The instructor cannot make the proposed time unavailable by
+        // publishing a course over it while the learner is deciding.
+        $this->actingAs($teacher)->post(route('learn.instructor.lessons.store'), [
+            'lesson_vehicle_id' => $car->id,
+            'starts_at' => $request->starts_at->copy()->timezone('Asia/Kathmandu')->format('Y-m-d\\TH:i'),
+            'duration' => 60, 'price_npr' => 1000, 'meeting_point' => 'School reception',
+        ])->assertSessionHasErrors('starts_at');
+        $this->assertDatabaseCount('driving_lessons', 0);
+        // The proposal is still answerable and books normally.
+        $this->actingAs($learner)->post(route('learn.private-lessons.accept-price', $request))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Accepted', $request->fresh()->status);
+        $this->assertDatabaseCount('driving_lessons', 1);
+        $this->assertDatabaseCount('lesson_bookings', 1);
+    }
+
+    public function test_accept_price_fails_cleanly_when_time_became_unavailable(): void
+    {
+        $offering = $this->offering();
+        [$teacher, $school, $car] = $offering;
+        $learner = User::factory()->create(['is_active' => true]);
+        $request = $this->requestFor($offering, $learner);
+        $this->actingAs($teacher)->post(route('learn.instructor.private-lesson-requests.accept', $request), ['price_npr' => '1500'])
+            ->assertSessionHasNoErrors();
+        // A lesson lands on the proposed time anyway (for example a class
+        // session or an older overlapping lesson): accepting must fail
+        // without booking anything or losing the proposal.
+        $blocking = DrivingLesson::create(['lesson_vehicle_id' => $car->id,
+            'starts_at' => $request->starts_at, 'ends_at' => $request->endsAt(),
+            'price_npr' => 1000, 'meeting_point' => 'School reception']);
+        $this->actingAs($learner)->post(route('learn.private-lessons.accept-price', $request))
+            ->assertSessionHasErrors('starts_at');
+        $this->assertSame('PriceProposed', $request->fresh()->status);
+        $this->assertNull($request->fresh()->driving_lesson_id);
+        $this->assertDatabaseCount('lesson_bookings', 0);
+        // Once the clash is gone the same proposal can still be accepted.
+        $blocking->update(['cancelled' => true]);
+        $this->actingAs($learner)->post(route('learn.private-lessons.accept-price', $request))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Accepted', $request->fresh()->status);
+        $this->assertDatabaseCount('lesson_bookings', 1);
+    }
+
     public function test_instructor_can_withdraw_a_proposed_price(): void
     {
         $offering = $this->offering();

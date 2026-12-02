@@ -189,6 +189,10 @@ class PrivateLessonController extends Controller
     {
         DB::transaction(function () use ($request, $privateRequest) {
             $record = PrivateLessonRequest::where('learner_id', $request->user()->id)->lockForUpdate()->findOrFail($privateRequest);
+            // Serialize with the instructor publishing a lesson at the
+            // same time (that path locks the instructor row too), so the
+            // overlap re-check below cannot race a new lesson.
+            User::whereKey($record->instructor_id)->lockForUpdate()->firstOrFail();
             if ($record->status !== 'PriceProposed') {
                 throw ValidationException::withMessages(['request' => __('This request is no longer waiting for a price decision.')]);
             }

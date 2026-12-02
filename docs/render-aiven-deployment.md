@@ -42,6 +42,11 @@ email verification links go to the app log instead of an inbox.
      creates `admin@admin.com` with this password (and does nothing if
      that admin already exists). Change the admin password after your
      first login; the seeder will not overwrite an existing admin.
+   - `DEMO_SCENARIOS_ENABLED`: `true` for this demo deployment, so reviewers
+     always see an available course, a full course with a waitlist, and a
+     private price proposal. Set `false` for a real deployment. Optionally set
+     `DEMO_SCENARIO_PASSWORD` to a password you can share with reviewers for
+     the four `demo.scenario.*@example.test` accounts.
    - `GEMINI_API_KEY`: your Google Gemini API key. Required for
      government-notice AI screening and admin AI chat. Without it,
      screening jobs fail and freshly fetched government notices can

@@ -51,6 +51,13 @@ services:
         value: "*"
       - key: SEED_ADMIN_PASSWORD
         sync: false
+      - key: DEMO_SCENARIOS_ENABLED
+        # This Blueprint is the demo deployment: keep one available course,
+        # one full course with a waitlist, and one private price proposal
+        # seeded for reviewers. Set false for a real deployment.
+        value: "true"
+      - key: DEMO_SCENARIO_PASSWORD
+        sync: false
       - key: GEMINI_API_KEY
         # Required for government-notice AI screening and admin AI chat.
         # Without it, screening jobs fail and freshly fetched notices can

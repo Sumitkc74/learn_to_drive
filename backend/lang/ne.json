@@ -1323,5 +1323,22 @@
   "Send request": "अनुरोध पठाउनुहोस्",
   "No notifications yet.": "अहिलेसम्म कुनै सूचना छैन।",
   "View all notifications": "सबै सूचनाहरू हेर्नुहोस्",
-  "Only things about you: your bookings, Premium and payments, ticket replies, exam notices and app updates.": "तपाईंसम्बन्धी कुराहरू मात्र: तपाईंका बुकिङ, प्रिमियम र भुक्तानी, टिकट जवाफ, परीक्षा सूचना र एप अपडेटहरू।"
+  "Only things about you: your bookings, Premium and payments, ticket replies, exam notices and app updates.": "तपाईंसम्बन्धी कुराहरू मात्र: तपाईंका बुकिङ, प्रिमियम र भुक्तानी, टिकट जवाफ, परीक्षा सूचना र एप अपडेटहरू।",
+  "Next: attend on :date Nepal time. Reschedule or cancel before it starts.": "अर्को कदम: नेपाल समय अनुसार :date मा उपस्थित हुनुहोस्। सुरु हुनुअघि समय बदल्न वा रद्द गर्न सक्नुहुन्छ।",
+  "Next: contact the school or cancel this booking.": "अर्को कदम: विद्यालयलाई सम्पर्क गर्नुहोस् वा यो बुकिङ रद्द गर्नुहोस्।",
+  "Next: no action needed. This lesson time has passed.": "अर्को कदम: कुनै कार्य आवश्यक छैन। यो कक्षाको समय बितिसकेको छ।",
+  "Next: no action needed. Book another course if you still want a lesson.": "अर्को कदम: कुनै कार्य आवश्यक छैन। अझै कक्षा चाहिन्छ भने अर्को पाठ्यक्रम बुक गर्नुहोस्।",
+  "Next: no action needed.": "अर्को कदम: कुनै कार्य आवश्यक छैन।",
+  "Payment next: finish payment before :date Nepal time.": "भुक्तानीको अर्को कदम: नेपाल समय अनुसार :date अघि भुक्तानी पूरा गर्नुहोस्।",
+  "Payment next: the school processes the refund. No action needed.": "भुक्तानीको अर्को कदम: विद्यालयले रकम फिर्ता प्रक्रिया गर्छ। कुनै कार्य आवश्यक छैन।",
+  "Next: the instructor reviews your request and proposes a price before :date Nepal time.": "अर्को कदम: प्रशिक्षकले तपाईंको अनुरोध हेरेर नेपाल समय अनुसार :date अघि मूल्य प्रस्ताव गर्नुहुन्छ।",
+  "Next: review the proposed price and respond before :date Nepal time.": "अर्को कदम: प्रस्ताव गरिएको मूल्य हेरेर नेपाल समय अनुसार :date अघि जवाफ दिनुहोस्।",
+  "Next: attend on :date Nepal time. Your booking is in My driving bookings.": "अर्को कदम: नेपाल समय अनुसार :date मा उपस्थित हुनुहोस्। तपाईंको बुकिङ मेरा ड्राइभिङ बुकिङहरूमा छ।",
+  "Next: no action needed. Request another session if you still want one.": "अर्को कदम: कुनै कार्य आवश्यक छैन। अझै सत्र चाहिन्छ भने अर्को अनुरोध गर्नुहोस्।",
+  "Next: the admin team reviews it. No action needed; do not pay again.": "अर्को कदम: प्रशासक टोलीले यसलाई जाँच्छ। कुनै कार्य आवश्यक छैन; फेरि भुक्तानी नगर्नुहोस्।",
+  "Next: payment is checked automatically. No action needed; do not pay again.": "अर्को कदम: भुक्तानी स्वतः जाँचिन्छ। कुनै कार्य आवश्यक छैन; फेरि भुक्तानी नगर्नुहोस्।",
+  "Next: no action needed. Premium is active.": "अर्को कदम: कुनै कार्य आवश्यक छैन। प्रिमियम सक्रिय छ।",
+  "Next: renew Premium from the Premium page if you still want access.": "अर्को कदम: अझै पहुँच चाहिन्छ भने प्रिमियम पृष्ठबाट प्रिमियम नवीकरण गर्नुहोस्।",
+  "Next: submit a new manual payment from the Premium page if you still want Premium.": "अर्को कदम: अझै प्रिमियम चाहिन्छ भने प्रिमियम पृष्ठबाट नयाँ म्यानुअल भुक्तानी पठाउनुहोस्।",
+  "Next: try checkout again from the Premium page. No Premium access was added.": "अर्को कदम: प्रिमियम पृष्ठबाट फेरि चेकआउट प्रयास गर्नुहोस्। प्रिमियम पहुँच थपिएको छैन।"
 }

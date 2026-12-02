@@ -57,6 +57,26 @@ class WaitlistQueueTest extends TestCase
         DB::table('lesson_waitlist')->where('user_id', $user->id)->update(['held_until' => now()->subHour()]);
     }
 
+    public function test_last_seat_race_loser_waits_and_is_offered_after_winner_cancels(): void
+    {
+        $setup = $this->setupSchool();
+        [, , , , $winner, $loser, , $slots] = $setup;
+        // Both learners go for the same last seat: exactly one booking
+        // is made and the other learner is turned away, not double-booked.
+        $this->actingAs($winner)->post(route('learn.lessons.book', $slots[0]->id))->assertSessionHasNoErrors();
+        $this->actingAs($loser)->post(route('learn.lessons.book', $slots[0]->id))->assertSessionHasErrors('lesson');
+        $this->assertSame(1, LessonBooking::where('driving_lesson_id', $slots[0]->id)->where('status', 'Booked')->count());
+        $this->assertDatabaseMissing('lesson_bookings', ['learner_id' => $loser->id, 'status' => 'Booked']);
+        // The loser joins the waitlist; when the winner cancels, the
+        // seat is offered to the loser with the 24h hold.
+        $this->actingAs($loser)->post(route('learn.lessons.waitlist', $slots[0]->id), ['action' => 'join'])->assertSessionHasNoErrors();
+        $this->cancelBooking($winner);
+        $this->assertDatabaseHas('lesson_waitlist', ['user_id' => $loser->id, 'status' => 'Offered']);
+        $this->assertDatabaseHas('school_notifications', ['user_id' => $loser->id, 'message' => $this->offerMessage($loser)]);
+        $this->actingAs($loser)->post(route('learn.lessons.book', $slots[0]->id))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('lesson_bookings', ['driving_lesson_id' => $slots[0]->id, 'learner_id' => $loser->id, 'status' => 'Booked']);
+    }
+
     public function test_release_offers_earliest_joiner_first_with_a_24h_hold(): void
     {
         $setup = $this->setupSchool();

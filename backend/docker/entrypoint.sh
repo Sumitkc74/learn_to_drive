@@ -44,6 +44,10 @@ php artisan db:seed --force || true
 # (firstOrCreate on natural keys), so re-running it on every boot never
 # duplicates rows.
 php artisan db:seed --class=RealContentSeeder --force || true
+# Repeatable reviewer scenarios (available course, full course with a
+# waitlist, private price proposal). Opt-in: the seeder is a no-op unless
+# DEMO_SCENARIOS_ENABLED=true, so a real deployment never gets demo rows.
+php artisan db:seed --class=DemoScenarioSeeder --force || true
 php artisan storage:link || true
 
 # AI screening and PDF jobs pin the pdf-extraction database connection, so

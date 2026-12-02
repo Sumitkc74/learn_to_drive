@@ -35,3 +35,22 @@ locations, not real businesses. The invoice gateway `demo` cannot initiate a rea
 payment. Do not deploy this local database as production data.
 
 For the optional non-destructive baseline reset, see [School learning tools](school-learning-tools.md).
+## Repeatable booking scenarios
+
+`DemoScenarioSeeder` is the narrow, deployment-safe counterpart to the local
+preview above. It maintains exactly three reviewer scenarios under a fictional
+`[DEMO]` school: one future available course, one future full course with one
+learner on the waitlist, and one private session in `PriceProposed` at
+NPR 1,500.
+
+It is opt-in. Set `DEMO_SCENARIOS_ENABLED=true` only on a demo deployment; the
+container entrypoint then runs it on every boot. Re-running restores consumed
+scenarios and rolls dates forward once they are within 48 hours, without
+duplicating rows. Leave it unset or `false` on a real deployment.
+
+The scenario accounts are `demo.scenario.instructor@example.test`,
+`demo.scenario.booked@example.test`, `demo.scenario.waitlist@example.test`, and
+`demo.scenario.proposal@example.test`. They receive a random password unless
+`DEMO_SCENARIO_PASSWORD` is set in the deployment environment; when set, that
+password is applied to all four accounts on each run so reviewers can sign in.
+Never commit that password.

@@ -88,6 +88,15 @@
     <p>{{ $req->starts_at->copy()->timezone('Asia/Kathmandu')->format('d M Y H:i') }} · {{ $req->duration_minutes }} {{ __('minutes') }} · {{ $req->meeting_point }}</p>
     @if($req->note)<p>{{ $req->note }}</p>@endif
     <p><strong>{{ __($req->status) }}</strong>@if($req->status === 'Declined' && $req->decline_reason) — {{ $req->decline_reason }}@endif</p>
+    @if($req->status === 'Pending')
+    <p>{{ __('Next: the instructor reviews your request and proposes a price before :date Nepal time.', ['date' => $req->starts_at->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y, H:i')]) }}</p>
+    @elseif($req->status === 'PriceProposed')
+    <p>{{ __('Next: review the proposed price and respond before :date Nepal time.', ['date' => $req->starts_at->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y, H:i')]) }}</p>
+    @elseif($req->status === 'Accepted')
+    <p>{{ __('Next: attend on :date Nepal time. Your booking is in My driving bookings.', ['date' => $req->starts_at->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y, H:i')]) }}</p>
+    @elseif(in_array($req->status, ['Declined', 'Cancelled'], true))
+    <p>{{ __('Next: no action needed. Request another session if you still want one.') }}</p>
+    @endif
     @if($req->status === 'PriceProposed')<p>{{ __('Proposed price') }}: {{ __('NPR') }} {{ number_format($req->proposed_price_npr) }}</p>
     <form method="post" action="{{ route('learn.private-lessons.accept-price', $req->id) }}">@csrf<button>{{ __('Accept price') }}</button></form>
     <details><summary>{{ __('Decline price') }}</summary><form method="post" action="{{ route('learn.private-lessons.decline-price', $req->id) }}" class="stack">@csrf

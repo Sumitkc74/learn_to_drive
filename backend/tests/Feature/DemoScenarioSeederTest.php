@@ -1,0 +1,133 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\{DrivingLesson, DrivingSchool, LessonBooking, PrivateLessonRequest, User};
+use Database\Seeders\DemoScenarioSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\{DB, Hash};
+use Tests\TestCase;
+
+class DemoScenarioSeederTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_disabled_seeder_is_a_no_op(): void
+    {
+        config(['demo.scenarios_enabled' => false]);
+
+        $this->seed(DemoScenarioSeeder::class);
+
+        $this->assertDatabaseCount('driving_schools', 0);
+        $this->assertDatabaseCount('driving_lessons', 0);
+        $this->assertDatabaseCount('private_lesson_requests', 0);
+        $this->assertSame(0, User::where('email', 'like', 'demo.scenario.%')->count());
+    }
+
+    public function test_scenarios_are_repeatable_and_visible(): void
+    {
+        config([
+            'demo.scenarios_enabled' => true,
+            'demo.scenarios_password' => 'ReviewerDemo1234',
+        ]);
+
+        $this->seed(DemoScenarioSeeder::class);
+        $counts = [];
+        foreach (['users', 'driving_schools', 'lesson_vehicles', 'driving_lessons', 'lesson_bookings', 'lesson_waitlist', 'private_lesson_requests'] as $table) {
+            $counts[$table] = DB::table($table)->count();
+        }
+        $this->seed(DemoScenarioSeeder::class);
+        foreach ($counts as $table => $count) {
+            $this->assertDatabaseCount($table, $count);
+        }
+
+        $school = DrivingSchool::where('name', '[DEMO] Kathmandu Driving Academy')->firstOrFail();
+        $this->assertSame('Approved', $school->status);
+
+        $available = DrivingLesson::where('meeting_point', 'like', '[DEMO] Available course%')->firstOrFail();
+        $this->assertTrue($available->starts_at->isFuture());
+        $this->assertFalse($available->bookings()->where('status', 'Booked')->exists());
+
+        $full = DrivingLesson::where('meeting_point', 'like', '[DEMO] Full course%')->firstOrFail();
+        $this->assertTrue($full->starts_at->isFuture());
+        $this->assertTrue($full->bookings()->where('status', 'Booked')->exists());
+        $waitlist = DB::table('lesson_waitlist')->where('driving_lesson_id', $full->id)->sole();
+        $this->assertSame('Waiting', $waitlist->status);
+        $this->assertNotNull($waitlist->queued_at);
+
+        $proposal = PrivateLessonRequest::where('meeting_point', 'like', '[DEMO] Private session%')->firstOrFail();
+        $this->assertTrue($proposal->starts_at->isFuture());
+        $this->assertSame('PriceProposed', $proposal->status);
+        $this->assertSame(1500, $proposal->proposed_price_npr);
+        $this->assertTrue(Hash::check('ReviewerDemo1234', $proposal->learner->password));
+
+        $this->get(route('learn.lessons'))->assertOk()->assertSee('[DEMO] Available course');
+        $waitlistLearner = User::findOrFail($waitlist->user_id);
+        $this->actingAs($waitlistLearner)
+            ->get(route('learn.lessons', ['availability' => 'booked']))
+            ->assertOk()
+            ->assertSee('[DEMO] Full course')
+            ->assertSee('You are number 1 in the waitlist queue.');
+        $this->actingAs($proposal->learner)
+            ->get(route('learn.private-lessons'))
+            ->assertOk()
+            ->assertSee('Proposed price')
+            ->assertSee('1,500');
+    }
+
+    public function test_rerun_restores_consumed_scenarios_and_rolls_dates_forward(): void
+    {
+        config(['demo.scenarios_enabled' => true, 'demo.scenarios_password' => null]);
+        $this->seed(DemoScenarioSeeder::class);
+
+        $available = DrivingLesson::where('meeting_point', 'like', '[DEMO] Available course%')->firstOrFail();
+        $full = DrivingLesson::where('meeting_point', 'like', '[DEMO] Full course%')->firstOrFail();
+        $proposal = PrivateLessonRequest::where('meeting_point', 'like', '[DEMO] Private session%')->firstOrFail();
+        $reviewer = User::factory()->create(['is_active' => true]);
+
+        // Consume every scenario and let every date lapse.
+        LessonBooking::create([
+            'driving_lesson_id' => $available->id,
+            'active_lesson_id' => $available->id,
+            'learner_id' => $reviewer->id,
+            'status' => 'Booked',
+        ]);
+        LessonBooking::where('driving_lesson_id', $full->id)
+            ->update(['status' => 'Cancelled', 'active_lesson_id' => null]);
+        DB::table('lesson_waitlist')->where('driving_lesson_id', $full->id)
+            ->update(['status' => 'Offered', 'held_until' => now()->addHour()]);
+        $acceptedLesson = DrivingLesson::create([
+            'lesson_vehicle_id' => $proposal->lesson_vehicle_id,
+            'starts_at' => $proposal->starts_at,
+            'ends_at' => $proposal->endsAt(),
+            'price_npr' => 1500,
+            'meeting_point' => $proposal->meeting_point,
+        ]);
+        LessonBooking::create([
+            'driving_lesson_id' => $acceptedLesson->id,
+            'active_lesson_id' => $acceptedLesson->id,
+            'learner_id' => $proposal->learner_id,
+            'status' => 'Booked',
+        ]);
+        $proposal->update(['status' => 'Accepted', 'driving_lesson_id' => $acceptedLesson->id]);
+        foreach ([$available, $full] as $lesson) {
+            $lesson->forceFill([
+                'starts_at' => now()->subDay(),
+                'ends_at' => now()->subDay()->addHour(),
+            ])->save();
+        }
+        $proposal->forceFill(['starts_at' => now()->subDay()])->save();
+
+        $this->seed(DemoScenarioSeeder::class);
+
+        $this->assertTrue($available->fresh()->starts_at->gt(now()->addHours(48)));
+        $this->assertFalse($available->fresh()->bookings()->where('status', 'Booked')->exists());
+        $this->assertTrue($full->fresh()->starts_at->gt(now()->addHours(48)));
+        $this->assertTrue($full->fresh()->bookings()->where('status', 'Booked')->exists());
+        $this->assertSame('Waiting', DB::table('lesson_waitlist')->where('driving_lesson_id', $full->id)->sole()->status);
+        $this->assertTrue($proposal->fresh()->starts_at->gt(now()->addHours(48)));
+        $this->assertSame('PriceProposed', $proposal->fresh()->status);
+        $this->assertNull($proposal->fresh()->driving_lesson_id);
+        $this->assertTrue($acceptedLesson->fresh()->cancelled);
+    }
+}
