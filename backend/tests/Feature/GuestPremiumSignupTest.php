@@ -70,21 +70,29 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertSee('Premium — coming soon')
             ->assertDontSee('Create an account to request Premium');
     }
-    public function test_guest_points_to_manual_payment_after_creating_an_account(): void {
+    public function test_guest_points_to_payment_demo_after_creating_an_account(): void {
+        config(['payments.manual.enabled'=>true,'payments.manual.demo'=>true]);
         $this->get(route('learn.premium'))->assertOk()
-            ->assertSee('You can pay manually after creating an account.')
-            ->assertDontSee('You can pay manually below.');
+            ->assertSee('You can simulate a payment after creating an account.')
+            ->assertDontSee('You can simulate a payment below.')
+            ->assertDontSee('You can pay manually')
+            ->assertDontSee('we will look into a refund');
     }
-    public function test_signed_in_user_points_to_manual_payment_below(): void {
+    public function test_signed_in_user_points_to_payment_demo_below(): void {
+        config(['payments.manual.enabled'=>true,'payments.manual.demo'=>true]);
         $user=User::factory()->create(['is_active'=>true]);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
-            ->assertSee('You can pay manually below.')
-            ->assertDontSee('You can pay manually after creating an account.');
+            ->assertSee('You can simulate a payment below.')
+            ->assertDontSee('You can simulate a payment after creating an account.')
+            ->assertDontSee('You can pay manually')
+            ->assertDontSee('we will look into a refund');
     }
     public function test_premium_user_sees_already_have_premium_instead_of_payment_pointer(): void {
         $user=User::factory()->create(['is_active'=>true,'role'=>'PremiumUser']);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
             ->assertSee('You already have Premium.')
+            ->assertDontSee('You can simulate a payment below.')
+            ->assertDontSee('You can simulate a payment after creating an account.')
             ->assertDontSee('You can pay manually below.')
             ->assertDontSee('You can pay manually after creating an account.');
     }

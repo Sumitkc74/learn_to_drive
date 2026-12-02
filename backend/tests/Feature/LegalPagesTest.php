@@ -134,14 +134,18 @@ class LegalPagesTest extends TestCase
             ->assertSee('href="' . route('learn.privacy') . '"', false);
     }
 
-    public function test_premium_page_shows_not_live_and_refund_lines_to_guests(): void
+    public function test_premium_page_shows_real_manual_and_refund_lines_to_guests_when_real_payments_enabled(): void
     {
+        config(['payments.manual.enabled' => true, 'payments.manual.demo' => false]);
+
         $this->get(route('learn.premium'))->assertOk()
             ->assertSee('Online checkout is coming soon')
             ->assertSee('You can pay manually after creating an account')
             ->assertSee('Rs 500, a one-time payment for lifetime access')
             ->assertSee('no automatic renewal')
-            ->assertSee('we will look into a refund');
+            ->assertSee('we will look into a refund')
+            ->assertDontSee('Try the Premium payment demo')
+            ->assertDontSee('You can simulate a payment');
     }
 
     public function test_settings_has_a_your_data_section_linking_privacy_and_support(): void

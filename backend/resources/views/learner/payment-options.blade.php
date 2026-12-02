@@ -25,13 +25,17 @@
 @endauth @endunless
 @endif
 @if(!$premium && config('payments.manual.enabled'))
-<h3>{{ __('Pay manually') }}</h3>
+<h3>{{ __(config('payments.manual.demo') ? 'Simulate a payment' : 'Pay manually') }}</h3>
 @if($pendingManual)
 <p>{{ __('Your manual payment is waiting for review.') }} <a href="{{ route('learn.payments.show',$pendingManual) }}">{{ __('View status →') }}</a></p>
 @elseif($manualMethods)
 @if((int)config('payments.amount_paisa')>0)
 @if(config('payments.manual.demo'))<p class="alert">{{ __('Demo only — these are test accounts. Do not send real money.') }}</p>@endif
+@if(config('payments.manual.demo'))
 <p>{{ __('Simulate a NPR :amount payment. Choose a method and enter sample details.', ['amount' => number_format(config('payments.amount_paisa')/100,0)]) }}</p>
+@else
+<p>{{ __('Pay NPR :amount to one of these accounts, then submit your details below.', ['amount' => number_format(config('payments.amount_paisa')/100,0)]) }}</p>
+@endif
 <ul>
 @if(in_array('esewa',$manualMethods))<li>{{ __('eSewa ID:') }} {{ config('payments.manual.esewa_id') }}</li>@endif
 @if(in_array('khalti',$manualMethods))<li>{{ __('Khalti ID:') }} {{ config('payments.manual.khalti_id') }}</li>@endif
@@ -43,7 +47,7 @@
 <label>{{ __('Your account number / wallet number') }}<input name="sender" required maxlength="100" value="{{ old('sender') }}"></label>
 <label>{{ __('Note (optional)') }}<input name="note" maxlength="500" value="{{ old('note') }}"></label>
 <x-upload-field name="screenshot" accept=".jpg,.jpeg,.png,.webp" :label="__('Payment screenshot (optional)')" :max-size-kb="5120" :invalid="$errors->has('screenshot')" />
-<button class="button">{{ __('Submit demo payment') }}</button><p class="muted">{{ __('After you submit, your payment shows as Pending admin review. Once the admin approves it, Premium unlocks.') }}</p></form>@endauth
+<button class="button">{{ __(config('payments.manual.demo') ? 'Submit demo payment' : 'Submit manual payment') }}</button><p class="muted">{{ __('After you submit, your payment shows as Pending admin review. Once the admin approves it, Premium unlocks.') }}</p></form>@endauth
 @else
 <p class="alert">{{ __('The price is not available right now. Please try again later.') }}</p>
 @endif

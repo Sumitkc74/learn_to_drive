@@ -16,12 +16,15 @@
 <p class="muted">{{ __('Premium is Rs 500, a one-time payment for lifetime access, with no automatic renewal.') }}
 @if(config('payments.manual.enabled'))
 @auth
-{{ __('You can pay manually below.') }}
+{{ __(config('payments.manual.demo') ? 'You can simulate a payment below.' : 'You can pay manually below.') }}
 @else
-{{ __('You can pay manually after creating an account.') }}
+{{ __(config('payments.manual.demo') ? 'You can simulate a payment after creating an account.' : 'You can pay manually after creating an account.') }}
 @endauth
 @endif
-{{ __('If something goes wrong with a payment, contact support and we will look into a refund.') }}</p>
+@if(config('payments.manual.enabled') && !config('payments.manual.demo'))
+{{ __('If something goes wrong with a payment, contact support and we will look into a refund.') }}
+@endif
+</p>
 @endif
 @endunless
 <p class="muted">{{ __('Students enrolled at an approved driving school get Premium while they are enrolled — no separate payment needed.') }}</p>

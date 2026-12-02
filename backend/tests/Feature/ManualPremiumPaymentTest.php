@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use App\Models\{User,PremiumPayment,SupportTicket};
 class ManualPremiumPaymentTest extends TestCase {
     use RefreshDatabase;
-    protected function setUp():void {parent::setUp();config(['payments.enabled'=>false,'payments.live'=>true,'payments.amount_paisa'=>50000,'payments.days'=>0,'payments.lifetime'=>true,'payments.manual.enabled'=>true,'payments.manual.esewa_id'=>'ESEWA-OWNER-1','payments.manual.khalti_id'=>'KHALTI-OWNER-1','payments.manual.bank_details'=>'Test Bank, 1234567890']);}
+    protected function setUp():void {parent::setUp();config(['payments.enabled'=>false,'payments.live'=>true,'payments.amount_paisa'=>50000,'payments.days'=>0,'payments.lifetime'=>true,'payments.manual.enabled'=>true,'payments.manual.demo'=>true,'payments.manual.esewa_id'=>'ESEWA-OWNER-1','payments.manual.khalti_id'=>'KHALTI-OWNER-1','payments.manual.bank_details'=>'Test Bank, 1234567890']);}
     private function admin() {return User::factory()->create(['role'=>'Admin','is_active'=>true]);}
     private function submit($user,$over=[]) {return $this->actingAs($user)->post(route('learn.payments.manual'),array_merge(['method'=>'esewa','sender_name'=>'Sumit K C','sender'=>'9800000001'],$over));}
     private function pending($user,$screenshotPath=null) {return PremiumPayment::create(['id'=>(string)Str::uuid(),'user_id'=>$user->id,'gateway'=>'manual','live'=>true,'amount_paisa'=>50000,'access_days'=>0,'provider_id'=>null,'manual_method'=>'esewa','manual_sender'=>'9800000001','manual_screenshot_path'=>$screenshotPath]);}
@@ -37,10 +37,12 @@ class ManualPremiumPaymentTest extends TestCase {
         $this->submit($user)->assertStatus(503);
         $this->assertSame(0,PremiumPayment::count());
     }
-    public function test_premium_page_shows_coming_soon_online_and_manual_form():void {
+    public function test_premium_page_shows_coming_soon_online_and_demo_payment_form():void {
         $user=User::factory()->create(['is_active'=>true]);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
-            ->assertSee('coming soon')->assertSee('Pay manually')->assertSee('eSewa ID:')->assertSee('Demo only')
+            ->assertSee('coming soon')->assertSee('You can simulate a payment below.')->assertSee('Simulate a payment')
+            ->assertDontSee('You can pay manually')->assertDontSee('Pay manually')->assertDontSee('we will look into a refund')
+            ->assertSee('eSewa ID:')->assertSee('Demo only')
             ->assertSee('Simulate a NPR 500 payment. Choose a method and enter sample details.')->assertDontSee('to one of these accounts')
             ->assertSee('Submit demo payment')->assertDontSee('Submit manual payment')->assertSee('Pending admin review')
             ->assertDontSee('Pay with eSewa')->assertSee(route('learn.payments.manual'));
@@ -57,11 +59,15 @@ class ManualPremiumPaymentTest extends TestCase {
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
             ->assertSee('Simulate a NPR 500 payment')->assertDontSee('The price is not available right now.');
     }
-    public function test_demo_banner_hidden_when_demo_off():void {
+    public function test_real_payment_copy_shown_when_demo_off():void {
         $user=User::factory()->create(['is_active'=>true]);
         config(['payments.manual.demo'=>false]);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
-            ->assertSee('Pay manually')->assertDontSee('Demo only');
+            ->assertSee('You can pay manually below.')->assertSee('Pay manually')
+            ->assertSee('Pay NPR 500 to one of these accounts, then submit your details below.')
+            ->assertSee('Submit manual payment')->assertSee('we will look into a refund')
+            ->assertDontSee('Simulate a payment')->assertDontSee('sample details')->assertDontSee('Submit demo payment')
+            ->assertDontSee('Demo only');
     }
     public function test_only_real_details_are_offered_when_demo_off():void {
         $user=User::factory()->create(['is_active'=>true]);
