@@ -31,7 +31,7 @@
 @elseif($manualMethods)
 @if((int)config('payments.amount_paisa')>0)
 @if(config('payments.manual.demo'))<p class="alert">{{ __('Demo only — these are test accounts. Do not send real money.') }}</p>@endif
-<p>{{ __('Pay') }} <strong>{{ __('NPR') }} {{ number_format(config('payments.amount_paisa')/100,2) }}</strong> {{ __('to one of these accounts, then submit your details below. The admin team will check it and activate Premium.') }}</p>
+<p>{{ __('Simulate a NPR :amount payment. Choose a method and enter sample details.', ['amount' => number_format(config('payments.amount_paisa')/100,0)]) }}</p>
 <ul>
 @if(in_array('esewa',$manualMethods))<li>{{ __('eSewa ID:') }} {{ config('payments.manual.esewa_id') }}</li>@endif
 @if(in_array('khalti',$manualMethods))<li>{{ __('Khalti ID:') }} {{ config('payments.manual.khalti_id') }}</li>@endif
