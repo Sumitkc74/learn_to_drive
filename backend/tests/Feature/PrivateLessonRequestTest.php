@@ -83,6 +83,24 @@ class PrivateLessonRequestTest extends TestCase
             ->assertDontSee($car->registration)->assertSee('Show instructors and vehicles');
     }
 
+    public function test_day_picker_offers_two_weeks_and_a_date_input_for_later_days(): void
+    {
+        [$teacher, $school] = $this->offering();
+        $learner = User::factory()->create(['is_active' => true]);
+        $today = now()->timezone('Asia/Kathmandu');
+        // Chips run two weeks out, and a date input under them reaches
+        // any later day without editing the URL by hand.
+        $this->actingAs($learner)->get(route('learn.private-lessons', ['school' => $school->id, 'instructor' => $teacher->id]))->assertOk()
+            ->assertSee($today->copy()->addDays(13)->format('D, d M'))
+            ->assertSee('Or another day')->assertSee('type="date"', false)->assertSee('Use this day');
+        // A day beyond the chips, picked through the date input, lands
+        // in the request summary.
+        $far = $today->copy()->addDays(30);
+        $this->actingAs($learner)->get(route('learn.private-lessons', [
+            'school' => $school->id, 'instructor' => $teacher->id, 'day' => $far->toDateString(),
+        ]))->assertOk()->assertSee($far->format('D, d M Y'));
+    }
+
     public function test_picker_hides_car_registration_but_own_request_keeps_it(): void
     {
         [$teacher, $school, $car] = $this->offering();

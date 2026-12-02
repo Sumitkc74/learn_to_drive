@@ -20,7 +20,14 @@
 @foreach($dayChips as $d)
 <a class="chip{{ $day === $d ? ' chip-selected' : '' }}" href="{{ request()->fullUrlWithQuery(['day' => $d]) }}">{{ \Carbon\Carbon::parse($d)->format('D, d M') }}</a>
 @endforeach
-</div></section>
+</div>
+<form method="get" action="{{ route('learn.private-lessons') }}" class="stack">
+    @foreach(['school' => $school->id, 'instructor' => $instructor->id, 'vehicle' => $vehicle?->id, 'time' => $time, 'duration' => $duration, 'meeting_point' => $meetingPoint] as $k => $v)
+        @if($v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
+    @endforeach
+    <label>{{ __('Or another day') }}<input type="date" name="day" min="{{ now()->timezone('Asia/Kathmandu')->toDateString() }}" value="{{ $day }}"></label>
+    <div><button class="button small">{{ __('Use this day') }}</button></div>
+</form></section>
 <section class="card"><h2>{{ __('Time') }}</h2><div class="chips">
 @forelse($timeChips as $t)
 <a class="chip{{ $time === $t ? ' chip-selected' : '' }}" href="{{ request()->fullUrlWithQuery(['time' => $t]) }}">{{ \Carbon\Carbon::createFromFormat('H:i', $t)->format('g:i A') }}</a>

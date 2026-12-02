@@ -32,12 +32,13 @@ class PrivateLessonController extends Controller
             ->with(['instructor:id,name', 'school:id,name'])->orderBy('name')->get();
         $vehicle = isset($data['vehicle']) ? $vehicles->firstWhere('id', (int) $data['vehicle']) : null;
         $vehicle ??= $vehicles->first();
-        // Tap-first picker data. Day chips cover the next 7 days; time chips
+        // Tap-first picker data. Day chips cover the next 14 days (the
+        // date input under them reaches any later day); time chips
         // are the instructor's usual start times taken from their upcoming
         // available lessons (clock times, so any chosen day works), falling
         // back to common daytime slots when the instructor has no lessons
         // yet. Past times are dropped when the chosen day is today.
-        $dayChips = collect(range(0, 6))->map(fn ($i) => now()->timezone('Asia/Kathmandu')->addDays($i)->toDateString())->all();
+        $dayChips = collect(range(0, 13))->map(fn ($i) => now()->timezone('Asia/Kathmandu')->addDays($i)->toDateString())->all();
         $day = ($data['day'] ?? null) && Carbon::parse($data['day'], 'Asia/Kathmandu')->toDateString() >= now()->timezone('Asia/Kathmandu')->toDateString() ? $data['day'] : null;
         $timeChips = [];
         if ($instructor) {
