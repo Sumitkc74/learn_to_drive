@@ -6,6 +6,7 @@ use App\Models\{DrivingLesson, DrivingSchool, LessonBooking, PrivateLessonReques
 use Database\Seeders\DemoScenarioSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{DB, Hash};
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class DemoScenarioSeederTest extends TestCase
@@ -129,5 +130,48 @@ class DemoScenarioSeederTest extends TestCase
         $this->assertSame('PriceProposed', $proposal->fresh()->status);
         $this->assertNull($proposal->fresh()->driving_lesson_id);
         $this->assertTrue($acceptedLesson->fresh()->cancelled);
+    }
+
+    public function test_guest_full_course_sign_in_says_join_the_waitlist(): void
+    {
+        config(['demo.scenarios_enabled' => true, 'demo.scenarios_password' => null]);
+        $this->seed(DemoScenarioSeeder::class);
+
+        $this->get(route('learn.lessons', ['availability' => 'booked']))
+            ->assertOk()
+            ->assertSee('[DEMO] Full course')
+            ->assertSee('Sign in to join the waitlist')
+            ->assertDontSee('Sign in to book this course');
+        $this->get(route('learn.lessons'))
+            ->assertOk()
+            ->assertSee('Sign in to book this course')
+            ->assertDontSee('Sign in to join the waitlist');
+    }
+
+    public function test_cancelling_demo_booking_offers_seat_to_waitlisted_learner_for_24_hours(): void
+    {
+        config(['demo.scenarios_enabled' => true, 'demo.scenarios_password' => null]);
+        $this->seed(DemoScenarioSeeder::class);
+
+        $full = DrivingLesson::where('meeting_point', 'like', '[DEMO] Full course%')->firstOrFail();
+        $booking = $full->bookings()->where('status', 'Booked')->firstOrFail();
+        $waitlist = DB::table('lesson_waitlist')->where('driving_lesson_id', $full->id)->sole();
+        $this->assertSame('Waiting', $waitlist->status);
+
+        $this->actingAs($booking->learner)
+            ->delete(route('learn.lessons.cancel', $booking->id))
+            ->assertRedirect();
+
+        $this->assertSame('Cancelled', $booking->fresh()->status);
+        $offer = DB::table('lesson_waitlist')->where('id', $waitlist->id)->sole();
+        $this->assertSame('Offered', $offer->status);
+        $heldUntil = Carbon::parse($offer->held_until);
+        $this->assertTrue($heldUntil->between(now()->addHours(23), now()->addHours(25)),
+            'Waitlist offer should hold the seat for about 24 hours, held until '.$heldUntil);
+        $this->assertDatabaseHas('school_notifications', [
+            'user_id' => $waitlist->user_id,
+        ]);
+        $message = DB::table('school_notifications')->where('user_id', $waitlist->user_id)->value('message');
+        $this->assertStringContainsString('A lesson on your waitlist is available.', (string) $message);
     }
 }

@@ -51,7 +51,11 @@ class LearnerIntendedRedirect
         if (str_starts_with($url, url('/learn/driving-lessons'))) {
             $query = [];
             parse_str(parse_url($url, PHP_URL_QUERY) ?? '', $query);
-            if (isset($query['lesson'])) return 'Sign in to book this course.';
+            if (isset($query['lesson'])) {
+                return ($query['availability'] ?? null) === 'booked'
+                    ? 'Sign in to join the waitlist.'
+                    : 'Sign in to book this course.';
+            }
         }
         return null;
     }

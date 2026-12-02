@@ -34,7 +34,7 @@
     <details{{ ($openLessonId ?? null) === $lesson->id ? ' open' : '' }}><summary>{{ __('Book this course') }}</summary><p>{{ __('Confirm this course time and price before booking. The price covers this one session with the listed car and instructor. You can cancel before the course starts.') }}</p>
     <form method="post" action="{{ route('learn.lessons.book', $lesson->id) }}">@csrf<button class="button">{{ __('Confirm course booking') }}</button></form></details>
     @endif
-    @else<a class="button" href="{{ route('learn.login', ['redirect' => request()->fullUrlWithQuery(['lesson' => $lesson->id]).'#lesson-'.$lesson->id]) }}">{{ __('Sign in to book this course') }}</a>@endauth
+    @else<a class="button" href="{{ route('learn.login', ['redirect' => request()->fullUrlWithQuery(['lesson' => $lesson->id]).'#lesson-'.$lesson->id]) }}">{{ request('availability') === 'booked' ? __('Sign in to join the waitlist') : __('Sign in to book this course') }}</a>@endauth
     </div>
 </article>
 @empty

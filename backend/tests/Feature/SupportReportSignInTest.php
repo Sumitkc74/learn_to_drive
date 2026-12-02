@@ -87,6 +87,8 @@ class SupportReportSignInTest extends TestCase
             LearnerIntendedRedirect::subtitleFor(url('/learn/private-lessons').'?school=2&instructor=3'));
         $this->assertSame('Sign in to book this course.',
             LearnerIntendedRedirect::subtitleFor(url('/learn/driving-lessons').'?lesson=5'));
+        $this->assertSame('Sign in to join the waitlist.',
+            LearnerIntendedRedirect::subtitleFor(url('/learn/driving-lessons').'?availability=booked&lesson=5'));
         $this->assertSame('Sign in to see your bookings.',
             LearnerIntendedRedirect::subtitleFor(url('/learn/driving-lessons/bookings')));
         $this->assertNull(LearnerIntendedRedirect::subtitleFor(url('/learn/driving-lessons')));
@@ -104,6 +106,9 @@ class SupportReportSignInTest extends TestCase
             ->assertSee('Sign in to request this session.');
         $this->get(route('learn.login', ['redirect' => url('/learn/driving-lessons').'?lesson=5']))->assertOk()
             ->assertSee('Sign in to book this course.');
+        $this->get(route('learn.login', ['redirect' => url('/learn/driving-lessons').'?availability=booked&lesson=5']))->assertOk()
+            ->assertSee('Sign in to join the waitlist.')
+            ->assertDontSee('Sign in to book this course.');
         $this->get(route('learn.login', ['redirect' => url('/learn/driving-lessons')]))->assertOk()
             ->assertSee('Sign in to continue practising.');
     }
