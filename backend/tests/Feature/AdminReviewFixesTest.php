@@ -122,7 +122,9 @@ class AdminReviewFixesTest extends TestCase
         foreach (['public', 'learning-content'] as $disk) {
             Storage::fake($disk);
         }
-        $this->actingAs($this->admin())->get(route('backups'))->assertOk();
+        $this->actingAs($this->admin())->get(route('backups'))->assertOk()
+            ->assertSee('The database and managed uploads are backed up privately and verified.')
+            ->assertDontSee('SQLite database');
         // VACUUM INTO (used for the sqlite snapshot) cannot run inside a
         // transaction, and RefreshDatabase wraps every test in one, so end
         // it before creating the backup. The in-memory test DB is discarded
