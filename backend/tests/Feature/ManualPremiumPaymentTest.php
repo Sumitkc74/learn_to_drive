@@ -41,6 +41,7 @@ class ManualPremiumPaymentTest extends TestCase {
         $user=User::factory()->create(['is_active'=>true]);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
             ->assertSee('coming soon')->assertSee('Pay manually')->assertSee('eSewa ID:')->assertSee('Demo only')
+            ->assertSee('Submit demo payment')->assertDontSee('Submit manual payment')->assertSee('Pending admin review')
             ->assertDontSee('Pay with eSewa')->assertSee(route('learn.payments.manual'));
     }
     public function test_premium_page_never_shows_zero_price():void {

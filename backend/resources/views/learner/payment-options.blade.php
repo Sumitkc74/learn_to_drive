@@ -43,7 +43,7 @@
 <label>{{ __('Your account number / wallet number') }}<input name="sender" required maxlength="100" value="{{ old('sender') }}"></label>
 <label>{{ __('Note (optional)') }}<input name="note" maxlength="500" value="{{ old('note') }}"></label>
 <x-upload-field name="screenshot" accept=".jpg,.jpeg,.png,.webp" :label="__('Payment screenshot (optional)')" :max-size-kb="5120" :invalid="$errors->has('screenshot')" />
-<button class="button">{{ __('Submit manual payment') }}</button></form>@endauth
+<button class="button">{{ __('Submit demo payment') }}</button><p class="muted">{{ __('After you submit, your payment shows as Pending admin review. Once the admin approves it, Premium unlocks.') }}</p></form>@endauth
 @else
 <p class="alert">{{ __('The price is not available right now. Please try again later.') }}</p>
 @endif
