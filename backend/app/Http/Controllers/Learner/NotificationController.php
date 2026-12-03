@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class NotificationController extends \App\Http\Controllers\Controller {
     public function index(Request $r){
+        \App\Services\LessonWaitlist::advanceExpired();
         $notifications=DB::table('school_notifications')->where('user_id',$r->user()->id)->latest('id')->paginate(20);
         return view('learner.notifications',compact('notifications'));
     }

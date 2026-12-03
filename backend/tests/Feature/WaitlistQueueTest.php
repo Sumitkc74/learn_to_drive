@@ -122,6 +122,20 @@ class WaitlistQueueTest extends TestCase
         $this->assertDatabaseHas('school_notifications', ['user_id' => $second->id, 'message' => $this->offerMessage($second)]);
     }
 
+    public function test_viewing_bookings_advances_an_expired_hold_without_the_scheduler(): void
+    {
+        $setup = $this->setupSchool();
+        [, , , $booker, $first, $second] = $setup;
+        $this->bookAndWait($setup);
+        $this->cancelBooking($booker);
+        $this->expireHold($first);
+        // No artisan command: opening the bookings page advances it.
+        $this->actingAs($second)->get(route('learn.lessons.bookings'))->assertOk();
+        $this->assertDatabaseHas('lesson_waitlist', ['user_id' => $first->id, 'status' => 'Waiting']);
+        $this->assertDatabaseHas('lesson_waitlist', ['user_id' => $second->id, 'status' => 'Offered']);
+        $this->assertDatabaseHas('school_notifications', ['user_id' => $second->id, 'message' => $this->offerMessage($second)]);
+    }
+
     public function test_lone_waiter_hold_lapses_and_the_seat_opens(): void
     {
         $setup = $this->setupSchool();

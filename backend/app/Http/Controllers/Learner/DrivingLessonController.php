@@ -12,6 +12,9 @@ class DrivingLessonController extends Controller
 {
     public function index(Request $request)
     {
+        // Advance expired holds on view too: the hourly scheduler is
+        // not guaranteed to run on free hosting.
+        \App\Services\LessonWaitlist::advanceExpired();
         $data = $request->validate(['transmission' => ['nullable', Rule::in(['Manual', 'Automatic'])],
             'date' => ['nullable', 'date_format:Y-m-d'], 'car' => ['nullable', 'string', 'max:100'],
             'instructor' => ['nullable', 'string', 'max:100'],
@@ -58,6 +61,7 @@ class DrivingLessonController extends Controller
 
     public function bookings(Request $request)
     {
+        \App\Services\LessonWaitlist::advanceExpired();
         $bookings = LessonBooking::where('learner_id', $request->user()->id)
             ->withExists(['lesson as provider_available' => fn ($q) => $q->availableProvider()])
             ->with(['lesson.vehicle.school.media', 'lesson.vehicle.instructor', 'payment'])->latest('id')->paginate(15);
