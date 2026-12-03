@@ -40,7 +40,11 @@
     @include('learner.practice-notice', ['school' => $lesson->vehicle->school])
     <form method="post" action="{{ route('learn.lessons.book', $lesson->id) }}">@csrf<button class="button">{{ __('Confirm course booking') }}</button></form></details>
     @endif
-    @else<a class="button" href="{{ route('learn.login', ['redirect' => request()->fullUrlWithQuery(['lesson' => $lesson->id]).'#lesson-'.$lesson->id]) }}">{{ request('availability') === 'booked' ? __('Sign in to join the waitlist') : __('Sign in to book this course') }}</a>@endauth
+    @else
+    @if(isset($heldOffers[$lesson->id]) && request('availability') !== 'booked')
+    <p role="alert">{{ __('This seat is held for the next learner in line until :time Nepal time.', ['time' => \Carbon\Carbon::parse($heldOffers[$lesson->id]->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
+    @endif
+    <a class="button" href="{{ route('learn.login', ['redirect' => request()->fullUrlWithQuery(['lesson' => $lesson->id]).'#lesson-'.$lesson->id]) }}">{{ request('availability') === 'booked' ? __('Sign in to join the waitlist') : __('Sign in to book this course') }}</a>@endauth
     </div>
 </article>
 @empty

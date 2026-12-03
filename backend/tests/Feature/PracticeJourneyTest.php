@@ -116,6 +116,9 @@ class PracticeJourneyTest extends TestCase
         $this->actingAs($waiter)->get(route('learn.lessons.bookings'))
             ->assertOk()->assertSee('Seat offered')->assertSee('Accept this seat');
 
+        auth()->logout();
+        $this->get(route('learn.lessons'))
+            ->assertOk()->assertSee('This seat is held for the next learner in line until');
         $other = User::factory()->create(['is_active' => true]);
         $this->actingAs($other)->get(route('learn.lessons'))
             ->assertOk()->assertSee('This seat is held for the next learner in line until');
