@@ -16,12 +16,12 @@ class PracticeJourneyTest extends TestCase
         $instructor = User::factory()->create(['is_active' => true, 'name' => 'Sita Tamang']);
         $school = DrivingSchool::create([
             'name' => 'Nepal Driving Center', 'address' => 'Chabahil, Kathmandu',
-            'status' => 'Approved', 'booking_mode' => $bookingMode,
+            'status' => 'Approved', 'booking_mode' => $bookingMode, 'phone' => '01-5551234',
         ]);
         SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $instructor->id, 'role' => 'Instructor']);
         $vehicle = LessonVehicle::create([
             'driving_school_id' => $school->id, 'instructor_id' => $instructor->id,
-            'name' => 'Maruti Suzuki Alto', 'registration' => 'TEST0001', 'transmission' => 'Manual',
+            'name' => 'Maruti Suzuki Alto', 'registration' => 'DEMO-SCENARIO-1', 'transmission' => 'Manual',
         ]);
         $lesson = DrivingLesson::create([
             'lesson_vehicle_id' => $vehicle->id,
@@ -81,12 +81,15 @@ class PracticeJourneyTest extends TestCase
 
         $booking = LessonBooking::where('learner_id', $learner->id)->sole();
         $notification = DB::table('school_notifications')->where('user_id', $learner->id)->sole();
-        $this->assertStringContainsString('Booking confirmed at Nepal Driving Center with Sita Tamang', $notification->message);
-        $this->assertStringContainsString('Nepal time. Status: Confirmed.', $notification->message);
+        $this->assertStringContainsString('Practice booking confirmed at Nepal Driving Center with Sita Tamang', $notification->message);
+        $this->assertStringContainsString('Status: Practice booking confirmed. Payments are simulated', $notification->message);
         $this->assertSame(route('learn.lessons.bookings').'#booking-'.$booking->id, $notification->link);
 
         $this->actingAs($learner)->get(route('learn.lessons.bookings'))
-            ->assertOk()->assertSee('Confirmed')->assertSee('Nepal Driving Center');
+            ->assertOk()->assertSee('Practice booking confirmed')->assertSee('Nepal Driving Center')
+            ->assertSee('Practice mode. This action updates your account and notifications.')
+            ->assertDontSee('Next: attend on')->assertDontSee('Arrange payment directly')
+            ->assertDontSee('01-5551234')->assertDontSee('DEMO-SCENARIO-1');
     }
 
     public function test_waitlist_shows_in_account_and_offer_links_to_acceptance(): void
@@ -113,10 +116,13 @@ class PracticeJourneyTest extends TestCase
         $this->actingAs($waiter)->get(route('learn.lessons.bookings'))
             ->assertOk()->assertSee('Seat offered')->assertSee('Accept this seat');
 
+        $other = User::factory()->create(['is_active' => true]);
+        $this->actingAs($other)->get(route('learn.lessons'))
+            ->assertOk()->assertSee('This seat is held for the next learner in line until');
         $this->actingAs($waiter)->post(route('learn.lessons.book', $lesson->id))
             ->assertRedirect(route('learn.lessons.bookings'));
         $this->actingAs($waiter)->get(route('learn.lessons.bookings'))
-            ->assertOk()->assertSee('Confirmed')->assertDontSee('<strong>Waitlisted</strong>', false);
+            ->assertOk()->assertSee('Practice booking confirmed')->assertDontSee('<strong>Waitlisted</strong>', false);
     }
 
     public function test_live_booking_mode_hides_practice_notice(): void

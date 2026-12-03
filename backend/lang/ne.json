@@ -1363,5 +1363,7 @@
   "Waitlist": "प्रतीक्षा सूची",
   "Waitlisted": "प्रतीक्षा सूचीमा",
   "You are already enrolled at :school.": "तपाईं पहिले नै :school मा भर्ना हुनुहुन्छ।",
-  "You are not enrolled at a school yet.": "तपाईं अझै कुनै विद्यालयमा भर्ना हुनुभएको छैन।"
+  "You are not enrolled at a school yet.": "तपाईं अझै कुनै विद्यालयमा भर्ना हुनुभएको छैन।",
+  "Practice booking confirmed": "अभ्यास बुकिङ पुष्टि भयो",
+  "Next: no action needed. This practice booking does not reserve a real seat.": "अर्को कदम: कुनै कार्य आवश्यक छैन। यस अभ्यास बुकिङले वास्तविक सिट आरक्षित गर्दैन।"
 }

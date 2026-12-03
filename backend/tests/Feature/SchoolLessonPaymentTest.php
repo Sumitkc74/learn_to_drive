@@ -12,7 +12,7 @@ class SchoolLessonPaymentTest extends TestCase {
         config(['schools.payments_enabled'=>true,'schools.payments_live'=>false,'payments.khalti_key'=>'test-secret','payments.esewa_code'=>'EPAYTEST','payments.esewa_secret'=>'test-secret']);
         Http::preventStrayRequests();
         $user=User::factory()->create(['is_active'=>true]);$teacher=User::factory()->create(['is_active'=>true]);
-        $school=DrivingSchool::create(['name'=>'Payment School','status'=>'Approved']);
+        $school=DrivingSchool::create(['name'=>'Payment School','status'=>'Approved','booking_mode'=>'live']);
         $school->memberships()->create(['user_id'=>$teacher->id,'role'=>'Instructor']);
         $car=LessonVehicle::create(['driving_school_id'=>$school->id,'instructor_id'=>$teacher->id,'name'=>'Car','registration'=>'TEST-1','transmission'=>'Manual']);
         $lesson=DrivingLesson::create(['lesson_vehicle_id'=>$car->id,'starts_at'=>now()->addDay(),'ends_at'=>now()->addDay()->addHour(),'price_npr'=>1500,'meeting_point'=>'School']);

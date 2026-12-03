@@ -19,7 +19,7 @@ class DemoPreviewSeederTest extends TestCase {
         $student=User::where('email','demo.student@example.test')->firstOrFail();
         $school=DrivingSchool::where('status','Approved')->firstOrFail();
         $this->actingAs($student)->get(route('learn.school.students.show',[$school->id,$student->id]))->assertOk()->assertSee('Scheduled');
-        $this->get(route('learn.lessons.bookings'))->assertOk()->assertSee('Lesson receipt');
+        $this->get(route('learn.lessons.bookings'))->assertOk()->assertSee('Practice booking confirmed')->assertDontSee('Lesson receipt');
         $this->get(route('learn.lessons'))->assertOk()->assertSee('[DEMO]');
         $this->assertDatabaseHas('school_lesson_payments',['gateway'=>'demo','live'=>false]);
     }

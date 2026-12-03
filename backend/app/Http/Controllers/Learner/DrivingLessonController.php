@@ -46,8 +46,14 @@ class DrivingLessonController extends Controller
         // A guest returning from sign-in (the sign-in link carries lesson=<id>)
         // lands with this card's confirmation open. Not a validated filter:
         // an absent, invalid, or unmatched id simply opens nothing.
+        // A seat held for the next waitlisted learner looks available
+        // (no booking yet) but cannot be booked by anyone else; surface
+        // the reason on the card instead of only after a failed attempt.
+        $heldOffers = DB::table('lesson_waitlist')->whereIn('driving_lesson_id', $lessons->pluck('id'))
+            ->where('status', 'Offered')->where('held_until', '>', now())->get()
+            ->keyBy('driving_lesson_id');
         $openLessonId = $request->integer('lesson') ?: null;
-        return view('learner.lessons.index', compact('lessons', 'school', 'schools', 'waiting', 'openLessonId'));
+        return view('learner.lessons.index', compact('lessons', 'school', 'schools', 'waiting', 'heldOffers', 'openLessonId'));
     }
 
     public function bookings(Request $request)
@@ -93,9 +99,12 @@ class DrivingLessonController extends Controller
             DB::table('lesson_waitlist')->where('driving_lesson_id',$slot->id)->where('user_id',$request->user()->id)->delete();
             $booking = LessonBooking::create(['driving_lesson_id' => $slot->id, 'active_lesson_id' => $slot->id, 'learner_id' => $request->user()->id]);
             \App\Services\SchoolNotifications::send($slot->vehicle->instructor_id, 'A learner booked your driving lesson. Check your lesson schedule.');
+            $practice = ($slot->vehicle->school->booking_mode ?? 'practice') !== 'live';
             \App\Services\SchoolNotifications::send($request->user()->id,
-                'Booking confirmed at '.$slot->vehicle->school->name.' with '.$slot->vehicle->instructor->name.' on '
-                .$slot->starts_at->copy()->timezone('Asia/Kathmandu')->format('d M Y, H:i').' Nepal time. Status: Confirmed.',
+                ($practice ? 'Practice booking confirmed at ' : 'Booking confirmed at ')
+                .$slot->vehicle->school->name.' with '.$slot->vehicle->instructor->name.' on '
+                .$slot->starts_at->copy()->timezone('Asia/Kathmandu')->format('d M Y, H:i').' Nepal time. Status: '
+                .($practice ? 'Practice booking confirmed. Payments are simulated, and this practice booking does not reserve a real seat or contact a school.' : 'Confirmed.'),
                 'booking', route('learn.lessons.bookings').'#booking-'.$booking->id);
         });
         return redirect()->route('learn.lessons.bookings')->with('success', __('Driving lesson booked.'));

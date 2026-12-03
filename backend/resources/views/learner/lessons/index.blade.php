@@ -33,6 +33,8 @@
     @else
     @if($waiting->has($lesson->id) && $waiting[$lesson->id]['status'] === 'Offered')
     <p>{{ __('This seat is held for you until :time Nepal time.', ['time' => $waiting[$lesson->id]['held_until']->copy()->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
+    @elseif(isset($heldOffers[$lesson->id]))
+    <p role="alert">{{ __('This seat is held for the next learner in line until :time Nepal time.', ['time' => \Carbon\Carbon::parse($heldOffers[$lesson->id]->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
     @endif
     <details{{ ($openLessonId ?? null) === $lesson->id ? ' open' : '' }}><summary>{{ __('Book this course') }}</summary><p>{{ __('Confirm this course time and price before booking. The price covers this one session with the listed car and instructor. You can cancel before the course starts.') }}</p>
     @include('learner.practice-notice', ['school' => $lesson->vehicle->school])

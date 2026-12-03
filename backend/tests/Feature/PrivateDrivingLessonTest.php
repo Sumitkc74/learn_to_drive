@@ -60,7 +60,7 @@ class PrivateDrivingLessonTest extends TestCase
         $other = User::factory()->create(['is_active' => true]);
         $this->actingAs($learner)->post(route('learn.lessons.book', $slot))->assertRedirect(route('learn.lessons.bookings'));
         $booking = LessonBooking::firstOrFail();
-        $this->get(route('learn.lessons.bookings'))->assertOk()->assertSee('Training car')->assertSee('Confirmed');
+        $this->get(route('learn.lessons.bookings'))->assertOk()->assertSee('Training car')->assertSee('Practice booking confirmed');
         $this->actingAs($other)->post(route('learn.lessons.book', $slot))->assertSessionHasErrors('lesson');
         $this->get(route('learn.lessons.bookings'))->assertOk()->assertDontSee('Training car');
         $this->delete(route('learn.lessons.cancel', $booking))->assertNotFound();

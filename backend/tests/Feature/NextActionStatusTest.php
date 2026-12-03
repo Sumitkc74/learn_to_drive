@@ -15,7 +15,7 @@ class NextActionStatusTest extends TestCase
     {
         $teacher = User::factory()->create(['is_active' => true]);
         $learner = User::factory()->create(['is_active' => true]);
-        $school = DrivingSchool::create(['name' => 'Next Action Academy', 'status' => 'Approved']);
+        $school = DrivingSchool::create(['name' => 'Next Action Academy', 'status' => 'Approved', 'booking_mode' => 'live']);
         SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $teacher->id, 'role' => 'Instructor']);
         $car = LessonVehicle::create([
             'driving_school_id' => $school->id, 'instructor_id' => $teacher->id,
