@@ -38,10 +38,14 @@ For the optional non-destructive baseline reset, see [School learning tools](sch
 ## Repeatable booking scenarios
 
 `DemoScenarioSeeder` is the narrow, deployment-safe counterpart to the local
-preview above. It maintains exactly three reviewer scenarios under a fictional
-`[DEMO]` school: one future available course, one future full course with one
-learner on the waitlist, and one private session in `PriceProposed` at
-NPR 1,500.
+preview above. It maintains exactly three reviewer scenarios on a real
+approved school (Nepal Driving Center when present) with plain school,
+instructor, and vehicle names: one future available course, one future full
+course with one learner on the waitlist, and one private session in
+`PriceProposed` at NPR 1,500. Schools default to practice booking mode, so
+confirmation screens show the practice notice and payments are simulated;
+an admin can switch a school to live booking mode when it is ready for real
+reservations.
 
 It is opt-in. Set `DEMO_SCENARIOS_ENABLED=true` only on a demo deployment; the
 container entrypoint then runs it on every boot. Re-running restores consumed

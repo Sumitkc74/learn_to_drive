@@ -49,7 +49,7 @@ class WaitlistQueueTest extends TestCase
     {
         $until = Carbon::parse(DB::table('lesson_waitlist')->where('user_id', $user->id)->value('held_until'))
             ->timezone('Asia/Kathmandu')->format('d M Y H:i');
-        return 'A lesson on your waitlist is available. You have until '.$until.' Nepal time to book it.';
+        return 'A lesson on your waitlist is available. You have until '.$until.' Nepal time to accept it.';
     }
 
     private function expireHold(User $user): void
@@ -89,7 +89,7 @@ class WaitlistQueueTest extends TestCase
         $until = Carbon::parse(DB::table('lesson_waitlist')->where('user_id', $first->id)->value('held_until'));
         $this->assertTrue($until->greaterThan(now()->addHours(23)) && $until->lte(now()->addHours(24)));
         $this->assertDatabaseHas('school_notifications', ['user_id' => $first->id, 'message' => $this->offerMessage($first)]);
-        $this->assertDatabaseMissing('school_notifications', ['user_id' => $second->id]);
+        $this->assertDatabaseMissing('school_notifications', ['user_id' => $second->id, 'kind' => 'waitlist-offer']);
     }
 
     public function test_hold_blocks_other_learners_but_not_the_holder(): void
@@ -117,7 +117,7 @@ class WaitlistQueueTest extends TestCase
         // second time; the second learner is offered instead.
         $this->assertDatabaseHas('lesson_waitlist', ['user_id' => $first->id, 'status' => 'Waiting']);
         $this->assertNull(DB::table('lesson_waitlist')->where('user_id', $first->id)->value('held_until'));
-        $this->assertSame(1, DB::table('school_notifications')->where('user_id', $first->id)->count());
+        $this->assertSame(1, DB::table('school_notifications')->where('user_id', $first->id)->where('kind', 'waitlist-offer')->count());
         $this->assertDatabaseHas('lesson_waitlist', ['user_id' => $second->id, 'status' => 'Offered']);
         $this->assertDatabaseHas('school_notifications', ['user_id' => $second->id, 'message' => $this->offerMessage($second)]);
     }
@@ -154,7 +154,7 @@ class WaitlistQueueTest extends TestCase
         // The seat freed a second time, and the earlier waiter — who
         // missed their first offer — is offered again and notified again.
         $this->assertDatabaseHas('lesson_waitlist', ['user_id' => $first->id, 'status' => 'Offered']);
-        $this->assertSame(2, DB::table('school_notifications')->where('user_id', $first->id)->count());
+        $this->assertSame(2, DB::table('school_notifications')->where('user_id', $first->id)->where('kind', 'waitlist-offer')->count());
     }
 
     public function test_leaving_with_an_offer_advances_the_queue(): void

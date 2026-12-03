@@ -50,6 +50,9 @@ class LibraryController extends \App\Http\Controllers\Controller {
         $attempts=LearnerPracticeAttempt::where('user_id',$request->user()->id)->whereNotNull('completed_at')->latest('id')->paginate(10);
         $total=LearnerPracticeAttempt::where('user_id',$request->user()->id)->whereNotNull('completed_at')->count();
         $nextStep=app(\App\Services\LearnerNextStep::class)->forUser($request->user()->id);
-        return view('learner.account',compact('attempts','total','progress','nextStep'));
+        $enrollments=$request->user()->schoolMemberships()->where('role','Student')->with('school')->latest('id')->get();
+        $premiumActive=$request->user()->hasPremium();
+        $schoolPremium=$enrollments->contains(fn($e)=>($e->enrollment_status ?? 'Active')==='Active' && $e->school?->status==='Approved');
+        return view('learner.account',compact('attempts','total','progress','nextStep','enrollments','premiumActive','schoolPremium'));
     }
 }

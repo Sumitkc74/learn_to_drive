@@ -14,9 +14,10 @@ use Illuminate\Support\Str;
  * session waiting on a proposed price.
  *
  * Opt-in only (DEMO_SCENARIOS_ENABLED). The entrypoint runs this on every
- * boot; when disabled it does nothing. Every record is clearly labelled
- * [DEMO] and belongs to a fictional school, so no real school, instructor,
- * or learner is impersonated.
+ * boot; when disabled it does nothing. Scenarios sit on a real approved
+ * school with plain school, instructor, and vehicle names; the practice
+ * notice at confirmation explains that payments are simulated and no
+ * real seat is reserved.
  *
  * Re-running restores the three scenarios instead of duplicating them:
  * dates roll forward once they are within 48 hours, a booked-out available
@@ -26,10 +27,14 @@ use Illuminate\Support\Str;
  */
 class DemoScenarioSeeder extends Seeder
 {
-    private const SCHOOL = '[DEMO] Kathmandu Driving Academy';
-    private const AVAILABLE = '[DEMO] Available course — Academy reception';
-    private const FULL = '[DEMO] Full course — Academy reception';
-    private const PRIVATE_SESSION = '[DEMO] Private session — Academy reception';
+    private const AVAILABLE = 'Available course — Academy reception';
+    private const FULL = 'Full course — Academy reception';
+    private const PRIVATE_SESSION = 'Private session — Academy reception';
+    // Pre-practice-mode markers, migrated in place on the next run.
+    private const OLD_SCHOOL = '[DEMO] Kathmandu Driving Academy';
+    private const OLD_AVAILABLE = '[DEMO] Available course — Academy reception';
+    private const OLD_FULL = '[DEMO] Full course — Academy reception';
+    private const OLD_PRIVATE_SESSION = '[DEMO] Private session — Academy reception';
 
     public function run(): void
     {
@@ -40,27 +45,12 @@ class DemoScenarioSeeder extends Seeder
         DB::transaction(function () {
             $accounts = $this->accounts();
 
-            $school = DrivingSchool::firstOrCreate(
-                ['name' => self::SCHOOL],
-                [
-                    'address' => 'Demonstration location, Kathmandu (not a real school)',
-                    'email' => 'demo.scenario.school@example.test',
-                    'status' => 'Approved',
-                    'latitude' => 27.7172,
-                    'longitude' => 85.3240,
-                ]
-            );
-            $school->forceFill([
-                'address' => 'Demonstration location, Kathmandu (not a real school)',
-                'status' => 'Approved',
-                'latitude' => 27.7172,
-                'longitude' => 85.3240,
-            ])->save();
+            $school = $this->realSchool();
 
             foreach ($accounts as $key => $user) {
                 SchoolMembership::updateOrCreate(
                     ['driving_school_id' => $school->id, 'user_id' => $user->id],
-                    ['role' => $key === 'instructor' ? 'Instructor' : 'Student']
+                    ['role' => $key === 'instructor' ? 'Instructor' : 'Student', 'enrollment_status' => 'Active']
                 );
             }
 
@@ -69,19 +59,20 @@ class DemoScenarioSeeder extends Seeder
                 [
                     'driving_school_id' => $school->id,
                     'instructor_id' => $accounts['instructor']->id,
-                    'name' => '[DEMO] Training hatchback',
+                    'name' => 'Training hatchback',
                     'transmission' => 'Manual',
                 ]
             );
-            if (! $vehicle->wasRecentlyCreated && ! str_starts_with($vehicle->name, '[DEMO]')) {
+            if (! $vehicle->wasRecentlyCreated && ! in_array($vehicle->name, ['Training hatchback', '[DEMO] Training hatchback'], true)) {
                 throw new \RuntimeException('Demo scenario vehicle registration is already used by a non-demo vehicle.');
             }
             $vehicle->forceFill([
                 'driving_school_id' => $school->id,
                 'instructor_id' => $accounts['instructor']->id,
-                'name' => '[DEMO] Training hatchback',
+                'name' => 'Training hatchback',
                 'transmission' => 'Manual',
             ])->save();
+            $this->retireOldDemoSchool($school, $accounts);
 
             $available = $this->lesson($vehicle, self::AVAILABLE, 7);
             $this->resetAvailable($available);
@@ -93,14 +84,46 @@ class DemoScenarioSeeder extends Seeder
         });
     }
 
+
+    // Scenarios use real school information: the first approved school
+    // (Nepal Driving Center when present). Only a deployment with no
+    // approved school at all gets a plainly named academy created.
+    private function realSchool(): DrivingSchool
+    {
+        $school = DrivingSchool::where('status', 'Approved')->where('name', 'Nepal Driving Center')->first()
+            ?? DrivingSchool::where('status', 'Approved')->where('name', '!=', self::OLD_SCHOOL)->orderBy('id')->first();
+        if ($school) return $school;
+        return DrivingSchool::firstOrCreate(
+            ['name' => 'Kathmandu Driving Academy'],
+            ['address' => 'Kathmandu', 'status' => 'Approved', 'latitude' => 27.7172, 'longitude' => 85.3240]
+        );
+    }
+
+    // Move scenario rows off the old fictional school and remove it once
+    // nothing scenario-owned remains there.
+    private function retireOldDemoSchool(DrivingSchool $school, array $accounts): void
+    {
+        $old = DrivingSchool::where('name', self::OLD_SCHOOL)->first();
+        if (! $old || $old->id === $school->id) return;
+        SchoolMembership::where('driving_school_id', $old->id)
+            ->whereIn('user_id', collect($accounts)->pluck('id'))->delete();
+        PrivateLessonRequest::where('driving_school_id', $old->id)
+            ->whereIn('meeting_point', [self::PRIVATE_SESSION, self::OLD_PRIVATE_SESSION])
+            ->update(['driving_school_id' => $school->id]);
+        if (! SchoolMembership::where('driving_school_id', $old->id)->exists()
+            && ! LessonVehicle::where('driving_school_id', $old->id)->exists()) {
+            $old->delete();
+        }
+    }
+
     /** @return array<string, User> */
     private function accounts(): array
     {
         $definitions = [
-            'instructor' => ['demo.scenario.instructor@example.test', '[DEMO] Anisha Sharma', '9800000101'],
-            'booked' => ['demo.scenario.booked@example.test', '[DEMO] Rohan Shrestha', '9800000102'],
-            'waitlist' => ['demo.scenario.waitlist@example.test', '[DEMO] Priya Gurung', '9800000103'],
-            'proposal' => ['demo.scenario.proposal@example.test', '[DEMO] Bibek Thapa', '9800000104'],
+            'instructor' => ['demo.scenario.instructor@example.test', 'Anisha Sharma', '9800000101'],
+            'booked' => ['demo.scenario.booked@example.test', 'Rohan Shrestha', '9800000102'],
+            'waitlist' => ['demo.scenario.waitlist@example.test', 'Priya Gurung', '9800000103'],
+            'proposal' => ['demo.scenario.proposal@example.test', 'Bibek Thapa', '9800000104'],
         ];
         $configuredPassword = config('demo.scenarios_password');
         $accounts = [];
@@ -114,8 +137,8 @@ class DemoScenarioSeeder extends Seeder
                 'is_active' => true,
                 'profileImage' => '',
             ]);
-            if (! str_starts_with($user->name, '[DEMO]')) {
-                throw new \RuntimeException('Demo scenario email is already used by a non-demo account.');
+            if (! in_array($user->name, [$name, '[DEMO] '.$name], true)) {
+                throw new \RuntimeException('Scenario email is already used by another account.');
             }
             $user->forceFill([
                 'name' => $name,
@@ -140,10 +163,11 @@ class DemoScenarioSeeder extends Seeder
 
     private function lesson(LessonVehicle $vehicle, string $meetingPoint, int $daysAhead): DrivingLesson
     {
-        $lesson = DrivingLesson::firstOrNew([
-            'lesson_vehicle_id' => $vehicle->id,
-            'meeting_point' => $meetingPoint,
-        ]);
+        $oldMeetingPoint = '[DEMO] '.$meetingPoint;
+        $lesson = DrivingLesson::where('lesson_vehicle_id', $vehicle->id)
+            ->whereIn('meeting_point', [$meetingPoint, $oldMeetingPoint])->first()
+            ?? new DrivingLesson(['lesson_vehicle_id' => $vehicle->id, 'meeting_point' => $meetingPoint]);
+        $lesson->meeting_point = $meetingPoint;
         if (! $lesson->exists || $lesson->starts_at->lte(now()->addHours(48))) {
             $start = now('Asia/Kathmandu')->addDays($daysAhead)->setTime(9, 0)->second(0)->utc();
             $lesson->starts_at = $start;
@@ -190,10 +214,10 @@ class DemoScenarioSeeder extends Seeder
 
     private function resetPrivateProposal(DrivingSchool $school, LessonVehicle $vehicle, User $instructor, User $learner): void
     {
-        $request = PrivateLessonRequest::firstOrNew([
-            'learner_id' => $learner->id,
-            'meeting_point' => self::PRIVATE_SESSION,
-        ]);
+        $request = PrivateLessonRequest::where('learner_id', $learner->id)
+            ->whereIn('meeting_point', [self::PRIVATE_SESSION, self::OLD_PRIVATE_SESSION])->first()
+            ?? new PrivateLessonRequest(['learner_id' => $learner->id, 'meeting_point' => self::PRIVATE_SESSION]);
+        $request->meeting_point = self::PRIVATE_SESSION;
 
         // If a reviewer accepted the proposal, retire the lesson it created
         // before returning the request to the price-decision state.
@@ -215,7 +239,7 @@ class DemoScenarioSeeder extends Seeder
             'driving_lesson_id' => null,
             'starts_at' => $startsAt,
             'duration_minutes' => 60,
-            'note' => '[DEMO] Price proposal scenario for review.',
+            'note' => 'Price proposal scenario for review.',
             'status' => 'PriceProposed',
             'proposed_price_npr' => 1500,
             'decline_reason' => null,

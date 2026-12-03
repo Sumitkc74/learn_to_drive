@@ -220,7 +220,8 @@ class DrivingSchoolController extends Controller
         return ['name' => ['required', 'string', 'max:160'], 'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'], 'email' => ['nullable', 'email', 'max:255'],
             'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180']];
+            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
+            'booking_mode' => ['nullable', Rule::in(['practice', 'live'])]];
     }
 
     private function audit(Request $request, DrivingSchool $school, string $event, array $before, array $after): void

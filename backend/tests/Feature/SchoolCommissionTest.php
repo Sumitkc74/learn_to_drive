@@ -179,7 +179,7 @@ class SchoolCommissionTest extends TestCase {
         config(['schools.enrollment_fee_paisa'=>10000]);
         [$school,$owner,$teacher,$student]=$this->school();
         $learner=User::factory()->create(['is_active'=>true]);
-        $this->actingAs($learner)->get(route('learn.schools'))->assertOk()->assertSee('Request to join');
+        $this->actingAs($learner)->get(route('learn.schools'))->assertOk()->assertSee('Enroll and simulate payment');
         $this->actingAs($learner)->post(route('learn.schools.join-request',$school->id))->assertRedirect()->assertSessionHas('success');
         $this->assertDatabaseHas('school_join_requests',['driving_school_id'=>$school->id,'user_id'=>$learner->id,'status'=>'Pending']);
         $id=SchoolJoinRequest::value('id');
@@ -188,7 +188,7 @@ class SchoolCommissionTest extends TestCase {
         $this->assertDatabaseHas('school_memberships',['driving_school_id'=>$school->id,'user_id'=>$learner->id,'role'=>'Student','enrollment_source'=>'discovery','enrollment_fee_paisa'=>10000]);
         $this->assertDatabaseHas('school_join_requests',['id'=>$id,'status'=>'Approved']);
         $this->assertDatabaseHas('school_notifications',['user_id'=>$learner->id]);
-        $this->actingAs($learner)->get(route('learn.schools'))->assertOk()->assertDontSee('Request to join');
+        $this->actingAs($learner)->get(route('learn.schools'))->assertOk()->assertDontSee('Enroll and simulate payment');
     }
     public function test_discovery_join_request_decline_duplicates_and_non_approved():void {
         [$school,$owner,$teacher,$student]=$this->school();

@@ -55,7 +55,13 @@ class DrivingLessonController extends Controller
         $bookings = LessonBooking::where('learner_id', $request->user()->id)
             ->withExists(['lesson as provider_available' => fn ($q) => $q->availableProvider()])
             ->with(['lesson.vehicle.school.media', 'lesson.vehicle.instructor', 'payment'])->latest('id')->paginate(15);
-        return view('learner.lessons.bookings', compact('bookings'));
+        $waitlist = DB::table('lesson_waitlist')->where('user_id', $request->user()->id)
+            ->whereIn('status', ['Waiting', 'Notified', 'Offered'])->orderBy('queued_at')->orderBy('id')->get()
+            ->map(function ($entry) {
+                $entry->lesson = DrivingLesson::with(['vehicle.school', 'vehicle.instructor'])->find($entry->driving_lesson_id);
+                return $entry;
+            })->filter(fn ($entry) => $entry->lesson && ! $entry->lesson->cancelled && $entry->lesson->starts_at->isFuture());
+        return view('learner.lessons.bookings', compact('bookings', 'waitlist'));
     }
 
     public function book(Request $request, int $lesson)
@@ -85,9 +91,12 @@ class DrivingLessonController extends Controller
                 throw ValidationException::withMessages(['lesson'=>__('You already have a booking at this time.')]);
             }
             DB::table('lesson_waitlist')->where('driving_lesson_id',$slot->id)->where('user_id',$request->user()->id)->delete();
-            LessonBooking::create(['driving_lesson_id' => $slot->id, 'active_lesson_id' => $slot->id, 'learner_id' => $request->user()->id]);
+            $booking = LessonBooking::create(['driving_lesson_id' => $slot->id, 'active_lesson_id' => $slot->id, 'learner_id' => $request->user()->id]);
             \App\Services\SchoolNotifications::send($slot->vehicle->instructor_id, 'A learner booked your driving lesson. Check your lesson schedule.');
-            \App\Services\SchoolNotifications::send($request->user()->id, 'Your driving lesson is booked. View My driving bookings.');
+            \App\Services\SchoolNotifications::send($request->user()->id,
+                'Booking confirmed at '.$slot->vehicle->school->name.' with '.$slot->vehicle->instructor->name.' on '
+                .$slot->starts_at->copy()->timezone('Asia/Kathmandu')->format('d M Y, H:i').' Nepal time. Status: Confirmed.',
+                'booking', route('learn.lessons.bookings').'#booking-'.$booking->id);
         });
         return redirect()->route('learn.lessons.bookings')->with('success', __('Driving lesson booked.'));
     }

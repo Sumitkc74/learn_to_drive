@@ -29,6 +29,8 @@
         @endif
         <label for="school-status" class="form-label">{{ __('Status') }}</label>
         <select id="school-status" name="status" class="form-control mb-3">@foreach(['Pending','Approved','Suspended'] as $status)<option value="{{ $status }}" @selected(old('status', $school->status) === $status)>{{ __($status) }}</option>@endforeach</select>
+        <label for="school-booking-mode" class="form-label">{{ __('Booking mode') }}</label>
+        <select id="school-booking-mode" name="booking_mode" class="form-control mb-3"><option value="practice" @selected(old('booking_mode', $school->booking_mode ?? 'practice') === 'practice')>{{ __('Practice (simulated payments, no real reservation)') }}</option><option value="live" @selected(old('booking_mode', $school->booking_mode ?? 'practice') === 'live')>{{ __('Live (real reservations)') }}</option></select>
         @if($school->memberships->isEmpty())
             <label for="owner-email" class="form-label">{{ __('Assign owner (optional)') }}</label>
             <input id="owner-email" type="email" name="owner_email" value="{{ old('owner_email') }}" class="form-control mb-3" maxlength="255">

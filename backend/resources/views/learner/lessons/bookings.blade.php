@@ -4,8 +4,8 @@
 <div class="page-heading"><h1>{{ __('My driving bookings') }}</h1><a href="{{ route('learn.private-lessons') }}">{{ __('Book a private driving lesson') }}</a></div>
 <p>{{ __(config('schools.payments_enabled') ? 'Pay online using your booking receipt, or arrange payment with the school. Do not pay twice.' : 'Arrange payment directly with the school. Check this page for booking status before travelling.') }}</p>
 @forelse($bookings as $booking)
-<article class="card">@include('learner.lessons.details', ['lesson' => $booking->lesson])
-    <p><strong>{{ __($booking->status) }}</strong></p>
+<article class="card" id="booking-{{ $booking->id }}">@include('learner.lessons.details', ['lesson' => $booking->lesson])
+    <p><strong>{{ $booking->status === 'Booked' ? __('Confirmed') : __($booking->status) }}</strong></p>
     @if($booking->status === 'Booked' && $booking->lesson->starts_at->isFuture() && ! $booking->provider_available)
     <p>{{ __('Next: contact the school or cancel this booking.') }}</p>
     @elseif($booking->status === 'Booked' && $booking->lesson->starts_at->isFuture())
@@ -35,5 +35,19 @@
     @endif
 </article>
 @empty<p>{{ __('You have no driving lesson bookings yet.') }}</p>@endforelse
+@if(isset($waitlist) && $waitlist->isNotEmpty())
+<h2>{{ __('Waitlist') }}</h2>
+@foreach($waitlist as $entry)
+<article class="card" id="waitlist-{{ $entry->id }}">@include('learner.lessons.details', ['lesson' => $entry->lesson])
+    @if($entry->status === 'Offered')
+    <p><strong>{{ __('Seat offered') }}</strong> · {{ __('Accept by :time Nepal time.', ['time' => \Carbon\Carbon::parse($entry->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
+    <p><a class="button" href="{{ route('learn.lessons', ['lesson' => $entry->lesson->id]) }}#lesson-{{ $entry->lesson->id }}">{{ __('Accept this seat') }}</a></p>
+    @else
+    <p><strong>{{ __('Waitlisted') }}</strong></p>
+    <p>{{ __('Next: we will notify you if a seat opens. An offer holds the seat for 24 hours.') }}</p>
+    @endif
+</article>
+@endforeach
+@endif
 {{ $bookings->links('pagination::simple-default') }}
 @endsection

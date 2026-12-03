@@ -66,6 +66,7 @@
         <input type="hidden" name="duration" value="{{ $duration }}">
         <input type="hidden" name="meeting_point" value="{{ $meetingPoint }}">
         <label>{{ __('Note (optional)') }}<input type="text" name="note" maxlength="1000" value="{{ old('note') }}"></label>
+        @include('learner.practice-notice', ['school' => $school])
         <div><button class="button">{{ __('Request this session') }}</button></div>
     </form>
     @else
@@ -98,6 +99,7 @@
     <p>{{ __('Next: no action needed. Request another session if you still want one.') }}</p>
     @endif
     @if($req->status === 'PriceProposed')<p>{{ __('Proposed price') }}: {{ __('NPR') }} {{ number_format($req->proposed_price_npr) }}</p>
+    @include('learner.practice-notice', ['school' => $req->school])
     <form method="post" action="{{ route('learn.private-lessons.accept-price', $req->id) }}">@csrf<button>{{ __('Accept price') }}</button></form>
     <details><summary>{{ __('Decline price') }}</summary><form method="post" action="{{ route('learn.private-lessons.decline-price', $req->id) }}" class="stack">@csrf
         <label>{{ __('Decline reason (optional)') }}<input name="decline_reason" maxlength="500"></label>

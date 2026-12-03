@@ -152,7 +152,7 @@ class LessonController extends Controller
                 throw ValidationException::withMessages(['starts_at' => __('The learner already has a booking at this time.')]);
             }
             $record->update(['status' => 'PriceProposed', 'proposed_price_npr' => (int) $data['price_npr']]);
-            \App\Services\SchoolNotifications::send($record->learner_id, 'Your private session request has a proposed price of NPR '.number_format((int) $data['price_npr']).'. Review it to accept or decline.');
+            \App\Services\SchoolNotifications::send($record->learner_id, 'Your private session request has a proposed price of NPR '.number_format((int) $data['price_npr']).'. Review it to accept or decline.', 'private-session', route('learn.private-lessons'));
         });
         return back()->with('success', __('Price proposed. Waiting for the learner to review it.'));
     }

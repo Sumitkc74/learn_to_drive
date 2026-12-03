@@ -25,7 +25,8 @@ class BookingToolsController extends Controller {
             abort_if($slot->bookings()->where('status','Booked')->where('learner_id',$r->user()->id)->exists(),422);
             // Joining never touches an entry the learner already holds:
             // re-joining must not wipe an offer or move them in line.
-            DB::table('lesson_waitlist')->insertOrIgnore(['driving_lesson_id'=>$lesson,'user_id'=>$r->user()->id,'status'=>'Waiting','queued_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
+            $joined=DB::table('lesson_waitlist')->insertOrIgnore(['driving_lesson_id'=>$lesson,'user_id'=>$r->user()->id,'status'=>'Waiting','queued_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
+            if($joined) SchoolNotifications::send($r->user()->id,'You are Waitlisted for the lesson at '.$slot->vehicle->school->name.' on '.$slot->starts_at->copy()->timezone('Asia/Kathmandu')->format('d M Y, H:i').' Nepal time.','waitlist',route('learn.lessons.bookings'));
         });
         return back()->with('success',__('Waitlist updated.'));
     }

@@ -9,7 +9,7 @@ class SchoolMembership extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['driving_school_id', 'user_id', 'role', 'enrollment_source', 'enrollment_fee_paisa'];
+    protected $fillable = ['driving_school_id', 'user_id', 'role', 'enrollment_source', 'enrollment_fee_paisa', 'enrollment_status'];
     protected $casts = ['share_progress' => 'boolean', 'enrollment_fee_paisa' => 'integer'];
 
     public function school()

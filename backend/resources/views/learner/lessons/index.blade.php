@@ -26,12 +26,16 @@
     @else
     <p>{{ __('Join the waitlist to be offered the seat in turn. An offer holds the seat for 24 hours.') }}</p>
     @endif
+    @unless($waiting->has($lesson->id))
+    @include('learner.practice-notice', ['school' => $lesson->vehicle->school])
+    @endunless
     <form method="post" action="{{ route('learn.lessons.waitlist',$lesson->id) }}">@csrf<input type="hidden" name="action" value="{{ $waiting->has($lesson->id)?'leave':'join' }}"><button class="button">{{ $waiting->has($lesson->id)?__('Leave waitlist'):__('Join waitlist') }}</button></form>
     @else
     @if($waiting->has($lesson->id) && $waiting[$lesson->id]['status'] === 'Offered')
     <p>{{ __('This seat is held for you until :time Nepal time.', ['time' => $waiting[$lesson->id]['held_until']->copy()->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
     @endif
     <details{{ ($openLessonId ?? null) === $lesson->id ? ' open' : '' }}><summary>{{ __('Book this course') }}</summary><p>{{ __('Confirm this course time and price before booking. The price covers this one session with the listed car and instructor. You can cancel before the course starts.') }}</p>
+    @include('learner.practice-notice', ['school' => $lesson->vehicle->school])
     <form method="post" action="{{ route('learn.lessons.book', $lesson->id) }}">@csrf<button class="button">{{ __('Confirm course booking') }}</button></form></details>
     @endif
     @else<a class="button" href="{{ route('learn.login', ['redirect' => request()->fullUrlWithQuery(['lesson' => $lesson->id]).'#lesson-'.$lesson->id]) }}">{{ request('availability') === 'booked' ? __('Sign in to join the waitlist') : __('Sign in to book this course') }}</a>@endauth
