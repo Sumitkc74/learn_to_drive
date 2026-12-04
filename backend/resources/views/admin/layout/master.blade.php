@@ -10,6 +10,7 @@
         <link rel="stylesheet" href="{{ asset('dist/css/admin-theme.css') }}">
         <link rel="stylesheet" href="{{ asset('css/upload.css') }}">
         <link rel="stylesheet" href="{{ asset('css/admin-chat.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/confirm-modal.css') }}">
         @yield('page-style')
     </head>
 
@@ -34,10 +35,12 @@
         </div>
 
         @include('admin.layout.script')
+        @include('admin.partials.confirm-modal')
         @include('admin.layout.ai-chat')
         <script src="{{ asset('js/admin-chat.js') }}" defer></script>
         <script src="{{ asset('js/upload-dropzone.js') }}" defer></script>
         <script src="{{ asset('js/bulk-delete.js') }}" defer></script>
+        <script src="{{ asset('js/confirm-modal.js') }}" defer></script>
 
         <script>
             (function () {

@@ -65,7 +65,7 @@
                                 <form action="{{ route('deleteUser', $row->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this user?')"><i class="nav-icon fas fa-trash"></i> Delete</button>
+                                    <button type="submit" class="btn btn-sm btn-danger" data-confirm="Delete this user?"><i class="nav-icon fas fa-trash"></i> Delete</button>
                                 </form>
                             @else
                                 @if($row->is_seed_admin)

@@ -24,9 +24,9 @@
 @if(!$user->is_active && $user->suspension_reason)<div class="alert alert-warning"><strong>Suspension reason:</strong> {{ $user->suspension_reason }}</div>@endif
 
 <div class="ltd-panel mb-4"><h3 class="ltd-panel__title">Account Controls</h3><div class="d-flex flex-wrap align-items-end" style="gap:12px">
-    @if($user->is_active)<form action="{{ route('suspendUser', $user->id) }}" method="POST" class="d-flex flex-wrap align-items-end" style="gap:8px">@csrf @method('PATCH')<div><label for="suspension_reason" class="small text-muted">Reason (optional)</label><input id="suspension_reason" name="suspension_reason" maxlength="500" class="form-control" placeholder="Reason for suspension"></div><button class="btn btn-warning" type="submit" onclick="return confirm('Suspend this account and revoke its API sessions?')"><i class="fas fa-user-lock mr-1"></i>Suspend</button></form>
+    @if($user->is_active)<form action="{{ route('suspendUser', $user->id) }}" method="POST" class="d-flex flex-wrap align-items-end" style="gap:8px">@csrf @method('PATCH')<div><label for="suspension_reason" class="small text-muted">Reason (optional)</label><input id="suspension_reason" name="suspension_reason" maxlength="500" class="form-control" placeholder="Reason for suspension"></div><button class="btn btn-warning" type="submit" data-confirm="Suspend this account and revoke its API sessions?"><i class="fas fa-user-lock mr-1"></i>Suspend</button></form>
     @else<form action="{{ route('reactivateUser', $user->id) }}" method="POST">@csrf @method('PATCH')<button class="btn btn-success" type="submit"><i class="fas fa-user-check mr-1"></i>Reactivate</button></form>@endif
-    <form action="{{ route('revokeUserTokens', $user->id) }}" method="POST">@csrf @method('DELETE')<button class="btn btn-outline-danger" type="submit" onclick="return confirm('Sign this user out of all API sessions?')"><i class="fas fa-sign-out-alt mr-1"></i>Revoke API Sessions</button></form>
+    <form action="{{ route('revokeUserTokens', $user->id) }}" method="POST">@csrf @method('DELETE')<button class="btn btn-outline-danger" type="submit" data-confirm="Sign this user out of all API sessions?"><i class="fas fa-sign-out-alt mr-1"></i>Revoke API Sessions</button></form>
 </div></div>
 
 <div class="row mb-4">

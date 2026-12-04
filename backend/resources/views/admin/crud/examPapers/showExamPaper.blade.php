@@ -61,7 +61,7 @@
                                 <form action="{{ route('deleteExamPaper', $row->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this question bank?')"><i class="nav-icon fas fa-trash"></i> Delete</button>
+                                    <button type="submit" class="btn btn-sm btn-danger" data-confirm="Delete this question bank?"><i class="nav-icon fas fa-trash"></i> Delete</button>
                                 </form>
                             </div>
                         </td>

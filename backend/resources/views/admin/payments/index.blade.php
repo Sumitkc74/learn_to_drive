@@ -66,17 +66,17 @@
                         <td>{{ \App\Support\NepalTime::format($payment->access_until, 'M j, Y H:i') ?? '—' }}</td>
                         <td>
                             @if($payment->gateway === 'manual' && $payment->status === 'Pending')
-                                <form action="{{ route('admin.payments.manual-approve', $payment) }}" method="POST" class="d-inline" onsubmit="return confirm('Approve this manual payment and activate Premium?');">
+                                <form action="{{ route('admin.payments.manual-approve', $payment) }}" method="POST" class="d-inline" data-confirm="Approve this manual payment and activate Premium?">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-success">Approve</button>
                                 </form>
-                                <form action="{{ route('admin.payments.manual-reject', $payment) }}" method="POST" class="d-flex align-items-center gap-2 mt-1" onsubmit="return confirm('Reject this manual payment?');">
+                                <form action="{{ route('admin.payments.manual-reject', $payment) }}" method="POST" class="d-flex align-items-center gap-2 mt-1" data-confirm="Reject this manual payment?">
                                     @csrf
                                     <input type="text" name="reason" class="form-control form-control-sm" placeholder="Rejection reason" aria-label="Rejection reason" maxlength="1000" style="min-width: 180px;">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
                                 </form>
                             @elseif($payment->status === 'Paid')
-                                <form action="{{ route('admin.payments.refund', $payment) }}" method="POST" class="d-flex align-items-center gap-2" onsubmit="return confirm('Refund this payment and revoke access?');">
+                                <form action="{{ route('admin.payments.refund', $payment) }}" method="POST" class="d-flex align-items-center gap-2" data-confirm="Refund this payment and revoke access?">
                                     @csrf
                                     <input type="text" name="reason" class="form-control form-control-sm" placeholder="Refund reason" aria-label="Refund reason" maxlength="1000" style="min-width: 180px;">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Refund</button>

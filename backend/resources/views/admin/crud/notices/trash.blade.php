@@ -11,7 +11,7 @@
         <div class="table-responsive"><table class="table table-hover align-middle"><th scope="col"ead><tr><th scope="col">English title</th><th scope="col">Nepali title</th><th scope="col">Previous status</th><th scope="col">Deleted</th><th scope="col">Actions</th></tr></thead><tbody>
         @foreach($notices as $notice)<tr><td>{{ $notice->title }}</td><td>{{ $notice->nepaliTitle }}</td><td>{{ $notice->status }}</td><td>{{ \App\Support\NepalTime::format($notice->deleted_at, 'M j, Y g:i A') }}</td><td>
             <form action="{{ route('restoreNotice', $notice->id) }}" method="POST" class="d-inline">@csrf @method('PATCH')<button class="btn btn-sm btn-success" type="submit"><i class="fas fa-trash-restore mr-1"></i>Restore</button></form>
-            <form action="{{ route('forceDeleteNotice', $notice->id) }}" method="POST" class="d-inline">@csrf @method('DELETE')<button class="btn btn-sm btn-danger" type="submit" onclick="return confirm('Permanently delete this notice? This cannot be undone.')"><i class="fas fa-times mr-1"></i>Delete permanently</button></form>
+            <form action="{{ route('forceDeleteNotice', $notice->id) }}" method="POST" class="d-inline">@csrf @method('DELETE')<button class="btn btn-sm btn-danger" type="submit" data-confirm="Permanently delete this notice? This cannot be undone."><i class="fas fa-times mr-1"></i>Delete permanently</button></form>
         </td></tr>@endforeach
         </tbody></table></div>@include('admin.crud.partials.table-pagination', ['items' => $notices])
     @endif
