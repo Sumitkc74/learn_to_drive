@@ -2,7 +2,7 @@
 @section('title', __('My vehicles and lesson times'))
 @section('content')
 <div class="page-heading"><h1>{{ __('My vehicles and lesson times') }}</h1><a href="{{ route('learn.school.dashboard') }}">{{ __('My school') }}</a></div>
-<p>{{ __('Publish a course with your car, available time, price and meeting point. All entered times are Nepal time. Confirmed bookings appear below.') }}</p>
+<p>{{ __('Publish a course with your car, available time, price and meeting point. All entered times are Nepal time (GMT+5:45). Confirmed bookings appear below.') }}</p>
 <section class="card"><h2>{{ __('My vehicles') }}</h2>@foreach($vehicles as $vehicle)<p>{{ $vehicle->name }} · {{ __($vehicle->transmission) }} · {{ $vehicle->registration }} · {{ $vehicle->school->name }}</p>@endforeach
 <details @if($errors->has('registration')) open @endif><summary>{{ __('Add vehicle') }}</summary>
 <form method="post" action="{{ route('learn.instructor.vehicles') }}" class="stack">@csrf
@@ -16,7 +16,7 @@
 <section class="card"><h2>{{ __('Publish a lesson time') }}</h2>
 <form method="post" action="{{ route('learn.instructor.lessons.store') }}" class="stack">@csrf
     <label>{{ __('Car') }}<select name="lesson_vehicle_id">@foreach($vehicles as $vehicle)<option value="{{ $vehicle->id }}" @selected(old('lesson_vehicle_id') == $vehicle->id)>{{ $vehicle->name }} · {{ $vehicle->registration }}</option>@endforeach</select></label>
-    <label>{{ __('Start (Nepal time)') }}<input name="starts_at" type="datetime-local" value="{{ old('starts_at') }}" required></label>
+    <label>{{ __('Start (Nepal time, GMT+5:45)') }}<input name="starts_at" type="datetime-local" value="{{ old('starts_at') }}" required></label>
     <label>{{ __('Duration in minutes') }}<input name="duration" type="number" min="15" max="180" value="{{ old('duration', 60) }}" required></label>
     <label>{{ __('Price (NPR)') }}<input name="price_npr" type="number" min="0" max="100000" value="{{ old('price_npr') }}" required></label>
     <label>{{ __('Meeting point') }}<input name="meeting_point" maxlength="255" value="{{ old('meeting_point') }}" required></label>
@@ -31,7 +31,7 @@
     <label><input type="checkbox" name="days[]" value="{{ $value }}" @checked(in_array($value, old('days', [])))> {{ __($label) }}</label>
     @endforeach
     </fieldset>
-    <label>{{ __('Start time (Nepal time)') }}<input name="start_time" type="time" value="{{ old('start_time', '09:00') }}" required></label>
+    <label>{{ __('Start time (Nepal time, GMT+5:45)') }}<input name="start_time" type="time" value="{{ old('start_time', '09:00') }}" required></label>
     <label>{{ __('Duration in minutes') }}<input name="duration" type="number" min="15" max="180" value="{{ old('duration', 60) }}" required></label>
     <label>{{ __('Price (NPR)') }}<input name="price_npr" type="number" min="0" max="100000" value="{{ old('price_npr') }}" required></label>
     <label>{{ __('Meeting point') }}<input name="meeting_point" maxlength="255" value="{{ old('meeting_point') }}" required></label>

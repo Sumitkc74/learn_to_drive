@@ -47,7 +47,7 @@
         <p>{{ __('Pending proposal') }}: {{ __('Commission') }} {{ $school->proposed_commission_percent!==null ? $school->proposed_commission_percent.'%' : __('no change') }}, {{ __('enrolment fee') }} {{ $school->proposed_enrollment_fee_paisa!==null ? 'Rs '.number_format($school->proposed_enrollment_fee_paisa/100, 2) : __('no change') }}</p>
     @endif
     @if($school->rates_declined_at!==null)
-        <p>{{ __('Last decline') }}: {{ $school->rates_declined_at }}@if($school->ratesDeclinedBy) ({{ $school->ratesDeclinedBy->name }})@endif @if($school->rates_declined_reason) — {{ $school->rates_declined_reason }}@endif</p>
+        <p>{{ __('Last decline') }}: {{ \App\Support\NepalTime::format($school->rates_declined_at,'Y-m-d H:i') }} Nepal time (GMT+5:45)@if($school->ratesDeclinedBy) ({{ $school->ratesDeclinedBy->name }})@endif @if($school->rates_declined_reason) — {{ $school->rates_declined_reason }}@endif</p>
     @endif
     <form method="post" action="{{ route('admin.schools.propose-rates', $school) }}">@csrf
         <label for="propose-commission" class="form-label">{{ __('Proposed commission (%)') }}</label>

@@ -345,7 +345,7 @@ Widget learningHome() => LearnerDataPage(
                       refresh();
                     },
               subtitle: a['completed_at'] == null
-                  ? '${a['expires_at']}'
+                  ? nepalTimeLabel(a['expires_at'])
                   : '${a['score']} / ${a['total']}'),
         if (data['next_page'] != null)
           learnerTile('Older sessions',
@@ -366,7 +366,7 @@ Widget sessionHistory(int page) => LearnerDataPage(
                         refresh();
                       },
                 subtitle: a['completed_at'] == null
-                    ? '${a['expires_at']}'
+                    ? nepalTimeLabel(a['expires_at'])
                     : '${a['score']} / ${a['total']}'),
           if (r['data']['next_page'] != null)
             learnerTile('Older sessions',
@@ -394,7 +394,7 @@ Widget paymentHistory(int page) => LearnerDataPage(
                     title: Text(
                         '${payment['gateway']} | NPR ${(payment['amount_paisa'] / 100).toStringAsFixed(2)}'),
                     subtitle:
-                        Text('${payment['status']}\n${payment['created_at']}'),
+                        Text('${payment['status']}\n${nepalTimeLabel(payment['created_at'])}'),
                     trailing: TextButton(
                         onPressed: () => learnerAction(() async {
                               final result = await LearnerApi.call(

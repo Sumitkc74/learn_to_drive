@@ -42,13 +42,12 @@ class NoticeController extends Controller
                     'nepaliTitle' => $notice->nepaliTitle,
                     'nepaliDescription' => $notice->nepaliDescription,
                     'link' => $notice->link,
-                    'publish_at' => $notice->publish_at?->toDateTimeString(),
-                    'expires_at' => $notice->expires_at?->toDateTimeString(),
+                    'publish_at' => $notice->publish_at?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(),
+                    'expires_at' => $notice->expires_at?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(),
                     'source_name' => $notice->source_name,
                     'source_url' => $notice->source_url,
-                    'updated_at' => Carbon::parse(
-                        $notice->updated_at
-                    )->toDateTimeString()
+                    'updated_at' => Carbon::parse($notice->updated_at)->setTimezone('Asia/Kathmandu')->toIso8601String(),
+                    'timezone' => 'Asia/Kathmandu (GMT+5:45)'
                 ];
             });
 

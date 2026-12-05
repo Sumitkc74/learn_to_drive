@@ -89,9 +89,9 @@ class DashboardController extends Controller
             });
         }, ['performance' => ['attempts' => null, 'average' => null, 'pass_rate' => null, 'active_learners' => null], 'misses' => []]);
         $performance = $cached['performance'];
-        $months = collect(range(5, 0))->map(fn ($offset) => Carbon::now()->startOfMonth()->subMonths($offset));
+        $months = collect(range(5, 0))->map(fn ($offset) => Carbon::now('Asia/Kathmandu')->startOfMonth()->subMonths($offset));
         $signupLabels = $months->map(fn ($month) => $month->format('M Y'));
-        $signupCounts = $this->safe(fn () => $months->map(fn ($month) => User::where('created_at', '>=', $month)->where('created_at', '<', $month->copy()->addMonth())->count()), collect([null, null, null, null, null, null]));
+        $signupCounts = $this->safe(fn () => $months->map(fn ($month) => User::where('created_at', '>=', $month->copy()->utc())->where('created_at', '<', $month->copy()->addMonth()->utc())->count()), collect([null, null, null, null, null, null]));
         $recentActivity = $this->safe(fn () => AuditLog::with('actor')->latest()->take(8)->get(), collect());
         $mostMissed = $this->safe(fn () => $this->mostMissedQuestions($cached['misses']), collect());
         $reviewWorkload = $this->safe(fn () => PdfQuestionImport::where('status', 'Pending')->selectRaw('COUNT(*) AS pending, COALESCE(SUM(CASE WHEN needs_answer THEN 1 ELSE 0 END),0) AS answers, COALESCE(SUM(CASE WHEN needs_diagram THEN 1 ELSE 0 END),0) AS diagrams, COALESCE(SUM(CASE WHEN is_ocr THEN 1 ELSE 0 END),0) AS ocr')->first(), (object) ['pending' => null, 'answers' => null, 'diagrams' => null, 'ocr' => null]);

@@ -77,7 +77,8 @@ class PracticeJourneyTest extends TestCase
             ->assertSee('Practice mode. This action updates your account and notifications.');
 
         $this->actingAs($learner)->post(route('learn.lessons.book', $lesson->id))
-            ->assertRedirect(route('learn.lessons.bookings'));
+            ->assertRedirect(route('learn.lessons.bookings'))
+            ->assertSessionHas('success', 'Practice booking confirmed');
 
         $booking = LessonBooking::where('learner_id', $learner->id)->sole();
         $notification = DB::table('school_notifications')->where('user_id', $learner->id)->sole();
@@ -110,7 +111,7 @@ class PracticeJourneyTest extends TestCase
 
         $offer = DB::table('school_notifications')->where('user_id', $waiter->id)
             ->where('kind', 'waitlist-offer')->sole();
-        $this->assertStringContainsString('Nepal time to accept it.', $offer->message);
+        $this->assertStringContainsString('Nepal time (GMT+5:45) to accept it.', $offer->message);
         $this->assertSame(route('learn.lessons', ['lesson' => $lesson->id]).'#lesson-'.$lesson->id, $offer->link);
 
         $this->actingAs($waiter)->get(route('learn.lessons.bookings'))

@@ -83,7 +83,7 @@ class QuestionImportController extends Controller
     {
         $format = $request->query('format', 'csv');
         $rows = Question::orderBy('id')->cursor()->map(fn ($question) => [$question->question, $question->option1, $question->option2, $question->option3, $question->option4, $question->correctOption, $question->category, $question->difficulty, $question->explanation, $question->status]);
-        return SpreadsheetDownload::make('questions-'.now()->format('Y-m-d'), self::HEADERS, $rows, $format);
+        return SpreadsheetDownload::make('questions-'.now('Asia/Kathmandu')->format('Y-m-d'), self::HEADERS, $rows, $format);
     }
 
     private function rules(): array

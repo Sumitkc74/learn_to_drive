@@ -16,7 +16,7 @@
     @elseif($booking->status === 'Booked' && $booking->lesson->starts_at->isFuture() && ! $booking->provider_available)
     <p>{{ __('Next: contact the school or cancel this booking.') }}</p>
     @elseif($booking->status === 'Booked' && $booking->lesson->starts_at->isFuture())
-    <p>{{ __('Next: attend on :date Nepal time. Reschedule or cancel before it starts.', ['date' => $booking->lesson->starts_at->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y, H:i')]) }}</p>
+    <p>{{ __('Next: attend on :date Nepal time (GMT+5:45). Reschedule or cancel before it starts.', ['date' => $booking->lesson->starts_at->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y, H:i')]) }}</p>
     @elseif($booking->status === 'Booked')
     <p>{{ __('Next: no action needed. This lesson time has passed.') }}</p>
     @elseif($booking->status === 'Cancelled')
@@ -27,7 +27,7 @@
     @php($receipt=$practiceBooking ? null : $booking->payment)
     @if($receipt)<p><a href="{{ route('learn.lesson-payment.show',$receipt->id) }}">{{ __('Lesson receipt') }} · {{ __($receipt->status) }}</a></p>
     @if($receipt->status === 'Pending' && $booking->status === 'Booked' && $booking->lesson->starts_at->isFuture())
-    <p>{{ __('Payment next: finish payment before :date Nepal time.', ['date' => $booking->lesson->starts_at->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y, H:i')]) }}</p>
+    <p>{{ __('Payment next: finish payment before :date Nepal time (GMT+5:45).', ['date' => $booking->lesson->starts_at->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y, H:i')]) }}</p>
     @elseif($receipt->status === 'RefundRequested')
     <p>{{ __('Payment next: the school processes the refund. No action needed.') }}</p>
     @endif
@@ -47,7 +47,7 @@
 @foreach($waitlist as $entry)
 <article class="card" id="waitlist-{{ $entry->id }}">@include('learner.lessons.details', ['lesson' => $entry->lesson])
     @if($entry->status === 'Offered')
-    <p><strong>{{ __('Seat offered') }}</strong> · {{ __('Accept by :time Nepal time.', ['time' => \Carbon\Carbon::parse($entry->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
+    <p><strong>{{ __('Seat offered') }}</strong> · {{ __('Accept by :time Nepal time (GMT+5:45).', ['time' => \Carbon\Carbon::parse($entry->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
     <p><a class="button" href="{{ route('learn.lessons', ['lesson' => $entry->lesson->id]) }}#lesson-{{ $entry->lesson->id }}">{{ __('Accept this seat') }}</a></p>
     @else
     <p><strong>{{ __('Waitlisted') }}</strong></p>

@@ -63,7 +63,7 @@ class PremiumController extends \App\Http\Controllers\Controller {
             // Failed provider turns are refunded: only completed (and
             // still-pending, to block parallel bypass) turns count.
             $count=PremiumChatTurn::where('user_id',$request->user()->id)->where('created_at','>=',$start)->whereIn('status',['Complete','Pending'])->count();
-            if($count>=max(0,config('premium.daily_chat_limit')))throw \Illuminate\Validation\ValidationException::withMessages(['message'=>__('You have reached today’s chat limit. Try again tomorrow (Nepal time).')]);
+            if($count>=max(0,config('premium.daily_chat_limit')))throw \Illuminate\Validation\ValidationException::withMessages(['message'=>__('You have reached today’s chat limit. Try again tomorrow (Nepal time (GMT+5:45)).')]);
             return PremiumChatTurn::create(['user_id'=>$request->user()->id,'message'=>$data['message']]);
         });
         try {

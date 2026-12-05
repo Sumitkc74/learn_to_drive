@@ -24,7 +24,7 @@ class AdminSupportContext
             return [
                 'context' => ['ticket' => $ticket->only(['id','subject','type','status','message','created_at','updated_at','content_type','content_id']),
                     'recent_replies' => $replies->toArray(), 'reply_count' => $ticket->replies()->count(),
-                    'read_at' => now()->toIso8601String()],
+                    'read_at' => now('Asia/Kathmandu')->toIso8601String()],
                 'sources' => [$this->source($ticket)],
             ];
         }
@@ -45,7 +45,7 @@ class AdminSupportContext
                 $request->merge(['message' => $original]);
                 return $result;
             }
-            return ['reply' => $total ? "I found {$total} complaints created today (Nepal time). Which one should I use? Select a ticket below. Showing up to 10 newest complaints." : 'There are no complaints created today (Nepal time). Give me a ticket number if you mean an older complaint.',
+            return ['reply' => $total ? "I found {$total} complaints created today (Nepal time (GMT+5:45)). Which one should I use? Select a ticket below. Showing up to 10 newest complaints." : 'There are no complaints created today (Nepal time (GMT+5:45)). Give me a ticket number if you mean an older complaint.',
                 'sources' => $tickets->map(fn ($ticket) => $this->source($ticket))->all()];
         }
         return ['sources' => []];

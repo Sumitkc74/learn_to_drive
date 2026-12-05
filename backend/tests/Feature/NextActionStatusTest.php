@@ -45,7 +45,7 @@ class NextActionStatusTest extends TestCase
         LessonBooking::create(['driving_lesson_id' => $cancelled->id, 'learner_id' => $learner->id, 'status' => 'Cancelled']);
 
         $this->actingAs($learner)->get(route('learn.lessons.bookings'))->assertOk()
-            ->assertSee('Next: attend on '.$this->nepalDate($future->starts_at).' Nepal time. Reschedule or cancel before it starts.')
+            ->assertSee('Next: attend on '.$this->nepalDate($future->starts_at).' Nepal time (GMT+5:45). Reschedule or cancel before it starts.')
             ->assertSee('Next: no action needed. Book another course if you still want a lesson.');
     }
 
@@ -65,8 +65,8 @@ class NextActionStatusTest extends TestCase
         $proposalDate = $this->nepalDate(now()->addDays(3)->setTime(9, 0));
 
         $this->actingAs($learner)->get(route('learn.private-lessons'))->assertOk()
-            ->assertSee('Next: the instructor reviews your request and proposes a price before '.$pendingDate.' Nepal time.')
-            ->assertSee('Next: review the proposed price and respond before '.$proposalDate.' Nepal time.')
+            ->assertSee('Next: the instructor reviews your request and proposes a price before '.$pendingDate.' Nepal time (GMT+5:45).')
+            ->assertSee('Next: review the proposed price and respond before '.$proposalDate.' Nepal time (GMT+5:45).')
             ->assertSee('Next: no action needed. Request another session if you still want one.');
     }
 

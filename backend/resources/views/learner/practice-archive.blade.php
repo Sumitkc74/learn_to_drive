@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-heading"><a href="{{ route('learn.account') }}">{{ __('My learning') }}</a><h1>{{ __('Practice archive') }}</h1><p>{{ __('Saved practice records from the website and mobile app, including earlier sessions.') }}</p></div>
 @forelse($records as $record)
-<details class="card"><summary>{{ __('Practice record') }} #{{ $record->id }} · {{ $record->created_at?->format('Y-m-d H:i') }}</summary>
+<details class="card"><summary>{{ __('Practice record') }} #{{ $record->id }} · {{ \App\Support\NepalTime::format($record->created_at,'Y-m-d H:i') }} {{ __('Nepal time (GMT+5:45)') }}</summary>
 @php($questions=json_decode($record->attempted_questions,true) ?: [])
 @php($correct=json_decode($record->correct_options,true) ?: [])
 @php($selected=json_decode($record->selected_options,true) ?: [])

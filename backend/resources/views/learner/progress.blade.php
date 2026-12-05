@@ -1,5 +1,5 @@
 <section class="engagement-section" aria-label="{{ __('Your daily learning') }}">
-    <div class="section-heading"><div><p class="eyebrow">{{ __('A SMALL WIN EVERY DAY') }}</p><h2>{{ __($progress['todayDone'] ? 'Today’s goal? Done.' : 'Make today a learning day.') }}</h2></div><span class="badge">{{ __('Daily goal · Nepal time') }}</span></div>
+    <div class="section-heading"><div><p class="eyebrow">{{ __('A SMALL WIN EVERY DAY') }}</p><h2>{{ __($progress['todayDone'] ? 'Today’s goal? Done.' : 'Make today a learning day.') }}</h2></div><span class="badge">{{ __('Daily goal · Nepal time (GMT+5:45)') }}</span></div>
     <div class="engagement-grid">
         <article class="card daily-goal">
             <span class="goal-icon" aria-hidden="true">@include('learner.icon',['icon'=>$progress['todayDone']?'check':'arrow'])</span>

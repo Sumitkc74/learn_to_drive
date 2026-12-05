@@ -220,7 +220,7 @@ Widget readinessPage(
                 'session_id': {
                   for (final s in data['sessions'])
                     s['id'].toString():
-                        '${s['batch_name']} · ${s['starts_at']} UTC',
+                        '${s['batch_name']} · ${nepalTimeLabel(s['starts_at'])}',
                 },
                 'assessment': {
                   for (final a in data['assessments'])

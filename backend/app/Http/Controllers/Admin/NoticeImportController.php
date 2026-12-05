@@ -88,8 +88,8 @@ class NoticeImportController extends Controller
     public function export(Request $request)
     {
         $format = $request->query('format', 'csv');
-        $rows = Notice::orderBy('id')->cursor()->map(fn ($notice) => [$notice->title, $notice->description, $notice->nepaliTitle, $notice->nepaliDescription, $notice->link, $notice->status, $notice->publish_at?->format('Y-m-d H:i'), $notice->expires_at?->format('Y-m-d H:i')]);
-        return SpreadsheetDownload::make('notices-'.now()->format('Y-m-d'), self::HEADERS, $rows, $format);
+        $rows = Notice::orderBy('id')->cursor()->map(fn ($notice) => [$notice->title, $notice->description, $notice->nepaliTitle, $notice->nepaliDescription, $notice->link, $notice->status, \App\Support\NepalTime::format($notice->publish_at,'Y-m-d H:i'), \App\Support\NepalTime::format($notice->expires_at,'Y-m-d H:i')]);
+        return SpreadsheetDownload::make('notices-'.now('Asia/Kathmandu')->format('Y-m-d'), self::HEADERS, $rows, $format);
     }
 
     private function rules(): array

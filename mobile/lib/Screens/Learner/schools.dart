@@ -187,7 +187,7 @@ Widget schoolPage(int id, {int page = 1}) => LearnerDataPage(
               children: [
                 Text(session['batch_name']),
                 Text(
-                  '${schoolTime(session['starts_at'])} · ${'Nepal time'.tr}',
+                  nepalTimeLabel(session['starts_at']),
                 ),
                 Text(session['location']),
                 if (session['cancelled'] == true || session['cancelled'] == 1)

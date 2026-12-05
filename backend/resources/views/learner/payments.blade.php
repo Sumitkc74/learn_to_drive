@@ -1,7 +1,7 @@
 @extends('learner.layout')
 @section('title',__('Payment history'))
 @section('content')
-<div class="page-heading"><a href="{{ route('learn.premium') }}">{{ __('← Premium') }}</a><h1>{{ __('Payment history') }}</h1><p>{{ __('View your purchases and check interrupted payments.') }}</p></div><section class="card">@forelse($payments as $payment)<a class="notice-row" href="{{ route('learn.payments.show',$payment) }}"><span>{{ $payment->created_at->locale(app()->getLocale())->translatedFormat('d M Y') }}</span><strong>{{ __('NPR') }} {{ number_format($payment->amount_paisa/100,2) }} · {{ ucfirst($payment->gateway) }} {{ $payment->live?'':__('(test)') }}</strong><span>{{ __($payment->status) }} →
+<div class="page-heading"><a href="{{ route('learn.premium') }}">{{ __('← Premium') }}</a><h1>{{ __('Payment history') }}</h1><p>{{ __('View your purchases and check interrupted payments.') }} {{ __('Dates are Nepal time (GMT+5:45).') }}</p></div><section class="card">@forelse($payments as $payment)<a class="notice-row" href="{{ route('learn.payments.show',$payment) }}"><span>{{ $payment->created_at->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y') }}</span><strong>{{ __('NPR') }} {{ number_format($payment->amount_paisa/100,2) }} · {{ ucfirst($payment->gateway) }} {{ $payment->live?'':__('(test)') }}</strong><span>{{ __($payment->status) }} →
 @if($payment->status === 'Pending' && $payment->gateway === 'manual')
 {{ __('Next: the admin team reviews it. No action needed; do not pay again.') }}
 @elseif($payment->status === 'Pending')

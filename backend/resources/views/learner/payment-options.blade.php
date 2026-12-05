@@ -60,6 +60,6 @@
 <p>{{ __('Manual payment details are being set up. Contact support and we will help you upgrade.') }}</p>
 @endif
 @endif
-@auth<p><a href="{{ route('learn.payments') }}">{{ __('Payment history & status →') }}</a></p>@if(auth()->user()->premium_until?->isFuture())<p>{{ __('Paid access ends') }} {{ auth()->user()->premium_until->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y, H:i') }} {{ __('Nepal time.') }}</p>@endif
+@auth<p><a href="{{ route('learn.payments') }}">{{ __('Payment history & status →') }}</a></p>@if(auth()->user()->premium_until?->isFuture())<p>{{ __('Paid access ends') }} {{ auth()->user()->premium_until->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y, H:i') }} {{ __('Nepal time (GMT+5:45).') }}</p>@endif
 @endauth
 </section>

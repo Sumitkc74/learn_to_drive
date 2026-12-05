@@ -19,7 +19,7 @@
 <div class="ltd-panel mb-3">
 @if($resource->parent_resource_id)<p>This is an updated source file. <a href="{{ route('learningContent.show',$resource->parent_resource_id) }}">Compare the earlier approved reference</a>. Approval does not replace published content automatically.</p>@endif
 @if($resource->status === 'Approved' && !$resource->parent_resource_id && isset(config('official-content.sources')[$resource->source_key]))
-<p>Source check: <strong>{{ $resource->source_check_status ?? 'Not checked yet' }}</strong> {{ $resource->source_checked_at }}</p>
+<p>Source check: <strong>{{ $resource->source_check_status ?? 'Not checked yet' }}</strong> {{ \App\Support\NepalTime::format($resource->source_checked_at,'Y-m-d H:i') }}@if($resource->source_checked_at) Nepal time (GMT+5:45)@endif</p>
 <form method="POST" action="{{ route('learningContent.checkRevision',$resource) }}">@csrf<button class="btn btn-outline-primary">Check for updated source file</button></form>
 @foreach(\App\Models\LearningContentImport::where('parent_resource_id',$resource->id)->latest('id')->limit(10)->get() as $revision)<p><a href="{{ route('learningContent.show',$revision) }}">Source revision #{{ $revision->id }}</a> — {{ $revision->status }}</p>@endforeach
 @endif

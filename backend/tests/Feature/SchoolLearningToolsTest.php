@@ -27,7 +27,7 @@ class SchoolLearningToolsTest extends TestCase {
         $this->assertDatabaseHas('lesson_booking_changes',['lesson_booking_id'=>$b->id,'from_lesson_id'=>$slots[0]->id,'to_lesson_id'=>$slots[1]->id]);
         $this->assertDatabaseHas('lesson_waitlist',['user_id'=>$other->id,'status'=>'Offered']);
         $until=\Carbon\Carbon::parse(DB::table('lesson_waitlist')->where('user_id',$other->id)->value('held_until'))->timezone('Asia/Kathmandu')->format('d M Y H:i');
-        $this->assertDatabaseHas('school_notifications',['user_id'=>$other->id,'message'=>'A lesson on your waitlist is available. You have until '.$until.' Nepal time to accept it.']);
+        $this->assertDatabaseHas('school_notifications',['user_id'=>$other->id,'message'=>'A lesson on your waitlist is available. You have until '.$until.' Nepal time (GMT+5:45) to accept it.']);
         $this->actingAs($other)->post(route('learn.lessons.book',$slots[0]->id))->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('lesson_waitlist',['user_id'=>$other->id]);
     }

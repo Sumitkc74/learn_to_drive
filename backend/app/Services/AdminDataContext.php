@@ -31,7 +31,7 @@ class AdminDataContext
             ->where(fn($q) => $q->where('role', 'PremiumUser')->orWhere('premium_until', '>', now())
                 ->orWhereHas('schoolMemberships', fn($m) => $m->where('role', 'Student')->whereHas('school', fn($s) => $s->where('status', 'Approved'))));
         $stats = [
-            'read_at' => now()->toIso8601String(), 'reporting_timezone' => 'Asia/Kathmandu',
+            'read_at' => now('Asia/Kathmandu')->toIso8601String(), 'reporting_timezone' => 'Asia/Kathmandu',
             'today' => now('Asia/Kathmandu')->toDateString(),
             'scope' => 'Current database, including demo accounts and records. Counts are not a claim about production-only data.',
             'users' => ['total' => (clone $users)->count(), 'active' => (clone $users)->where('is_active', true)->count(),

@@ -133,7 +133,7 @@ class LearnerChat {
                 if ($score > 0) $records->push([
                     'type' => 'driving-lesson', 'id' => $lesson->id, 'school' => $school->name,
                     'price_npr' => $lesson->price_npr, 'transmission' => $lesson->vehicle?->transmission,
-                    'starts_at' => $lesson->starts_at?->toIso8601String(), 'meeting_point' => $lesson->meeting_point,
+                    'starts_at' => $lesson->starts_at?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(), 'meeting_point' => $lesson->meeting_point,
                     'retrieval_score' => $score,
                 ]);
             });

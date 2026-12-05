@@ -28,7 +28,7 @@ class BookingToolsController extends Controller {
             // Joining never touches an entry the learner already holds:
             // re-joining must not wipe an offer or move them in line.
             $joined=DB::table('lesson_waitlist')->insertOrIgnore(['driving_lesson_id'=>$lesson,'user_id'=>$r->user()->id,'status'=>'Waiting','queued_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
-            if($joined) SchoolNotifications::send($r->user()->id,'You are Waitlisted for the lesson at '.$slot->vehicle->school->name.' on '.$slot->starts_at->copy()->timezone('Asia/Kathmandu')->format('d M Y, H:i').' Nepal time.','waitlist',route('learn.lessons.bookings'));
+            if($joined) SchoolNotifications::send($r->user()->id,'You are Waitlisted for the lesson at '.$slot->vehicle->school->name.' on '.$slot->starts_at->copy()->timezone('Asia/Kathmandu')->format('d M Y, H:i').' Nepal time (GMT+5:45).','waitlist',route('learn.lessons.bookings'));
         });
         return back()->with('success',__('Waitlist updated.'));
     }
@@ -57,7 +57,7 @@ class BookingToolsController extends Controller {
             if($next->bookings()->where('status','Booked')->exists()) throw ValidationException::withMessages(['lesson_id'=>__('This course is no longer available.')]);
             // Rescheduling onto a held seat would steal the offer: the
             // next learner in line keeps it until their hold ends.
-            if ($held=LessonWaitlist::heldByOther($next->id,$r->user()->id)) throw ValidationException::withMessages(['lesson_id'=>__('This seat is held for the next learner in line until :time Nepal time.',['time'=>\Carbon\Carbon::parse($held->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')])]);
+            if ($held=LessonWaitlist::heldByOther($next->id,$r->user()->id)) throw ValidationException::withMessages(['lesson_id'=>__('This seat is held for the next learner in line until :time Nepal time (GMT+5:45).',['time'=>\Carbon\Carbon::parse($held->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')])]);
             if(\App\Services\Availability::learnerBusy($r->user()->id,$next->starts_at,$next->ends_at,['excludeLessonId'=>$next->id])
                 || LessonBooking::where('learner_id',$r->user()->id)->where('status','Booked')->where('id','!=',$record->id)->whereHas('lesson',fn($q)=>$q->overlapping($next->starts_at,$next->ends_at))->exists()
                 || DB::table('school_class_sessions as s')->join('school_batch_members as m','m.school_batch_id','=','s.school_batch_id')->where('m.user_id',$r->user()->id)->where('s.cancelled',false)->where('s.starts_at','<',$next->ends_at)->where('s.ends_at','>',$next->starts_at)->exists())

@@ -123,7 +123,7 @@
     <h3>{{ __('My packages at this school') }}</h3>
     <ul>
         @foreach($myPackages as $myPackage)
-        <li>{{ __(':days-day package', ['days' => $myPackage->days]) }} · {{ $myPackage->start_date->toDateString() }} · {{ $myPackage->daily_time }} · {{ $myPackage->session_minutes }} {{ __('minutes') }} · {{ __($myPackage->status) }}
+        <li>{{ __(':days-day package', ['days' => $myPackage->days]) }} · {{ $myPackage->start_date->toDateString() }} · {{ $myPackage->daily_time }} {{ __('Nepal time (GMT+5:45)') }} · {{ $myPackage->session_minutes }} {{ __('minutes') }} · {{ __($myPackage->status) }}
         @php($nextAppt = $myPackage->appointments->first(fn ($a) => $a->status === 'Booked' && $a->starts_at->isFuture()))
         @if($nextAppt && $nextAppt->instructor) · {{ __('Instructor') }}: {{ $nextAppt->instructor->name }}@endif
         @if($nextAppt && $nextAppt->vehicle) · {{ __('Vehicle') }}: {{ $nextAppt->vehicle->name }}@endif

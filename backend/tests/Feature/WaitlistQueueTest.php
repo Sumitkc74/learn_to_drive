@@ -49,7 +49,7 @@ class WaitlistQueueTest extends TestCase
     {
         $until = Carbon::parse(DB::table('lesson_waitlist')->where('user_id', $user->id)->value('held_until'))
             ->timezone('Asia/Kathmandu')->format('d M Y H:i');
-        return 'A lesson on your waitlist is available. You have until '.$until.' Nepal time to accept it.';
+        return 'A lesson on your waitlist is available. You have until '.$until.' Nepal time (GMT+5:45) to accept it.';
     }
 
     private function expireHold(User $user): void
@@ -203,7 +203,7 @@ class WaitlistQueueTest extends TestCase
         $until = Carbon::parse(DB::table('lesson_waitlist')->where('user_id', $first->id)->value('held_until'))
             ->timezone('Asia/Kathmandu')->format('d M Y H:i');
         $this->actingAs($first)->get(route('learn.lessons'))->assertOk()
-            ->assertSee('This seat is held for you until '.$until.' Nepal time.');
+            ->assertSee('This seat is held for you until '.$until.' Nepal time (GMT+5:45).');
     }
 
     public function test_reschedule_respects_an_active_hold(): void

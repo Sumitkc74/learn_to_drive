@@ -69,6 +69,6 @@
     </nav>
 
     <div class="ltd-sidebar__footer">
-        &copy; {{ date('Y') }} Learn To Drive
+        &copy; {{ now('Asia/Kathmandu')->format('Y') }} Learn To Drive
     </div>
 </aside>

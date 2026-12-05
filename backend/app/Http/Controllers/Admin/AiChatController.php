@@ -61,10 +61,10 @@ class AiChatController extends Controller
             if (Cache::increment($quotaKey) > $limit) {
                 Cache::decrement($quotaKey);
                 if ($request->expectsJson()) {
-                    return response()->json(['message' => __('The admin AI assistant daily limit has been reached. Try again tomorrow (Nepal time).')], 429);
+                    return response()->json(['message' => __('The admin AI assistant daily limit has been reached. Try again tomorrow (Nepal time (GMT+5:45)).')], 429);
                 }
 
-                return back()->with('error', __('The admin AI assistant daily limit has been reached. Try again tomorrow (Nepal time).'));
+                return back()->with('error', __('The admin AI assistant daily limit has been reached. Try again tomorrow (Nepal time (GMT+5:45)).'));
             }
         }
         try {

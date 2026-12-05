@@ -10,6 +10,6 @@ class ScrapingSourceController extends \App\Http\Controllers\Controller {
         abort_unless(isset($settings->all()[$key]),404);
         $data=$request->validate(['enabled'=>['required','boolean'],'daily_time'=>['required','date_format:H:i']]);
         DB::table('scraping_sources')->updateOrInsert(['key'=>$key],$data+['updated_at'=>now(),'created_at'=>now()]);
-        return back()->with('success','Source settings saved. Times use Nepal time.');
+        return back()->with('success','Source settings saved. Times use Nepal time (GMT+5:45).');
     }
 }

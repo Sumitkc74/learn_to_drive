@@ -17,7 +17,7 @@ class LessonWaitlist {
         if (!$entry) return false;
         $until = now()->addHours(self::HOLD_HOURS);
         DB::table('lesson_waitlist')->where('id', $entry->id)->update(['status' => 'Offered', 'held_until' => $until, 'updated_at' => now()]);
-        SchoolNotifications::send($entry->user_id, 'A lesson on your waitlist is available. You have until '.$until->copy()->timezone('Asia/Kathmandu')->format('d M Y H:i').' Nepal time to accept it.',
+        SchoolNotifications::send($entry->user_id, 'A lesson on your waitlist is available. You have until '.$until->copy()->timezone('Asia/Kathmandu')->format('d M Y H:i').' Nepal time (GMT+5:45) to accept it.',
             'waitlist-offer', route('learn.lessons', ['lesson' => $lesson]).'#lesson-'.$lesson);
         return true;
     }
