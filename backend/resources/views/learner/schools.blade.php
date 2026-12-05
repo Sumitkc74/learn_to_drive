@@ -64,7 +64,7 @@
         @endforeach
     </div>
     @endif
-    <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a> <a class="button secondary" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('View available courses') }}</a></p>
+    <p><a class="button" href="{{ route('learn.schools.show', $school->id) }}">{{ __('Full details') }}</a> <a class="button secondary" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a> <a class="button secondary" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('View available courses') }}</a></p>
 </dialog>
 @endforeach
 {{ $schools->links('pagination::simple-default') }}

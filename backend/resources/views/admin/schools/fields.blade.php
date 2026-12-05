@@ -8,6 +8,11 @@
             value="{{ old($field, $school?->$field) }}" @required($field === 'name')>
     </div>
 @endforeach
+    <div class="col-md-6 form-group">
+        <label for="school-class-seats" class="ltd-field-label">{{ __('Seats per class') }}</label>
+        <input id="school-class-seats" class="form-control" type="number" step="1" min="1" max="100" name="class_seats" value="{{ old('class_seats', $school->class_seats ?? '') }}">
+        <span class="ltd-field-help">{{ __('How many learners can book the same class time. Leave blank to use instructor/vehicle availability.') }}</span>
+    </div>
 </div></section>
 <section class="ltd-form-section"><h2 class="ltd-form-section__title">{{ __('Map location') }}</h2>
 <span class="ltd-field-help">{{ __('Enter both coordinates to show an approved school on the public map. Leave both blank if its location is not confirmed.') }}</span>
@@ -25,3 +30,29 @@
 <div class="form-group"><x-upload-field name="logo" id="school-logo" :label="__('Logo (optional)')" accept="image/jpeg,image/png,image/webp" :max-size-kb="\App\Models\AppSetting::imageLimitKb()" /></div>
 <div class="form-group"><x-upload-field name="gallery_images[]" id="school-gallery-images" :label="__('Gallery photos (optional)')" accept="image/jpeg,image/png,image/webp" multiple :max-size-kb="\App\Models\AppSetting::imageLimitKb()" /></div>
 <div class="form-group mb-0"><x-upload-field name="gallery_videos[]" id="school-gallery-videos" :label="__('Gallery videos (optional)')" accept="video/mp4,video/webm" multiple :max-size-kb="\App\Models\AppSetting::videoLimitKb()" /></div></section>
+<section class="ltd-form-section"><h2 class="ltd-form-section__title">{{ __('Class package prices') }}</h2>
+<span class="ltd-field-help">{{ __('Set by the school, in rupees. Leave blank if the package is not offered.') }}</span>
+<div class="row">
+    @foreach([14, 30] as $packageDays)
+        <div class="col-md-6 form-group">
+            <label for="school-package-{{ $packageDays }}-price" class="ltd-field-label">{{ __(':days-day package price (Rs)', ['days' => $packageDays]) }}</label>
+            <input id="school-package-{{ $packageDays }}-price" class="form-control" type="number" step="1" min="0" name="package_{{ $packageDays }}_price_rs" value="{{ old('package_'.$packageDays.'_price_rs', isset($school) && $school?->packagePricePaisa($packageDays) !== null ? intdiv($school->packagePricePaisa($packageDays), 100) : '') }}">
+        </div>
+    @endforeach
+</div></section>
+<section class="ltd-form-section"><h2 class="ltd-form-section__title">{{ __('Class hours') }}</h2>
+<span class="ltd-field-help">{{ __('Set the start and end time and any breaks; bookable class slots are worked out from these and the registered vehicles. Leave blank for 06:00-19:00 with no breaks.') }}</span>
+<div class="row">
+    <div class="col-md-6 form-group">
+        <label for="school-class-start" class="ltd-field-label">{{ __('Class start time') }}</label>
+        <input id="school-class-start" class="form-control" type="time" step="1800" name="class_start_time" value="{{ old('class_start_time', $school->class_start_time ?? '') }}">
+    </div>
+    <div class="col-md-6 form-group">
+        <label for="school-class-end" class="ltd-field-label">{{ __('Class end time') }}</label>
+        <input id="school-class-end" class="form-control" type="time" step="1800" name="class_end_time" value="{{ old('class_end_time', $school->class_end_time ?? '') }}">
+    </div>
+    <div class="col-md-6 form-group">
+        <label for="school-class-breaks" class="ltd-field-label">{{ __('Breaks (one per line, HH:MM-HH:MM)') }}</label>
+        <textarea id="school-class-breaks" class="form-control" name="class_breaks_text" rows="2" placeholder="13:00-14:00">{{ old('class_breaks_text', isset($school) && $school ? $school->classBreaksText() : '') }}</textarea>
+    </div>
+</div></section>

@@ -47,6 +47,7 @@ class DrivingSchoolController extends Controller
                 }
             }
             unset($data['owner_email']);
+            $data = $this->convertPackagePrices($data);
             $school = DrivingSchool::create($data + ['status' => 'Pending']);
             if ($owner) {
                 SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $owner->id, 'role' => 'Owner']);
@@ -86,7 +87,7 @@ class DrivingSchoolController extends Controller
                     throw ValidationException::withMessages(['owner_email' => __('This school already has an owner. Use ownership transfer to change it.')]);
                 }
             }
-            $after = $data;
+            $after = $this->convertPackagePrices($data);
             unset($after['owner_email'], $after['logo'], $after['remove_logo'], $after['remove_gallery'], $after['gallery_images'], $after['gallery_videos']);
             $before = $school->only(array_keys($after));
             $school->update($after);
@@ -221,7 +222,56 @@ class DrivingSchoolController extends Controller
             'phone' => ['nullable', 'string', 'max:30'], 'email' => ['nullable', 'email', 'max:255'],
             'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
-            'booking_mode' => ['nullable', Rule::in(['practice', 'live'])]];
+            'booking_mode' => ['nullable', Rule::in(['practice', 'live'])],
+            'package_14_price_rs' => ['nullable', 'numeric', 'min:0'],
+            'package_30_price_rs' => ['nullable', 'numeric', 'min:0'],
+            'class_seats' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'class_start_time' => ['nullable', 'date_format:H:i'],
+            'class_end_time' => ['nullable', 'date_format:H:i'],
+            'class_breaks_text' => ['nullable', 'string', 'max:500']];
+    }
+
+    // Package prices are entered in rupees and stored in paisa.
+    private function convertPackagePrices(array $data): array
+    {
+        foreach ([14, 30] as $days) {
+            $rs = $data["package_{$days}_price_rs"] ?? null;
+            $data["package_{$days}_price_paisa"] = $rs === null || $rs === '' ? null : (int) round($rs * 100);
+            unset($data["package_{$days}_price_rs"]);
+        }
+        return $this->convertClassWindow($data);
+    }
+
+    // Operating window: start/end times plus breaks entered as lines
+    // like "13:00-14:00", stored as JSON. Blank means the defaults.
+    private function convertClassWindow(array $data): array
+    {
+        $start = $data['class_start_time'] ?? null;
+        $end = $data['class_end_time'] ?? null;
+        if ($start && $end && $end <= $start) {
+            throw ValidationException::withMessages([
+                'class_end_time' => __('Class end time must be after the start time.')]);
+        }
+        $breaks = [];
+        foreach (preg_split('/\R/', trim($data['class_breaks_text'] ?? '')) as $line) {
+            $line = trim($line);
+            if ($line === '') continue;
+            if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/', $line)) {
+                throw ValidationException::withMessages([
+                    'class_breaks_text' => __('Enter each break as HH:MM-HH:MM, one per line.')]);
+            }
+            [$breakStart, $breakEnd] = explode('-', $line);
+            if ($breakEnd <= $breakStart) {
+                throw ValidationException::withMessages([
+                    'class_breaks_text' => __('Each break must end after it starts.')]);
+            }
+            $breaks[] = ['start' => $breakStart, 'end' => $breakEnd];
+        }
+        $data['class_start_time'] = $start ?: null;
+        $data['class_end_time'] = $end ?: null;
+        $data['class_breaks'] = $breaks ?: null;
+        unset($data['class_breaks_text']);
+        return $data;
     }
 
     private function audit(Request $request, DrivingSchool $school, string $event, array $before, array $after): void

@@ -5,6 +5,7 @@ Route::get('/', [LibraryController::class,'home'])->name('learn.home');
 Route::prefix('learn')->name('learn.')->group(function () {
     Route::get('driving-lessons', [\App\Http\Controllers\Learner\DrivingLessonController::class, 'index'])->name('lessons');
     Route::get('schools', [\App\Http\Controllers\Learner\SchoolMapController::class, 'index'])->name('schools');
+    Route::get('schools/{school}', [\App\Http\Controllers\Learner\SchoolMapController::class, 'show'])->whereNumber('school')->name('schools.show');
     Route::post('language', [\App\Http\Controllers\Learner\LanguageController::class, 'update'])->name('language');
     Route::get('premium',[\App\Http\Controllers\Learner\PremiumController::class,'index'])->name('premium');
     Route::view('terms','learner.terms')->name('terms');
@@ -48,6 +49,10 @@ Route::prefix('learn')->name('learn.')->group(function () {
         Route::post('school-centre/{school}/students/{student}/{kind}', [\App\Http\Controllers\School\StudentRecordController::class,'save'])->whereNumber('school')->whereNumber('student')->middleware('throttle:30,1,school-student-records')->name('school.students.save');
         Route::get('school-centre', [\App\Http\Controllers\School\PartnerController::class,'index'])->name('school.centre');
         Route::post('schools/{school}/enroll', [\App\Http\Controllers\Learner\SchoolMapController::class,'enroll'])->whereNumber('school')->middleware('throttle:10,1')->name('schools.enroll');
+        Route::post('schools/{school}/packages', [\App\Http\Controllers\Learner\SchoolMapController::class,'bookPackage'])->whereNumber('school')->middleware('throttle:10,1')->name('schools.packages');
+        Route::post('schools/{school}/packages/swap-request', [\App\Http\Controllers\Learner\SchoolMapController::class,'requestPackageSwap'])->whereNumber('school')->middleware('throttle:10,1')->name('schools.packages.swap');
+        Route::post('schools/{school}/packages/swap-requests/{swap}/accept', [\App\Http\Controllers\Learner\SchoolMapController::class,'acceptPackageSwap'])->whereNumber('school')->whereNumber('swap')->middleware('throttle:10,1')->name('schools.packages.swap.accept');
+        Route::post('schools/{school}/packages/swap-requests/{swap}/decline', [\App\Http\Controllers\Learner\SchoolMapController::class,'declinePackageSwap'])->whereNumber('school')->whereNumber('swap')->middleware('throttle:10,1')->name('schools.packages.swap.decline');
         Route::post('schools/{school}/join-request', [\App\Http\Controllers\Learner\SchoolMapController::class,'joinRequest'])->whereNumber('school')->middleware('throttle:10,1')->name('schools.join-request');
         Route::post('school-centre/apply', [\App\Http\Controllers\School\PartnerController::class,'apply'])->middleware('throttle:3,60,school-applications')->name('school.apply');
         Route::post('school-centre/invitations/{invitation}', [\App\Http\Controllers\School\PartnerController::class,'invitation'])->whereNumber('invitation')->name('school.invitation');

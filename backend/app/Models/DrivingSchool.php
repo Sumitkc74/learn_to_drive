@@ -30,12 +30,15 @@ class DrivingSchool extends Model implements HasMedia
 
     protected $fillable = ['name', 'address', 'phone', 'email', 'status', 'latitude', 'longitude',
         'commission_percent', 'enrollment_fee_paisa', 'proposed_commission_percent', 'proposed_enrollment_fee_paisa',
-        'rates_declined_at', 'rates_declined_reason', 'rates_declined_by', 'booking_mode'];
+        'rates_declined_at', 'rates_declined_reason', 'rates_declined_by', 'booking_mode',
+        'package_14_price_paisa', 'package_30_price_paisa', 'class_seats',
+        'class_start_time', 'class_end_time', 'class_breaks'];
 
     protected $casts = ['latitude' => 'float', 'longitude' => 'float',
         'commission_percent' => 'integer', 'enrollment_fee_paisa' => 'integer',
         'proposed_commission_percent' => 'integer', 'proposed_enrollment_fee_paisa' => 'integer',
-        'rates_declined_at' => 'datetime', 'rates_declined_by' => 'integer'];
+        'rates_declined_at' => 'datetime', 'rates_declined_by' => 'integer',
+        'package_14_price_paisa' => 'integer', 'package_30_price_paisa' => 'integer', 'class_seats' => 'integer', 'class_breaks' => 'array'];
 
     // Agreed rates are per school. A null agreed value means the school
     // uses the platform default from config — the platform cannot change
@@ -54,6 +57,63 @@ class DrivingSchool extends Model implements HasMedia
     public function effectiveEnrollmentFeePaisa(): int
     {
         return $this->enrollment_fee_paisa ?? (int)config('schools.enrollment_fee_paisa');
+    }
+
+    // Package prices are set by the school; null means not offered yet.
+    public function packagePricePaisa(int $days): ?int
+    {
+        return match ($days) {
+            14 => $this->package_14_price_paisa,
+            30 => $this->package_30_price_paisa,
+            default => null,
+        };
+    }
+
+    // Class operating window set by the school. Unset means the
+    // default 06:00-19:00 with no breaks.
+    public function classWindowStart(): string
+    {
+        return $this->class_start_time ?: '06:00';
+    }
+
+    public function classWindowEnd(): string
+    {
+        return $this->class_end_time ?: '19:00';
+    }
+
+    /** @return array<int, array{start: string, end: string}> */
+    public function classBreaksList(): array
+    {
+        $breaks = is_string($this->class_breaks)
+            ? json_decode($this->class_breaks, true) : $this->class_breaks;
+        return collect(is_array($breaks) ? $breaks : [])
+            ->filter(fn ($b) => isset($b['start'], $b['end']))
+            ->values()->all();
+    }
+
+    public function classBreaksText(): string
+    {
+        return collect($this->classBreaksList())
+            ->map(fn ($b) => $b['start'].'-'.$b['end'])->implode("\n");
+    }
+
+    // A session fits when it lies inside the operating window and does
+    // not cross a break.
+    public function sessionFitsWindow(string $time, int $minutes): bool
+    {
+        $toMinutes = fn (string $t) => (int) substr($t, 0, 2) * 60 + (int) substr($t, 3, 2);
+        $start = $toMinutes($time);
+        $end = $start + $minutes;
+        if ($start < $toMinutes($this->classWindowStart())
+            || $end > $toMinutes($this->classWindowEnd())) {
+            return false;
+        }
+        foreach ($this->classBreaksList() as $break) {
+            if ($start < $toMinutes($break['end']) && $end > $toMinutes($break['start'])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public function ratesDeclinedBy()
