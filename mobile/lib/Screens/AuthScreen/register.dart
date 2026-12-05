@@ -19,6 +19,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String _lastName = '';
   String _phoneNumber = '';
   String _confirmPassword = '';
+  bool _termsAccepted = false;
+  bool _ageConfirmed = false;
   final authController = Get.put(AuthController());
 
   @override
@@ -136,7 +138,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           email: _email, 
                           phoneNumber: _phoneNumber, 
                           password: _password, 
-                          confirmPassword: _confirmPassword
+                          confirmPassword: _confirmPassword,
+                          termsAccepted: _termsAccepted,
+                          ageConfirmed: _ageConfirmed
                         ),
                         child: Text(
                           'sign-up'.tr,

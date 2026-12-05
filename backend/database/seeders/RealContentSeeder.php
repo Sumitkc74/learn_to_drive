@@ -29,7 +29,9 @@ use Illuminate\Support\Facades\Storage;
  * (removed Nov 18, 2026: real schools must register and be approved by
  * an admin, never be seeded as partners);
  * 5 = traffic-sign library records; 6 = tutorials and exam info no
- * longer seeded (Nov 29, 2026: admin panel only)) or new rows will
+ * longer seeded (Nov 29, 2026: admin panel only); 7 = correct-answer
+ * positions shuffled deterministically (balanced A/B/C/D) in the
+ * English and Nepali question sets) or new rows will
  * never seed.
  * A deleted row is likewise not restored until the version is bumped.
  *
@@ -58,7 +60,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 6;
+    public const VERSION = 7;
 
     public function run(): void
     {
@@ -70,18 +72,8 @@ class RealContentSeeder extends Seeder
             return;
         }
 
-        foreach ($this->questions() as [$question, $options, $correct, $category, $difficulty, $explanation]) {
-            Question::firstOrCreate(['question' => $question], [
-                'option1' => $options[0],
-                'option2' => $options[1],
-                'option3' => $options[2],
-                'option4' => $options[3],
-                'correctOption' => $correct,
-                'category' => $category,
-                'difficulty' => $difficulty,
-                'explanation' => $explanation,
-                'status' => 'Published',
-            ]);
+        foreach ($this->balancedQuestions($this->questions()) as $row) {
+            $this->seedBalancedQuestion($row);
         }
 
         // Nepali translations of the same 44 questions, in the same order
@@ -90,18 +82,8 @@ class RealContentSeeder extends Seeder
         // (Devanagari script means Nepali), so these seed as 'ne' and the
         // English set above seeds as 'en'. No new facts are introduced:
         // every Nepali row is a translation of an English row above.
-        foreach ($this->nepaliQuestions() as [$question, $options, $correct, $category, $difficulty, $explanation]) {
-            Question::firstOrCreate(['question' => $question], [
-                'option1' => $options[0],
-                'option2' => $options[1],
-                'option3' => $options[2],
-                'option4' => $options[3],
-                'correctOption' => $correct,
-                'category' => $category,
-                'difficulty' => $difficulty,
-                'explanation' => $explanation,
-                'status' => 'Published',
-            ]);
+        foreach ($this->balancedQuestions($this->nepaliQuestions()) as $row) {
+            $this->seedBalancedQuestion($row);
         }
 
         // Traffic-sign questions: one per sign, with the official sign
@@ -154,6 +136,109 @@ class RealContentSeeder extends Seeder
         // their PDFs when a disk wipe orphans them.
 
         AppSetting::updateOrCreate(['key' => 'real_content_version'], ['value' => (string) self::VERSION]);
+    }
+
+
+    /**
+     * Deterministically rebalance correct-answer positions.
+     *
+     * The authored sets put the correct answer at A for 39 of 44
+     * questions, which learners can game. Each question keeps its exact
+     * option texts and correct answer text; only the option order (and
+     * therefore the correct letter) changes. Target positions are an
+     * exactly balanced A/B/C/D list (11 each for 44) shuffled with a
+     * fixed-seed LCG, so every seed run produces the same order, and
+     * the English and Nepali sets (same order, same length) get the
+     * same target position per index. Distractors are rotated by index
+     * so the correct answer is not the only option that moved.
+     *
+     * @param  array<int, array{string, array<int, string>, string, string, string, string}>  $rows
+     * @return array<int, array{string, array<int, string>, string, string, string, string}>
+     */
+    private function balancedQuestions(array $rows): array
+    {
+        $targets = [];
+        foreach (range(0, count($rows) - 1) as $i) {
+            $targets[] = $i % 4;
+        }
+        // Fisher-Yates with a fixed-seed LCG: deterministic across runs
+        // and PHP versions (no reliance on mt_srand/shuffle internals).
+        $state = 20261204;
+        for ($i = count($targets) - 1; $i > 0; $i--) {
+            $state = (1103515245 * $state + 12345) % 2147483648;
+            $j = $state % ($i + 1);
+            [$targets[$i], $targets[$j]] = [$targets[$j], $targets[$i]];
+        }
+
+        return array_map(function (array $row, int $index) use ($targets) {
+            [$question, $options, $correct, $category, $difficulty, $explanation] = $row;
+            $correctIndex = ord($correct) - 65;
+            $correctText = $options[$correctIndex];
+            $distractors = array_values(array_filter(
+                $options,
+                fn ($option, $i) => $i !== $correctIndex,
+                ARRAY_FILTER_USE_BOTH
+            ));
+            $rotate = $index % count($distractors);
+            $distractors = array_merge(array_slice($distractors, $rotate), array_slice($distractors, 0, $rotate));
+            array_splice($distractors, $targets[$index], 0, [$correctText]);
+
+            return [$question, $distractors, chr(65 + $targets[$index]), $category, $difficulty, $explanation];
+        }, $rows, array_keys($rows));
+    }
+
+    /**
+     * Seed one balanced question, updating the option order of an
+     * existing seeded row in place so a VERSION bump reshuffles the
+     * live bank. Only rows whose option texts still match the seeded
+     * set are touched: an admin-edited question keeps its edits (and
+     * its status) untouched. Existing practice attempts grade from
+     * their own snapshots, so reshuffling never changes a past or
+     * in-progress attempt. The update bypasses the Question saving
+     * observer's unpublish-on-material-edit rule via saveQuietly():
+     * this is the same verified content in a different order, not an
+     * unverified edit, so Published rows stay Published.
+     *
+     * @param  array{string, array<int, string>, string, string, string, string}  $row
+     */
+    private function seedBalancedQuestion(array $row): void
+    {
+        [$question, $options, $correct, $category, $difficulty, $explanation] = $row;
+        $model = Question::firstOrCreate(['question' => $question], [
+            'option1' => $options[0],
+            'option2' => $options[1],
+            'option3' => $options[2],
+            'option4' => $options[3],
+            'correctOption' => $correct,
+            'category' => $category,
+            'difficulty' => $difficulty,
+            'explanation' => $explanation,
+            'status' => 'Published',
+        ]);
+        if ($model->wasRecentlyCreated) {
+            return;
+        }
+        $existing = [$model->option1, $model->option2, $model->option3, $model->option4];
+        $sortedExisting = $existing;
+        $sortedSeeded = $options;
+        sort($sortedExisting);
+        sort($sortedSeeded);
+        if ($sortedExisting !== $sortedSeeded || $existing === $options && $model->correctOption === $correct) {
+            return;
+        }
+        $model->forceFill([
+            'option1' => $options[0],
+            'option2' => $options[1],
+            'option3' => $options[2],
+            'option4' => $options[3],
+            'correctOption' => $correct,
+        ]);
+        if ($model->answer_review_hash) {
+            // Same verified content, new order: keep verification valid
+            // by rehashing instead of letting it look like an edit.
+            $model->forceFill(['answer_review_hash' => \App\Services\ContentReadiness::answerHash($model)]);
+        }
+        $model->saveQuietly();
     }
 
     /**

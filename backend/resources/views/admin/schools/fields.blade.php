@@ -11,6 +11,7 @@
     <div class="col-md-6 form-group">
         <label for="school-class-seats" class="ltd-field-label">{{ __('Seats per class') }}</label>
         <input id="school-class-seats" class="form-control" type="number" step="1" min="1" max="100" name="class_seats" value="{{ old('class_seats', $school->class_seats ?? '') }}">
+        <label class="ltd-field-help"><input type="checkbox" name="confirm_shrink" value="1" @checked(old('confirm_shrink'))> {{ __('Apply seats, class hours, breaks, or package price changes even if future package appointments fall outside the new rules.') }}</label>
         <span class="ltd-field-help">{{ __('How many learners can book the same class time. Capped by the instructor/vehicle pairs available; the school page shows the effective seats. Leave blank to use instructor/vehicle availability.') }}</span>
     </div>
 </div></section>

@@ -115,7 +115,13 @@ class AuthController extends GetxController {
     required String phoneNumber,
     required String password,
     required String confirmPassword,
+    required bool termsAccepted,
+    required bool ageConfirmed,
   }) async {
+    if (!termsAccepted || !ageConfirmed) {
+      Get.snackbar("Failed", 'Please accept the terms and confirm you are 18 or older');
+      return;
+    }
     bool emailValid = RegExp(
       r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+",
     ).hasMatch(email);

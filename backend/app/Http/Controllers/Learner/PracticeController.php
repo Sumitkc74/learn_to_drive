@@ -11,8 +11,8 @@ class PracticeController extends \App\Http\Controllers\Controller {
         $base=fn()=>Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->whereIn('language',['en','ne']);
         $categories=$base()->select('category')->distinct()->orderBy('category')->pluck('category');
         $count=$base()->count();
-        $samples=$base()->where('language',app()->getLocale())->orderBy('id')->limit(5)->get();
-        if($samples->isEmpty())$samples=Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->orderBy('id')->limit(5)->get();
+        $samples=$base()->where('language',app()->getLocale())->inRandomOrder()->limit(5)->get();
+        if($samples->isEmpty())$samples=Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->inRandomOrder()->limit(5)->get();
         return view('learner.practice-start',compact('categories','count','samples'));
     }
     public function start(Request $request){

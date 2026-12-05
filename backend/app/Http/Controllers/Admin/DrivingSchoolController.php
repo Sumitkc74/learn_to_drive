@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\{AuditLog, DrivingLesson, DrivingSchool, LessonBooking, LessonVehicle, SchoolJoinRequest, SchoolLessonPayment, SchoolMembership, User};
+use App\Models\{AuditLog, DrivingLesson, DrivingSchool, LessonBooking, LessonVehicle, PackageAppointment, SchoolJoinRequest, SchoolLessonPayment, SchoolMembership, User};
 use App\Support\SchoolMedia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -69,7 +69,7 @@ class DrivingSchoolController extends Controller
 
     public function update(Request $request, DrivingSchool $school)
     {
-        $data = $request->validate($this->rules() + ['status' => ['required', Rule::in(['Pending', 'Approved', 'Suspended'])], 'owner_email' => ['nullable', 'email', 'max:255'], 'logo' => SchoolMedia::logoRules(), 'remove_logo' => ['nullable', 'boolean'], 'remove_gallery' => ['nullable', 'array'], 'remove_gallery.*' => ['integer']] + SchoolMedia::galleryRules());
+        $data = $request->validate($this->rules() + ['status' => ['required', Rule::in(['Pending', 'Approved', 'Suspended'])], 'owner_email' => ['nullable', 'email', 'max:255'], 'logo' => SchoolMedia::logoRules(), 'remove_logo' => ['nullable', 'boolean'], 'remove_gallery' => ['nullable', 'array'], 'remove_gallery.*' => ['integer'], 'confirm_shrink' => ['nullable', 'boolean']] + SchoolMedia::galleryRules());
         DB::transaction(function () use ($request, $school, $data) {
             $school = DrivingSchool::whereKey($school->id)->lockForUpdate()->firstOrFail();
             // An owner can be attached later to an ownerless school. A school
@@ -88,7 +88,8 @@ class DrivingSchoolController extends Controller
                 }
             }
             $after = $this->convertPackagePrices($data);
-            unset($after['owner_email'], $after['logo'], $after['remove_logo'], $after['remove_gallery'], $after['gallery_images'], $after['gallery_videos']);
+            $this->guardShrink($school, $after, (bool) ($data['confirm_shrink'] ?? false));
+            unset($after['confirm_shrink'], $after['owner_email'], $after['logo'], $after['remove_logo'], $after['remove_gallery'], $after['gallery_images'], $after['gallery_videos']);
             // Approving a school snapshots any still-null agreed rate
             // at the current platform default, so its terms stop
             // following live config changes from agreement creation.
@@ -326,6 +327,52 @@ class DrivingSchoolController extends Controller
         $data['class_breaks'] = $breaks ?: null;
         unset($data['class_breaks_text']);
         return $data;
+    }
+
+    // Warn-and-confirm: shrinking seats/window/breaks or removing a
+    // package price must not silently strand future package
+    // appointments outside the new rules. First submit is refused
+    // with the affected count; ticking confirm_shrink proceeds.
+    private function guardShrink(DrivingSchool $school, array $after, bool $confirmed): void
+    {
+        $appointments = PackageAppointment::whereHas('package',
+                fn ($q) => $q->where('driving_school_id', $school->id)->where('status', 'Active'))
+            ->where('status', 'Booked')->where('starts_at', '>', now())->with('package:id,days')->get();
+        if ($appointments->isEmpty()) return;
+        $probe = new DrivingSchool([
+            'class_start_time' => $after['class_start_time'] ?? null,
+            'class_end_time' => $after['class_end_time'] ?? null,
+            'class_breaks' => $after['class_breaks'] ?? null,
+        ]);
+        $affected = collect();
+        foreach ($appointments as $appointment) {
+            $local = $appointment->starts_at->copy()->timezone('Asia/Kathmandu');
+            $minutes = (int) $appointment->starts_at->diffInMinutes($appointment->ends_at);
+            if (!$probe->sessionFitsWindow($local->format('H:i'), $minutes)) {
+                $affected->push($appointment->id);
+            }
+            // Removing a price while learners hold that package.
+            $days = $appointment->package?->days;
+            if ($days && $school->packagePricePaisa($days) !== null
+                && ($after["package_{$days}_price_paisa"] ?? null) === null) {
+                $affected->push($appointment->id);
+            }
+        }
+        $seats = $after['class_seats'] ?? null;
+        if ($seats !== null) {
+            foreach ($appointments as $appointment) {
+                $concurrent = $appointments->filter(fn ($other) =>
+                    $other->starts_at->lt($appointment->ends_at)
+                    && $other->ends_at->gt($appointment->starts_at))->count();
+                if ($concurrent > $seats) $affected->push($appointment->id);
+            }
+        }
+        $count = $affected->unique()->count();
+        if ($count > 0 && !$confirmed) {
+            throw ValidationException::withMessages(['confirm_shrink' => __(
+                'This change leaves :count future package appointment(s) outside the new seats, class hours, breaks, or package prices. Tick the confirmation box and save again to apply it anyway.',
+                ['count' => $count])]);
+        }
     }
 
     private function audit(Request $request, DrivingSchool $school, string $event, array $before, array $after): void

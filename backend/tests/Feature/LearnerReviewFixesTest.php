@@ -47,16 +47,32 @@ class LearnerReviewFixesTest extends TestCase
     public function test_guest_gets_five_sample_questions_without_login_and_no_attempt_is_created(): void
     {
         foreach(range(1,6) as $i)$this->question("Sample question {$i}?");
-        $this->get(route('learn.practice'))->assertOk()
+        $response=$this->get(route('learn.practice'))->assertOk()
             ->assertSee('Try a few sample questions')
-            ->assertSee('Sample question 1?')
-            ->assertSee('Sample question 5?')
-            ->assertDontSee('Sample question 6?')
-            ->assertSee('Check the answer')
-            ->assertSee('Correct answer')
+            ->assertSee('Check the answer');
+        // Exactly five of the six are shown, picked at random.
+        $shown=collect(range(1,6))->filter(fn($i)=>str_contains($response->getContent(),"Sample question {$i}?"));
+        $this->assertCount(5,$shown);
+        $response->assertSee('Correct answer')
             ->assertSee('No sign-in needed and nothing is recorded.');
         $this->assertSame(0,LearnerPracticeAttempt::count());
         $this->assertGuest();
+    }
+
+    public function test_guest_sample_questions_are_randomised_between_visits(): void
+    {
+        foreach(range(1,20) as $i)$this->question("Random sample {$i}?");
+        $sets=[];
+        foreach(range(1,8) as $visit){
+            $content=$this->get(route('learn.practice'))->assertOk()->getContent();
+            preg_match_all('/Random sample (\d+)\?/',$content,$matches);
+            $ids=array_values(array_unique($matches[1]));
+            sort($ids);
+            $this->assertCount(5,$ids,'Each visit must show exactly five sample questions.');
+            $sets[]=implode(',',$ids);
+        }
+        $this->assertGreaterThan(1,count(array_unique($sets)),'Sample questions must vary between visits, not be the fixed first five.');
+        $this->assertSame(0,LearnerPracticeAttempt::count(),'Guest samples must record nothing.');
     }
 
     public function test_guest_practice_page_has_no_sample_section_without_questions(): void

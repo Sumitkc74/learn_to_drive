@@ -59,6 +59,55 @@ class RealContentSeederTest extends TestCase
         }
     }
 
+    public function test_correct_answer_positions_are_balanced_in_both_languages(): void
+    {
+        $this->seed(RealContentSeeder::class);
+
+        foreach (['en', 'ne'] as $language) {
+            $questions = Question::where('language', $language)->get();
+            $this->assertSame(59, $questions->count());
+            foreach (['A', 'B', 'C', 'D'] as $letter) {
+                $count = $questions->where('correctOption', $letter)->count();
+                $this->assertLessThanOrEqual(
+                    0.4 * $questions->count(),
+                    $count,
+                    "Correct answers at $letter must not exceed 40% of the $language set."
+                );
+                $this->assertGreaterThan(0, $count, "Correct answers must appear at $letter in the $language set.");
+            }
+        }
+
+        // The correct answer text is unchanged by the shuffle.
+        $first = Question::where('question', 'On which side of the road must you drive in Nepal?')->first();
+        $this->assertSame('The left-hand side', $first->{'option'.(ord($first->correctOption) - 64)});
+    }
+
+    public function test_version_bump_reshuffles_existing_seeded_rows_without_unpublishing(): void
+    {
+        $this->seed(RealContentSeeder::class);
+        $question = Question::where('question', 'On which side of the road must you drive in Nepal?')->first();
+        $balanced = [$question->option1, $question->option2, $question->option3, $question->option4, $question->correctOption];
+
+        // Simulate the pre-shuffle live row: correct answer back at A.
+        $options = [$question->option1, $question->option2, $question->option3, $question->option4];
+        $correctText = $options[ord($question->correctOption) - 65];
+        $options = array_values(array_diff($options, [$correctText]));
+        array_unshift($options, $correctText);
+        $question->forceFill([
+            'option1' => $options[0], 'option2' => $options[1],
+            'option3' => $options[2], 'option4' => $options[3],
+            'correctOption' => 'A',
+        ])->saveQuietly();
+        AppSetting::updateOrCreate(['key' => 'real_content_version'], ['value' => (string) (RealContentSeeder::VERSION - 1)]);
+
+        $this->seed(RealContentSeeder::class);
+
+        $question->refresh();
+        $this->assertSame($balanced, [$question->option1, $question->option2, $question->option3, $question->option4, $question->correctOption]);
+        $this->assertSame('Published', $question->status, 'Reshuffling must not unpublish seeded questions.');
+        $this->assertSame(118, Question::count(), 'Reshuffling must not duplicate rows.');
+    }
+
     public function test_seeder_does_not_seed_driving_schools(): void
     {
         $this->seed(RealContentSeeder::class);

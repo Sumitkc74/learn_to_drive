@@ -22,7 +22,7 @@ class ProgressController extends StudentRecordController {
         $exams=DB::table('school_student_exams')->where('driving_school_id',$school)->where('user_id',$student)->where('exam_date','>=',now('Asia/Kathmandu')->toDateString())->orderBy('exam_date')->limit(10)->get(['category','exam_type','exam_date','result']);
         $data=['school'=>DrivingSchool::findOrFail($school),'student'=>$enrollment->user,'attendance'=>$attendance,'feedback'=>$feedback,
             'practice_count'=>$practiceCount,'exams'=>$exams,'canEdit'=>$member->role!=='Student','assessments'=>self::ASSESSMENTS,
-            'sessions'=>(clone $sessions)->where('s.ends_at','<=',now())->whereExists(fn($q)=>$q->selectRaw('1')->from('school_attendance as a')->whereColumn('a.school_class_session_id','s.id')->where('a.user_id',$student)->where('a.status','Present'))->limit(50)->get()];
+            'sessions'=>(clone $sessions)->where('s.ends_at','<=',now())->where('s.ends_at','>=',now()->subDays(7))->whereExists(fn($q)=>$q->selectRaw('1')->from('school_attendance as a')->whereColumn('a.school_class_session_id','s.id')->where('a.user_id',$student)->where('a.status','Present'))->limit(50)->get()];
         return $r->expectsJson()?response()->json(['data'=>$data]):view('school.students.readiness',$data);
     }
     public function feedback(Request $r,int $school,int $student){
@@ -33,7 +33,11 @@ class ProgressController extends StudentRecordController {
             $this->students($r,$school,$member)->where('user_id',$student)->firstOrFail();
             $session=DB::table('school_class_sessions as s')->join('school_batches as b','b.id','=','s.school_batch_id')->join('school_courses as c','c.id','=','b.school_course_id')
                 ->where('s.id',$d['session_id'])->where('c.driving_school_id',$school)->where('s.cancelled',false)->where('s.ends_at','<=',now())
-                ->when($member->role==='Instructor',fn($q)=>$q->where('b.instructor_id',$r->user()->id))->select('s.id','b.instructor_id')->first();
+                ->when($member->role==='Instructor',fn($q)=>$q->where('b.instructor_id',$r->user()->id))->select('s.id','s.ends_at','b.instructor_id')->first();
+            // Feedback locks 7 days after the class ends, matching
+            // the attendance lock; after that it is read-only.
+            if($session && \Carbon\Carbon::parse($session->ends_at)->lt(now()->subDays(7)))
+                throw \Illuminate\Validation\ValidationException::withMessages(['session_id'=>__('Feedback is locked 7 days after the class ends.')]);
             abort_unless($session && DB::table('school_attendance')->where('school_class_session_id',$session->id)->where('user_id',$student)->where('status','Present')->exists(),422);
             // Case/whitespace-normalize the skill so "Parking" and
             // " parking " are one feedback row, not two.

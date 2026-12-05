@@ -12,6 +12,8 @@ class AuthServicesRepo {
       "phoneNumber": phoneNumber,
       "password": password,
       "password_confirmation": password,
+      "terms": true,
+      "age": true,
     };
 
     var body = json.encode(data);
