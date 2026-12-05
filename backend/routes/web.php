@@ -49,7 +49,7 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 // Single sign-in: POST /login is kept as an alias of the learner sign-in
 // (same controller, same login throttling) so old links and bookmarks
 // keep working. GET /login forwards to the learner sign-in page.
-Route::post('/login', [LearnerAuthController::class, 'login'])->middleware('throttle:api-login')->name('login');
+Route::post('/login', [LearnerAuthController::class, 'login'])->middleware('throttle:api-login')->name('login.submit');
 
 // Route::get('/admin', [HomeController::class, 'index'])->middleware('admin');
 

@@ -3,10 +3,22 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class AppSetting extends Model
 {
     protected $fillable = ['key', 'value'];
+
+    // Settings are read on many requests but change rarely, so reads are
+    // cached for five minutes and cleared whenever a setting is saved or
+    // deleted (see booted()).
+    private const CACHE_TTL_SECONDS = 300;
+
+    protected static function booted(): void
+    {
+        static::saved(fn (AppSetting $setting) => Cache::forget('app_setting:'.$setting->key));
+        static::deleted(fn (AppSetting $setting) => Cache::forget('app_setting:'.$setting->key));
+    }
 
     public const DEFAULTS = [
         'exam_duration_minutes' => 30,
@@ -24,7 +36,14 @@ class AppSetting extends Model
     public static function read(string $key)
     {
         $default = self::DEFAULTS[$key] ?? null;
-        $value = static::query()->where('key', $key)->value('value');
+        // Wrapped in an array so an unset key (null) is cached too instead
+        // of re-querying on every read.
+        $cached = Cache::remember(
+            'app_setting:'.$key,
+            self::CACHE_TTL_SECONDS,
+            fn () => ['value' => static::query()->where('key', $key)->value('value')]
+        );
+        $value = $cached['value'] ?? null;
 
         if ($value === null) {
             return $default;

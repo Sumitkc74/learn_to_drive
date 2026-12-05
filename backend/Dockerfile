@@ -27,7 +27,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" \
         pdo_mysql pdo_pgsql mbstring zip gd exif bcmath intl xml curl fileinfo \
-    && a2enmod rewrite \
+    && a2enmod rewrite headers expires \
     && rm -rf /var/lib/apt/lists/*
 
 # Postgres backup needs pg_dump at least as new as the database server.

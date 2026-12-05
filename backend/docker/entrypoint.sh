@@ -46,6 +46,8 @@ chown -R www-data:www-data storage bootstrap/cache || true
 
 # Render sets env vars at runtime, so cache config on boot, not at build time.
 php artisan config:cache
+php artisan route:cache || true
+php artisan view:cache || true
 
 # First boot creates the schema; later boots are a no-op for migrate, and
 # the seeder is idempotent (it skips the admin if one already exists, and
