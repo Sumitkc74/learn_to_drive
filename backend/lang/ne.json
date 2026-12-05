@@ -1485,5 +1485,9 @@
   "Start (Nepal time, GMT+5:45)": "सुरु समय (नेपाल समय, GMT+5:45)",
   "Start time (Nepal time, GMT+5:45)": "सुरु समय (नेपाल समय, GMT+5:45)",
   "All times are Nepal time (GMT+5:45).": "सबै समय नेपाल समय (GMT+5:45) हुन्।",
-  "You already have this booking.": "यो बुकिङ तपाईंको पहिले नै छ।"
+  "You already have this booking.": "यो बुकिङ तपाईंको पहिले नै छ।",
+  "Accept seat offer": "सिट प्रस्ताव स्वीकार गर्नुहोस्",
+  "Reviewing the demo?": "डेमो समीक्षा गर्दै हुनुहुन्छ?",
+  "A practice course is kept bookable for reviewers, with simulated payments and no real seat reserved. If the sample data looks used, an administrator can reset it from the admin dashboard.": "समीक्षकहरूका लागि एउटा अभ्यास कोर्स बुक गर्न मिल्ने गरी राखिएको छ, भुक्तानी अनुकरण गरिएको छ र वास्तविक सिट सुरक्षित हुँदैन। नमुना डेटा प्रयोग भइसकेको देखिएमा प्रशासकले एडमिन ड्यासबोर्डबाट रिसेट गर्न सक्छन्।",
+  "See bookable practice courses": "बुक गर्न मिल्ने अभ्यास कोर्सहरू हेर्नुहोस्"
 }

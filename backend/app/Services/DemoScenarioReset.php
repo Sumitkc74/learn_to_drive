@@ -24,7 +24,7 @@ use RuntimeException;
  *   sample data was not deliberately switched on.
  * - Demo accounts are matched by their exact scenario emails, the
  *   scenario vehicle by its DEMO-SCENARIO-1 registration, and the
- *   scenario lessons/proposal by their meeting-point markers (the
+ *   scenario lessons/proposal by their scenario_key markers (the
  *   seeder re-checks those markers and refuses on a name clash).
  * - Refuses if a demo account somehow holds a live (real-money)
  *   Premium payment: that is no longer sample data.

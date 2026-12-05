@@ -23,9 +23,9 @@ class DemoResetAndIdempotencyTest extends TestCase
     public function test_admin_reset_restores_scenarios_and_leaves_real_data_untouched(): void
     {
         $this->seedScenarios();
-        $available = DrivingLesson::where('meeting_point', 'like', 'Available course%')->firstOrFail();
-        $full = DrivingLesson::where('meeting_point', 'like', 'Full course%')->firstOrFail();
-        $proposal = PrivateLessonRequest::where('meeting_point', 'like', 'Private session%')->firstOrFail();
+        $available = DrivingLesson::where('scenario_key', 'available')->orderBy('id')->firstOrFail();
+        $full = DrivingLesson::where('scenario_key', 'full')->firstOrFail();
+        $proposal = PrivateLessonRequest::where('scenario_key', 'private')->firstOrFail();
 
         // A reviewer consumes every scenario and leaves state behind.
         $reviewer = User::factory()->create(['is_active' => true]);

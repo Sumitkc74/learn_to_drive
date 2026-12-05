@@ -20,21 +20,26 @@ use Illuminate\Support\Str;
  * real seat is reserved.
  *
  * Re-running restores the three scenarios instead of duplicating them:
- * dates roll forward once they are within 48 hours, a booked-out available
- * seat is freed, the full course is booked with one learner waiting again,
- * and an answered price proposal returns to PriceProposed. Only rows tied
- * to the marker meeting points below are reset.
+ * dates roll forward once they are within 48 hours, the full course is
+ * booked with one learner waiting again, and an answered price proposal
+ * returns to PriceProposed. The available course is guaranteed bookable:
+ * if a reviewer booked it (or it lapsed / was cancelled / its seat is
+ * held), the next slot is created instead of cancelling their booking,
+ * so a fresh reviewer always finds a practice course they can book.
+ * Only rows tied to the scenario_key markers below are reset; the
+ * learner-facing meeting point is the plain "Academy reception".
  */
 class DemoScenarioSeeder extends Seeder
 {
-    private const AVAILABLE = 'Available course — Academy reception';
-    private const FULL = 'Full course — Academy reception';
-    private const PRIVATE_SESSION = 'Private session — Academy reception';
-    // Pre-practice-mode markers, migrated in place on the next run.
+    public const MEETING_POINT = 'Academy reception';
+    // Legacy identity: scenario names baked into the meeting point.
+    // Matched on the next run and migrated to scenario_key in place.
+    private const OLD_MARKERS = [
+        'available' => ['Available course — Academy reception', '[DEMO] Available course — Academy reception'],
+        'full' => ['Full course — Academy reception', '[DEMO] Full course — Academy reception'],
+        'private' => ['Private session — Academy reception', '[DEMO] Private session — Academy reception'],
+    ];
     private const OLD_SCHOOL = '[DEMO] Kathmandu Driving Academy';
-    private const OLD_AVAILABLE = '[DEMO] Available course — Academy reception';
-    private const OLD_FULL = '[DEMO] Full course — Academy reception';
-    private const OLD_PRIVATE_SESSION = '[DEMO] Private session — Academy reception';
 
     // Reviewer reset: always move the scenarios to the fresh
     // predictable dates (+7/+8/+9 days, 09:00 Nepal time) instead of
@@ -86,10 +91,9 @@ class DemoScenarioSeeder extends Seeder
             ])->save();
             $this->retireOldDemoSchool($school, $accounts);
 
-            $available = $this->lesson($vehicle, self::AVAILABLE, 7);
-            $this->resetAvailable($available);
+            $this->ensureAvailableSlot($vehicle);
 
-            $full = $this->lesson($vehicle, self::FULL, 8);
+            $full = $this->lesson($vehicle, 'full', 8);
             $this->resetFull($full, $accounts['booked'], $accounts['waitlist']);
 
             $this->resetPrivateProposal($school, $vehicle, $accounts['instructor'], $accounts['proposal']);
@@ -120,7 +124,8 @@ class DemoScenarioSeeder extends Seeder
         SchoolMembership::where('driving_school_id', $old->id)
             ->whereIn('user_id', collect($accounts)->pluck('id'))->delete();
         PrivateLessonRequest::where('driving_school_id', $old->id)
-            ->whereIn('meeting_point', [self::PRIVATE_SESSION, self::OLD_PRIVATE_SESSION])
+            ->where(fn ($q) => $q->where('scenario_key', 'private')
+                ->orWhereIn('meeting_point', self::OLD_MARKERS['private']))
             ->update(['driving_school_id' => $school->id]);
         if (! SchoolMembership::where('driving_school_id', $old->id)->exists()
             && ! LessonVehicle::where('driving_school_id', $old->id)->exists()) {
@@ -173,13 +178,18 @@ class DemoScenarioSeeder extends Seeder
         return $accounts;
     }
 
-    private function lesson(LessonVehicle $vehicle, string $meetingPoint, int $daysAhead): DrivingLesson
+    private function scenarioLessons(LessonVehicle $vehicle, string $key)
     {
-        $oldMeetingPoint = '[DEMO] '.$meetingPoint;
-        $lesson = DrivingLesson::where('lesson_vehicle_id', $vehicle->id)
-            ->whereIn('meeting_point', [$meetingPoint, $oldMeetingPoint])->first()
-            ?? new DrivingLesson(['lesson_vehicle_id' => $vehicle->id, 'meeting_point' => $meetingPoint]);
-        $lesson->meeting_point = $meetingPoint;
+        return DrivingLesson::where('lesson_vehicle_id', $vehicle->id)
+            ->where(fn ($q) => $q->where('scenario_key', $key)
+                ->orWhereIn('meeting_point', self::OLD_MARKERS[$key]))
+            ->orderBy('id')->get();
+    }
+
+    private function lesson(LessonVehicle $vehicle, string $key, int $daysAhead): DrivingLesson
+    {
+        $lesson = $this->scenarioLessons($vehicle, $key)->first()
+            ?? new DrivingLesson(['lesson_vehicle_id' => $vehicle->id]);
         if ($this->forceFreshDates || ! $lesson->exists || $lesson->starts_at->lte(now()->addHours(48))) {
             $start = now('Asia/Kathmandu')->addDays($daysAhead)->setTime(9, 0)->second(0)->utc();
             $lesson->starts_at = $start;
@@ -188,17 +198,99 @@ class DemoScenarioSeeder extends Seeder
         $lesson->forceFill([
             'ends_at' => $lesson->starts_at->copy()->addHour(),
             'price_npr' => 1000,
+            'meeting_point' => self::MEETING_POINT,
             'cancelled' => false,
+            'scenario_key' => $key,
         ])->save();
 
         return $lesson;
     }
 
-    private function resetAvailable(DrivingLesson $lesson): void
+    /**
+     * Guarantee one available practice course a fresh reviewer can book
+     * immediately. A consumed slot is never freed by cancelling the
+     * reviewer's booking outside an explicit admin reset; instead the
+     * next slot is restored/created at the next free 09:00 Nepal-time
+     * day from +7 days. Public so course-list maintenance can call it
+     * without resetting the full-course/private scenarios.
+     */
+    public function ensureAvailableSlot(LessonVehicle $vehicle): DrivingLesson
     {
-        DB::table('lesson_waitlist')->where('driving_lesson_id', $lesson->id)->delete();
-        LessonBooking::where('driving_lesson_id', $lesson->id)
-            ->update(['status' => 'Cancelled', 'active_lesson_id' => null]);
+        $slots = $this->scenarioLessons($vehicle, 'available');
+        foreach ($slots as $slot) {
+            if ($slot->scenario_key !== 'available' || $slot->meeting_point !== self::MEETING_POINT) {
+                $slot->forceFill(['scenario_key' => 'available', 'meeting_point' => self::MEETING_POINT])->save();
+            }
+        }
+
+        if ($this->forceFreshDates) {
+            // Explicit admin reset: predictable single slot again.
+            $primary = $slots->first() ?? new DrivingLesson(['lesson_vehicle_id' => $vehicle->id]);
+            foreach ($slots as $slot) {
+                DB::table('lesson_waitlist')->where('driving_lesson_id', $slot->id)->delete();
+                LessonBooking::where('driving_lesson_id', $slot->id)
+                    ->update(['status' => 'Cancelled', 'active_lesson_id' => null]);
+                if ($slot->id !== $primary->id && ! $slot->cancelled) {
+                    $slot->forceFill(['cancelled' => true])->save();
+                }
+            }
+            $start = now('Asia/Kathmandu')->addDays(7)->setTime(9, 0)->second(0)->utc();
+            $primary->forceFill([
+                'starts_at' => $start, 'ends_at' => $start->copy()->addHour(),
+                'price_npr' => 1000, 'meeting_point' => self::MEETING_POINT,
+                'cancelled' => false, 'scenario_key' => 'available',
+            ])->save();
+
+            return $primary;
+        }
+
+        $bookable = $slots->filter(fn (DrivingLesson $slot) => $this->isBookable($slot));
+        $comfortable = $bookable->first(fn (DrivingLesson $slot) => $slot->starts_at->gt(now()->addHours(48)));
+        if ($comfortable) {
+            return $comfortable;
+        }
+        // Bookable but lapsing within 48 hours: roll that unbooked slot
+        // forward. Otherwise reuse a lapsed/cancelled unbooked slot, or
+        // create the next one; booked slots stay as the reviewer's.
+        $slot = $bookable->first()
+            ?? $slots->first(fn (DrivingLesson $s) => ! $s->bookings()->where('status', 'Booked')->exists())
+            ?? new DrivingLesson(['lesson_vehicle_id' => $vehicle->id]);
+        if ($slot->exists) {
+            DB::table('lesson_waitlist')->where('driving_lesson_id', $slot->id)
+                ->where('status', 'Offered')->delete();
+        }
+        $start = $this->nextFreeStart($vehicle, $slot->exists ? $slot->id : null);
+        $slot->forceFill([
+            'starts_at' => $start, 'ends_at' => $start->copy()->addHour(),
+            'price_npr' => 1000, 'meeting_point' => self::MEETING_POINT,
+            'cancelled' => false, 'scenario_key' => 'available',
+        ])->save();
+
+        return $slot;
+    }
+
+    private function isBookable(DrivingLesson $slot): bool
+    {
+        return ! $slot->cancelled
+            && $slot->starts_at->isFuture()
+            && ! $slot->bookings()->where('status', 'Booked')->exists()
+            && ! DB::table('lesson_waitlist')->where('driving_lesson_id', $slot->id)
+                ->where('status', 'Offered')->where('held_until', '>', now())->exists();
+    }
+
+    /** First 09:00 Nepal-time start from +7 days clashing with nothing. */
+    private function nextFreeStart(LessonVehicle $vehicle, ?int $excludeLessonId): Carbon
+    {
+        for ($days = 7; $days <= 67; $days++) {
+            $start = now('Asia/Kathmandu')->addDays($days)->setTime(9, 0)->second(0)->utc();
+            $end = $start->copy()->addHour();
+            $opts = $excludeLessonId ? ['excludeLessonId' => $excludeLessonId] : [];
+            if (! \App\Services\Availability::vehicleBusy($vehicle->id, $start, $end, $opts)
+                && ! \App\Services\Availability::instructorBusy($vehicle->instructor_id, $start, $end, $opts)) {
+                return $start;
+            }
+        }
+        throw new \RuntimeException('No free demo course slot in the next 60 days.');
     }
 
     private function resetFull(DrivingLesson $lesson, User $booked, User $waitlist): void
@@ -227,9 +319,11 @@ class DemoScenarioSeeder extends Seeder
     private function resetPrivateProposal(DrivingSchool $school, LessonVehicle $vehicle, User $instructor, User $learner): void
     {
         $request = PrivateLessonRequest::where('learner_id', $learner->id)
-            ->whereIn('meeting_point', [self::PRIVATE_SESSION, self::OLD_PRIVATE_SESSION])->first()
-            ?? new PrivateLessonRequest(['learner_id' => $learner->id, 'meeting_point' => self::PRIVATE_SESSION]);
-        $request->meeting_point = self::PRIVATE_SESSION;
+            ->where(fn ($q) => $q->where('scenario_key', 'private')
+                ->orWhereIn('meeting_point', self::OLD_MARKERS['private']))->first()
+            ?? new PrivateLessonRequest(['learner_id' => $learner->id]);
+        $request->meeting_point = self::MEETING_POINT;
+        $request->scenario_key = 'private';
 
         // If a reviewer accepted the proposal, retire the lesson it created
         // before returning the request to the price-decision state.

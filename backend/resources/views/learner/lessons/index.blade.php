@@ -31,14 +31,19 @@
     @endunless
     <form method="post" action="{{ route('learn.lessons.waitlist',$lesson->id) }}">@csrf<input type="hidden" name="action" value="{{ $waiting->has($lesson->id)?'leave':'join' }}"><button class="button">{{ $waiting->has($lesson->id)?__('Leave waitlist'):__('Join waitlist') }}</button></form>
     @else
-    @if($waiting->has($lesson->id) && $waiting[$lesson->id]['status'] === 'Offered')
-    <p>{{ __('This seat is held for you until :time Nepal time (GMT+5:45).', ['time' => $waiting[$lesson->id]['held_until']->copy()->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
+    @php($heldForMe = isset($heldOffers[$lesson->id]) && (int) $heldOffers[$lesson->id]->user_id === auth()->id())
+    @if($heldForMe)
+    <p>{{ __('This seat is held for you until :time Nepal time (GMT+5:45).', ['time' => \Carbon\Carbon::parse($heldOffers[$lesson->id]->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
     @elseif(isset($heldOffers[$lesson->id]))
     <p role="alert">{{ __('This seat is held for the next learner in line until :time Nepal time (GMT+5:45).', ['time' => \Carbon\Carbon::parse($heldOffers[$lesson->id]->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
     @endif
-    <details{{ ($openLessonId ?? null) === $lesson->id ? ' open' : '' }}><summary>{{ __('Book this course') }}</summary><p>{{ __('Confirm this course time and price before booking. The price covers this one session with the listed car and instructor. You can cancel before the course starts.') }}</p>
+    @if(isset($heldOffers[$lesson->id]) && ! $heldForMe)
+    <span class="button" aria-disabled="true">{{ __('Seat held') }}</span>
+    @else
+    <details{{ ($openLessonId ?? null) === $lesson->id ? ' open' : '' }}><summary>{{ __($heldForMe ? 'Accept seat offer' : 'Book this course') }}</summary><p>{{ __('Confirm this course time and price before booking. The price covers this one session with the listed car and instructor. You can cancel before the course starts.') }}</p>
     @include('learner.practice-notice', ['school' => $lesson->vehicle->school])
     <form method="post" data-submit-once action="{{ route('learn.lessons.book', $lesson->id) }}">@csrf<button class="button">{{ __('Confirm course booking') }}</button></form></details>
+    @endif
     @endif
     @else
     @if(isset($heldOffers[$lesson->id]) && request('availability') !== 'booked')

@@ -15,6 +15,13 @@ class DrivingLessonController extends Controller
         // Advance expired holds on view too: the hourly scheduler is
         // not guaranteed to run on free hosting.
         \App\Services\LessonWaitlist::advanceExpired();
+        // A fresh reviewer must always find a bookable practice course,
+        // even after the previous reviewer took the scenario seat.
+        try {
+            \App\Services\DemoScenarioMaintenance::ensureBookablePracticeCourse();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Demo course maintenance failed', ['error' => $e->getMessage()]);
+        }
         $data = $request->validate(['transmission' => ['nullable', Rule::in(['Manual', 'Automatic'])],
             'date' => ['nullable', 'date_format:Y-m-d'], 'car' => ['nullable', 'string', 'max:100'],
             'instructor' => ['nullable', 'string', 'max:100'],
