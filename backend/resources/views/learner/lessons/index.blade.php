@@ -38,7 +38,7 @@
     @endif
     <details{{ ($openLessonId ?? null) === $lesson->id ? ' open' : '' }}><summary>{{ __('Book this course') }}</summary><p>{{ __('Confirm this course time and price before booking. The price covers this one session with the listed car and instructor. You can cancel before the course starts.') }}</p>
     @include('learner.practice-notice', ['school' => $lesson->vehicle->school])
-    <form method="post" action="{{ route('learn.lessons.book', $lesson->id) }}">@csrf<button class="button">{{ __('Confirm course booking') }}</button></form></details>
+    <form method="post" data-submit-once action="{{ route('learn.lessons.book', $lesson->id) }}">@csrf<button class="button">{{ __('Confirm course booking') }}</button></form></details>
     @endif
     @else
     @if(isset($heldOffers[$lesson->id]) && request('availability') !== 'booked')

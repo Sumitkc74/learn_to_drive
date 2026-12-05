@@ -1484,5 +1484,6 @@
   "Date (Nepal time, GMT+5:45)": "मिति (नेपाल समय, GMT+5:45)",
   "Start (Nepal time, GMT+5:45)": "सुरु समय (नेपाल समय, GMT+5:45)",
   "Start time (Nepal time, GMT+5:45)": "सुरु समय (नेपाल समय, GMT+5:45)",
-  "All times are Nepal time (GMT+5:45).": "सबै समय नेपाल समय (GMT+5:45) हुन्।"
+  "All times are Nepal time (GMT+5:45).": "सबै समय नेपाल समय (GMT+5:45) हुन्।",
+  "You already have this booking.": "यो बुकिङ तपाईंको पहिले नै छ।"
 }

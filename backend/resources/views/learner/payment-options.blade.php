@@ -45,7 +45,7 @@
 @if(in_array('bank',$manualMethods))<li>{{ __('Bank transfer:') }} {{ config('payments.manual.bank_details') }}</li>@endif
 </ul>
 @if(config('payments.manual.demo'))@include('learner.practice-notice')@endif
-@auth<form method="post" action="{{ route('learn.payments.manual') }}" class="stack" enctype="multipart/form-data">@csrf
+@auth<form method="post" data-submit-once action="{{ route('learn.payments.manual') }}" class="stack" enctype="multipart/form-data">@csrf
 <label>{{ __('How did you pay?') }}<select name="method" required>@foreach($manualMethods as $method)<option value="{{ $method }}" @selected(old('method')===$method)>{{ $method==='esewa'?'eSewa':($method==='khalti'?'Khalti':__('Bank transfer')) }}</option>@endforeach</select></label>
 <label>{{ __('Your name') }}<input name="sender_name" required maxlength="100" value="{{ old('sender_name') }}"></label>
 <label>{{ __('Your account number / wallet number') }}<input name="sender" required maxlength="100" value="{{ old('sender') }}"></label>

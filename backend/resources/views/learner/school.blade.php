@@ -10,7 +10,7 @@
     @if($enrollment && $enrollment->isEnrollmentActive())
     <p><strong>{{ __('Enrolled') }} · {{ __('Active') }}</strong> — {{ __('Premium access is included while your enrollment is active.') }}</p>
     @elseif(!$isMember)
-    <form method="post" action="{{ route('learn.schools.enroll', $school->id) }}" class="stack">@csrf
+    <form method="post" data-submit-once action="{{ route('learn.schools.enroll', $school->id) }}" class="stack">@csrf
         @include('learner.practice-notice', ['school' => $school])
         <p>{{ __('Enrollment fee') }}: {{ __('NPR') }} {{ number_format($school->effectiveEnrollmentFeePaisa() / 100, 2) }}. {{ __('Premium access is included while your enrollment is active.') }}</p>
         <div><button class="button small">{{ __('Enroll and simulate payment') }}</button></div>

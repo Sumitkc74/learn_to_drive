@@ -76,10 +76,19 @@ class DrivingLessonController extends Controller
 
     public function book(Request $request, int $lesson)
     {
-        $practice = DB::transaction(function () use ($request, $lesson) {
+        $result = DB::transaction(function () use ($request, $lesson) {
             // Serialize this learner's requests, then claim the unique lesson slot.
             User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
             $slot = DrivingLesson::availableProvider()->lockForUpdate()->findOrFail($lesson);
+            // Idempotent retry: a double-click or a resubmit after a
+            // slow response finds the learner's own existing booking
+            // and returns it with a notice instead of erroring or
+            // creating a second record/notification. The unique
+            // active_lesson_id claim is the race-proof backstop.
+            if (LessonBooking::where('driving_lesson_id', $slot->id)
+                ->where('learner_id', $request->user()->id)->where('status', 'Booked')->exists()) {
+                return ['practice' => ($slot->vehicle->school->booking_mode ?? 'practice') !== 'live', 'existing' => true];
+            }
             if ($slot->vehicle->instructor_id === $request->user()->id) {
                 throw ValidationException::withMessages(['lesson' => __('You can\'t book a lesson you\'re teaching.')]);
             }
@@ -117,9 +126,12 @@ class DrivingLessonController extends Controller
                 .$slot->starts_at->copy()->timezone('Asia/Kathmandu')->format('d M Y, H:i').' Nepal time (GMT+5:45). Status: '
                 .($practice ? 'Practice booking confirmed. Payments are simulated, and this practice booking does not reserve a real seat or contact a school.' : 'Confirmed.'),
                 'booking', route('learn.lessons.bookings').'#booking-'.$booking->id);
-            return $practice;
+            return ['practice' => $practice, 'existing' => false];
         });
-        return redirect()->route('learn.lessons.bookings')->with('success', __($practice ? 'Practice booking confirmed' : 'Driving lesson booked.'));
+        if ($result['existing']) {
+            return redirect()->route('learn.lessons.bookings')->with('success', __('You already have this booking.'));
+        }
+        return redirect()->route('learn.lessons.bookings')->with('success', __($result['practice'] ? 'Practice booking confirmed' : 'Driving lesson booked.'));
     }
 
     public function cancel(Request $request, int $booking)

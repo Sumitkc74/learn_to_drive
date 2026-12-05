@@ -79,6 +79,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/admin/learning-content/{resource}/check-revision', [\App\Http\Controllers\Admin\SourceRevisionController::class, 'check'])->middleware('throttle:2,10')->name('learningContent.checkRevision');
     Route::get('/admin/backups', [\App\Http\Controllers\Admin\BackupController::class, 'index'])->name('backups');
     Route::post('/admin/backups', [\App\Http\Controllers\Admin\BackupController::class, 'create'])->middleware('throttle:2,10')->name('backups.create');
+    Route::post('/admin/demo-scenarios/reset', [\App\Http\Controllers\Admin\DemoScenarioResetController::class, 'store'])->middleware('throttle:5,10')->name('admin.demo-scenarios.reset');
     Route::post('/admin/backups/{id}/verify', [\App\Http\Controllers\Admin\BackupController::class, 'verify'])->middleware('throttle:5,10')->name('backups.verify');
     Route::get('/admin/backups/{id}/download', [\App\Http\Controllers\Admin\BackupController::class, 'download'])->middleware('throttle:5,10')->name('backups.download');
     Route::get('/admin/content-versions/{type}/{id}', [\App\Http\Controllers\Admin\ContentVersionController::class, 'index'])->whereNumber('id')->name('contentVersions');

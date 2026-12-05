@@ -36,6 +36,18 @@ class DemoScenarioSeeder extends Seeder
     private const OLD_FULL = '[DEMO] Full course — Academy reception';
     private const OLD_PRIVATE_SESSION = '[DEMO] Private session — Academy reception';
 
+    // Reviewer reset: always move the scenarios to the fresh
+    // predictable dates (+7/+8/+9 days, 09:00 Nepal time) instead of
+    // only rolling them forward once they are within 48 hours.
+    private bool $forceFreshDates = false;
+
+    public function withForceFreshDates(): static
+    {
+        $this->forceFreshDates = true;
+
+        return $this;
+    }
+
     public function run(): void
     {
         if (! config('demo.scenarios_enabled')) {
@@ -168,7 +180,7 @@ class DemoScenarioSeeder extends Seeder
             ->whereIn('meeting_point', [$meetingPoint, $oldMeetingPoint])->first()
             ?? new DrivingLesson(['lesson_vehicle_id' => $vehicle->id, 'meeting_point' => $meetingPoint]);
         $lesson->meeting_point = $meetingPoint;
-        if (! $lesson->exists || $lesson->starts_at->lte(now()->addHours(48))) {
+        if ($this->forceFreshDates || ! $lesson->exists || $lesson->starts_at->lte(now()->addHours(48))) {
             $start = now('Asia/Kathmandu')->addDays($daysAhead)->setTime(9, 0)->second(0)->utc();
             $lesson->starts_at = $start;
             $lesson->ends_at = $start->copy()->addHour();
@@ -228,7 +240,7 @@ class DemoScenarioSeeder extends Seeder
         }
 
         $startsAt = $request->starts_at;
-        if (! $request->exists || ! $startsAt || Carbon::parse($startsAt)->lte(now()->addHours(48))) {
+        if ($this->forceFreshDates || ! $request->exists || ! $startsAt || Carbon::parse($startsAt)->lte(now()->addHours(48))) {
             $startsAt = now('Asia/Kathmandu')->addDays(9)->setTime(9, 0)->second(0)->utc();
         }
 
