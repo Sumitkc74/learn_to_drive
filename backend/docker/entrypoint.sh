@@ -7,6 +7,21 @@ PORT="${PORT:-80}"
 sed -i "s/^Listen 80$/Listen $PORT/" /etc/apache2/ports.conf
 sed -i "s/<VirtualHost \*:80>/<VirtualHost *:$PORT>/" /etc/apache2/sites-available/000-default.conf
 
+# Cap Apache workers: the Aiven free Postgres allows only 20 connections
+# total and 1 GB RAM, and every mod_php request can open its own database
+# connection. The stock mpm_prefork allows 150 workers, so a traffic burst
+# can open far more Postgres backends than the database can hold and get
+# it OOM-killed. Ten workers plus the queue worker and scheduler stays
+# well under the limit; extra requests queue briefly in Apache instead.
+MPM_CONF=/etc/apache2/mods-available/mpm_prefork.conf
+if [ -f "$MPM_CONF" ]; then
+    sed -i "s/^[[:space:]]*StartServers.*/    StartServers            2/" "$MPM_CONF"
+    sed -i "s/^[[:space:]]*MinSpareServers.*/    MinSpareServers         2/" "$MPM_CONF"
+    sed -i "s/^[[:space:]]*MaxSpareServers.*/    MaxSpareServers         5/" "$MPM_CONF"
+    sed -i "s/^[[:space:]]*MaxRequestWorkers.*/    MaxRequestWorkers       10/" "$MPM_CONF"
+    sed -i "s/^[[:space:]]*MaxConnectionsPerChild.*/    MaxConnectionsPerChild  500/" "$MPM_CONF"
+fi
+
 cd /var/www/html
 
 # Belt and braces for the Dockerfile mkdir: the compiled-view path is
@@ -63,7 +78,7 @@ php artisan storage:link || true
 # with "fopen(.../storage/framework/cache/data/...): No such file or
 # directory" on every login submit, before any database query ran.
 # su -s overrides www-data's nologin shell for this one command.
-( while true; do su www-data -s /bin/sh -c 'php artisan queue:work pdf-extraction --queue=pdf-extraction --timeout=180 --sleep=3' || true; sleep 5; done ) &
+( while true; do su www-data -s /bin/sh -c 'php artisan queue:work pdf-extraction --queue=pdf-extraction --timeout=180 --sleep=10 --max-time=3600' || true; sleep 5; done ) &
 
 # The scheduler drives the five-minute AI-screening recovery, the
 # hourly school reminders and the daily revision/archive/fetch jobs.
