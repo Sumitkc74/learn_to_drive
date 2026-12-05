@@ -52,6 +52,7 @@ class ContentAiScreening {
         // screening outcome below, instead of two entries (Running, then
         // the outcome) listing the same ai_status/ai_report/ai_activity_at.
         $record->forceFill(['ai_status'=>'Running','ai_report'=>null,'ai_activity_at'=>now()])->saveQuietly();
+        $reservedDay=null; $usageLog=null; $usageStarted=microtime(true); $usageTokens=null;
         try {
             // Storage is a precondition for screening a learning record:
             // fail with the fix-it message before checking the Gemini
@@ -131,6 +132,8 @@ class ContentAiScreening {
                 $record->forceFill(['ai_status'=>'Deferred','ai_activity_at'=>now(),'ai_report'=>'Daily AI screening limit reached. This item will resume on the next Nepal calendar day.'])->save();
                 return;
             }
+            $reservedDay=$usageDay;
+            $usageLog=app(AiUsage::class)->begin('screening',auth()->id(),'gemini',$model,strlen(json_encode($parts)));
             $response=Http::withOptions(['verify'=>config('official-content.ca_bundle') ?: true,'allow_redirects'=>false])
                 ->connectTimeout(10)->timeout(90)->withHeaders(['x-goog-api-key'=>$key])
                 ->post('https://generativelanguage.googleapis.com/v1beta/models/'.$model.':generateContent',[
@@ -139,6 +142,7 @@ class ContentAiScreening {
                     'generationConfig'=>['responseMimeType'=>'application/json','temperature'=>0,'maxOutputTokens'=>2000],
                 ]);
             $tokens=$response->json('usageMetadata.totalTokenCount');
+            $usageTokens=AiUsage::geminiTokens($response);
             if (is_int($tokens) && $tokens>0) \Illuminate\Support\Facades\DB::table('content_ai_usage')->where('day',$usageDay)->increment('tokens',$tokens);
             if (!$response->successful()) {
                 $error=$response->json('error.message');
@@ -150,8 +154,11 @@ class ContentAiScreening {
             foreach ($result['issues'] as $issue) if (!is_string($issue)) throw new RuntimeException('Gemini returned an unexpected response.');
             $record->refresh();
             if ($record->status!=='Pending' || $hash!==$this->fingerprint($record)) throw new RuntimeException('Record changed while screening; retry.');
+            if ($usageLog) app(AiUsage::class)->finish($usageLog,true,$usageTokens,(int)round((microtime(true)-$usageStarted)*1000));
             $record->forceFill(['ai_status'=>$result['verdict'],'ai_hash'=>$hash,'ai_report'=>mb_substr($scope."\n".$result['summary']."\n".implode("\n",$result['issues']),0,6000),'ai_checked_at'=>now()])->save();
         } catch (\Throwable $e) {
+            if ($reservedDay !== null) app(ContentAiBudget::class)->refund($reservedDay);
+            if ($usageLog) app(AiUsage::class)->finish($usageLog,false,$usageTokens,(int)round((microtime(true)-$usageStarted)*1000),$e->getMessage());
             // A record reviewed while screening was running keeps the
             // human decision; screening must not overwrite it.
             try { $record->refresh(); } catch (\Throwable) {}

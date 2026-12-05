@@ -105,6 +105,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/support', [\App\Http\Controllers\Admin\SupportController::class, 'index'])->name('support.index');
     Route::get('/admin/support/{ticket}', [\App\Http\Controllers\Admin\SupportController::class, 'show'])->whereNumber('ticket')->name('support.show');
     Route::post('/admin/support/{ticket}', [\App\Http\Controllers\Admin\SupportController::class, 'update'])->whereNumber('ticket')->name('support.update');
+    Route::get('/admin/ai-usage', [\App\Http\Controllers\Admin\AiUsageController::class, 'index'])->name('admin.ai-usage');
     Route::get('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatController::class, 'index'])->name('admin.ai-chat');
     Route::post('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatController::class, 'send'])->middleware('throttle:10,1,admin-ai-chat')->name('admin.ai-chat.send');
     Route::get('/admin/premium-payments', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'index'])->name('admin.premium-payments.index');

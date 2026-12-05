@@ -26,6 +26,8 @@ class QuestionTranslationController extends Controller
         set_time_limit(110);
         try {
             $text = $translator->translate($data['text'], $data['source_language'], $data['source_language'] === 'en' ? 'ne' : 'en');
+        } catch (\App\Services\AiUsageLimitException $e) {
+            return response()->json(['message' => $e->getMessage()], 429);
         } catch (\Throwable $e) {
             return response()->json(['message' => 'Translation failed. Check the provider or its quota and retry. Your question has not been changed.'], 502);
         }

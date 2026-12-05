@@ -30,6 +30,7 @@ class TranslatePdfPage implements ShouldQueue {
                 throw new \RuntimeException('Maximum 100 pages.');
             }
             $failure = 'Translation failed on page '.$this->page.'. Check your provider configuration, model availability, and API quota, then retry.';
+            $translator->usageUserId = $run->created_by;
             $translated = $translator->translate($result['text'], $run->source_language, $run->target_language);
             \Illuminate\Support\Facades\DB::transaction(function () use ($run, $result, $translated) {
                 $locked = PdfTranslation::lockForUpdate()->findOrFail($run->id);
@@ -39,7 +40,8 @@ class TranslatePdfPage implements ShouldQueue {
                     'status' => $this->page >= $result['pages'] ? 'Review' : 'Running']);
                 if ($locked->status === 'Running') self::dispatch($locked->id, $this->page + 1)->afterCommit();
             });
-        } catch (\Throwable $e) { $run->update(['status' => 'Failed', 'error' => $failure]); }
+        } catch (\App\Services\AiUsageLimitException $e) { $run->update(['status' => 'Failed', 'error' => $e->getMessage().' Retry tomorrow (Nepal time (GMT+5:45)).']); }
+        catch (\Throwable $e) { $run->update(['status' => 'Failed', 'error' => $failure]); }
     }
     public function failed(?\Throwable $e): void { PdfTranslation::whereKey($this->translationId)->whereIn('status', ['Queued','Running'])->update(['status' => 'Failed', 'error' => 'The worker stopped or timed out. Check the PDF worker and retry the unfinished page.']); }
 }

@@ -23,6 +23,7 @@
     <ul class="ltd-nav">
         <li class="ltd-nav__section">Overview</li>
         <li><a href="{{ route('adminDashboard') }}" class="ltd-nav__item {{ Request::is('admin') ? 'is-active' : '' }}" @if(Request::is('admin')) aria-current="page" @endif><i class="fas fa-th-large" aria-hidden="true"></i> Dashboard</a></li>
+        <li><a href="{{ route('admin.ai-usage') }}" class="ltd-nav__item {{ Request::is('admin/ai-usage') ? 'is-active' : '' }}" @if(Request::is('admin/ai-usage')) aria-current="page" @endif><i class="fas fa-robot" aria-hidden="true"></i> AI Usage</a></li>
         <li><a href="{{ route('adminAnalytics') }}" class="ltd-nav__item {{ Request::is('admin/analytics') ? 'is-active' : '' }}" @if(Request::is('admin/analytics')) aria-current="page" @endif><i class="fas fa-chart-bar" aria-hidden="true"></i> Analytics</a></li>
 
         @php($contentActive = Request::is('admin/questions*', 'admin/add-question', 'admin/edit-question/*', 'admin/exam-papers*', 'admin/add-exam-paper', 'admin/edit-exam-paper/*', 'admin/traffic-signs*', 'admin/add-traffic-sign', 'admin/edit-traffic-sign/*', 'admin/vision-tests*', 'admin/add-vision-test', 'admin/edit-vision-test/*', 'admin/exam-information*', 'admin/add-exam-information', 'admin/edit-exam-information/*', 'admin/tutorials*', 'admin/add-tutorial', 'admin/edit-tutorial/*', 'admin/notices*', 'admin/add-notice', 'admin/edit-notice/*'))

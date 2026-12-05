@@ -70,6 +70,10 @@ class PremiumController extends \App\Http\Controllers\Controller {
             $history=PremiumChatTurn::where('user_id',$request->user()->id)->where('status','Complete')->where('id','<',$turn->id)->latest('id')->limit(4)->get()->reverse();
             $answer=$chat->answer($data['message'],$history,$questions);
             $turn->update(['answer'=>$answer,'status'=>'Complete']);
+        }catch(\App\Services\AiUsageLimitException $e){
+            $turn->update(['status'=>'Failed','error'=>Str::limit($e->getMessage(),1000)]);
+            if($request->expectsJson())return response()->json(['message'=>__($e->getMessage())],429);
+            return redirect()->route('learn.premium.chat')->with('error',__($e->getMessage()));
         }catch(\Throwable $e){
             // Keep the reason on the turn itself: the live site has no
             // readable log (Render free has no shell, and the stderr

@@ -39,23 +39,32 @@ class LearnerChat {
         // once on a connection failure or a 5xx, then fail with the reason.
         // 4xx (e.g. 429), a blocked or non-STOP finish, and an empty
         // answer fail at once: retrying those would not help.
-        $attempts=0;
-        while(true){
-            $attempts++;
-            try{
-                return $this->generate($instructionText,$contents,$model);
-            }catch(\Illuminate\Http\Client\ConnectionException $e){
-                if($attempts>=2)throw new \RuntimeException('Chat unavailable ('.$e->getMessage().' after 1 retry).');
-                continue;
-            }catch(\RuntimeException $e){
-                if($attempts<2 && str_starts_with($e->getMessage(),'Chat unavailable (HTTP 5'))continue;
-                if($attempts>1)throw new \RuntimeException($e->getMessage().' (after 1 retry).');
-                throw $e;
+        $usage=app(AiUsage::class);
+        $log=$usage->begin($systemInstruction===null?'learner_chat':'admin_chat',auth()->id(),'gemini',$model,mb_strlen($message));
+        $started=microtime(true); $attempts=0; $tokens=null;
+        try{
+            while(true){
+                $attempts++;
+                try{
+                    [$answer,$tokens]=$this->generate($instructionText,$contents,$model);
+                    $usage->finish($log,true,$tokens,(int)round((microtime(true)-$started)*1000),null,$attempts);
+                    return $answer;
+                }catch(\Illuminate\Http\Client\ConnectionException $e){
+                    if($attempts>=2)throw new \RuntimeException('Chat unavailable ('.$e->getMessage().' after 1 retry).');
+                    continue;
+                }catch(\RuntimeException $e){
+                    if($attempts<2 && str_starts_with($e->getMessage(),'Chat unavailable (HTTP 5'))continue;
+                    if($attempts>1)throw new \RuntimeException($e->getMessage().' (after 1 retry).');
+                    throw $e;
+                }
             }
+        }catch(\Throwable $e){
+            $usage->finish($log,false,$tokens,(int)round((microtime(true)-$started)*1000),$e->getMessage(),$attempts);
+            throw $e;
         }
     }
 
-    private function generate(string $instructionText,array $contents,string $model): string
+    private function generate(string $instructionText,array $contents,string $model): array
     {
         $response=Http::connectTimeout(10)->timeout(60)->withOptions(['allow_redirects'=>false,'verify'=>config('official-content.ca_bundle') ?: true])
             ->withHeaders(['x-goog-api-key'=>config('pdf-translation.gemini_key')])
@@ -66,7 +75,7 @@ class LearnerChat {
         if(!$response->successful() || $response->json('candidates.0.finishReason')!=='STOP' || $response->json('promptFeedback.blockReason'))throw new \RuntimeException('Chat unavailable (HTTP '.$response->status().', finishReason '.($response->json('candidates.0.finishReason') ?? 'none').', blockReason '.($response->json('promptFeedback.blockReason') ?? 'none').').');
         $answer=collect($response->json('candidates.0.content.parts',[]))->filter(fn($part)=>empty($part['thought']) && is_string($part['text'] ?? null))->pluck('text')->implode("\n");
         if(trim($answer)==='' || mb_strlen($answer)>16000)throw new \RuntimeException('Empty response.');
-        return $answer;
+        return [$answer,AiUsage::geminiTokens($response)];
     }
 
     private function retrieve(string $message)

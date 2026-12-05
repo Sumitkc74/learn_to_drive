@@ -74,6 +74,12 @@ class AiChatController extends Controller
             if ($quotaKey !== null) {
                 Cache::decrement($quotaKey);
             }
+            if ($e instanceof \App\Services\AiUsageLimitException) {
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => __($e->getMessage())], 429);
+                }
+                return back()->with('error', __($e->getMessage()));
+            }
             report($e);
             if ($request->expectsJson()) {
                 return response()->json(['message' => __('The admin AI assistant is not available right now.')], 503);
