@@ -38,4 +38,4 @@
 @if(auth()->check() && auth()->user()->hasPremium() && !request()->routeIs('learn.premium.chat','learn.mfa.*'))
 @include('learner.chat-widget')
 @endif
-<script src="{{ asset('js/learner-auth.js') }}" defer></script><script src="{{ asset('js/learner-navigation.js') }}" defer></script><script src="{{ asset('js/upload-dropzone.js') }}" defer></script></body></html>
+<script src="{{ asset('js/learner-auth.js') }}" defer></script><script src="{{ asset('js/learner-navigation.js') }}" defer></script><script src="{{ asset('js/upload-dropzone.js') }}" defer></script><link rel="stylesheet" href="{{ asset('css/password-toggle.css') }}"><script src="{{ asset('js/password-toggle.js') }}" defer></script></body></html>

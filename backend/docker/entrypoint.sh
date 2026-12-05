@@ -67,6 +67,14 @@ php artisan db:seed --class=RealContentSeeder --force || true
 php artisan db:seed --class=DemoScenarioSeeder --force || true
 php artisan storage:link || true
 
+# The artisan commands above run as root and create files under storage/
+# and bootstrap/cache (compiled views, route/config caches, logs, cache
+# shards). Hand the tree back to www-data so Apache requests can write
+# beside them — root-owned cache shards are what broke login submits
+# with a 500 (login throttle file-cache write) after the Dec 4, 2026
+# route/view cache deploy.
+chown -R www-data:www-data storage bootstrap/cache || true
+
 # AI screening and PDF jobs pin the pdf-extraction database connection, so
 # they never run on the default sync queue. Render free has no worker
 # service, so run that worker in this same container. The loop restarts it
