@@ -13,7 +13,7 @@ class LibraryController extends \App\Http\Controllers\Controller {
     ];
     public function home(){
         if(auth()->check() && !session()->has('premium_offer'))return redirect()->route('learn.account');
-        $counts=['questions'=>Question::where('status','Published')->count(),'signs'=>TrafficSign::count(),'banks'=>ExamPaper::count()];
+        $counts=['questions'=>Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->count(),'signs'=>TrafficSign::count(),'banks'=>ExamPaper::count()];
         return view('learner.home',compact('counts'));
     }
     public function flashcards(){
@@ -35,7 +35,9 @@ class LibraryController extends \App\Http\Controllers\Controller {
             $table=(new $class)->getTable();
             $query->orderByRaw("(SELECT CASE WHEN file_name IN ('question-bank-english.pdf','question-bank-nepali.pdf') THEN 0 ELSE 1 END FROM media WHERE media.model_type = ? AND media.model_id = {$table}.id ORDER BY media.id LIMIT 1)",[(new $class)->getMorphClass()]);
         }
-        $items=$query->latest('id')->paginate($type==='notice' ? 25 : 12)->withQueryString();
+        if($type==='notice') $query->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id');
+        else $query->latest('id');
+        $items=$query->paginate($type==='notice' ? 25 : 12)->withQueryString();
         return view('learner.library',compact('type','title','field','intro','items'));
     }
     public function show(string $type,int $id){
@@ -52,7 +54,7 @@ class LibraryController extends \App\Http\Controllers\Controller {
         $nextStep=app(\App\Services\LearnerNextStep::class)->forUser($request->user()->id);
         $enrollments=$request->user()->schoolMemberships()->where('role','Student')->with('school')->latest('id')->get();
         $premiumActive=$request->user()->hasPremium();
-        $schoolPremium=$enrollments->contains(fn($e)=>($e->enrollment_status ?? 'Active')==='Active' && $e->school?->status==='Approved');
+        $schoolPremium=$enrollments->contains(fn($e)=>$e->isEnrollmentActive() && $e->school?->status==='Approved');
         return view('learner.account',compact('attempts','total','progress','nextStep','enrollments','premiumActive','schoolPremium'));
     }
 }

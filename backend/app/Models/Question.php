@@ -23,6 +23,16 @@ class Question extends Model implements HasMedia
             if ($question->answer_review_hash && ! hash_equals($question->answer_review_hash, ContentReadiness::answerHash($question))) {
                 $question->forceFill(['answer_verified_at' => null, 'answer_verified_by' => null, 'answer_review_hash' => null]);
             }
+            // A material change to a live question unpublishes it to Draft
+            // for re-verification instead of leaving changed, unverified
+            // content visible to learners (finding 34). Category/difficulty
+            // edits alone do not unpublish. An explicit move to Archived
+            // in the same save is respected.
+            if ($question->exists && $question->getOriginal('status') === 'Published'
+                && $question->status === 'Published'
+                && $question->isDirty(['question', 'option1', 'option2', 'option3', 'option4', 'correctOption', 'explanation'])) {
+                $question->status = 'Draft';
+            }
         });
     }
 

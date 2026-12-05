@@ -59,7 +59,7 @@ class ProfileSettingsTest extends TestCase
         $this->assertSame('9876543210', $user->phoneNumber);
         $this->assertNull($user->phone_verified_at);
 
-        $this->patch('/admin/profile-settings/email', ['email' => 'updated@example.com'])
+        $this->patch('/admin/profile-settings/email', ['email' => 'updated@example.com', 'current_password' => 'password'])
             ->assertRedirect();
         $user->refresh();
         $this->assertSame('updated@example.com', $user->email);

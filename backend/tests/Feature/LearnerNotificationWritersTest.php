@@ -21,6 +21,7 @@ class LearnerNotificationWritersTest extends TestCase {
         return DB::table('school_notifications')->where('user_id', $userId)->get()->all();
     }
     public function test_premium_grant_notifies_the_learner(): void {
+        config(['payments.lifetime' => true]);
         $user = $this->learner(); $p = $this->pending($user);
         (new PremiumGateway)->grantManual($p, 'TXN-1');
         $this->assertSame('Paid', $p->fresh()->status);

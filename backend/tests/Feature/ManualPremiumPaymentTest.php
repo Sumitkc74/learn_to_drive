@@ -11,15 +11,15 @@ class ManualPremiumPaymentTest extends TestCase {
     use RefreshDatabase;
     protected function setUp():void {parent::setUp();config(['payments.enabled'=>false,'payments.live'=>true,'payments.amount_paisa'=>50000,'payments.days'=>0,'payments.lifetime'=>true,'payments.manual.enabled'=>true,'payments.manual.demo'=>true,'payments.manual.esewa_id'=>'ESEWA-OWNER-1','payments.manual.khalti_id'=>'KHALTI-OWNER-1','payments.manual.bank_details'=>'Test Bank, 1234567890']);}
     private function admin() {return User::factory()->create(['role'=>'Admin','is_active'=>true]);}
-    private function submit($user,$over=[]) {return $this->actingAs($user)->post(route('learn.payments.manual'),array_merge(['method'=>'esewa','sender_name'=>'Sumit K C','sender'=>'9800000001'],$over));}
+    private function submit($user,$over=[]) {return $this->actingAs($user)->post(route('learn.payments.manual'),array_merge(['method'=>'esewa','sender_name'=>'Sumit K C','sender'=>'9800000001','reference'=>'TXN-REF-1'],$over));}
     private function pending($user,$screenshotPath=null) {return PremiumPayment::create(['id'=>(string)Str::uuid(),'user_id'=>$user->id,'gateway'=>'manual','live'=>true,'amount_paisa'=>50000,'access_days'=>0,'provider_id'=>null,'manual_method'=>'esewa','manual_sender'=>'9800000001','manual_screenshot_path'=>$screenshotPath]);}
     public function test_manual_submit_creates_pending_payment_with_server_price():void {
         $user=User::factory()->create(['is_active'=>true]);
         $this->submit($user,['amount_paisa'=>1])->assertRedirect();
         $p=PremiumPayment::first();
         $this->assertSame('manual',$p->gateway);$this->assertSame('Pending',$p->status);$this->assertSame(50000,$p->amount_paisa);
-        $this->assertSame(0,$p->access_days);$this->assertNull($p->provider_id);$this->assertSame('esewa',$p->manual_method);
-        $this->assertSame('9800000001',$p->manual_sender);$this->assertSame('Sumit K C',$p->manual_sender_name);$this->assertTrue($p->live);
+        $this->assertSame(0,$p->access_days);$this->assertSame('TXN-REF-1',$p->provider_id);$this->assertSame('esewa',$p->manual_method);
+        $this->assertSame('9800000001',$p->manual_sender);$this->assertSame('Sumit K C',$p->manual_sender_name);$this->assertFalse($p->live);
         $this->assertFalse($user->fresh()->hasPremium());
     }
     public function test_manual_submit_rejects_unconfigured_method_and_second_pending():void {
@@ -43,7 +43,7 @@ class ManualPremiumPaymentTest extends TestCase {
             ->assertSee('coming soon')->assertSee('You can simulate a payment below.')->assertSee('Simulate a payment')
             ->assertDontSee('You can pay manually')->assertDontSee('Pay manually')->assertDontSee('we will look into a refund')
             ->assertSee('eSewa ID:')->assertSee('Demo only')
-            ->assertSee('Simulate a NPR 500 payment. Choose a method and enter sample details.')->assertDontSee('to one of these accounts')
+            ->assertSee('Simulate a NPR 500.00 payment. Choose a method and enter sample details.')->assertDontSee('to one of these accounts')
             ->assertSee('Submit demo payment')->assertDontSee('Submit manual payment')->assertSee('Pending admin review')
             ->assertDontSee('Pay with eSewa')->assertSee(route('learn.payments.manual'));
     }
@@ -57,14 +57,14 @@ class ManualPremiumPaymentTest extends TestCase {
     public function test_premium_page_shows_configured_price():void {
         $user=User::factory()->create(['is_active'=>true]);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
-            ->assertSee('Simulate a NPR 500 payment')->assertDontSee('The price is not available right now.');
+            ->assertSee('Simulate a NPR 500.00 payment')->assertDontSee('The price is not available right now.');
     }
     public function test_real_payment_copy_shown_when_demo_off():void {
         $user=User::factory()->create(['is_active'=>true]);
         config(['payments.manual.demo'=>false]);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
             ->assertSee('You can pay manually below.')->assertSee('Pay manually')
-            ->assertSee('Pay NPR 500 to one of these accounts, then submit your details below.')
+            ->assertSee('Pay NPR 500.00 to one of these accounts, then submit your details below.')
             ->assertSee('Submit manual payment')->assertSee('we will look into a refund')
             ->assertDontSee('Simulate a payment')->assertDontSee('sample details')->assertDontSee('Submit demo payment')
             ->assertDontSee('Demo only');
@@ -87,7 +87,7 @@ class ManualPremiumPaymentTest extends TestCase {
         $user=User::factory()->create(['is_active'=>true]);$p=$this->pending($user);
         $ticket=SupportTicket::create(['user_id'=>$user->id,'type'=>'Feature request','subject'=>'Premium upgrade request','status'=>'New','message'=>'Please upgrade me.']);
         $this->actingAs($admin)->post(route('admin.payments.manual-approve',$p))->assertRedirect();
-        $this->assertSame('Paid',$p->fresh()->status);$this->assertSame($p->id,$p->fresh()->transaction_id);
+        $this->assertSame('Paid',$p->fresh()->status);$this->assertNull($p->fresh()->transaction_id);
         $this->assertNotNull($p->fresh()->paid_at);$this->assertTrue($user->fresh()->hasPremium());
         $this->assertTrue($user->fresh()->premium_until->greaterThan(now()->addYears(90)));
         $this->assertSame('Resolved',$ticket->fresh()->status);

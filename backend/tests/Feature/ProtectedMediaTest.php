@@ -22,7 +22,7 @@ class ProtectedMediaTest extends TestCase {
         $question->update(['status'=>'Archived']);
         $this->get(route('media.published',$media))->assertNotFound();
     }
-    public function test_question_image_on_the_shared_disk_redirects_from_the_public_route(): void {
+    public function test_question_image_on_the_shared_disk_streams_from_the_public_route(): void {
         Storage::fake('protected-media'); Storage::fake('public');
         $question=Question::create(['question'=>'Test?','option1'=>'A','option2'=>'B','option3'=>'C','option4'=>'D','correctOption'=>'A','category'=>'B','difficulty'=>'Easy','status'=>'Draft']);
         $media=$question->addMedia(UploadedFile::fake()->createWithContent('test.png','test-image'))->toMediaCollection('question-images');
@@ -31,22 +31,26 @@ class ProtectedMediaTest extends TestCase {
         $this->get(route('media.published',$media))->assertNotFound();
         $this->actingAs(User::factory()->create(['role'=>'Admin']))->get(route('media.review',$media))->assertOk()->assertHeader('Cache-Control','no-store, private');
         $question->update(['status'=>'Published']);
-        $this->get(route('media.published',$media))->assertRedirect($media->getUrl())->assertHeader('Cache-Control','max-age=3600, must-revalidate, public');
+        $this->assertStringContainsString('/media/published/'.$media->id,$question->fresh()->image_url);
+        $this->get(route('media.published',$media))->assertOk()->assertHeader('Cache-Control','max-age=3600, must-revalidate, public');
         $question->update(['status'=>'Archived']);
         $this->get(route('media.published',$media))->assertNotFound();
     }
-    public function test_question_image_on_s3_redirects_from_the_public_route_and_streams_for_review(): void {
+    public function test_question_image_on_s3_streams_from_the_public_route_and_for_review(): void {
         config(['media-library.disk_name' => 's3']);
         Storage::fake('protected-media'); Storage::fake('public'); Storage::fake('s3');
         $question=Question::create(['question'=>'Test?','option1'=>'A','option2'=>'B','option3'=>'C','option4'=>'D','correctOption'=>'A','category'=>'B','difficulty'=>'Easy','status'=>'Draft']);
         $media=$question->addMedia(UploadedFile::fake()->createWithContent('test.png','test-image'))->toMediaCollection('question-images');
         $this->assertSame('s3',$media->disk);
-        $this->assertStringContainsString('test.png',$question->fresh()->image_url);
+        // Draft: URL goes through the admin review route, never a direct s3 link.
+        $this->assertStringContainsString('/admin/media/review/'.$media->id,$question->fresh()->image_url);
+        $this->assertStringNotContainsString('test.png',$question->fresh()->image_url);
         $this->assertStringNotContainsString('media/published',$question->fresh()->image_url);
         $this->get(route('media.published',$media))->assertNotFound();
         $this->actingAs(User::factory()->create(['role'=>'Admin']))->get(route('media.review',$media))->assertOk()->assertHeader('Cache-Control','no-store, private');
         $question->update(['status'=>'Published']);
-        $this->get(route('media.published',$media))->assertRedirect($media->getUrl())->assertHeader('Cache-Control','max-age=3600, must-revalidate, public');
+        $this->assertStringContainsString('/media/published/'.$media->id,$question->fresh()->image_url);
+        $this->get(route('media.published',$media))->assertOk()->assertHeader('Cache-Control','max-age=3600, must-revalidate, public');
         $question->update(['status'=>'Archived']);
         $this->get(route('media.published',$media))->assertNotFound();
     }

@@ -18,7 +18,7 @@ class SendSchoolReminders extends Command {
     public function handle():int {
         $today=now('Asia/Kathmandu')->toDateString();$tomorrow=now('Asia/Kathmandu')->addDay()->toDateString();
         DB::table('school_student_exams as e')->join('driving_schools as s','s.id','=','e.driving_school_id')->join('school_memberships as m',fn($j)=>$j->on('m.driving_school_id','=','e.driving_school_id')->on('m.user_id','=','e.user_id'))
-            ->where('s.status','Approved')->where('m.role','Student')->whereIn('e.result',['Scheduled','Awaiting result'])->where('e.exam_date','<=',$tomorrow)->select('e.*')->orderBy('e.id')->chunk(100,function($exams)use($today){
+            ->where('s.status','Approved')->where('m.role','Student')->whereIn('e.result',['Scheduled','Awaiting result'])->where('e.exam_date','<=',$tomorrow)->where('e.exam_date','>=',now('Asia/Kathmandu')->subDays(30)->toDateString())->select('e.*')->orderBy('e.id')->chunk(100,function($exams)use($today){
                 foreach($exams as $exam){
                     $upcoming=$exam->exam_date>=$today;
                     $key='exam:'.$exam->id.':'.$exam->exam_date.':'.($upcoming?'due':'result');

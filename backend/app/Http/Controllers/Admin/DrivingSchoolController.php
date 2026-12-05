@@ -89,6 +89,13 @@ class DrivingSchoolController extends Controller
             }
             $after = $this->convertPackagePrices($data);
             unset($after['owner_email'], $after['logo'], $after['remove_logo'], $after['remove_gallery'], $after['gallery_images'], $after['gallery_videos']);
+            // Approving a school snapshots any still-null agreed rate
+            // at the current platform default, so its terms stop
+            // following live config changes from agreement creation.
+            if (($after['status'] ?? null) === 'Approved') {
+                $after['commission_percent'] = $school->commission_percent ?? (int) config('schools.commission_percent');
+                $after['enrollment_fee_paisa'] = $school->enrollment_fee_paisa ?? (int) config('schools.enrollment_fee_paisa');
+            }
             $before = $school->only(array_keys($after));
             $school->update($after);
             if ($owner && !$school->memberships()->where('role', 'Owner')->where('user_id', $owner->id)->exists()) {
@@ -114,8 +121,24 @@ class DrivingSchoolController extends Controller
             'commission_percent' => ['nullable', 'integer', 'between:0,100', 'required_without:enrollment_fee_paisa'],
             'enrollment_fee_paisa' => ['nullable', 'integer', 'min:0', 'required_without:commission_percent'],
         ]);
+        $data = ['commission_percent' => isset($data['commission_percent']) ? (int) $data['commission_percent'] : null,
+            'enrollment_fee_paisa' => isset($data['enrollment_fee_paisa']) ? (int) $data['enrollment_fee_paisa'] : null];
         DB::transaction(function () use ($request, $school, $data) {
             $school = DrivingSchool::whereKey($school->id)->lockForUpdate()->firstOrFail();
+            // Rates are only proposed to an approved school that has an
+            // owner to accept or decline them.
+            if ($school->status !== 'Approved'
+                || !$school->memberships()->where('role', 'Owner')
+                    ->whereHas('user', fn ($q) => $q->where('is_active', true)->where('role', '!=', 'Admin'))->exists()) {
+                throw ValidationException::withMessages(['commission_percent' => __('Rates can only be proposed to an approved school with an owner.')]);
+            }
+            // Re-proposing the identical pending rates changes nothing:
+            // no duplicate notification to the school.
+            if ($school->proposed_commission_percent === ($data['commission_percent'] ?? null)
+                && $school->proposed_enrollment_fee_paisa === ($data['enrollment_fee_paisa'] ?? null)
+                && ($school->proposed_commission_percent !== null || $school->proposed_enrollment_fee_paisa !== null)) {
+                return;
+            }
             $before = $school->only(['proposed_commission_percent', 'proposed_enrollment_fee_paisa']);
             $school->update([
                 'proposed_commission_percent' => $data['commission_percent'] ?? null,

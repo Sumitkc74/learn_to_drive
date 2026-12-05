@@ -16,4 +16,15 @@ class ReplaceMedia
         $previous?->delete();
         $record->unsetRelation('media');
     }
+
+    /** Replace the first file in a named collection, new before old. */
+    public static function inCollection(HasMedia $record, UploadedFile $file, string $collection): void
+    {
+        $previous = $record->getMedia($collection)->first();
+        $replacement = $record->addMedia($file)->toMediaCollection($collection);
+        $replacement->order_column = $previous?->order_column ?? 1;
+        $replacement->save();
+        if ($previous && $previous->id !== $replacement->id) $previous->delete();
+        $record->unsetRelation('media');
+    }
 }

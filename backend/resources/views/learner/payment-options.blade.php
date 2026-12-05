@@ -1,13 +1,16 @@
 @php($gateways=collect(['khalti','esewa'])->filter(fn($g)=>app(\App\Services\PremiumGateway::class)->ready($g)))
 @php($manualMethods=app(\App\Http\Controllers\Learner\PaymentController::class)->manualMethods())
 @php($pendingManual=auth()->check() ? \App\Models\PremiumPayment::where('user_id',auth()->id())->where('gateway','manual')->where('status','Pending')->first() : null)
+@php($lifetimePaid=auth()->check() && \App\Models\PremiumPayment::userHasLifetimePaidPremium(auth()->id()))
 @php($pendingRequest=auth()->check() ? \App\Models\SupportTicket::where('user_id',auth()->id())->where('subject','Premium upgrade request')->whereIn('status',['New','In Progress'])->first() : null)
 <section class="card premium-upgrade"><h2>{{ __($premium?'Extend Premium':'Upgrade to Premium') }}</h2>
 @if($gateways->isNotEmpty())
 @if((int)config('payments.amount_paisa')>0)
 @if(config('payments.lifetime'))<p><strong>{{ __('NPR') }} {{ number_format(config('payments.amount_paisa')/100,2) }}</strong> {{ __('· Lifetime access. One-time payment; no automatic renewal.') }}</p>@else<p><strong>{{ __('NPR') }} {{ number_format(config('payments.amount_paisa')/100,2) }}</strong> {{ __('for') }} {{ config('payments.days') }} {{ __('days. One-time payment; no automatic renewal.') }}</p>@endif
 @unless(config('payments.live'))<p class="alert">{{ __('Sandbox checkout — test payments only.') }}</p>@endunless
+@if($lifetimePaid)<p>{{ __('You already have lifetime Premium access.') }}</p>@else
 @auth<div class="actions">@foreach($gateways as $gateway)<form method="post" action="{{ route('learn.payments.checkout') }}">@csrf<input type="hidden" name="gateway" value="{{ $gateway }}"><button class="button">{{ __('Pay with') }} {{ $gateway==='esewa'?'eSewa':'Khalti' }}</button></form>@endforeach</div>@endauth
+@endif
 @else
 <p class="alert">{{ __('The price is not available right now. Please try again later.') }}</p>
 @endif
@@ -24,7 +27,7 @@
 @endif
 @endauth @endunless
 @endif
-@if(!$premium && config('payments.manual.enabled'))
+@if(!$lifetimePaid && config('payments.manual.enabled'))
 <h3>{{ __(config('payments.manual.demo') ? 'Simulate a payment' : 'Pay manually') }}</h3>
 @if($pendingManual)
 <p>{{ __('Your manual payment is waiting for review.') }} <a href="{{ route('learn.payments.show',$pendingManual) }}">{{ __('View status →') }}</a></p>
@@ -32,9 +35,9 @@
 @if((int)config('payments.amount_paisa')>0)
 @if(config('payments.manual.demo'))<p class="alert">{{ __('Demo only — these are test accounts. Do not send real money.') }}</p>@endif
 @if(config('payments.manual.demo'))
-<p>{{ __('Simulate a NPR :amount payment. Choose a method and enter sample details.', ['amount' => number_format(config('payments.amount_paisa')/100,0)]) }}</p>
+<p>{{ __('Simulate a NPR :amount payment. Choose a method and enter sample details.', ['amount' => number_format(config('payments.amount_paisa')/100,2)]) }}</p>
 @else
-<p>{{ __('Pay NPR :amount to one of these accounts, then submit your details below.', ['amount' => number_format(config('payments.amount_paisa')/100,0)]) }}</p>
+<p>{{ __('Pay NPR :amount to one of these accounts, then submit your details below.', ['amount' => number_format(config('payments.amount_paisa')/100,2)]) }}</p>
 @endif
 <ul>
 @if(in_array('esewa',$manualMethods))<li>{{ __('eSewa ID:') }} {{ config('payments.manual.esewa_id') }}</li>@endif
@@ -46,6 +49,7 @@
 <label>{{ __('How did you pay?') }}<select name="method" required>@foreach($manualMethods as $method)<option value="{{ $method }}" @selected(old('method')===$method)>{{ $method==='esewa'?'eSewa':($method==='khalti'?'Khalti':__('Bank transfer')) }}</option>@endforeach</select></label>
 <label>{{ __('Your name') }}<input name="sender_name" required maxlength="100" value="{{ old('sender_name') }}"></label>
 <label>{{ __('Your account number / wallet number') }}<input name="sender" required maxlength="100" value="{{ old('sender') }}"></label>
+<label>{{ __('Transaction reference') }}<input name="reference" required maxlength="100" value="{{ old('reference') }}"></label>
 <label>{{ __('Note (optional)') }}<input name="note" maxlength="500" value="{{ old('note') }}"></label>
 <x-upload-field name="screenshot" accept=".jpg,.jpeg,.png,.webp" :label="__('Payment screenshot (optional)')" :max-size-kb="5120" :invalid="$errors->has('screenshot')" />
 <button class="button">{{ __(config('payments.manual.demo') ? 'Submit demo payment' : 'Submit manual payment') }}</button><p class="muted">{{ __('After you submit, your payment shows as Pending admin review. Once the admin approves it, Premium unlocks.') }}</p></form>@endauth

@@ -10,7 +10,7 @@ class BookmarkController extends \App\Http\Controllers\Controller
     public function index(Request $request)
     {
         $bookmarks = LearnerBookmark::where('user_id',$request->user()->id)->latest('id')->paginate(12);
-        $resources = $bookmarks->getCollection()->mapWithKeys(fn($bookmark)=>[
+        $resources = collect($bookmarks->items())->mapWithKeys(fn($bookmark)=>[
             $bookmark->id=>ReportableContent::visible($bookmark->content_type,$bookmark->content_id),
         ]);
         return view('learner.bookmarks',compact('bookmarks','resources'));

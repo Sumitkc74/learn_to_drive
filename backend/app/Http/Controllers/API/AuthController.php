@@ -15,12 +15,17 @@ use Illuminate\Validation\Rules\Password;
 class AuthController extends BaseController
 {
     public function register(Request $request){
-        //validate
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => User::normalizeEmail($request->input('email'))]);
+        }
+        //validate — same terms/age gate as web and Google registration.
         $rules = [
             'name' => 'required|string',
             'email' => 'required|string|email|max:255|unique:users,email',
             'phoneNumber' => 'required|digits:10',
             'password' => ['required', 'confirmed', Password::min(8)],
+            'terms' => ['accepted'],
+            'age' => ['accepted'],
         ];
 
         $validator = Validator::make($request->all(), $rules);
@@ -28,16 +33,25 @@ class AuthController extends BaseController
         if($validator->fails()){
             return response()->json($validator->errors(), 400);
         }
+        if (User::emailTakenByAnother($request->email)) {
+            return response()->json(['email' => [__('validation.unique', ['attribute' => 'email'])]], 400);
+        }
 
         //create new user in table
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'phoneNumber' => $request->phoneNumber,
-            'password' =>Hash::make($request->password),
-            'role' => 'User',
-            'profileImage' => 'dist/img/avatar.png',
-        ]);
+        try {
+            $user = User::create([
+                'name' => $request->name,
+                'email' => $request->email,
+                'phoneNumber' => $request->phoneNumber,
+                'password' =>Hash::make($request->password),
+                'role' => 'User',
+                'profileImage' => 'dist/img/avatar.png',
+                'is_active' => true,
+            ]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Uniqueness race: another request claimed the email first.
+            return response()->json(['email' => [__('validation.unique', ['attribute' => 'email'])]], 400);
+        }
 
 
         // $user->addMedia('/public/dist/image.jpg')->toMediaCollection('avatar');
@@ -82,11 +96,18 @@ class AuthController extends BaseController
             return $response;
         }
 
-        $user = User::where('email', $request->email)->first();
+        $email = User::normalizeEmail($request->email);
+        if ($locked = \App\Support\LoginLockout::lockedFor($email)) {
+            return response()->json(['message' => __('Too many sign-in attempts. Please try again in :minutes minute(s).', ['minutes' => (int) ceil($locked / 60)])], 429);
+        }
+
+        $user = User::findByEmailInsensitive($email);
 
         if (!$user || !Hash::check($request->password, $user->password)) {
+            \App\Support\LoginLockout::recordFailure($email);
             return response()->json(['message' => 'The provided credentials are incorrect.'], 401);
         }
+        \App\Support\LoginLockout::clear($email);
 
         if (!$user->is_active) {
             return response()->json(['message' => 'This account is suspended. Contact an administrator.'], 403);

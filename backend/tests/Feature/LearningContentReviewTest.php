@@ -110,7 +110,7 @@ class LearningContentReviewTest extends TestCase
         $bytes = ob_get_clean();
         imagedestroy($image);
         Storage::disk('learning-content')->put('sheet.png', $bytes);
-        $item->forceFill(['kind' => 'traffic-sign-sheet', 'file_path' => 'sheet.png', 'mime_type' => 'image/png', 'file_hash' => hash('sha256', $bytes)])->save();
+        $item->forceFill(['kind' => 'traffic-sign-sheet', 'status' => 'Approved', 'file_path' => 'sheet.png', 'mime_type' => 'image/png', 'file_hash' => hash('sha256', $bytes)])->save();
         $this->get(route('learningContent.extract', $item))->assertOk()->assertSee('Review Individual Sign');
         $data = ['name' => 'Stop', 'nepaliSignName' => 'रोक', 'description' => 'Stop before proceeding.', 'x' => 4, 'y' => 5, 'width' => 30, 'height' => 25, 'confirmed' => 1];
         $this->post(route('learningContent.storeSign', $item), array_replace($data, ['width' => 100]))->assertStatus(422);

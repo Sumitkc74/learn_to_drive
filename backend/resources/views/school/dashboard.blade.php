@@ -32,7 +32,7 @@
 <section class="card">
     <div class="section-heading"><h2>{{ __('Enrolled learners') }}</h2><span class="badge">{{ $studentCount }}</span></div>
     @forelse($students as $membership)
-        <article class="notice-row"><strong>{{ $membership->user->name }}</strong><span>{{ $membership->user->email }}</span><span>{{ __('Joined') }} {{ $membership->created_at->format('d M Y') }}</span></article>
+        <article class="notice-row"><strong>{{ $membership->user->name }}</strong><span>{{ $membership->user->email }}</span><span>{{ __('Joined') }} {{ $membership->created_at->copy()->timezone('Asia/Kathmandu')->format('d M Y') }}</span></article>
         @include('school.remove-member', ['member' => $membership])
     @empty
         <p class="muted">{{ __('No learners are enrolled yet.') }}</p>

@@ -48,11 +48,12 @@ class SchoolMedia
     // true, leaves it alone otherwise.
     public static function attachLogo(DrivingSchool $school, ?UploadedFile $file, bool $remove = false): void
     {
-        if ($remove || $file) {
-            $school->clearMediaCollection(self::LOGO_COLLECTION);
-        }
         if ($file) {
+            // singleFile collection: adding replaces the old logo only
+            // after the new file is stored.
             $school->addMedia($file)->toMediaCollection(self::LOGO_COLLECTION);
+        } elseif ($remove) {
+            $school->clearMediaCollection(self::LOGO_COLLECTION);
         }
         $school->unsetRelation('media');
     }
@@ -78,7 +79,10 @@ class SchoolMedia
         if ($ids === []) {
             return;
         }
-        $school->media()->where('collection_name', self::GALLERY_COLLECTION)->whereIn('id', $ids)->delete();
+        // Delete model by model: a mass query delete would orphan the
+        // stored files (media events never fire).
+        $school->media()->where('collection_name', self::GALLERY_COLLECTION)->whereIn('id', $ids)
+            ->get()->each(fn (Media $media) => $media->delete());
         $school->unsetRelation('media');
     }
 }

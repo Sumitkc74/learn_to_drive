@@ -17,7 +17,7 @@ class PracticeRevision {
     }
     public function questions(int $userId) {
         $latest=[];
-        foreach(LearnerPracticeAttempt::where('user_id',$userId)->whereNotNull('completed_at')->orderByDesc('completed_at')->orderByDesc('id')->limit(100)->get() as $attempt) {
+        foreach(LearnerPracticeAttempt::where('user_id',$userId)->whereNotNull('completed_at')->orderByDesc('completed_at')->orderByDesc('id')->cursor() as $attempt) {
             foreach($attempt->questions as $saved) {
                 if(!isset($latest[$saved['id']]))$latest[$saved['id']]=['saved'=>$saved,'answer'=>$attempt->answers[$saved['id']] ?? null];
             }

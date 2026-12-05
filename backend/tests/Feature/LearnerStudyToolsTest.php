@@ -41,20 +41,23 @@ class LearnerStudyToolsTest extends TestCase
         $this->patchJson(route('learn.practice.draft',$attempt),['answers'=>[$q->id=>'B']])->assertStatus(409);
         $this->assertSame(1,$attempt->fresh()->score);
     }
-    public function test_expired_and_changed_drafts_are_rejected(): void
+    public function test_changed_question_draft_uses_snapshot_and_expired_draft_is_rejected(): void
     {
         $this->actingAs(User::factory()->create(['is_active'=>true]));$q=$this->question();
         $this->post(route('learn.practice.start'),['count'=>5]);$attempt=LearnerPracticeAttempt::firstOrFail();
+        // Snapshot grading: editing the live question does not brick the attempt.
         $q->update(['question'=>'Updated text']);
-        $this->get(route('learn.account'))->assertDontSee('Resume your practice');
-        $this->patchJson(route('learn.practice.draft',$attempt),['answers'=>[$q->id=>'A']])->assertStatus(409);
+        $this->get(route('learn.account'))->assertSee('Resume your practice');
+        $this->patchJson(route('learn.practice.draft',$attempt),['answers'=>[$q->id=>'A']])->assertOk();
+        $this->assertNull($attempt->fresh()->completed_at);
         $attempt->update(['expires_at'=>now()->subMinute()]);
         $this->patchJson(route('learn.practice.draft',$attempt),['answers'=>[$q->id=>'A']])->assertStatus(410);
     }
     public function test_bookmarks_are_idempotent_owned_and_respect_resource_visibility(): void
     {
+        app()->setLocale('en');
+        $notice=Notice::create(['title'=>'Public notice','description'=>'Private after archive','nepaliTitle'=>'सूचना','nepaliDescription'=>'विवरण','link'=>'https://example.test','status'=>'Published','publish_at'=>now()->subMinute()]);
         $user=User::factory()->create(['is_active'=>true]);$this->actingAs($user);
-        $notice=Notice::create(['title'=>'Public notice','description'=>'Private after archive','nepaliTitle'=>'सूचना','nepaliDescription'=>'विवरण','link'=>'https://example.test','status'=>'Published']);
         $url=route('learn.saved.store',['notice',$notice]);
         $this->post($url)->assertRedirect();$this->post($url)->assertRedirect();
         $this->assertSame(1,LearnerBookmark::count());$bookmark=LearnerBookmark::firstOrFail();

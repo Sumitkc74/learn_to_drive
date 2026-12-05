@@ -45,11 +45,12 @@ class TutorialController extends Controller
         $image = $sanitized['image'] ?? null;
         unset($sanitized['image']);
 
-        $tutorial = Tutorial::create($sanitized);
-
-        if ($image) {
-            $tutorial->addMedia($image)->toMediaCollection();
-        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($sanitized, $image) {
+            $tutorial = Tutorial::create($sanitized);
+            if ($image) {
+                $tutorial->addMedia($image)->toMediaCollection();
+            }
+        });
 
         return redirect()->to('/admin/tutorials')->with('success','Tutorial Added Successfully');
     }
@@ -72,10 +73,12 @@ class TutorialController extends Controller
             'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:'.AppSetting::imageLimitKb()],
         ]);
         unset($sanitized['image']);
-        if ($request->hasFile('image')) {
-            \App\Support\ReplaceMedia::at($tutorial, $request->file('image'), 0);
-        }
-        $tutorial->update($sanitized);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $tutorial, $sanitized) {
+            $tutorial->update($sanitized);
+            if ($request->hasFile('image')) {
+                \App\Support\ReplaceMedia::at($tutorial, $request->file('image'), 0);
+            }
+        });
         return redirect()->route('allTutorial')->with('success', 'Record updated successfully.');
     }
 
@@ -92,13 +95,11 @@ class TutorialController extends Controller
     {
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1', 'max:50', 'distinct'],
-            'ids.*' => ['integer', 'exists:tutorials,id'],
+            'ids.*' => ['integer', 'min:1'],
         ]);
 
-        foreach ($data['ids'] as $id) {
-            Tutorial::findOrFail($id)->delete();
-        }
+        $result = \App\Support\BulkDelete::run(Tutorial::class, $data['ids']);
 
-        return redirect()->back()->with('success', trans_choice(':count tutorial deleted.|:count tutorials deleted.', count($data['ids']), ['count' => count($data['ids'])]));
+        return redirect()->back()->with('success', \App\Support\BulkDelete::message(trans_choice(':count tutorial deleted.|:count tutorials deleted.', $result['deleted'], ['count' => $result['deleted']]), $result['missing']));
     }
 }

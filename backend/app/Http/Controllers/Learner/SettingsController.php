@@ -19,12 +19,15 @@ class SettingsController extends Controller
 
     public function profile(Request $request)
     {
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => \App\Models\User::normalizeEmail($request->input('email'))]);
+        }
         $user = $request->user();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'phoneNumber' => ['required', 'digits:10'],
-            'current_password' => [Rule::requiredIf($request->input('email') !== $user->email), 'nullable', 'current_password:web'],
+            'current_password' => [Rule::requiredIf($request->input('email') !== \App\Models\User::normalizeEmail($user->email)), 'nullable', 'current_password:web'],
         ]);
         $user->fill(collect($data)->only(['name', 'email', 'phoneNumber'])->all());
         if ($user->isDirty('email')) {
@@ -41,6 +44,7 @@ class SettingsController extends Controller
     public function detail(Request $request, string $field)
     {
         abort_unless(in_array($field,['name','email','phoneNumber']),404);
+        if($field==='email' && is_string($request->input('email')))$request->merge(['email'=>\App\Models\User::normalizeEmail($request->input('email'))]);
         $user=$request->user();
         $rules=match($field){
             'name'=>['name'=>['required','string','max:100']],

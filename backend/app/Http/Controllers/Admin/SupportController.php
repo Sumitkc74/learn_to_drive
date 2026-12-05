@@ -26,14 +26,30 @@ class SupportController extends Controller
     public function update(Request $request, SupportTicket $ticket)
     {
         $data = $request->validate(['status' => ['required', Rule::in(SupportTicket::STATUSES)], 'message' => ['nullable', 'string', 'max:5000']]);
+        $data['message'] = isset($data['message']) ? trim($data['message']) : null;
         DB::transaction(function () use ($request, $ticket, $data) {
             $record = SupportTicket::lockForUpdate()->findOrFail($ticket->id);
+            // Guard silent transitions: resolving a brand-new ticket, or
+            // reopening a resolved one, requires a reply explaining it.
+            // (New -> In Progress and In Progress -> Resolved stay
+            // reply-optional, as before.)
+            $needsReply = ($record->status === 'New' && $data['status'] === 'Resolved')
+                || ($record->status === 'Resolved' && $data['status'] !== 'Resolved');
+            if ($needsReply && empty($data['message'])) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'message' => $record->status === 'Resolved'
+                        ? 'Add a reply explaining why this resolved ticket is being reopened.'
+                        : 'Add a reply before resolving a new ticket.',
+                ]);
+            }
             if (!empty($data['message'])) {
                 $record->replies()->create(['message' => $data['message'], 'user_id' => $request->user()->id, 'author_role' => 'Admin']);
             }
             $record->forceFill(['status' => $data['status'], 'updated_at' => now()])->save();
         });
-        if (!empty($data['message']) && $ticket->user_id) \App\Services\SchoolNotifications::send($ticket->user_id, 'The admin team replied to your support request.', 'ticket', route('learn.support.show', $ticket));
+        // Tickets outlive deleted accounts ("Former user"); notifying a
+        // deleted user_id would violate the notifications foreign key.
+        if (!empty($data['message']) && $ticket->user_id && \App\Models\User::whereKey($ticket->user_id)->exists()) \App\Services\SchoolNotifications::send($ticket->user_id, 'The admin team replied to your support request.', 'ticket', route('learn.support.show', $ticket));
         return back()->with('success', 'Support ticket updated.');
     }
 }

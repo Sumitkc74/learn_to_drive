@@ -7,12 +7,12 @@
 <section class="card stack">
     @if($school->logoUrl())<img class="school-logo" src="{{ $school->logoUrl() }}" alt="{{ $school->name }} logo" loading="lazy">@else<span class="school-logo-fallback" aria-hidden="true">{{ mb_strtoupper(mb_substr($school->name, 0, 1)) }}</span>@endif
     @auth
-    @if($enrollment && ($enrollment->enrollment_status ?? 'Active') === 'Active')
+    @if($enrollment && $enrollment->isEnrollmentActive())
     <p><strong>{{ __('Enrolled') }} · {{ __('Active') }}</strong> — {{ __('Premium access is included while your enrollment is active.') }}</p>
     @elseif(!$isMember)
     <form method="post" action="{{ route('learn.schools.enroll', $school->id) }}" class="stack">@csrf
         @include('learner.practice-notice', ['school' => $school])
-        <p>{{ __('Enrollment fee') }}: {{ __('NPR') }} {{ number_format($school->effectiveEnrollmentFeePaisa() / 100) }}. {{ __('Premium access is included while your enrollment is active.') }}</p>
+        <p>{{ __('Enrollment fee') }}: {{ __('NPR') }} {{ number_format($school->effectiveEnrollmentFeePaisa() / 100, 2) }}. {{ __('Premium access is included while your enrollment is active.') }}</p>
         <div><button class="button small">{{ __('Enroll and simulate payment') }}</button></div>
     </form>
     @endif
@@ -38,8 +38,8 @@
 </section>
 <section class="card stack">
     <h2>{{ __('Class packages') }}</h2>
-    <p>{{ __('14-day package') }}: @if($school->packagePricePaisa(14) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(14) === 0){{ __('Free') }}@else{{ __('NPR') }} {{ number_format($school->packagePricePaisa(14) / 100) }}@endif
-    · {{ __('30-day package') }}: @if($school->packagePricePaisa(30) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(30) === 0){{ __('Free') }}@else{{ __('NPR') }} {{ number_format($school->packagePricePaisa(30) / 100) }}@endif</p>
+    <p>{{ __('14-day package') }}: @if($school->packagePricePaisa(14) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(14) === 0){{ __('Free') }}@else{{ __('NPR') }} {{ number_format($school->packagePricePaisa(14) / 100, 2) }}@endif
+    · {{ __('30-day package') }}: @if($school->packagePricePaisa(30) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(30) === 0){{ __('Free') }}@else{{ __('NPR') }} {{ number_format($school->packagePricePaisa(30) / 100, 2) }}@endif</p>
     <p>{{ __('Seats per class') }}: {{ $effectiveSeats }}</p>
     <p>{{ __('Class hours') }}: {{ $school->classWindowStart() }}–{{ $school->classWindowEnd() }}@foreach($school->classBreaksList() as $break) · {{ __('Break') }} {{ $break['start'] }}–{{ $break['end'] }}@endforeach</p>
     <p class="muted">{{ __('Pick a daily time and it is locked in as your appointment every day of the package. Book at least 24 hours before your first session. Your instructor may vary by availability.') }}</p>

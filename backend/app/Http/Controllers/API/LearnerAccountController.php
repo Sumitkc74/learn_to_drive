@@ -18,6 +18,7 @@ class LearnerAccountController extends Controller
     public function detail(Request $request,string $field)
     {
         abort_unless(in_array($field,['name','email','phoneNumber']),404);
+        if($field==='email' && is_string($request->input('email')))$request->merge(['email'=>\App\Models\User::normalizeEmail($request->input('email'))]);
         $rules=match($field){'name'=>['required','string','max:100'],'email'=>['required','email','max:255',Rule::unique('users')->ignore($request->user()->id)],'phoneNumber'=>['required','digits:10']};
         $data=$request->validate([$field=>$rules]);
         if($field==='email')$this->password($request);
@@ -30,6 +31,7 @@ class LearnerAccountController extends Controller
     public function forgot(Request $request)
     {
         $data=$request->validate(['email'=>'required|email|max:255']);
+        $data['email']=\App\Models\User::findByEmailInsensitive($data['email'])?->email ?? \App\Models\User::normalizeEmail($data['email']);
         try{Password::broker()->sendResetLink($data+['is_active'=>true],fn($user,$token)=>$user->notify(new \App\Notifications\LearnerResetPassword($token)));}
         catch(\Throwable $e){report($e);}
         return response()->json(['message'=>__('If an active account matches that email, a password reset link has been sent. Check your inbox and spam folder.')]);

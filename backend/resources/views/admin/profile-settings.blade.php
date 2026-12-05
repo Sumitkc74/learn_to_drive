@@ -307,7 +307,7 @@
     <script>
         @if($errors->has('name'))
             $('#nameModal').modal('show');
-        @elseif($errors->has('email'))
+        @elseif($errors->has('email') || ($errors->has('current_password') && old('email')))
             $('#emailModal').modal('show');
         @elseif($errors->has('phoneNumber'))
             $('#phoneModal').modal('show');

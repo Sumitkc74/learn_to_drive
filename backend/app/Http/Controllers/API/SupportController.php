@@ -19,8 +19,10 @@ class SupportController extends Controller
             'type' => ['required', Rule::in(SupportTicket::TYPES)],
             'subject' => ['required', 'string', 'max:200'],
             'message' => ['required', 'string', 'max:5000'],
-            'content_type' => ['nullable', 'required_with:content_id', Rule::in(array_keys(\App\Support\ReportableContent::TYPES))],
-            'content_id' => ['nullable', 'required_with:content_type', 'integer', 'min:1'],
+            // A Content report must name its content, as on the web
+            // report flow; other ticket types may omit it.
+            'content_type' => ['nullable', 'required_with:content_id', 'required_if:type,Content report', Rule::in(array_keys(\App\Support\ReportableContent::TYPES))],
+            'content_id' => ['nullable', 'required_with:content_type', 'required_if:type,Content report', 'integer', 'min:1'],
         ]);
         if (!empty($data['content_type'])) {
             if (!\App\Support\ReportableContent::visible($data['content_type'], (int)$data['content_id'])) {
@@ -49,7 +51,9 @@ class SupportController extends Controller
         DB::transaction(function () use ($request, $ticket, $data) {
             $record = SupportTicket::where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($ticket);
             $record->replies()->create($data + ['user_id' => $request->user()->id, 'author_role' => 'User']);
-            $record->forceFill(['status' => 'New', 'updated_at' => now()])->save();
+            // Replying reopens a resolved ticket, but must not reset an
+            // in-progress one back to New.
+            $record->forceFill(['status' => $record->status === 'Resolved' ? 'New' : $record->status, 'updated_at' => now()])->save();
         });
         return response()->json(['message' => 'Reply submitted.']);
     }

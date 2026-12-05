@@ -8,6 +8,20 @@ class PremiumGateway {
             && (config('payments.live') || !app()->environment('production'))
             && match($gateway){'khalti'=>(bool)config('payments.khalti_key'),'esewa'=>(bool)(config('payments.esewa_code') && config('payments.esewa_secret')),default=>false};
     }
+    // access_days 0 on a payment record means lifetime, so it may only
+    // be recorded when lifetime pricing is explicitly configured. A
+    // missing/zero access-days setting with lifetime off is a
+    // misconfiguration and must fail closed instead of selling
+    // lifetime access for a timed price.
+    public function configuredAccessDays():int {
+        if(config('payments.lifetime'))return 0;
+        $days=(int)config('payments.days');
+        if($days<=0)throw new \RuntimeException('Premium access duration is not configured.');
+        return $days;
+    }
+    public function hasLifetimePaidPremium(int $userId):bool {
+        return PremiumPayment::userHasLifetimePaidPremium($userId);
+    }
     private function http(){return Http::connectTimeout(10)->timeout(25)->withOptions(['allow_redirects'=>false,'verify'=>config('official-content.ca_bundle') ?: true]);}
     private function khaltiBase($live){return $live?'https://khalti.com/api/v2':'https://dev.khalti.com/api/v2';}
     private function esewaBase($live){return $live?'https://epay.esewa.com.np':'https://rc-epay.esewa.com.np';}
@@ -28,6 +42,12 @@ class PremiumGateway {
     }
     public function verify(PremiumPayment $p):bool {
         if($p->status==='Paid')return true;
+        // Only a Pending gateway payment may grant. Manual payments are
+        // approved by an admin, never verified through a gateway (the
+        // old fall-through treated them as eSewa), and a Rejected,
+        // Refunded, RefundRequested, or failed payment must not be
+        // re-granted by a later verify call.
+        if(!in_array($p->gateway,['khalti','esewa'],true) || $p->status!=='Pending')return false;
         if($p->live!==(bool)config('payments.live'))throw new \RuntimeException('Environment mismatch.');
         if(!$p->live && app()->environment('production'))throw new \RuntimeException('Test checkout is disabled in production.');
         if($p->gateway==='khalti'){
@@ -47,24 +67,42 @@ class PremiumGateway {
             $transaction=$d['ref_id'] ?? null;
         }
         if(!is_string($transaction) || $transaction==='')throw new \RuntimeException('Missing transaction.');
-        DB::transaction(function()use($p,$transaction){
+        return DB::transaction(function()use($p,$transaction){
             $payment=PremiumPayment::lockForUpdate()->findOrFail($p->id);
-            if($payment->status==='Paid')return;
+            if($payment->status==='Paid')return true;
+            if(!in_array($payment->gateway,['khalti','esewa'],true) || $payment->status!=='Pending')return false;
             $this->grant($payment,$transaction);
-        });return true;
+            return true;
+        });
     }
     // Manual payment approval: the admin has checked the learner's
     // transaction reference against the receiving account, so no gateway
     // lookup runs. Same grant as a verified gateway payment.
-    public function grantManual(PremiumPayment $p,string $transactionId):void {
-        DB::transaction(function()use($p,$transactionId){
+    public function grantManual(PremiumPayment $p,?string $transactionId,?int $actorId=null):void {
+        DB::transaction(function()use($p,$transactionId,$actorId){
             $payment=PremiumPayment::lockForUpdate()->findOrFail($p->id);
-            if($payment->status==='Paid')return;
             if($payment->gateway!=='manual' || $payment->status!=='Pending')throw new \RuntimeException('Only a pending manual payment can be approved.');
-            $this->grant($payment,$transactionId);
+            $user=User::lockForUpdate()->findOrFail($payment->user_id);
+            // Safest duplicate guard: if a sibling manual payment that
+            // was already pending when this one was submitted has since
+            // been approved, this is a duplicate of one real payment,
+            // not a renewal (a renewal is submitted after the earlier
+            // approval). Approving it would double-grant.
+            $duplicate=PremiumPayment::where('user_id',$payment->user_id)
+                ->where('gateway','manual')->where('status','Paid')
+                ->where('id','!=',$payment->id)
+                ->where('paid_at','>=',$payment->created_at)->exists();
+            if($duplicate)throw new \RuntimeException('Another manual payment from this learner was already approved. Reject this duplicate instead of approving it.');
+            if(PremiumPayment::userHasLifetimePaidPremium($payment->user_id))throw new \RuntimeException('This learner already has lifetime Premium access.');
+            // The learner-supplied transaction reference is the
+            // transaction_id; never substitute the payment's own UUID.
+            // Legacy pending payments without a reference record null.
+            $this->grant($payment,$transactionId ?: $payment->provider_id);
+            \App\Models\AuditLog::create(['actor_id'=>$actorId,'event'=>'premium.manual_approved','subject_type'=>PremiumPayment::class,'subject_label'=>'Manual Premium payment approved','old_values'=>['status'=>'Pending'],'new_values'=>['payment_id'=>$payment->id,'user_id'=>$payment->user_id,'amount_paisa'=>$payment->amount_paisa,'reference'=>$payment->provider_id]]);
         });
     }
-    private function grant(PremiumPayment $payment,string $transaction):void {
+    private function grant(PremiumPayment $payment,?string $transaction):void {
+        if($payment->access_days<=0 && !config('payments.lifetime'))throw new \RuntimeException('Premium access duration is not configured.');
         $user=User::lockForUpdate()->findOrFail($payment->user_id);
         // access_days 0 means lifetime: a 100-year expiry, which
         // hasPremium() treats as active. Timed access stacks onto
@@ -77,32 +115,79 @@ class PremiumGateway {
         SchoolNotifications::send($payment->user_id,'Premium access is active. Your study chatbot and revision modules are unlocked.','premium',route('learn.premium'));
     }
 
-    public function refund(PremiumPayment $payment, ?string $reason = null): bool
+    // Refunds a Paid Premium payment. Khalti refunds go through the
+    // provider; manual and eSewa refunds are record-only (the money is
+    // returned outside the app, like school lesson refunds) and are
+    // recorded here so access and the audit trail stay correct.
+    //
+    // The payment row is locked and claimed (Paid -> RefundRequested)
+    // before any provider call, so a concurrent refund cannot also
+    // call the provider or double-record. A claim left behind by a
+    // crashed request can be retried after 10 minutes. Returns whether
+    // the learner still has Premium afterwards; throws instead of
+    // reporting success when nothing was refunded.
+    public function refund(PremiumPayment $payment, ?string $reason = null, ?int $actorId = null): bool
     {
-        if ($payment->gateway === 'khalti') {
-            if (!$payment->provider_id) {
-                throw new \RuntimeException('No provider transaction was captured for this Khalti payment.');
+        $claimed = DB::transaction(function () use ($payment, $reason) {
+            $locked = PremiumPayment::lockForUpdate()->findOrFail($payment->id);
+            if ($locked->status === 'Refunded') {
+                throw new \RuntimeException('This payment has already been refunded.');
             }
-
-            $response = $this->http()
-                ->withHeaders(['Authorization' => 'Key '.config('payments.khalti_key')])
-                ->post($this->khaltiBase($payment->live).'/refund/', [
-                    'pidx' => $payment->provider_id,
-                    'amount' => $payment->amount_paisa,
-                    'remarks' => $reason ?: 'Refund requested via Learn to Drive admin workflow',
-                ]);
-
-            if (!$response->successful()) {
-                throw new \RuntimeException('Refund request failed with the payment provider.');
+            if ($locked->status === 'RefundRequested') {
+                if ($locked->updated_at && $locked->updated_at->greaterThan(now()->subMinutes(10))) {
+                    throw new \RuntimeException('A refund for this payment is already in progress.');
+                }
+                // Stale claim from an interrupted attempt: reclaim it.
+                $locked->update(['refund_status' => 'processing', 'refund_reason' => $reason]);
+                return $locked;
             }
+            if ($locked->status !== 'Paid') {
+                throw new \RuntimeException('This payment cannot be refunded.');
+            }
+            $locked->update([
+                'status' => 'RefundRequested',
+                'refund_status' => 'processing',
+                'refund_reason' => $reason,
+            ]);
+            return $locked;
+        });
 
-            return true;
+        try {
+            if ($claimed->gateway === 'khalti') {
+                if (! $claimed->provider_id) {
+                    throw new \RuntimeException('No provider transaction was captured for this Khalti payment.');
+                }
+                $response = $this->http()
+                    ->withHeaders(['Authorization' => 'Key '.config('payments.khalti_key')])
+                    ->post($this->khaltiBase($claimed->live).'/refund/', [
+                        'pidx' => $claimed->provider_id,
+                        'amount' => $claimed->amount_paisa,
+                        'remarks' => $reason ?: 'Refund requested via Learn to Drive admin workflow',
+                    ]);
+                if (! $response->successful()) {
+                    throw new \RuntimeException('Refund request failed with the payment provider.');
+                }
+            } elseif (! in_array($claimed->gateway, ['manual', 'esewa'], true)) {
+                throw new \RuntimeException('Unsupported gateway for refunds.');
+            }
+            // manual / esewa: record-only, no provider call exists.
+        } catch (\Throwable $e) {
+            // Release the claim so the admin can retry; access was
+            // never removed while the refund was only claimed.
+            DB::transaction(function () use ($claimed) {
+                $locked = PremiumPayment::lockForUpdate()->findOrFail($claimed->id);
+                if ($locked->status === 'RefundRequested' && $locked->refund_status === 'processing') {
+                    $locked->update(['status' => 'Paid', 'refund_status' => 'failed']);
+                }
+            });
+            throw $e;
         }
 
-        if ($payment->gateway === 'esewa') {
-            throw new \RuntimeException('eSewa refunds must be handled in the merchant dashboard; this app does not support automated eSewa refund calls.');
+        $stillPremium = $claimed->recordRefund($reason, $actorId);
+        if ($stillPremium === null) {
+            throw new \RuntimeException('This payment has already been refunded.');
         }
 
-        throw new \RuntimeException('Unsupported gateway for refunds.');
+        return $stillPremium;
     }
 }

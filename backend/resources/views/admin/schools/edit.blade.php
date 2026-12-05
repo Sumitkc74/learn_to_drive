@@ -42,9 +42,9 @@
 <section class="ltd-panel">
     <h2>{{ __('Platform rates') }}</h2>
     <p>{{ __('Lesson commission') }}: {{ $school->effectiveCommissionPercent() }}% @if($school->commission_percent===null)({{ __('platform default') }})@endif</p>
-    <p>{{ __('Enrolment fee') }}: Rs {{ number_format($school->effectiveEnrollmentFeePaisa()/100) }} @if($school->enrollment_fee_paisa===null)({{ __('platform default') }})@endif</p>
+    <p>{{ __('Enrolment fee') }}: Rs {{ number_format($school->effectiveEnrollmentFeePaisa()/100, 2) }} @if($school->enrollment_fee_paisa===null)({{ __('platform default') }})@endif</p>
     @if($school->proposed_commission_percent!==null || $school->proposed_enrollment_fee_paisa!==null)
-        <p>{{ __('Pending proposal') }}: {{ __('Commission') }} {{ $school->proposed_commission_percent!==null ? $school->proposed_commission_percent.'%' : __('no change') }}, {{ __('enrolment fee') }} {{ $school->proposed_enrollment_fee_paisa!==null ? 'Rs '.number_format($school->proposed_enrollment_fee_paisa/100) : __('no change') }}</p>
+        <p>{{ __('Pending proposal') }}: {{ __('Commission') }} {{ $school->proposed_commission_percent!==null ? $school->proposed_commission_percent.'%' : __('no change') }}, {{ __('enrolment fee') }} {{ $school->proposed_enrollment_fee_paisa!==null ? 'Rs '.number_format($school->proposed_enrollment_fee_paisa/100, 2) : __('no change') }}</p>
     @endif
     @if($school->rates_declined_at!==null)
         <p>{{ __('Last decline') }}: {{ $school->rates_declined_at }}@if($school->ratesDeclinedBy) ({{ $school->ratesDeclinedBy->name }})@endif @if($school->rates_declined_reason) — {{ $school->rates_declined_reason }}@endif</p>

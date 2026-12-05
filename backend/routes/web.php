@@ -41,9 +41,9 @@ require __DIR__.'/learner.php';
 
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::get('/password/reset', [ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
-Route::post('/password/email', [ForgotPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
+Route::post('/password/email', [ForgotPasswordController::class, 'sendResetLinkEmail'])->middleware('throttle:3,1,legacy-recovery')->name('password.email');
 Route::get('/password/reset/{token}', [ResetPasswordController::class, 'showResetForm'])->name('password.reset');
-Route::post('/password/reset', [ResetPasswordController::class, 'reset'])->name('password.update');
+Route::post('/password/reset', [ResetPasswordController::class, 'reset'])->middleware('throttle:5,1,legacy-reset')->name('password.update');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // Single sign-in: POST /login is kept as an alias of the learner sign-in
@@ -105,7 +105,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/support/{ticket}', [\App\Http\Controllers\Admin\SupportController::class, 'show'])->whereNumber('ticket')->name('support.show');
     Route::post('/admin/support/{ticket}', [\App\Http\Controllers\Admin\SupportController::class, 'update'])->whereNumber('ticket')->name('support.update');
     Route::get('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatController::class, 'index'])->name('admin.ai-chat');
-    Route::post('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatController::class, 'send'])->name('admin.ai-chat.send');
+    Route::post('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatController::class, 'send'])->middleware('throttle:10,1,admin-ai-chat')->name('admin.ai-chat.send');
     Route::get('/admin/premium-payments', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'index'])->name('admin.premium-payments.index');
     Route::post('/admin/payments/{payment}/refund', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'refund'])->whereUuid('payment')->name('admin.payments.refund');
     Route::post('/admin/payments/{payment}/manual-approve', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'approveManual'])->whereUuid('payment')->name('admin.payments.manual-approve');
@@ -142,9 +142,9 @@ Route::patch('/admin/settings/{section}', [AppSettingController::class, 'update'
 
 Route::get('/admin/profile-settings', [UserController::class, 'profileSettings'])->name('profileSettings');
 Route::patch('/admin/profile-settings/name', [UserController::class, 'updateProfileName'])->name('profile.name.update');
-Route::patch('/admin/profile-settings/email', [UserController::class, 'updateProfileEmail'])->name('profile.email.update');
+Route::patch('/admin/profile-settings/email', [UserController::class, 'updateProfileEmail'])->middleware('throttle:5,1')->name('profile.email.update');
 Route::patch('/admin/profile-settings/phone', [UserController::class, 'updateProfilePhone'])->name('profile.phone.update');
-Route::patch('/admin/profile-settings/password', [UserController::class, 'updateProfilePassword'])->name('profile.password.update');
+Route::patch('/admin/profile-settings/password', [UserController::class, 'updateProfilePassword'])->middleware('throttle:5,1')->name('profile.password.update');
 Route::patch('/admin/profile-settings/image', [UserController::class, 'updateProfileImage'])->name('profile.image.update');
 Route::post('/admin/profile-settings/email/verification-notification', [ProfileVerificationController::class, 'sendEmail'])
     ->middleware('throttle:6,1')->name('verification.send');

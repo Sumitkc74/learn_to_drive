@@ -15,7 +15,10 @@ class SchoolPaymentController extends Controller {
             abort_unless($b->status==='Booked' && $b->lesson->starts_at->isFuture() && \App\Models\DrivingLesson::availableProvider()->whereKey($b->driving_lesson_id)->exists(),422);
             abort_if($b->lesson->price_npr<10,422);
             $p=SchoolLessonPayment::where('lesson_booking_id',$b->id)->first();
-            if(!$p){ $p=new SchoolLessonPayment; $p->forceFill(['id'=>(string)Str::uuid(),'lesson_booking_id'=>$b->id,'amount_paisa'=>$b->lesson->price_npr*100,'gateway'=>$data['gateway'],'live'=>(bool)config('schools.payments_live'),'merchant'=>$data['gateway']==='esewa'?config('payments.esewa_code'):null])->save(); }
+            if(!$p){ $p=new SchoolLessonPayment; $p->forceFill(['id'=>(string)Str::uuid(),'lesson_booking_id'=>$b->id,'amount_paisa'=>$b->lesson->price_npr*100,'gateway'=>$data['gateway'],'live'=>(bool)config('schools.payments_live'),'merchant'=>$data['gateway']==='esewa'?config('payments.esewa_code'):null,
+                // Copy the booking-time rate snapshot; legacy bookings
+                // without one snapshot the current agreed rate now.
+                'commission_percent_snapshot'=>$b->commission_percent_snapshot ?? $b->lesson->vehicle->school->effectiveCommissionPercent()])->save(); }
             elseif($p->status==='Pending' && $p->gateway!==$data['gateway']){
                 // Switching gateway on a pending payment: drop the previous
                 // gateway's checkout state so a stale pidx or checkout URL

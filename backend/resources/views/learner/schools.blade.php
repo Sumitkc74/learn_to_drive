@@ -36,12 +36,12 @@
     @if($school->logoUrl())<img class="school-logo" src="{{ $school->logoUrl() }}" alt="{{ $school->name }} logo" loading="lazy">@else<span class="school-logo-fallback" aria-hidden="true">{{ mb_strtoupper(mb_substr($school->name, 0, 1)) }}</span>@endif
     <h2 id="school-title-{{ $school->id }}">{{ $school->name }}</h2>
     @auth
-    @if(isset($enrollments[$school->id]) && ($enrollments[$school->id]->enrollment_status ?? 'Active') === 'Active')
+    @if(isset($enrollments[$school->id]) && $enrollments[$school->id]->isEnrollmentActive())
     <p><strong>{{ __('Enrolled') }} · {{ __('Active') }}</strong> — {{ __('Premium access is included while your enrollment is active.') }}</p>
     @elseif(!in_array($school->id,$memberSchoolIds))
     <form method="post" action="{{ route('learn.schools.enroll',$school->id) }}" class="stack">@csrf
         @include('learner.practice-notice', ['school' => $school])
-        <p>{{ __('Enrollment fee') }}: {{ __('NPR') }} {{ number_format($school->effectiveEnrollmentFeePaisa()/100) }}. {{ __('Premium access is included while your enrollment is active.') }}</p>
+        <p>{{ __('Enrollment fee') }}: {{ __('NPR') }} {{ number_format($school->effectiveEnrollmentFeePaisa()/100, 2) }}. {{ __('Premium access is included while your enrollment is active.') }}</p>
         <div><button class="button small">{{ __('Enroll and simulate payment') }}</button></div>
     </form>
     @endif

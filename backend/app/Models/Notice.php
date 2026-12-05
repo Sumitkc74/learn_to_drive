@@ -41,6 +41,7 @@ class Notice extends Model
     protected $casts = [
         'publish_at' => 'datetime',
         'expires_at' => 'datetime',
+        'notified_at' => 'datetime',
     ];
 
     public function scopeVisibleToLearners($query)

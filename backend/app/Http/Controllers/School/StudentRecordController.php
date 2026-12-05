@@ -42,6 +42,7 @@ class StudentRecordController extends Controller
             ->when($filters['date_to']??null,fn($q,$date)=>$q->where('e.exam_date','<=',$date))
             ->select('e.id','e.user_id','u.name','e.category','e.exam_type','e.exam_date','e.result')
             ->orderByDesc('e.exam_date')->orderByDesc('e.id')->paginate(20,['*'],'exam_page')->withQueryString();
+        $schedule->getCollection()->transform(fn($exam)=>$this->normalizeExam($exam));
         $school=DrivingSchool::findOrFail($school);
         $results=self::RESULTS;
         return $request->expectsJson()?response()->json(['data'=>$students,'exam_schedule'=>$schedule]):view('school.students.index',compact('students','school','schedule','results'));
@@ -51,12 +52,21 @@ class StudentRecordController extends Controller
         $member=$this->member($request,$school);
         $student=$this->students($request,$school,$member)->with('user:id,name,email')->where('user_id',$student)->firstOrFail()->user;
         $exams=DB::table('school_student_exams')->where('driving_school_id',$school)->where('user_id',$student->id)->orderByDesc('exam_date')->orderByDesc('id')->paginate(15)->withQueryString();
+        $exams->getCollection()->transform(fn($exam)=>$this->normalizeExam($exam));
         $licences=DB::table('school_student_licences')->where('driving_school_id',$school)->where('user_id',$student->id)->orderBy('category')->get();
         $canEdit=in_array($member->role,['Owner','Manager'],true);
         $school=DrivingSchool::findOrFail($school);
         $types=self::TYPES; $results=self::RESULTS;
         $data=compact('student','school','exams','licences','canEdit','types','results');
         return $request->expectsJson()?response()->json(['data'=>$data]):view('school.students.show',$data);
+    }
+
+    /** Present legacy stale rows consistently (finding 47). */
+    protected function normalizeExam($exam) {
+        $today=now('Asia/Kathmandu')->toDateString();
+        if(($exam->result ?? null)==='Scheduled' && ($exam->exam_date ?? '')<$today) $exam->result='Awaiting result';
+        if(($exam->result ?? null)==='Cancelled') $exam->result_date=null;
+        return $exam;
     }
 
     public function save(Request $request,int $school,int $student,string $kind) {
@@ -71,8 +81,8 @@ class StudentRecordController extends Controller
             'exam_type'=>'required|in:'.implode(',',self::TYPES),'exam_date'=>'required|date_format:Y-m-d',
             'centre'=>'nullable|string|max:160','result'=>'required|in:'.implode(',',self::RESULTS),
             'result_date'=>'nullable|date_format:Y-m-d|after_or_equal:exam_date|before_or_equal:'.$today,
-        ] : ['issued_on'=>'nullable|date_format:Y-m-d|before_or_equal:'.$today,
-            'expires_on'=>'nullable|date_format:Y-m-d'.($request->filled('issued_on')?'|after_or_equal:issued_on':'')];
+        ] : ['issued_on'=>'required|date_format:Y-m-d|before_or_equal:'.$today,
+            'expires_on'=>'nullable|date_format:Y-m-d|after_or_equal:issued_on'];
         $data=$request->validate($rules);
         if($kind==='exam') {
             if(in_array($data['result'],['Passed','Failed','Absent','Awaiting result'],true) && $data['exam_date']>$today)
@@ -81,6 +91,11 @@ class StudentRecordController extends Controller
                 throw ValidationException::withMessages(['result_date'=>__('Enter the date the result was recorded.')]);
             if(in_array($data['result'],['Scheduled','Awaiting result'],true) && !empty($data['result_date']))
                 throw ValidationException::withMessages(['result_date'=>__('Leave the result date empty until an outcome is available.')]);
+            // Normalize stale states instead of storing them: a past exam
+            // is no longer merely Scheduled, and a Cancelled exam has no
+            // result date.
+            if($data['result']==='Scheduled' && $data['exam_date']<$today) $data['result']='Awaiting result';
+            if($data['result']==='Cancelled') $data['result_date']=null;
         }
         DB::transaction(function() use($request,$school,$student,$kind,$data) {
             DrivingSchool::whereKey($school)->lockForUpdate()->firstOrFail();

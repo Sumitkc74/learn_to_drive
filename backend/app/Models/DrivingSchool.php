@@ -34,6 +34,14 @@ class DrivingSchool extends Model implements HasMedia
         'package_14_price_paisa', 'package_30_price_paisa', 'class_seats',
         'class_start_time', 'class_end_time', 'class_breaks'];
 
+    // Proposed rates and decline details are platform/school
+    // negotiation state: never serialized by default (any member
+    // receiving the full school model in JSON would see them).
+    // Owner/Manager responses explicitly makeVisible() them.
+    public const RATE_PROPOSAL_FIELDS = ['proposed_commission_percent', 'proposed_enrollment_fee_paisa',
+        'rates_declined_at', 'rates_declined_reason', 'rates_declined_by'];
+    protected $hidden = self::RATE_PROPOSAL_FIELDS;
+
     protected $casts = ['latitude' => 'float', 'longitude' => 'float',
         'commission_percent' => 'integer', 'enrollment_fee_paisa' => 'integer',
         'proposed_commission_percent' => 'integer', 'proposed_enrollment_fee_paisa' => 'integer',

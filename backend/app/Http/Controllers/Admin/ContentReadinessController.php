@@ -26,14 +26,14 @@ class ContentReadinessController extends Controller
         $data = $request->validate(['confirmed' => ['accepted'], 'review_hash' => ['required', 'string', 'size:64']]);
         DB::transaction(function () use ($question, $readiness, $data) {
             $question = Question::lockForUpdate()->findOrFail($question->id);
-            abort_unless($question->status === 'Draft', 409, 'Only draft questions can be verified here.');
+            abort_unless(in_array($question->status, ['Draft', 'Published'], true), 409, 'Only draft or published questions can be verified here.');
             abort_unless(hash_equals(ContentReadiness::answerHash($question), $data['review_hash']), 409, 'This question changed after the page loaded. Reload and check the updated answer.');
-            if ($readiness->query('answer')->whereKey($question->id)->exists()) {
+            if (! $readiness->answerIsComplete($question)) {
                 throw ValidationException::withMessages(['answer' => 'Complete the question and all four distinct options before verifying.']);
             }
             $question->forceFill(['answer_verified_at' => now(), 'answer_verified_by' => auth()->id(), 'answer_review_hash' => ContentReadiness::answerHash($question)])->save();
         });
 
-        return back()->with('success','Answer marked as verified. The question remains a draft.');
+        return back()->with('success','Answer marked as verified.');
     }
 }

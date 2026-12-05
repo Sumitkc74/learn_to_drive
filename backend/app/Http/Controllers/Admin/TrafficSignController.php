@@ -43,8 +43,10 @@ class TrafficSignController extends Controller
         ]);
         $sanitized['image'] = "demo";
 
-        $traffic = TrafficSign::create($sanitized);
-        $traffic->addMedia($request->image)->toMediaCollection();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $sanitized) {
+            $traffic = TrafficSign::create($sanitized);
+            $traffic->addMedia($request->image)->toMediaCollection();
+        });
 
         return redirect()->to('/admin/traffic-signs')->with('success','Traffic Sign Added Successfully');
     }
@@ -69,10 +71,14 @@ class TrafficSignController extends Controller
         ]);
         unset($sanitized['image']);
         if ($request->hasFile('image')) {
-            \App\Support\ReplaceMedia::at($traffic, $request->file('image'), 0);
             $sanitized['image'] = $request->file('image')->getClientOriginalName();
         }
-        $traffic->update($sanitized);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $traffic, $sanitized) {
+            $traffic->update($sanitized);
+            if ($request->hasFile('image')) {
+                \App\Support\ReplaceMedia::at($traffic, $request->file('image'), 0);
+            }
+        });
         return redirect()->route('allTrafficSign')->with('success', 'Record updated successfully.');
     }
 
@@ -89,13 +95,11 @@ class TrafficSignController extends Controller
     {
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1', 'max:50', 'distinct'],
-            'ids.*' => ['integer', 'exists:traffic_signs,id'],
+            'ids.*' => ['integer', 'min:1'],
         ]);
 
-        foreach ($data['ids'] as $id) {
-            TrafficSign::findOrFail($id)->delete();
-        }
+        $result = \App\Support\BulkDelete::run(TrafficSign::class, $data['ids']);
 
-        return redirect()->back()->with('success', trans_choice(':count traffic sign deleted.|:count traffic signs deleted.', count($data['ids']), ['count' => count($data['ids'])]));
+        return redirect()->back()->with('success', \App\Support\BulkDelete::message(trans_choice(':count traffic sign deleted.|:count traffic signs deleted.', $result['deleted'], ['count' => $result['deleted']]), $result['missing']));
     }
 }

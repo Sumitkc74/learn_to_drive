@@ -22,7 +22,10 @@ class SupportController extends \App\Http\Controllers\Controller {
         \Illuminate\Support\Facades\DB::transaction(function()use($request,$id,$data){
             $ticket=SupportTicket::where('user_id',$request->user()->id)->lockForUpdate()->findOrFail($id);
             $ticket->replies()->create($data+['user_id'=>$request->user()->id,'author_role'=>'User']);
-            $ticket->update(['status'=>'New']);
+            // Replying reopens a resolved ticket, but must not reset an
+            // in-progress one back to New.
+            if($ticket->status==='Resolved')$ticket->update(['status'=>'New']);
+            else $ticket->touch();
         });
         return back()->with('success',__('Your reply has been sent.'));
     }

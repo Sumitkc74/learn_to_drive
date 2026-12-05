@@ -7,6 +7,7 @@
 @forelse($questions as $question)
 <article class="ltd-panel mb-3"><h2 class="h5">#{{ $question->id }} · {{ $question->question }}</h2>
 <div class="row">@foreach(['A'=>'option1','B'=>'option2','C'=>'option3','D'=>'option4'] as $label=>$field)<div class="col-md-6"><p><strong>{{ $label }}.</strong> {{ $question->$field }}</p></div>@endforeach</div>
+@if($question->status==='Published')<p><strong>Published but not verified</strong> — visible to learners until verified or moved to Draft.</p>@endif
 <p>Selected answer: <strong>{{ $question->correctOption ?: 'Missing' }}</strong> · {{ $question->answer_verified_at ? 'Answer verified' : 'Answer not verified' }}</p>
 @if($question->getFirstMediaUrl('question-images'))<img src="{{ $question->getFirstMediaUrl('question-images') }}" alt="Question illustration" style="max-width:240px;max-height:180px" loading="lazy">@endif
 <p>{{ $question->explanation ?: 'No explanation added.' }}</p>

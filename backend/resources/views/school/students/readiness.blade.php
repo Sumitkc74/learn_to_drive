@@ -14,6 +14,6 @@
 <label>{{ __('Assessment') }}<select name="assessment">@foreach($assessments as $value)<option value="{{ $value }}">{{ __($value) }}</option>@endforeach</select></label>
 <label>{{ __('Feedback and recommended next lesson') }}<textarea name="notes" required maxlength="2000"></textarea></label>
 <button class="button">{{ __('Save') }}</button></form></details>@endif
-@forelse($feedback as $entry)<article class="card"><h3>{{ $entry->skill }}</h3><p>{{ __($entry->assessment) }} · {{ $entry->instructor_name }}</p><p style="white-space:pre-wrap">{{ $entry->notes }}</p></article>@empty<p>{{ __('No instructor feedback yet.') }}</p>@endforelse
+@forelse($feedback as $entry)<article class="card"><h3>{{ $entry->skill }}</h3><p>{{ __($entry->assessment) }} · {{ $entry->instructor_name ?? __('No instructor assigned') }}@if(!empty($entry->recorded_by_name) && $entry->recorded_by_name !== $entry->instructor_name) · {{ __('Recorded by') }} {{ $entry->recorded_by_name }}@endif</p><p style="white-space:pre-wrap">{{ $entry->notes }}</p></article>@empty<p>{{ __('No instructor feedback yet.') }}</p>@endforelse
 {{ $feedback->links('pagination::simple-default') }}
 @endsection

@@ -35,7 +35,7 @@ class LearnerPremiumTest extends TestCase {
     }
     public function test_chat_is_private_bounded_and_has_safe_failure_handling(): void {
         config(['pdf-translation.gemini_key'=>'fake-key','premium.daily_chat_limit'=>2]);
-        Http::fake(['*'=>Http::sequence()->push(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>'A helpful explanation <script>bad()</script>']]]]]])->push([],503)]);
+        Http::fake(['*'=>Http::sequence()->push(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>'A helpful explanation <script>bad()</script>']]]]]])->push([],503)->push([],503)->push(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[['text'=>'Another helpful explanation']]]]]])]);
         $user=User::factory()->create(['is_active'=>true,'role'=>'PremiumUser']);$this->actingAs($user);
         $this->post(route('learn.premium.message'),['message'=>'Explain a concept'])->assertRedirect();
         $this->get(route('learn.premium.chat'))->assertOk()->assertSee('A helpful explanation')->assertDontSee('<script>bad()</script>',false);
@@ -43,6 +43,9 @@ class LearnerPremiumTest extends TestCase {
 
         $this->post(route('learn.premium.message'),['message'=>'Try again'])->assertSessionHas('error');
         $this->assertSame(1,PremiumChatTurn::where('status','Failed')->count());
+        // The failed turn does not count against the limit of 2, so one
+        // more completed turn fits before the limit blocks.
+        $this->post(route('learn.premium.message'),['message'=>'One more'])->assertRedirect();
         $this->post(route('learn.premium.message'),['message'=>'Above limit'])->assertSessionHasErrors('message');
         $this->actingAs(User::factory()->create(['is_active'=>true,'role'=>'PremiumUser']))->get(route('learn.premium.chat'))->assertDontSee('Explain a concept');
     }

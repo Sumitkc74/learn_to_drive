@@ -44,8 +44,12 @@ class RouteServiceProvider extends ServiceProvider
     {
         RateLimiter::for('api-login', function (Request $request) {
             $email = is_string($request->input('email')) ? strtolower(trim($request->input('email'))) : '';
+            // Per-account burst cap plus escalating lockout
+            // (App\Support\LoginLockout) carry the credential-stuffing
+            // defence; the per-IP cap stays generous so a shared NAT
+            // address (school, office) is not locked out collectively.
             return [Limit::perMinute(5)->by('login-account:'.hash('sha256', $email)),
-                Limit::perMinute(20)->by('login-ip:'.$request->ip())];
+                Limit::perMinute(60)->by('login-ip:'.$request->ip())];
         });
         RateLimiter::for('api-register', fn (Request $request) => Limit::perMinute(3)->by('register:'.$request->ip()));
         RateLimiter::for('api-password', fn (Request $request) => Limit::perMinute(5)->by('password:'.$request->user()?->id));

@@ -6,9 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\AppSetting;
 use App\Support\AdminTable;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
@@ -85,6 +90,10 @@ class UserController extends Controller
             ? 'in:User,PremiumUser,Admin'
             : 'in:User,PremiumUser';
 
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => User::normalizeEmail($request->input('email'))]);
+        }
+
         $sanitized = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -93,10 +102,18 @@ class UserController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
             'profileImage' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:'.AppSetting::imageLimitKb()],
         ]);
+        if (User::emailTakenByAnother($sanitized['email'])) {
+            throw ValidationException::withMessages(['email' => __('validation.unique', ['attribute' => 'email'])]);
+        }
         $sanitized['profileImage'] = 'dist/img/avatar.png';
         $sanitized['password'] = Hash::make($sanitized['password']);
 
-        $user = User::create($sanitized);
+        try {
+            $user = User::create($sanitized);
+        } catch (QueryException $e) {
+            // Uniqueness race: another request claimed the email first.
+            throw ValidationException::withMessages(['email' => __('validation.unique', ['attribute' => 'email'])]);
+        }
 
         if ($request->hasFile('profileImage') && $request->profileImage != '') {
             $user->addMedia($request->profileImage)->toMediaCollection();
@@ -130,14 +147,26 @@ class UserController extends Controller
     public function updateProfileEmail(Request $request)
     {
         $user = auth()->user();
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => User::normalizeEmail($request->input('email'))]);
+        }
+        // Changing the sign-in email requires the current password, like
+        // the learner settings flow; a hijacked session alone must not
+        // be able to move the account to an attacker address.
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'current_password' => ['required', 'current_password:web'],
         ]);
+        if (User::emailTakenByAnother($data['email'], $user->id)) {
+            throw ValidationException::withMessages(['email' => __('validation.unique', ['attribute' => 'email'])]);
+        }
 
-        if ($user->email !== $data['email']) {
-            $user->email = $data['email'];
-            $user->email_verified_at = null;
-            $user->save();
+        if (User::normalizeEmail($user->email) !== $data['email']) {
+            try {
+                $user->forceFill(['email' => $data['email'], 'email_verified_at' => null])->save();
+            } catch (QueryException $e) {
+                throw ValidationException::withMessages(['email' => __('validation.unique', ['attribute' => 'email'])]);
+            }
         }
 
         return back()->with('success', 'Email address updated successfully.');
@@ -167,9 +196,15 @@ class UserController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 
-        auth()->user()->update([
+        $user = auth()->user();
+        $user->forceFill([
             'password' => Hash::make($data['password']),
-        ]);
+            'remember_token' => Str::random(60),
+        ])->save();
+        // Revoke API tokens; other web sessions are ended by
+        // ValidateBrowserPassword seeing the changed password hash.
+        // The current session stays signed in.
+        $user->tokens()->delete();
 
         return back()->with('success', 'Password updated successfully.');
     }
@@ -214,19 +249,45 @@ class UserController extends Controller
             ? 'in:User,PremiumUser,Admin'
             : 'in:User,PremiumUser';
 
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => User::normalizeEmail($request->input('email'))]);
+        }
+
         $sanitized = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
             'phoneNumber' => 'required|digits:10',
             'role' => ['required', $allowedRoles],
         ]);
+        if (User::emailTakenByAnother($sanitized['email'], $user->id)) {
+            throw ValidationException::withMessages(['email' => __('validation.unique', ['attribute' => 'email'])]);
+        }
 
         if ($request->hasFile('profileImage') && $request->profileImage != '') {
             $user->clearMediaCollection();
             $user->addMedia($request->profileImage)->toMediaCollection();
         }
 
-        $user->update($sanitized);
+        // A changed email/phone is unverified until re-verified; the old
+        // verification must not carry over to the new value.
+        $emailChanged = User::normalizeEmail($user->email) !== $sanitized['email'];
+        $phoneChanged = $user->phoneNumber !== $sanitized['phoneNumber'];
+        $user->fill($sanitized);
+        if ($emailChanged) {
+            $user->forceFill(['email_verified_at' => null]);
+        }
+        if ($phoneChanged) {
+            $user->forceFill([
+                'phone_verified_at' => null,
+                'phone_verification_code' => null,
+                'phone_verification_expires_at' => null,
+            ]);
+        }
+        try {
+            $user->save();
+        } catch (QueryException $e) {
+            throw ValidationException::withMessages(['email' => __('validation.unique', ['attribute' => 'email'])]);
+        }
 
         return redirect()->to('/admin/users')->with('success','User Updated Successfully');
     }
@@ -241,7 +302,54 @@ class UserController extends Controller
             abort(403, 'You are not allowed to delete this account.');
         }
 
-        $user->delete();
+        // Records with restrict-on-delete foreign keys (payments are
+        // financial history and must be kept) make a bare delete fail
+        // with a 500. Refuse up front and point at suspension instead.
+        $restrictReferences = [
+            ['premium_payments', 'user_id', 'premium payments'],
+            ['school_batches', 'instructor_id', 'school batches'],
+            ['school_attendance', 'marked_by', 'attendance records'],
+            ['school_lesson_feedback', 'instructor_id', 'lesson feedback'],
+        ];
+        foreach ($restrictReferences as [$table, $column, $label]) {
+            if (Schema::hasTable($table) && DB::table($table)->where($column, $user->id)->exists()) {
+                return back()->with('error', "This account has {$label} on record and cannot be deleted. Suspend the account instead.");
+            }
+        }
+
+        try {
+            DB::transaction(function () use ($user) {
+                $record = User::lockForUpdate()->findOrFail($user->id);
+                // Non-cascading references cleaned up explicitly. Support
+                // tickets are kept (the admin inbox shows them as
+                // "Former user") and replying to one no longer notifies
+                // the deleted account.
+                $record->tokens()->delete();
+                if (Schema::hasTable('password_reset_tokens')) {
+                    DB::table('password_reset_tokens')->where('email', $record->email)->delete();
+                }
+                if (Schema::hasTable('sessions')) {
+                    DB::table('sessions')->where('user_id', $record->id)->delete();
+                }
+                $record->delete();
+            });
+        } catch (QueryException $e) {
+            // Any other restrict reference (e.g. lesson payments reached
+            // through cascaded bookings): refuse cleanly, nothing was
+            // partially deleted thanks to the transaction.
+            report($e);
+
+            return back()->with('error', 'This account has records that must be kept and cannot be deleted. Suspend the account instead.');
+        }
+
+        // Media files live outside the database transaction; clear them
+        // only after the account row is gone.
+        try {
+            $user->clearMediaCollection();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return redirect()->to('/admin/users')->with('success','User Deleted Successfully');
     }
 
@@ -251,8 +359,19 @@ class UserController extends Controller
         if (!$user->canBeManagedBy(auth()->user())) abort(403, 'You are not allowed to suspend this account.');
 
         $data = $request->validate(['suspension_reason' => ['nullable', 'string', 'max:500']]);
-        $user->update(['is_active' => false, 'suspended_at' => now(), 'suspension_reason' => $data['suspension_reason'] ?? null]);
+        $user->forceFill([
+            'is_active' => false,
+            'suspended_at' => now(),
+            'suspension_reason' => $data['suspension_reason'] ?? null,
+            // Rotating the remember token kills "remember me" cookies;
+            // existing web sessions are ended on their next request by
+            // the is_active checks in AuthenticateAdmin/LearnerSession.
+            'remember_token' => Str::random(60),
+        ])->save();
         $user->tokens()->delete();
+        if (Schema::hasTable('sessions')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
 
         return back()->with('success', 'Account suspended and active API sessions revoked.');
     }

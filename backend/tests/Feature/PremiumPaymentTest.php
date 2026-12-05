@@ -61,7 +61,7 @@ class PremiumPaymentTest extends TestCase {
         $this->assertSame('refunded',$p->refund_status);
         $this->assertNotNull($p->refunded_at);
         $this->assertFalse($user->fresh()->hasPremium());
-        $this->assertTrue($user->fresh()->premium_until->isPast());
+        $this->assertNull($user->fresh()->premium_until);
     }
 
     public function test_admin_can_view_premium_payment_history_and_refund_actions():void {

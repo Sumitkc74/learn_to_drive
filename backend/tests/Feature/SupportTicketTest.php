@@ -41,9 +41,12 @@ class SupportTicketTest extends TestCase
         $this->postJson('/api/support-tickets', ['type' => 'invalid'])->assertUnprocessable();
         $data = ['type' => 'Content report', 'subject' => 'Wrong image', 'message' => 'Please check'];
         $this->postJson('/api/support-tickets', $data + ['content_type' => 'vision-test', 'content_id' => 999999])->assertUnprocessable();
-        for ($i = 0; $i < 3; $i++) {
-            $this->postJson('/api/support-tickets', $data)->assertCreated();
+        // A Content report without content is now rejected.
+        $this->postJson('/api/support-tickets', $data)->assertUnprocessable();
+        $valid = array_merge($data, ['type' => 'Other']);
+        for ($i = 0; $i < 2; $i++) {
+            $this->postJson('/api/support-tickets', $valid)->assertCreated();
         }
-        $this->postJson('/api/support-tickets', $data)->assertStatus(429);
+        $this->postJson('/api/support-tickets', $valid)->assertStatus(429);
     }
 }

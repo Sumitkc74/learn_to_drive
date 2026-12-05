@@ -14,9 +14,22 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $school = $this->school($request);
-        $students = SchoolMembership::where('driving_school_id', $school->id)
+        $role = $this->membershipRole($request, $school);
+        $isManager = in_array($role, ['Owner', 'Manager'], true);
+        // Instructors see only students in their own batches, and no
+        // email addresses; Owner/Manager see the whole school.
+        $studentQuery = SchoolMembership::where('driving_school_id', $school->id)
             ->where('role', 'Student')
-            ->with('user:id,name,email,created_at')
+            ->when($role === 'Instructor', fn ($q) => $q->whereExists(function ($sub) use ($request, $school) {
+                $sub->selectRaw('1')->from('school_batch_members as bm')
+                    ->join('school_batches as b', 'b.id', '=', 'bm.school_batch_id')
+                    ->join('school_courses as c', 'c.id', '=', 'b.school_course_id')
+                    ->where('c.driving_school_id', $school->id)
+                    ->where('b.instructor_id', $request->user()->id)
+                    ->whereColumn('bm.user_id', 'school_memberships.user_id');
+            }));
+        $students = (clone $studentQuery)
+            ->with($isManager ? 'user:id,name,email,created_at' : 'user:id,name,created_at')
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
@@ -24,10 +37,12 @@ class DashboardController extends Controller
         return view('school.dashboard', [
             'school' => $school,
             'students' => $students,
-            'staff' => $school->memberships()->whereIn('role', ['Owner', 'Manager', 'Instructor'])->with('user:id,name,email,is_active')->paginate(20, ['*'], 'staff_page')->withQueryString(),
+            'staff' => $school->memberships()->whereIn('role', ['Owner', 'Manager', 'Instructor'])
+                ->with($isManager ? 'user:id,name,email,is_active' : 'user:id,name,is_active')
+                ->paginate(20, ['*'], 'staff_page')->withQueryString(),
             'schools' => $request->user()->schoolMembershipsForStaff()->whereHas('school', fn ($q) => $q->where('status', 'Approved'))->with('school')->get(),
-            'membershipRole' => $this->membershipRole($request, $school),
-            'studentCount' => SchoolMembership::where('driving_school_id', $school->id)->where('role', 'Student')->count(),
+            'membershipRole' => $role,
+            'studentCount' => (clone $studentQuery)->count(),
             'activeStaffCount' => SchoolMembership::where('driving_school_id', $school->id)->whereIn('role', ['Owner', 'Manager', 'Instructor'])->whereHas('user', fn ($q) => $q->where('is_active', true))->count(),
         ]);
     }
@@ -49,7 +64,18 @@ class DashboardController extends Controller
             $allowed = $role === 'Owner' ? ['Student', 'Instructor', 'Manager'] : ($role === 'Manager' ? ['Student', 'Instructor'] : []);
             abort_unless(in_array($member->role, $allowed, true), 403);
             $this->audit($request, $school, 'school.member_removed', $member->user_id, $member->role);
+            // Removal must not leave stale references: future batch
+            // rosters/capacity, batch-instructor pointers and pending
+            // join/invitation rows are cleared with the membership.
+            \App\Services\SchoolEnrollment::detachFutureBatches($school->id, $member->user_id);
+            if ($member->role === 'Instructor') {
+                \App\Services\SchoolEnrollment::clearInstructorBatches($school->id, $member->user_id);
+            }
+            \App\Services\SchoolEnrollment::clearPending($school->id, $member->user_id);
+            $removedUserId = $member->user_id;
             $member->delete();
+            \App\Services\SchoolNotifications::send($removedUserId,
+                'Your membership at '.$school->name.' was removed. Your learner account and learning history are unchanged.');
         });
         return redirect()->route('learn.school.dashboard', ['school_id' => $school->id])
             ->with('success', __('School membership removed. The learner account and learning history are unchanged.'));

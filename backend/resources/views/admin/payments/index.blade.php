@@ -19,14 +19,14 @@
         'items' => $payments,
         'sortOptions' => ['created_at' => 'Date', 'amount_paisa' => 'Amount', 'status' => 'Status', 'gateway' => 'Gateway'],
         'filters' => [
-            'status' => ['label' => 'Status', 'options' => ['Pending' => 'Pending', 'Paid' => 'Paid', 'Refunded' => 'Refunded', 'Rejected' => 'Rejected']],
+            'status' => ['label' => 'Status', 'options' => ['Pending' => 'Pending', 'Paid' => 'Paid', 'RefundRequested' => 'Refund requested', 'Refunded' => 'Refunded', 'Rejected' => 'Rejected', 'Initiation failed' => 'Initiation failed']],
             'gateway' => ['label' => 'Gateway', 'options' => ['khalti' => 'Khalti', 'esewa' => 'eSewa', 'manual' => 'Manual']],
         ],
     ])
 
     <div class="table-responsive">
         <table class="table table-hover align-middle">
-            <th scope="col"ead>
+            <thead>
                 <tr>
                     <th scope="col">User</th>
                     <th scope="col">Gateway</th>
@@ -75,8 +75,8 @@
                                     <input type="text" name="reason" class="form-control form-control-sm" placeholder="Rejection reason" aria-label="Rejection reason" maxlength="1000" style="min-width: 180px;">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
                                 </form>
-                            @elseif($payment->status === 'Paid')
-                                <form action="{{ route('admin.payments.refund', $payment) }}" method="POST" class="d-flex align-items-center gap-2" data-confirm="Refund this payment and revoke access?">
+                            @elseif(in_array($payment->status, ['Paid', 'RefundRequested'], true))
+                                <form action="{{ route('admin.payments.refund', $payment) }}" method="POST" class="d-flex align-items-center gap-2" data-confirm="{{ $payment->gateway === 'khalti' ? 'Refund this payment through Khalti and recompute access?' : 'Record this refund? Return the money outside the app first; this only records it and recomputes access.' }}">
                                     @csrf
                                     <input type="text" name="reason" class="form-control form-control-sm" placeholder="Refund reason" aria-label="Refund reason" maxlength="1000" style="min-width: 180px;">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Refund</button>
@@ -88,7 +88,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="text-muted text-center">No premium payments found.</td>
+                        <td colspan="8" class="text-muted text-center">No premium payments found.</td>
                     </tr>
                 @endforelse
             </tbody>

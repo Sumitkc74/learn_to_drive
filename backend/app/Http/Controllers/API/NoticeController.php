@@ -30,9 +30,11 @@ class NoticeController extends Controller
     //     }
     // }
 
-    public function index(){
+    public function index(Request $request){
         try {
-            $notices = Notice::visibleToLearners()->latest('publish_at')->get()->map(function($notice) {
+            $page = Notice::visibleToLearners()->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id')
+                ->paginate(min(100, max(1, (int) $request->query('per_page', 50))));
+            $notices = $page->getCollection()->map(function($notice) {
                 return [
                     'id' => $notice->id,
                     'title' => $notice->title,
@@ -52,7 +54,8 @@ class NoticeController extends Controller
 
             return response()->json([
                 'status' => true,
-                'data' => ['notices' => $notices]
+                'data' => ['notices' => $notices,
+                    'pagination' => ['current_page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()]]
             ], 200);
         } catch (\Exception $e) {
             return $this->sendError($e->getMessage());

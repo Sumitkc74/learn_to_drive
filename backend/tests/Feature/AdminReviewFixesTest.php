@@ -145,7 +145,7 @@ class AdminReviewFixesTest extends TestCase
         $backup = app(LocalBackup::class);
         $root = $backup->root();
         $id = (string) Str::uuid();
-        $sql = "-- dump\nCREATE TABLE `users` (`id` integer);\nCREATE TABLE `media` (`id` integer);\n";
+        $sql = "-- dump\nCREATE TABLE `users` (`id` integer);\nCREATE TABLE `media` (`id` integer);\n-- rows: `users`=0\n-- rows: `media`=0\n-- END OF BACKUP\n";
         $zipPath = $root.'/'.$id.'.zip';
         $zip = new ZipArchive();
         $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::EXCL);
@@ -160,7 +160,7 @@ class AdminReviewFixesTest extends TestCase
         $this->assertFalse($info['restore_verified']);
 
         $id2 = (string) Str::uuid();
-        $incomplete = "-- dump\nCREATE TABLE `users` (`id` integer);\n";
+        $incomplete = "-- dump\nCREATE TABLE `users` (`id` integer);\n-- rows: `users`=0\n-- END OF BACKUP\n";
         $zipPath2 = $root.'/'.$id2.'.zip';
         $zip2 = new ZipArchive();
         $zip2->open($zipPath2, ZipArchive::CREATE | ZipArchive::EXCL);
@@ -181,7 +181,7 @@ class AdminReviewFixesTest extends TestCase
         $root = $backup->root();
         $id = (string) Str::uuid();
         // pg_dump quotes identifiers only when it must: one quoted, one bare.
-        $sql = "-- dump\nCREATE TABLE public.\"users\" (\n    id integer\n);\nCREATE TABLE public.media (\n    id integer\n);\n";
+        $sql = "-- dump\nCREATE TABLE public.\"users\" (\n    id integer\n);\nCREATE TABLE public.media (\n    id integer\n);\n-- Learn to Drive backup complete\n";
         $zipPath = $root.'/'.$id.'.zip';
         $zip = new ZipArchive();
         $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::EXCL);
@@ -196,7 +196,7 @@ class AdminReviewFixesTest extends TestCase
         $this->assertFalse($info['restore_verified']);
 
         $id2 = (string) Str::uuid();
-        $incomplete = "-- dump\nCREATE TABLE public.users (\n    id integer\n);\n";
+        $incomplete = "-- dump\nCREATE TABLE public.users (\n    id integer\n);\n-- Learn to Drive backup complete\n";
         $zipPath2 = $root.'/'.$id2.'.zip';
         $zip2 = new ZipArchive();
         $zip2->open($zipPath2, ZipArchive::CREATE | ZipArchive::EXCL);

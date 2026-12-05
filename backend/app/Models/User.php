@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\TracksCreator;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -66,6 +67,47 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'last_login_at' => 'datetime',
     ];
 
+    /**
+     * Emails are stored trimmed and lowercased so the unique index, login
+     * lookups, and Google matching all agree on one canonical form
+     * (Postgres unique indexes are case-sensitive).
+     */
+    public static function normalizeEmail(?string $email): ?string
+    {
+        return $email === null ? null : mb_strtolower(trim($email));
+    }
+
+    protected function email(): Attribute
+    {
+        return Attribute::make(
+            set: fn ($value) => is_string($value) ? self::normalizeEmail($value) : $value,
+        );
+    }
+
+    /** Case-insensitive lookup, tolerant of pre-normalization stored rows. */
+    public static function findByEmailInsensitive(?string $email): ?self
+    {
+        $normalized = self::normalizeEmail($email);
+        if ($normalized === null || $normalized === '') {
+            return null;
+        }
+
+        return static::whereRaw('LOWER(email) = ?', [$normalized])->orderBy('id')->first();
+    }
+
+    /** True when another account already uses this email in any case. */
+    public static function emailTakenByAnother(?string $email, ?int $ignoreId = null): bool
+    {
+        $normalized = self::normalizeEmail($email);
+        if ($normalized === null || $normalized === '') {
+            return false;
+        }
+
+        return static::whereRaw('LOWER(email) = ?', [$normalized])
+            ->when($ignoreId !== null, fn ($query) => $query->whereKeyNot($ignoreId))
+            ->exists();
+    }
+
     public function getAvatarUrlAttribute(): string
     {
         return $this->getFirstMediaUrl() ?: asset('dist/img/avatar.png');
@@ -74,7 +116,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     public function hasPremium(): bool
     {
         return $this->is_active && (in_array($this->role,['Admin','PremiumUser']) || $this->premium_until?->isFuture()
-            || $this->schoolMemberships()->where('role','Student')->where(fn($q)=>$q->where('enrollment_status','Active')->orWhereNull('enrollment_status'))->whereHas('school',fn($q)=>$q->where('status','Approved'))->exists());
+            || $this->schoolMemberships()->where('role','Student')->where(fn($q)=>$q->where('enrollment_status','Active')->orWhereNull('enrollment_status'))->where(fn($q)=>$q->whereNull('enrollment_ends_at')->orWhere('enrollment_ends_at','>',now()))->whereHas('school',fn($q)=>$q->where('status','Approved'))->exists());
     }
 
     public function canBeManagedBy(User $actor): bool

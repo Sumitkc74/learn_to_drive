@@ -53,7 +53,7 @@ class NoticeController extends Controller
     //add notice to database
     public function insertNotice(Request $request)
     {
-        $sanitized = $request->validate($this->rules());
+        $sanitized = $this->validatedNotice($request);
         Notice::create($sanitized);
         return redirect()->to('/admin/notices')->with('success','Notice Added Successfully');
     }
@@ -68,7 +68,7 @@ class NoticeController extends Controller
     //update notice to database
     public function updateNotice(Request $request, $id)
     {
-        $sanitized = $request->validate($this->rules());
+        $sanitized = $this->validatedNotice($request);
         Notice::findOrFail($id)->update($sanitized);
         return redirect()->to('/admin/notices')->with('success','Notice Updated successfully');
     }
@@ -86,14 +86,12 @@ class NoticeController extends Controller
     {
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1', 'max:50', 'distinct'],
-            'ids.*' => ['integer', 'exists:notices,id'],
+            'ids.*' => ['integer', 'min:1'],
         ]);
 
-        foreach ($data['ids'] as $id) {
-            Notice::findOrFail($id)->delete();
-        }
+        $result = \App\Support\BulkDelete::run(Notice::class, $data['ids']);
 
-        return redirect()->back()->with('success', trans_choice(':count notice moved to Trash.|:count notices moved to Trash.', count($data['ids']), ['count' => count($data['ids'])]));
+        return redirect()->back()->with('success', \App\Support\BulkDelete::message(trans_choice(':count notice moved to Trash.|:count notices moved to Trash.', $result['deleted'], ['count' => $result['deleted']]), $result['missing']));
     }
 
     public function restoreNotice($id)
@@ -130,7 +128,32 @@ class NoticeController extends Controller
             'link' => ['nullable', 'url:http,https', 'max:2048'],
             'status' => ['required', 'in:Draft,Published,Archived'],
             'publish_at' => ['nullable', 'date'],
-            'expires_at' => request('status') === 'Published' ? ['nullable', 'date', 'after:now'] : ['nullable', 'date'],
+            'expires_at' => ['nullable', 'date'],
         ];
+    }
+
+    /**
+     * The form shows Nepal wall-clock time; storage is UTC. Convert on
+     * the way in and validate the window on the converted values
+     * (finding 33).
+     */
+    private function validatedNotice(Request $request): array
+    {
+        $sanitized = $request->validate($this->rules());
+        foreach (['publish_at', 'expires_at'] as $field) {
+            $sanitized[$field] = !empty($sanitized[$field])
+                ? \Illuminate\Support\Carbon::parse($sanitized[$field], 'Asia/Kathmandu')->utc()
+                : null;
+        }
+        $errors = [];
+        if ($sanitized['publish_at'] && $sanitized['expires_at']
+            && !$sanitized['expires_at']->gt($sanitized['publish_at'])) {
+            $errors['expires_at'] = 'The expiration date must be after the publish date.';
+        } elseif ($sanitized['status'] === 'Published' && $sanitized['expires_at']
+            && !$sanitized['expires_at']->isFuture()) {
+            $errors['expires_at'] = 'The expiration date must be in the future for a published notice.';
+        }
+        if ($errors) throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        return $sanitized;
     }
 }

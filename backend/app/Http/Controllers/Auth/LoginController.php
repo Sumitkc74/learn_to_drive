@@ -32,6 +32,7 @@ class LoginController extends Controller
 
     public function logout(Request $request)
     {
+        $request->session()->forget('admin_ai_chat_history');
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

@@ -48,6 +48,6 @@ class ScreenImportedContent implements ShouldQueue {
     }
     public function failed(?\Throwable $error): void {
         $class = $this->kind === 'notice' ? \App\Models\GovernmentNoticeImport::class : \App\Models\LearningContentImport::class;
-        $class::where('id',$this->id)->where('ai_status','Running')->update(['ai_status'=>'Failed','ai_activity_at'=>now(),'ai_report'=>'AI screening stopped. Retry the screening.']);
+        $class::where('id',$this->id)->where('status','Pending')->where('ai_status','Running')->update(['ai_status'=>'Failed','ai_activity_at'=>now(),'ai_report'=>'AI screening stopped. Retry the screening.']);
     }
 }

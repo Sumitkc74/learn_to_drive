@@ -10,6 +10,10 @@
 {{ __('Next: no action needed. Premium is active.') }}
 @elseif($payment->status === 'Paid')
 {{ __('Next: renew Premium from the Premium page if you still want access.') }}
+@elseif($payment->status === 'Refunded')
+{{ __('Next: no action needed. This payment was refunded.') }}
+@elseif($payment->status === 'RefundRequested')
+{{ __('Next: no action needed. A refund is being processed.') }}
 @elseif($payment->status === 'Rejected')
 {{ __('Next: submit a new manual payment from the Premium page if you still want Premium.') }}
 @elseif($payment->status === 'Initiation failed')

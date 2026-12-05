@@ -13,6 +13,11 @@
                     <input id="email" type="email" name="email" value="{{ old('email', $user->email) }}"
                         class="form-control @error('email') is-invalid @enderror" required>
                     @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    <label for="email_current_password" class="mt-3">Current Password</label>
+                    <input id="email_current_password" type="password" name="current_password"
+                        class="form-control @error('current_password') is-invalid @enderror"
+                        autocomplete="current-password" required>
+                    @error('current_password')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     <p class="text-muted small mt-2 mb-0">The new address will be marked as not verified until email verification is enabled.</p>
                 </div>
                 <div class="modal-footer">

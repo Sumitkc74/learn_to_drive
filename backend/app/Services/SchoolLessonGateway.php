@@ -58,9 +58,12 @@ class SchoolLessonGateway {
             $status=in_array($booking->status,['Booked','Completed'],true)?'Paid':'RefundRequested';
             $split=[];
             if($status==='Paid'){
-                // The split uses the school's agreed rate at payment time;
-                // a later rate change never rewrites a recorded split.
-                $percent=$booking->lesson?->vehicle?->school?->effectiveCommissionPercent() ?? (int)config('schools.commission_percent');
+                // The split uses the rate snapshotted at booking time
+                // (copied to the payment at checkout for legacy
+                // bookings); only a booking with no snapshot at all
+                // falls back to the school's current agreed rate.
+                $percent=$locked->commission_percent_snapshot ?? $booking->commission_percent_snapshot
+                    ?? $booking->lesson?->vehicle?->school?->effectiveCommissionPercent() ?? (int)config('schools.commission_percent');
                 $split['commission_paisa']=(int)round($locked->amount_paisa*$percent/100);
                 $split['school_payout_paisa']=$locked->amount_paisa-$split['commission_paisa'];
             }

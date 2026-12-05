@@ -6,7 +6,8 @@
         </header>
         <div id="adminChatHistory" class="admin-chat__history" role="log" aria-live="polite" aria-relevant="additions" tabindex="0">
             <p class="admin-chat__hint">Ask about support tickets, learner issues, content reviews or admin workflows.</p>
-            @foreach(array_slice(session('admin_ai_chat_history', []), -20) as $entry)
+            @php($chatHistory = session('admin_ai_chat_history.'.auth()->id(), []))
+            @foreach(array_slice(is_array($chatHistory) && array_is_list($chatHistory) ? $chatHistory : [], -20) as $entry)
                 <div class="admin-chat__message"><strong>{{ $entry['role'] === 'user' ? 'You' : 'AI assistant' }}</strong><p>{{ $entry['text'] }}</p>
                     @foreach($entry['sources'] ?? [] as $source)<a href="{{ $source['url'] }}">{{ $source['label'] }}</a><br>@if(isset($source['id']))<button type="button" data-chat-ticket="{{ $source['id'] }}">Draft reply for #{{ $source['id'] }}</button>@endif @endforeach
                 </div>

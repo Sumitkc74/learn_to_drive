@@ -21,6 +21,9 @@ class Kernel extends ConsoleKernel
         $schedule->command('packages:mark-completed')->dailyAt('02:35')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('lessons:generate-recurring')->dailyAt('02:10')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('waitlist:advance-expired-holds')->hourly()->withoutOverlapping();
+        $schedule->command('practice:finalize-expired-mocks')->everyFiveMinutes()->withoutOverlapping();
+        $schedule->command('notices:dispatch-due-notifications')->everyFiveMinutes()->withoutOverlapping();
+        $schedule->command('schools:expire-enrollments')->dailyAt('02:40')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('backup:r2')->dailyAt('04:00')->timezone('Asia/Kathmandu')->withoutOverlapping();
         if (\Illuminate\Support\Facades\Schema::hasTable('scraping_sources')) {
             foreach(app(\App\Services\ScrapingSourceSettings::class)->all() as $key=>$source) {

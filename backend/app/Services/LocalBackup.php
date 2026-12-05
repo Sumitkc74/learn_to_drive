@@ -41,20 +41,41 @@ class LocalBackup {
             else {
                 $manifest['database.sqlite']=hash_file('sha256',$dbPath);$zip->addFile($dbPath,'database.sqlite');
             }
-            foreach(['public','protected-media','learning-content'] as $diskName) {
+            // Include every disk production media can live on, s3 (the
+            // public R2 bucket) included. If media rows reference a disk
+            // this backup cannot copy, fail loudly instead of producing
+            // a verified-but-incomplete archive (finding 11).
+            $disks=['public','protected-media','learning-content'];
+            if(config('filesystems.disks.s3.bucket')) $disks[]='s3';
+            $referenced=\Illuminate\Support\Facades\Schema::hasTable('media')
+                ? DB::table('media')->distinct()->pluck('disk')->all() : [];
+            $missingDisks=array_diff($referenced,$disks);
+            if($missingDisks!==[]) throw new RuntimeException('Backup cannot include media on disk(s): '.implode(', ',$missingDisks).'. Configure the disk before backing up.');
+            $manifest['disks_included']=$disks;
+            $manifest['media_referenced_disks']=$referenced;
+            $tempFiles=[];
+            foreach($disks as $diskName) {
                 $disk=Storage::disk($diskName);
                 foreach($disk->allFiles() as $file) {
                     if($diskName==='learning-content' && (str_starts_with($file,'pdf-previews/') || str_starts_with($file,'translation-builds/') || str_starts_with($file,'backups/'))) continue;
                     $name='files/'.$diskName.'/'.$file;
-                    // The learning-content disk is remote: hash and zip
-                    // the downloaded bytes instead of a local path.
-                    $contents=$disk->get($file);
-                    $manifest[$name]=hash('sha256',$contents);
-                    if(!$zip->addFromString($name,$contents)) throw new RuntimeException('Could not add an upload.');
+                    // Remote disks: stream to a temp file and hash/zip
+                    // that instead of loading whole objects into memory.
+                    $stream=$disk->readStream($file);
+                    if($stream===null) throw new RuntimeException('Could not read an upload for backup: '.$name);
+                    $temp=tempnam(sys_get_temp_dir(),'ltd-backup-');
+                    $out=fopen($temp,'wb');
+                    stream_copy_to_stream($stream,$out);
+                    fclose($stream); fclose($out);
+                    $tempFiles[]=$temp;
+                    $manifest[$name]=hash_file('sha256',$temp);
+                    if(!$zip->addFile($temp,$name)) throw new RuntimeException('Could not add an upload.');
                 }
             }
             $zip->addFromString('manifest.json',json_encode($manifest));
-            if(!$zip->close()) throw new RuntimeException('Could not finish backup archive.');
+            $closed=$zip->close();
+            foreach($tempFiles ?? [] as $temp) if(is_file($temp)) unlink($temp);
+            if(!$closed) throw new RuntimeException('Could not finish backup archive.');
             if($driver==='sqlite' && $version!==$pdo->query('PRAGMA data_version')->fetchColumn()) throw new RuntimeException('Database changed during backup. Retry during a quiet period.');
             $info['status']='Created';$info['files']=count(array_filter(array_keys($manifest),fn($key)=>str_starts_with($key,'files/')));$info['sha256']=hash_file('sha256',$zipPath);
             file_put_contents($root.'/'.$id.'.json',json_encode($info));
@@ -74,6 +95,11 @@ class LocalBackup {
      * Values are quoted with PDO::quote; the application stores no blobs
      * in the database (uploads live on disk), so quoted text is safe here.
      */
+    /** fwrite that fails loudly on a short/failed write (finding 39). */
+    private function writeAll($handle, string $data): void {
+        $written=fwrite($handle,$data);
+        if($written===false || $written<strlen($data)) throw new RuntimeException('Could not write backup file (disk full?).');
+    }
     private function dumpMysql(\PDO $pdo, string $path): array {
         $handle=fopen($path,'wb');
         if($handle===false) throw new RuntimeException('Could not create backup file.');
@@ -82,34 +108,43 @@ class LocalBackup {
         try {
             if(!$pdo->inTransaction()) { $pdo->beginTransaction(); $started=true; }
             $tables=$pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(\PDO::FETCH_COLUMN);
-            fwrite($handle,"-- Learn to Drive database backup\n-- Created: ".now()->toIso8601String()."\n-- Driver: mysql\n\nSET FOREIGN_KEY_CHECKS=0;\n");
+            $this->writeAll($handle,"-- Learn to Drive database backup\n-- Created: ".now()->toIso8601String()."\n-- Driver: mysql\n\nSET FOREIGN_KEY_CHECKS=0;\n");
             foreach($tables as $table) {
                 $create=$pdo->query('SHOW CREATE TABLE '.$this->quoteMysqlIdentifier($table))->fetch(\PDO::FETCH_ASSOC);
                 $createSql=$create['Create Table'] ?? null;
                 if(!is_string($createSql)) throw new RuntimeException('Could not read table definition for '.$table.'.');
-                fwrite($handle,"\nDROP TABLE IF EXISTS ".$this->quoteMysqlIdentifier($table).";\n".$createSql.";\n");
+                $this->writeAll($handle,"\nDROP TABLE IF EXISTS ".$this->quoteMysqlIdentifier($table).";\n".$createSql.";\n");
                 $count=(int)$pdo->query('SELECT COUNT(*) FROM '.$this->quoteMysqlIdentifier($table))->fetchColumn();
-                $rows[$table]=$count;
-                if($count===0) continue;
+                // Stable pagination: order by primary key (or every column
+                // when the table has none) so LIMIT/OFFSET cannot skip or
+                // repeat rows.
+                $pk=$pdo->query("SELECT COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=".$pdo->quote($table)." AND CONSTRAINT_NAME='PRIMARY' ORDER BY ORDINAL_POSITION")->fetchAll(\PDO::FETCH_COLUMN);
+                if($pk===[]) $pk=$pdo->query('SHOW COLUMNS FROM '.$this->quoteMysqlIdentifier($table))->fetchAll(\PDO::FETCH_COLUMN);
+                $orderBy=' ORDER BY '.implode(',',array_map(fn($c)=>$this->quoteMysqlIdentifier($c),$pk));
+                $dumped=0;
                 $offset=0;
                 while($offset<$count) {
-                    $batch=$pdo->query('SELECT * FROM '.$this->quoteMysqlIdentifier($table).' LIMIT 500 OFFSET '.$offset)->fetchAll(\PDO::FETCH_ASSOC);
+                    $batch=$pdo->query('SELECT * FROM '.$this->quoteMysqlIdentifier($table).$orderBy.' LIMIT 500 OFFSET '.$offset)->fetchAll(\PDO::FETCH_ASSOC);
                     if($batch===[]) break;
                     $columns=array_keys($batch[0]);
                     $values=[];
                     foreach($batch as $row) $values[]='('.implode(',',array_map(fn($value)=>$value===null?'NULL':$pdo->quote((string)$value),array_values($row))).')';
-                    fwrite($handle,'INSERT INTO '.$this->quoteMysqlIdentifier($table).' ('.implode(',',array_map(fn($column)=>$this->quoteMysqlIdentifier($column),$columns)).') VALUES '.implode(',',$values).";\n");
+                    $this->writeAll($handle,'INSERT INTO '.$this->quoteMysqlIdentifier($table).' ('.implode(',',array_map(fn($column)=>$this->quoteMysqlIdentifier($column),$columns)).') VALUES '.implode(',',$values).";\n");
+                    $dumped+=count($batch);
                     $offset+=count($batch);
                 }
+                if($dumped!==$count) throw new RuntimeException('Backup row count mismatch for table '.$table.'.');
+                $rows[$table]=$dumped;
+                $this->writeAll($handle,'-- rows: `'.$table.'`='.$dumped."\n");
             }
-            fwrite($handle,"\nSET FOREIGN_KEY_CHECKS=1;\n");
+            $this->writeAll($handle,"\nSET FOREIGN_KEY_CHECKS=1;\n-- END OF BACKUP\n");
             if($started) $pdo->commit();
         } catch(\Throwable $e) {
             if($started && $pdo->inTransaction()) $pdo->rollBack();
             fclose($handle);
             throw $e;
         }
-        fclose($handle);
+        if(!fclose($handle)) throw new RuntimeException('Could not finish backup file.');
         return $rows;
     }
     private function quoteMysqlIdentifier(string $name): string {
@@ -136,21 +171,37 @@ class LocalBackup {
         $sslmode=(string)($connection->getConfig('sslmode') ?? 'prefer');
         if($database==='' || $username==='') throw new RuntimeException('Postgres backup needs a configured database and username.');
         $pdo=$connection->getPdo();
-        $tables=$pdo->query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")->fetchAll(\PDO::FETCH_COLUMN);
-        $rows=[];
-        foreach($tables as $table) $rows[$table]=(int)$pdo->query('SELECT COUNT(*) FROM '.$this->quotePostgresIdentifier($table))->fetchColumn();
-        $handle=fopen($path,'wb');
-        if($handle===false) throw new RuntimeException('Could not create backup file.');
-        $process=new Process(['pg_dump','--no-owner','--no-privileges','--no-comments','--schema=public','--format=plain','-w','--host='.$host,'--port='.$port,'--username='.$username,'--dbname='.$database],null,['PGPASSWORD'=>$password,'PGSSLMODE'=>$sslmode]);
-        $process->setTimeout(300);
+        // Counts and pg_dump share one exported snapshot, so the manifest
+        // row counts describe the dump exactly (finding 39). When the
+        // caller already holds a transaction (tests), its snapshot is
+        // used as-is.
+        $started=false;
+        if(!$pdo->inTransaction()) { $pdo->exec('BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ'); $started=true; }
         try {
-            $process->run(function ($type,$buffer) use ($handle) { if($type===Process::OUT) fwrite($handle,$buffer); });
+            $snapshot=$pdo->query('SELECT pg_export_snapshot()')->fetchColumn();
+            $tables=$pdo->query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")->fetchAll(\PDO::FETCH_COLUMN);
+            $rows=[];
+            foreach($tables as $table) $rows[$table]=(int)$pdo->query('SELECT COUNT(*) FROM '.$this->quotePostgresIdentifier($table))->fetchColumn();
+            $handle=fopen($path,'wb');
+            if($handle===false) throw new RuntimeException('Could not create backup file.');
+            $args=['pg_dump','--no-owner','--no-privileges','--no-comments','--schema=public','--format=plain','-w','--host='.$host,'--port='.$port,'--username='.$username,'--dbname='.$database];
+            if(is_string($snapshot) && $snapshot!=='') $args[]='--snapshot='.$snapshot;
+            $process=new Process($args,null,['PGPASSWORD'=>$password,'PGSSLMODE'=>$sslmode]);
+            $process->setTimeout(300);
+            try {
+                $process->run(function ($type,$buffer) use ($handle) { if($type===Process::OUT) $this->writeAll($handle,$buffer); });
+                if($process->isSuccessful()) $this->writeAll($handle,"\n-- Learn to Drive backup complete\n");
+            } catch(\Throwable $e) {
+                throw new RuntimeException('pg_dump failed: '.$e->getMessage(),0,$e);
+            } finally { fclose($handle); }
+            if(!$process->isSuccessful()) throw new RuntimeException('pg_dump failed: '.trim($process->getErrorOutput() ?: 'pg_dump exited with code '.$process->getExitCode()));
+            if(!is_file($path) || filesize($path)===0) throw new RuntimeException('pg_dump produced an empty backup file.');
+            if($started) $pdo->exec('COMMIT');
+            return $rows;
         } catch(\Throwable $e) {
-            throw new RuntimeException('pg_dump failed: '.$e->getMessage(),0,$e);
-        } finally { fclose($handle); }
-        if(!$process->isSuccessful()) throw new RuntimeException('pg_dump failed: '.trim($process->getErrorOutput() ?: 'pg_dump exited with code '.$process->getExitCode()));
-        if(!is_file($path) || filesize($path)===0) throw new RuntimeException('pg_dump produced an empty backup file.');
-        return $rows;
+            if($started && $pdo->inTransaction()) $pdo->exec('ROLLBACK');
+            throw $e;
+        }
     }
     private function quotePostgresIdentifier(string $name): string {
         return '"'.str_replace('"','""',$name).'"';
@@ -184,15 +235,31 @@ class LocalBackup {
         if($path===null) throw new RuntimeException('Backup is not verified or its archive is missing.');
         $keep=max(1,$keep);
         $disk=Storage::disk('learning-content');
-        $key='backups/'.now()->format('Y-m-d-His').'-'.basename($path);
-        $stream=fopen($path,'rb');
-        if($stream===false) throw new RuntimeException('Could not read backup archive.');
-        try { $disk->put($key,$stream); } finally { fclose($stream); }
+        // Deterministic key per backup: a retry overwrites/skips the same
+        // object instead of consuming another keep-N slot (finding 38).
+        $key='backups/'.basename($path);
+        if(!$disk->exists($key) || $disk->size($key)!==filesize($path)) {
+            $stream=fopen($path,'rb');
+            if($stream===false) throw new RuntimeException('Could not read backup archive.');
+            try { $disk->put($key,$stream); } finally { fclose($stream); }
+        }
         if($disk->size($key)!==filesize($path)) { $disk->delete($key); throw new RuntimeException('Remote backup size mismatch.'); }
         $metadata=$this->root().'/'.$id.'.json';$info=json_decode(file_get_contents($metadata),true);
         $info['r2_key']=$key;$info['r2_uploaded_at']=now()->toIso8601String();file_put_contents($metadata,json_encode($info));
         $this->pruneRemote($disk,$keep);
+        $this->pruneLocal($keep,$id);
         return $key;
+    }
+    /** Prune local archives/metadata beyond the retention count. */
+    public function pruneLocal(int $keep, ?string $exceptId=null): void {
+        $entries=array_values(array_filter($this->entries(),fn($e)=>is_array($e) && isset($e['id'])));
+        foreach(array_slice($entries,max(1,$keep)) as $old) {
+            if($exceptId!==null && $old['id']===$exceptId) continue;
+            $archive=$this->root().'/'.$this->archiveFile($old);
+            if(is_file($archive)) unlink($archive);
+            $metadata=$this->root().'/'.$old['id'].'.json';
+            if(is_file($metadata)) unlink($metadata);
+        }
     }
     private function pruneRemote($disk, int $keep): void {
         $files=$disk->files('backups');
@@ -276,14 +343,37 @@ class LocalBackup {
                 // so the table name may or may not be quoted.
                 $sql=$zip->getFromName('database.sql');
                 if(!is_string($sql) || $sql==='') throw new RuntimeException('Backup database dump is empty.');
-                foreach($manifest['database_tables'] ?? [] as $table) {
-                    if(($info['driver'] ?? null)==='pgsql') {
-                        // pg_dump quotes identifiers only when it must.
-                        $found=preg_match('/CREATE TABLE public\."?'.preg_quote($table,'/').'"? \(/',$sql)===1;
-                    } else {
-                        $found=str_contains($sql,'CREATE TABLE `'.$table.'`');
+                // A truncated dump must fail: require the completion
+                // marker and per-table row counts matching the manifest
+                // (finding 39), not just CREATE TABLE presence.
+                $expectedRows=$manifest['database_rows'] ?? [];
+                if(($info['driver'] ?? null)==='pgsql') {
+                    if(!str_contains($sql,'-- Learn to Drive backup complete')) throw new RuntimeException('Backup dump is incomplete (missing completion marker).');
+                    $copyCounts=[];
+                    if(preg_match_all('/^COPY public\."?([A-Za-z0-9_]+)"? \([^)]*\) FROM stdin;$/m',$sql,$matches,PREG_OFFSET_CAPTURE)) {
+                        foreach($matches[1] as $i=>$match) {
+                            $start=$matches[0][$i][1]+strlen($matches[0][$i][0]);
+                            $end=strpos($sql,"\n\\.\n",$start);
+                            if($end===false) throw new RuntimeException('Backup dump is truncated in table '.$match[0].'.');
+                            $body=trim(substr($sql,$start,$end-$start),"\n");
+                            $copyCounts[$match[0]]=$body==='' ? 0 : substr_count($body,"\n")+1;
+                        }
                     }
-                    if(!$found) throw new RuntimeException('Backup dump is missing table '.$table.'.');
+                    foreach($manifest['database_tables'] ?? [] as $table) {
+                        $found=preg_match('/CREATE TABLE public\."?'.preg_quote($table,'/').'"? \(/',$sql)===1;
+                        if(!$found) throw new RuntimeException('Backup dump is missing table '.$table.'.');
+                        if(isset($expectedRows[$table]) && ($copyCounts[$table] ?? 0)!==(int)$expectedRows[$table])
+                            throw new RuntimeException('Backup dump row count mismatch for table '.$table.'.');
+                    }
+                } else {
+                    if(!str_contains($sql,'-- END OF BACKUP')) throw new RuntimeException('Backup dump is incomplete (missing completion marker).');
+                    foreach($manifest['database_tables'] ?? [] as $table) {
+                        if(!str_contains($sql,'CREATE TABLE `'.$table.'`')) throw new RuntimeException('Backup dump is missing table '.$table.'.');
+                        if(isset($expectedRows[$table])
+                            && preg_match('/^-- rows: `'.preg_quote($table,'/').'`=(\d+)$/m',$sql,$m)!==1
+                            || (isset($expectedRows[$table]) && (int)($m[1] ?? -1)!==(int)$expectedRows[$table]))
+                            throw new RuntimeException('Backup dump row count mismatch for table '.$table.'.');
+                    }
                 }
                 $info['restore_verified']=false;
             } else {
@@ -291,7 +381,9 @@ class LocalBackup {
                 $pdo=new \PDO('sqlite:'.$restore);
                 if($pdo->query('PRAGMA integrity_check')->fetchColumn()!=='ok') throw new RuntimeException('Restored database integrity check failed.');
                 foreach($pdo->query('SELECT id, disk, file_name FROM media') as $media) {
-                    if(in_array($media['disk'],['public','protected-media']) && !isset($manifest['files/'.$media['disk'].'/'.$media['id'].'/'.$media['file_name']])) throw new RuntimeException('Backup is missing referenced media.');
+                    if(isset($manifest['disks_included']) && !in_array($media['disk'],$manifest['disks_included'],true))
+                        throw new RuntimeException('Backup does not include media disk '.$media['disk'].'.');
+                    if(in_array($media['disk'],['public','protected-media','s3'],true) && !isset($manifest['files/'.$media['disk'].'/'.$media['id'].'/'.$media['file_name']])) throw new RuntimeException('Backup is missing referenced media.');
                 }
                 foreach($pdo->query('SELECT file_path FROM learning_content_imports WHERE file_path IS NOT NULL') as $record) {
                     if(!isset($manifest['files/learning-content/'.$record['file_path']])) throw new RuntimeException('Backup is missing a review file.');

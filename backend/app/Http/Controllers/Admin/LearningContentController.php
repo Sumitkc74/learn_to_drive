@@ -58,7 +58,7 @@ class LearningContentController extends Controller
 
     public function extract(LearningContentImport $resource)
     {
-        abort_unless($resource->kind === 'traffic-sign-sheet' && $resource->status !== 'Rejected' && $resource->file_path, 404);
+        abort_unless($resource->kind === 'traffic-sign-sheet' && $resource->status === 'Approved' && $resource->file_path, 404);
         LearningContentStorage::diskOrAbort();
         abort_if(LearningContentStorage::unavailable($resource), 503, LearningContentStorage::UNAVAILABLE_MESSAGE);
         abort_unless(LearningContentStorage::hasStoredFile($resource), 404);
@@ -81,7 +81,7 @@ class LearningContentController extends Controller
         abort_unless(function_exists('imagecreatefromstring'), 503, 'Enable the PHP GD extension to extract signs.');
         DB::transaction(function () use ($resource, $data) {
             $source = LearningContentImport::lockForUpdate()->findOrFail($resource->id);
-            abort_unless($source->kind === 'traffic-sign-sheet' && $source->status !== 'Rejected' && $source->file_path, 409);
+            abort_unless($source->kind === 'traffic-sign-sheet' && $source->status === 'Approved' && $source->file_path, 409, 'Approve the saved reference first.');
             LearningContentStorage::diskOrAbort();
             abort_unless(LearningContentStorage::hasStoredFile($source), 409);
             $bytes = LearningContentStorage::storedBytes($source);

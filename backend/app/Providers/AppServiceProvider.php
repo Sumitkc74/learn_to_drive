@@ -69,6 +69,11 @@ class AppServiceProvider extends ServiceProvider
         LearningContentImport::observe(AdminAuditObserver::class);
         PdfQuestionImport::observe(AdminAuditObserver::class);
         PdfExtractionRun::observe(AdminAuditObserver::class);
+        // Major content types get the same audit trail (incl. deletes).
+        foreach ([\App\Models\TrafficSign::class, \App\Models\VisionTest::class, \App\Models\Tutorial::class,
+                  \App\Models\ExamPaper::class, \App\Models\ExamInformation::class] as $contentClass) {
+            $contentClass::observe(AdminAuditObserver::class);
+        }
         \Illuminate\Support\Facades\View::composer('learner.layout', function ($view) {
             $view->with('learnerNotifications', \App\Support\LearnerNotifications::data());
         });

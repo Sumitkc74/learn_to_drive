@@ -14,11 +14,13 @@ class LearnerProgress
         $sessions = $correct = $answered = 0;
         if ($userId) {
             foreach (LearnerPracticeAttempt::where('user_id', $userId)->whereNotNull('completed_at')
-                ->select(['completed_at', 'questions', 'score'])->cursor() as $attempt) {
+                ->select(['completed_at', 'questions', 'answers', 'score'])->cursor() as $attempt) {
                 $days[$attempt->completed_at->timezone('Asia/Kathmandu')->toDateString()] = true;
                 $sessions++;
                 $correct += $attempt->score;
-                $answered += count($attempt->questions);
+                // Unanswered questions in a timed-out mock are not
+                // "answered" (accuracy denominator).
+                $answered += collect($attempt->answers ?? [])->filter(fn ($a) => $a !== '' && $a !== null)->count();
             }
         }
         $done = isset($days[$today->toDateString()]);

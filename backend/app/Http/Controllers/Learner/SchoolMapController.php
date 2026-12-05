@@ -316,7 +316,7 @@ class SchoolMapController extends Controller
                 __('Instructors cannot book class packages at their own school.')]);
         }
         if (!$membership || $membership->role !== 'Student'
-            || ($membership->enrollment_status ?? 'Active') !== 'Active') {
+            || !$membership->isEnrollmentActive()) {
             throw ValidationException::withMessages(['days' =>
                 __('Enroll at this school before booking a class package.')]);
         }
@@ -841,13 +841,28 @@ class SchoolMapController extends Controller
 
     public function joinRequest(Request $request, int $school)
     {
-        $school = DrivingSchool::whereKey($school)->where('status', 'Approved')->firstOrFail();
         $user = $request->user();
-        if ($user->schoolMemberships()->where('driving_school_id', $school->id)->exists())
-            throw ValidationException::withMessages(['school' => __('You are already a member of this school.')]);
-        if (SchoolJoinRequest::where('driving_school_id', $school->id)->where('user_id', $user->id)->where('status', 'Pending')->exists())
-            throw ValidationException::withMessages(['school' => __('You already have a pending request to join this school.')]);
-        SchoolJoinRequest::create(['driving_school_id' => $school->id, 'user_id' => $user->id, 'status' => 'Pending']);
+        // Admins and inactive accounts never become fee-owing students.
+        abort_if($user->role === 'Admin' || !$user->is_active, 403);
+        DB::transaction(function () use ($school, $user) {
+            $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
+                ->lockForUpdate()->firstOrFail();
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            // Stale pending requests expire instead of blocking forever.
+            \App\Services\SchoolEnrollment::expireStaleJoinRequests($school->id, $user->id);
+            if ($user->schoolMemberships()->where('driving_school_id', $school->id)->exists())
+                throw ValidationException::withMessages(['school' => __('You are already a member of this school.')]);
+            if (SchoolJoinRequest::where('driving_school_id', $school->id)->where('user_id', $user->id)->where('status', 'Pending')->exists())
+                throw ValidationException::withMessages(['school' => __('You already have a pending request to join this school.')]);
+            // Snapshot the fee quoted now and an expiry; approval later
+            // applies these terms, not whatever the fee is then. The
+            // pending_key unique column is the race-proof dedupe.
+            SchoolJoinRequest::create(['driving_school_id' => $school->id, 'user_id' => $user->id,
+                'status' => 'Pending', 'enrollment_fee_paisa' => $school->effectiveEnrollmentFeePaisa(),
+                'expires_at' => now()->addDays(30), 'pending_key' => $school->id.':'.$user->id]);
+            \App\Services\SchoolEnrollment::notifyStaff($school->id,
+                $user->name.' asked to join '.$school->name.'. Review the request in your school centre.');
+        });
         return $request->expectsJson()
             ? response()->json(['message' => __('Join request sent. The school will review it.')])
             : back()->with('success', __('Join request sent. The school will review it.'));
@@ -860,29 +875,45 @@ class SchoolMapController extends Controller
     // notification) stays the same in practice and live modes.
     public function enroll(Request $request, int $school)
     {
-        $school = DrivingSchool::whereKey($school)->where('status', 'Approved')->firstOrFail();
         $user = $request->user();
-        $existing = $user->schoolMemberships()->where('driving_school_id', $school->id)->first();
-        if ($existing && $existing->role !== 'Student')
-            throw ValidationException::withMessages(['school' => __('You are already a member of this school.')]);
-        if ($existing && ($existing->enrollment_status ?? 'Active') === 'Active')
-            return back()->with('success', __('You are already enrolled at :school.', ['school' => $school->name]));
-
-        DB::transaction(function () use ($school, $user) {
-            SchoolMembership::updateOrCreate(
+        abort_if($user->role === 'Admin' || !$user->is_active, 403);
+        $schoolName = null;
+        $alreadyActive = DB::transaction(function () use ($school, $user, &$schoolName) {
+            $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
+                ->lockForUpdate()->firstOrFail();
+            $schoolName = $school->name;
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            // Role check inside the transaction, under the locks.
+            $existing = SchoolMembership::where('driving_school_id', $school->id)
+                ->where('user_id', $user->id)->lockForUpdate()->first();
+            if ($existing && $existing->role !== 'Student')
+                throw ValidationException::withMessages(['school' => __('You are already a member of this school.')]);
+            // Direct enrolment supersedes any pending join request or
+            // invitation, so neither can later re-apply stale terms.
+            \App\Services\SchoolEnrollment::clearPending($school->id, $user->id);
+            if ($existing && $existing->isEnrollmentActive())
+                return true;
+            $fee = $school->effectiveEnrollmentFeePaisa();
+            $membership = SchoolMembership::updateOrCreate(
                 ['driving_school_id' => $school->id, 'user_id' => $user->id],
                 ['role' => 'Student', 'enrollment_status' => 'Active',
+                 'enrollment_ends_at' => null,
                  'enrollment_source' => 'discovery',
-                 'enrollment_fee_paisa' => $school->effectiveEnrollmentFeePaisa()]
+                 'enrollment_fee_paisa' => $fee]
             );
+            \App\Services\SchoolEnrollment::recordFee($membership, $fee, 'discovery');
             \App\Services\SchoolNotifications::send(
                 $user->id,
                 'Enrollment confirmed at '.$school->name.'. Your enrollment is Active and Premium access is included while it stays active.',
                 'enrollment',
                 route('learn.account')
             );
+            \App\Services\SchoolEnrollment::notifyStaff($school->id,
+                $user->name.' enrolled at '.$school->name.'.');
+            return false;
         });
-
-        return back()->with('success', __('Enrollment confirmed at :school. Premium access is included while your enrollment is active.', ['school' => $school->name]));
+        if ($alreadyActive)
+            return back()->with('success', __('You are already enrolled at :school.', ['school' => $schoolName]));
+        return back()->with('success', __('Enrollment confirmed at :school. Premium access is included while your enrollment is active.', ['school' => $schoolName]));
     }
 }

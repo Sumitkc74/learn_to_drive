@@ -20,9 +20,14 @@ class SourceRevisionCheck {
                     $key=hash('sha256',$original->asset_url.'|revision|'.$file['file_hash']);
                     $revision=LearningContentImport::where('url_hash',$key)->first();
                     if(!$revision) {
-                        $revision=new LearningContentImport($original->only(['source_key','source_name','source_url','asset_url','kind','title']));
-                        $revision->forceFill($file+['url_hash'=>$key,'parent_resource_id'=>$original->id,'fetched_at'=>now(),'status'=>'Pending']);
-                        $revision->save();$retained=true;
+                        try {
+                            $revision=new LearningContentImport($original->only(['source_key','source_name','source_url','asset_url','kind','title']));
+                            $revision->forceFill($file+['url_hash'=>$key,'parent_resource_id'=>$original->id,'fetched_at'=>now(),'status'=>'Pending']);
+                            $revision->save();$retained=true;
+                        } catch(\Illuminate\Database\QueryException $e) {
+                            $revision=LearningContentImport::where('url_hash',$key)->first();
+                            if(!$revision) throw $e;
+                        }
                     }
                     $state=$revision->status==='Rejected' ? 'Change rejected' : 'Needs review';
                 }

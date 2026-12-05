@@ -36,12 +36,16 @@ class LearnerWebTest extends TestCase {
         $this->assertSame(0,$attempt->fresh()->score);$this->assertSame(1,UserHistory::count());
         $this->actingAs(User::factory()->create(['is_active'=>true]))->get('/learn/practice/'.$attempt->id)->assertNotFound();
     }
-    public function test_changed_and_expired_questions_cannot_be_graded() {
+    public function test_changed_question_grades_from_snapshot_and_expired_attempt_is_gone() {
         $this->actingAs(User::factory()->create(['is_active'=>true]));$q=$this->question();
         $this->post('/learn/practice/start',['count'=>5]);$attempt=LearnerPracticeAttempt::firstOrFail();
-        $q->update(['status'=>'Draft']);$this->post('/learn/practice/'.$attempt->id,['answers'=>[$q->id=>'A']])->assertStatus(409);
-        $q->update(['status'=>'Published']);$attempt->update(['expires_at'=>now()->subMinute()]);
-        $this->get('/learn/practice/'.$attempt->id)->assertStatus(410);$this->assertSame(0,UserHistory::count());
+        // Snapshot grading: unpublishing the live question does not brick it.
+        $q->update(['status'=>'Draft']);$this->post('/learn/practice/'.$attempt->id,['answers'=>[$q->id=>'A']])->assertRedirect();
+        $this->assertSame(1,$attempt->fresh()->score);$this->assertSame(1,UserHistory::count());
+        $q->update(['status'=>'Published']);
+        $this->post('/learn/practice/start',['count'=>5]);$expired=LearnerPracticeAttempt::latest('id')->firstOrFail();
+        $expired->update(['expires_at'=>now()->subMinute()]);
+        $this->get('/learn/practice/'.$expired->id)->assertStatus(410);$this->assertSame(1,UserHistory::count());
     }
     public function test_reports_reach_admin_tickets_and_conversations_are_private() {
         $user=User::factory()->create(['is_active'=>true]);$q=$this->question();$draft=$this->question('Draft');$this->actingAs($user);

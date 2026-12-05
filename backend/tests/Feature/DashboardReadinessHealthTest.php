@@ -32,7 +32,7 @@ class DashboardReadinessHealthTest extends TestCase
         return $admin;
     }
 
-    public function test_readiness_counts_exclude_published_and_deleted_questions_and_do_not_require_every_image(): void
+    public function test_readiness_counts_exclude_deleted_and_published_except_verification_queue(): void
     {
         $this->admin();
         Storage::fake('public');
@@ -41,7 +41,7 @@ class DashboardReadinessHealthTest extends TestCase
         $this->question(['status' => 'Published']);
         $this->question()->delete();
         $counts = app(ContentReadiness::class)->summary();
-        $this->assertSame(['drafts' => 2, 'answer' => 0, 'verification' => 2, 'image' => 1, 'explanation' => 1], $counts);
+        $this->assertSame(['drafts' => 2, 'answer' => 0, 'verification' => 3, 'image' => 1, 'explanation' => 1], $counts);
         $this->get(route('contentReadiness', ['issue' => 'image']))->assertOk()->assertViewHas('questions', fn ($items) => $items->count() === 1 && $items->first()->id === $sign->id);
         $sign->addMediaFromString(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5XcAAAAASUVORK5CYII='))->usingFileName('sign.png')->toMediaCollection('question-images');
         $this->assertSame(0, app(ContentReadiness::class)->summary()['image']);
@@ -69,13 +69,22 @@ class DashboardReadinessHealthTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['subject_type' => 'Question', 'subject_id' => $question->id, 'event' => 'updated']);
     }
 
-    public function test_incomplete_and_published_questions_cannot_be_verified(): void
+    public function test_incomplete_questions_cannot_be_verified_but_published_complete_ones_can(): void
     {
         $this->admin();
         $question = $this->question(['option4' => 'Stop']);
         $this->post(route('contentReadiness.verify', $question), ['confirmed' => 1, 'review_hash' => ContentReadiness::answerHash($question)])->assertSessionHasErrors('answer');
+        // Published-but-unverified questions are in the verification queue,
+        // but an incomplete one still cannot be verified.
         $question->update(['status' => 'Published']);
-        $this->post(route('contentReadiness.verify', $question), ['confirmed' => 1, 'review_hash' => ContentReadiness::answerHash($question)])->assertStatus(409);
+        $this->post(route('contentReadiness.verify', $question), ['confirmed' => 1, 'review_hash' => ContentReadiness::answerHash($question)])->assertSessionHasErrors('answer');
+        $this->assertNull($question->fresh()->answer_verified_at);
+        $question->update(['option4' => 'Proceed']);
+        $this->assertSame('Draft', $question->fresh()->status);
+        $question->update(['status' => 'Published']);
+        $this->post(route('contentReadiness.verify', $question), ['confirmed' => 1, 'review_hash' => ContentReadiness::answerHash($question->fresh())])->assertRedirect();
+        $this->assertNotNull($question->fresh()->answer_verified_at);
+        $this->assertSame('Published', $question->fresh()->status);
     }
 
     public function test_changing_question_images_invalidates_verification_and_stale_review_forms(): void

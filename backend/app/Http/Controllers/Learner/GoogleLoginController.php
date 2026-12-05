@@ -29,20 +29,21 @@ class GoogleLoginController extends \App\Http\Controllers\Controller {
         if($flow['link']) {
             abort_unless($request->user()?->id===$flow['link'] && $request->user()->is_active,403);
             if($linked && $linked->id!==$flow['link'])return redirect()->route('learn.settings')->with('error',__('That Google account is already connected to another account.'));
-            $request->user()->forceFill(['google_id'=>$google->getId()])->save();
+            try { $request->user()->forceFill(['google_id'=>$google->getId()])->save(); }
+            catch(\Illuminate\Database\QueryException $e) { return redirect()->route('learn.settings')->with('error',__('That Google account is already connected to another account.')); }
             return redirect()->route('learn.settings')->with('success',__('Google account connected.'));
         }
         if($request->user())return redirect()->route('learn.settings');
         if($linked) {
             if(!$linked->is_active)return redirect()->route('learn.login')->with('error',__('This account is unavailable.'));
-            Auth::login($linked);$request->session()->regenerate();$request->session()->forget('mfa_verified');
+            Auth::login($linked);$request->session()->regenerate();$request->session()->forget(['mfa_verified','admin_ai_chat_history']);
             $linked->update(['last_login_at'=>now()]);
             if($linked->mfa_secret)return redirect()->route('learn.mfa.challenge');
             if($intended=LearnerIntendedRedirect::pull($request))return redirect()->to($intended);
             return redirect()->route($linked->role==='Admin'?'adminDashboard':'learn.account');
         }
-        if(User::where('email',$google->getEmail())->exists())return redirect()->route('learn.login')->with('error',__('An account already uses this email. Sign in with your password, then connect Google in Account settings.'));
-        $request->session()->put('google_signup',['id'=>$google->getId(),'email'=>$google->getEmail(),'name'=>Str::limit($google->getName() ?: 'Learner',100,''),'expires'=>time()+600]);
+        if(User::emailTakenByAnother($google->getEmail()))return redirect()->route('learn.login')->with('error',__('An account already uses this email. Sign in with your password, then connect Google in Account settings.'));
+        $request->session()->put('google_signup',['id'=>$google->getId(),'email'=>User::normalizeEmail($google->getEmail()),'name'=>Str::limit($google->getName() ?: 'Learner',100,''),'expires'=>time()+600]);
         return redirect()->route('learn.google.finish');
     }
     public function finishForm(Request $request) {
@@ -54,10 +55,13 @@ class GoogleLoginController extends \App\Http\Controllers\Controller {
         $google=$request->session()->get('google_signup');abort_unless($google && $google['expires']>=time(),419);
         $data=$request->validate(['name'=>'required|string|max:100','phoneNumber'=>'required|digits:10','password'=>['required','confirmed',\Illuminate\Validation\Rules\Password::min(8)],'terms'=>['accepted'],'age'=>['accepted']]);
         unset($data['terms']);unset($data['age']);
-        if(User::where('email',$google['email'])->orWhere('google_id',$google['id'])->exists())return redirect()->route('learn.login')->with('error',__('This account already exists. Sign in to continue.'));
+        $google['email']=User::normalizeEmail($google['email']);
+        if(User::emailTakenByAnother($google['email']) || User::where('google_id',$google['id'])->exists())return redirect()->route('learn.login')->with('error',__('This account already exists. Sign in to continue.'));
         $user=new User($data+['email'=>$google['email'],'role'=>'User','is_active'=>true,'profileImage'=>'dist/img/avatar.png']);
-        $user->password=Hash::make($data['password']);$user->forceFill(['google_id'=>$google['id'],'email_verified_at'=>now()])->save();
-        $request->session()->forget('google_signup');Auth::login($user);$request->session()->regenerate();
+        $user->password=Hash::make($data['password']);
+        try { $user->forceFill(['google_id'=>$google['id'],'email_verified_at'=>now()])->save(); }
+        catch(\Illuminate\Database\QueryException $e) { return redirect()->route('learn.login')->with('error',__('This account already exists. Sign in to continue.')); }
+        $request->session()->forget('google_signup');Auth::login($user);$request->session()->regenerate();$request->session()->forget('admin_ai_chat_history');
         if($intended=LearnerIntendedRedirect::pull($request))return redirect()->to($intended);
         return redirect()->route('learn.account')->with('success',__('Your account is ready. You can sign in with Google or your password.'));
     }

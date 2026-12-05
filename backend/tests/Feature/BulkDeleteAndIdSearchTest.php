@@ -156,8 +156,10 @@ class BulkDeleteAndIdSearchTest extends TestCase
             ->assertSessionHasErrors('ids');
         $this->assertDatabaseHas('questions', ['id' => $question->id, 'deleted_at' => null]);
 
+        // A missing numeric id is skipped and reported, not a validation error.
         $this->delete(route('bulkDeleteQuestions'), ['ids' => [999999]])
-            ->assertSessionHasErrors('ids.0');
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', fn ($m) => str_contains($m, 'skipped'));
         $this->assertDatabaseHas('questions', ['id' => $question->id, 'deleted_at' => null]);
 
         $this->delete(route('bulkDeleteQuestions'), ['ids' => ['not-an-id']])

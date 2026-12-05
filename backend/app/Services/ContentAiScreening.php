@@ -44,6 +44,9 @@ class ContentAiScreening {
     }
 
     public function screen($record): void {
+        // Never screen (or overwrite) a record a human already reviewed.
+        $record->refresh();
+        if ($record->status !== 'Pending') return;
         // The Running marker is bookkeeping, not an admin-visible change:
         // save it quietly so the audit observer writes one entry for the
         // screening outcome below, instead of two entries (Running, then
@@ -80,6 +83,8 @@ class ContentAiScreening {
                 if (!hash_equals((string)$record->file_hash,hash('sha256',$bytes))) throw new RuntimeException('Downloaded file does not match the recorded hash.');
                 $duplicate=LearningContentImport::where('file_hash',$record->file_hash)->where('id','<',$record->id)->first();
                 if ($duplicate) {
+                    $record->refresh();
+                    if ($record->status !== 'Pending') return;
                     $record->forceFill(['ai_status'=>'Flagged','ai_hash'=>$this->fingerprint($record),'ai_checked_at'=>now(),'ai_report'=>'Exact duplicate of learning resource #'.$duplicate->id.'. File bytes match; Gemini was skipped to avoid duplicate charges. Inspect both sources before deciding.'])->save();
                     return;
                 }
@@ -121,6 +126,8 @@ class ContentAiScreening {
             $budget=app(ContentAiBudget::class);
             $usageDay=$budget->day();
             if (!$budget->reserve()) {
+                $record->refresh();
+                if ($record->status !== 'Pending') return;
                 $record->forceFill(['ai_status'=>'Deferred','ai_activity_at'=>now(),'ai_report'=>'Daily AI screening limit reached. This item will resume on the next Nepal calendar day.'])->save();
                 return;
             }
@@ -145,6 +152,10 @@ class ContentAiScreening {
             if ($record->status!=='Pending' || $hash!==$this->fingerprint($record)) throw new RuntimeException('Record changed while screening; retry.');
             $record->forceFill(['ai_status'=>$result['verdict'],'ai_hash'=>$hash,'ai_report'=>mb_substr($scope."\n".$result['summary']."\n".implode("\n",$result['issues']),0,6000),'ai_checked_at'=>now()])->save();
         } catch (\Throwable $e) {
+            // A record reviewed while screening was running keeps the
+            // human decision; screening must not overwrite it.
+            try { $record->refresh(); } catch (\Throwable) {}
+            if ($record->status !== 'Pending') return;
             // Keep the generic user-facing message, but record the real
             // reason underneath it: without the detail the admin cannot
             // tell a missing key from a dead source page or a quota error.

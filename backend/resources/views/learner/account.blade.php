@@ -5,7 +5,7 @@
 <section class="card next-step" aria-labelledby="next-step-title"><h2 id="next-step-title">{{ __('Recommended next step') }}</h2><p>{{ __($nextStep['reason'],['topic'=>$nextStep['topic'] ?? '']) }}</p><a class="button" href="{{ $nextStep['url'] }}">{{ __($nextStep['label']) }}</a></section>
 <section class="card" aria-labelledby="enrollment-title"><h2 id="enrollment-title">{{ __('School enrollment') }}</h2>
 @forelse($enrollments as $enrollment)
-<p><strong>{{ $enrollment->school->name }}</strong> · {{ __('Enrollment') }}: {{ __($enrollment->enrollment_status ?? 'Active') }} · {{ __('Premium access') }}: {{ ($enrollment->enrollment_status ?? 'Active') === 'Active' && $enrollment->school->status === 'Approved' ? __('Included while enrollment is active') : __('Not included') }}</p>
+<p><strong>{{ $enrollment->school->name }}</strong> · {{ __('Enrollment') }}: {{ __($enrollment->enrollment_status ?? 'Active') }} · {{ __('Premium access') }}: {{ $enrollment->isEnrollmentActive() && $enrollment->school->status === 'Approved' ? __('Included while enrollment is active') : __('Not included') }}</p>
 @empty
 <p>{{ __('You are not enrolled at a school yet.') }} <a href="{{ route('learn.schools') }}">{{ __('Find driving schools') }}</a></p>
 @endforelse

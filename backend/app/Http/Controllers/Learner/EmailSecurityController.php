@@ -24,6 +24,9 @@ class EmailSecurityController extends \App\Http\Controllers\Controller
     public function email(Request $request)
     {
         $data=$request->validate(['email'=>'required|email|max:255']);
+        // Broker matches the stored email exactly; resolve its stored
+        // form so a differently-cased address still finds the account.
+        $data['email']=\App\Models\User::findByEmailInsensitive($data['email'])?->email ?? \App\Models\User::normalizeEmail($data['email']);
         try {
             Password::broker()->sendResetLink($data+['is_active'=>true], function ($user,$token) {
                 $user->notify(new \App\Notifications\LearnerResetPassword($token));
@@ -34,6 +37,7 @@ class EmailSecurityController extends \App\Http\Controllers\Controller
     public function reset(Request $request)
     {
         $data=$request->validate(['token'=>'required|string','email'=>'required|email','password'=>['required','confirmed',\Illuminate\Validation\Rules\Password::min(8)]]);
+        $data['email']=\App\Models\User::findByEmailInsensitive($data['email'])?->email ?? \App\Models\User::normalizeEmail($data['email']);
         $status=Password::reset($data+['is_active'=>true],function($user,$password){
             $user->forceFill(['password'=>Hash::make($password),'remember_token'=>Str::random(60)])->save();
             $user->tokens()->delete();

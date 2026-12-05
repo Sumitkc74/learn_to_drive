@@ -15,7 +15,7 @@ class LearnerNotifications
     {
         $user = Auth::user();
         if (!$user) {
-            $notices = Notice::visibleToLearners()->latest('id')->take(20)->get()
+            $notices = Notice::visibleToLearners()->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id')->take(20)->get()
                 ->filter(fn ($notice) => $notice->isRelevant())->take(self::PANEL_LIMIT);
             return ['notifications' => collect(), 'unread' => null, 'notices' => $notices];
         }

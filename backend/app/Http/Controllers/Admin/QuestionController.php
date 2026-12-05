@@ -59,10 +59,17 @@ class QuestionController extends Controller
     {
         $sanitized = $request->validate($this->rules());
         unset($sanitized['image']);
-        $question = Question::create($sanitized);
-        if ($request->hasFile('image')) {
-            $question->addMediaFromRequest('image')->toMediaCollection('question-images');
-        }
+        // One transaction, and a published question only becomes visible
+        // after its image is attached.
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $sanitized) {
+            $status = $sanitized['status'];
+            if ($request->hasFile('image')) $sanitized['status'] = 'Draft';
+            $question = Question::create($sanitized);
+            if ($request->hasFile('image')) {
+                $question->addMediaFromRequest('image')->toMediaCollection('question-images');
+                if ($status !== 'Draft') $question->update(['status' => $status]);
+            }
+        });
         return redirect()->to('/admin/questions')->with('success','Question Added Successfully');
     }
 
@@ -85,11 +92,16 @@ class QuestionController extends Controller
         $sanitized = $request->validate($this->rules($id));
         unset($sanitized['image']);
         $question = Question::findOrFail($id);
-        $question->update($sanitized);
-        if ($request->hasFile('image')) {
-            $question->clearMediaCollection('question-images');
-            $question->addMediaFromRequest('image')->toMediaCollection('question-images');
-        }
+        // Save fields first, then add the new image before deleting the
+        // old one, all in one transaction: a failure leaves the previous
+        // question and image untouched. (A material edit to a published
+        // question drops it to Draft in the model saving hook.)
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $question, $sanitized) {
+            $question->update($sanitized);
+            if ($request->hasFile('image')) {
+                \App\Support\ReplaceMedia::inCollection($question, $request->file('image'), 'question-images');
+            }
+        });
         return redirect()->to('/admin/questions')->with('success','Question Updated Successfully');
     }
 
@@ -106,14 +118,12 @@ class QuestionController extends Controller
     {
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1', 'max:50', 'distinct'],
-            'ids.*' => ['integer', 'exists:questions,id'],
+            'ids.*' => ['integer', 'min:1'],
         ]);
 
-        foreach ($data['ids'] as $id) {
-            Question::findOrFail($id)->delete();
-        }
+        $result = \App\Support\BulkDelete::run(Question::class, $data['ids']);
 
-        return redirect()->back()->with('success', trans_choice(':count question moved to Trash.|:count questions moved to Trash.', count($data['ids']), ['count' => count($data['ids'])]));
+        return redirect()->back()->with('success', \App\Support\BulkDelete::message(trans_choice(':count question moved to Trash.|:count questions moved to Trash.', $result['deleted'], ['count' => $result['deleted']]), $result['missing']));
     }
 
     public function restoreQuestion($id)
@@ -125,7 +135,17 @@ class QuestionController extends Controller
 
     public function forceDeleteQuestion($id)
     {
-        Question::onlyTrashed()->findOrFail($id)->forceDelete();
+        // Clean up references instead of orphaning them (finding 44):
+        // bookmarks and versions go, imports/tickets keep their history
+        // with the question link nulled.
+        \Illuminate\Support\Facades\DB::transaction(function () use ($id) {
+            $question = Question::onlyTrashed()->findOrFail($id);
+            \Illuminate\Support\Facades\DB::table('learner_bookmarks')->where('content_type', 'question')->where('content_id', $id)->delete();
+            \Illuminate\Support\Facades\DB::table('content_versions')->where('content_type', 'questions')->where('content_id', $id)->delete();
+            \Illuminate\Support\Facades\DB::table('pdf_question_imports')->where('question_id', $id)->update(['question_id' => null]);
+            \Illuminate\Support\Facades\DB::table('support_tickets')->where('content_type', 'question')->where('content_id', $id)->update(['content_id' => null]);
+            $question->forceDelete();
+        });
 
         return redirect()->route('questionTrash')->with('success', 'Question permanently deleted.');
     }

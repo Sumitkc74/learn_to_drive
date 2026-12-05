@@ -209,7 +209,8 @@ class PrivateLessonController extends Controller
             }
             $lesson = DrivingLesson::create(['lesson_vehicle_id' => $record->lesson_vehicle_id, 'starts_at' => $start, 'ends_at' => $end,
                 'price_npr' => (int) $record->proposed_price_npr, 'meeting_point' => $record->meeting_point]);
-            LessonBooking::create(['driving_lesson_id' => $lesson->id, 'active_lesson_id' => $lesson->id, 'learner_id' => $record->learner_id]);
+            LessonBooking::create(['driving_lesson_id' => $lesson->id, 'active_lesson_id' => $lesson->id, 'learner_id' => $record->learner_id,
+                'commission_percent_snapshot' => $record->school->effectiveCommissionPercent()]);
             $record->update(['status' => 'Accepted', 'driving_lesson_id' => $lesson->id]);
             \App\Services\SchoolNotifications::send($record->learner_id, (($record->school->booking_mode ?? 'practice') !== 'live' ? 'Practice booking confirmed. Your private session is simulated and does not reserve a real seat. View My driving bookings.' : 'Your private session is confirmed. View My driving bookings.'), 'booking', route('learn.lessons.bookings'));
             \App\Services\SchoolNotifications::send($record->instructor_id, 'The learner accepted your proposed price for the private session.');

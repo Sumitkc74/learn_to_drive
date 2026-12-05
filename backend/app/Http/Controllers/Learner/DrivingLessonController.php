@@ -107,7 +107,8 @@ class DrivingLessonController extends Controller
                 throw ValidationException::withMessages(['lesson'=>__('You already have a booking at this time.')]);
             }
             DB::table('lesson_waitlist')->where('driving_lesson_id',$slot->id)->where('user_id',$request->user()->id)->delete();
-            $booking = LessonBooking::create(['driving_lesson_id' => $slot->id, 'active_lesson_id' => $slot->id, 'learner_id' => $request->user()->id]);
+            $booking = LessonBooking::create(['driving_lesson_id' => $slot->id, 'active_lesson_id' => $slot->id, 'learner_id' => $request->user()->id,
+                'commission_percent_snapshot' => $slot->vehicle->school->effectiveCommissionPercent()]);
             \App\Services\SchoolNotifications::send($slot->vehicle->instructor_id, 'A learner booked your driving lesson. Check your lesson schedule.');
             $practice = ($slot->vehicle->school->booking_mode ?? 'practice') !== 'live';
             \App\Services\SchoolNotifications::send($request->user()->id,

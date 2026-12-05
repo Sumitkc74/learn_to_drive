@@ -20,7 +20,12 @@ class PaymentController extends Controller
     {
         $data = $request->validate(['gateway' => 'required|in:khalti,esewa']);
         abort_unless($gateway->ready($data['gateway']), 503, __('This payment option is not configured.'));
-        $p = PremiumPayment::create(['id' => (string) Str::uuid(), 'user_id' => $request->user()->id, 'gateway' => $data['gateway'], 'live' => config('payments.live'), 'merchant' => $data['gateway'] === 'esewa' ? config('payments.esewa_code') : null, 'amount_paisa' => config('payments.amount_paisa'), 'access_days' => config('payments.lifetime') ? 0 : config('payments.days')]);
+        // Same rule as web checkout: only a lifetime paid holder is
+        // blocked from buying again; enrolment/timed Premium may buy.
+        if ($gateway->hasLifetimePaidPremium($request->user()->id)) {
+            return response()->json(['message' => __('You already have lifetime Premium access.')], 409);
+        }
+        $p = PremiumPayment::create(['id' => (string) Str::uuid(), 'user_id' => $request->user()->id, 'gateway' => $data['gateway'], 'live' => config('payments.live'), 'merchant' => $data['gateway'] === 'esewa' ? config('payments.esewa_code') : null, 'amount_paisa' => config('payments.amount_paisa'), 'access_days' => $gateway->configuredAccessDays()]);
         try {
             if ($p->gateway === 'khalti') {
                 return response()->json(['id' => $p->id, 'gateway' => 'khalti', 'amount_paisa' => $p->amount_paisa, 'payment_url' => $gateway->startKhalti($p)]);

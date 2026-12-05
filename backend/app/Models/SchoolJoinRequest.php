@@ -9,7 +9,8 @@ class SchoolJoinRequest extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['driving_school_id', 'user_id', 'status'];
+    protected $fillable = ['driving_school_id', 'user_id', 'status', 'enrollment_fee_paisa', 'expires_at', 'pending_key'];
+    protected $casts = ['enrollment_fee_paisa' => 'integer', 'expires_at' => 'datetime'];
 
     public function school()
     {

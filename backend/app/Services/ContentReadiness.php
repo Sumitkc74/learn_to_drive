@@ -18,9 +18,31 @@ class ContentReadiness
         return hash('sha256', json_encode($data, JSON_UNESCAPED_UNICODE));
     }
 
+    /** Answer completeness for one question, whatever its status. */
+    public function answerIsComplete(Question $question): bool
+    {
+        if (! in_array($question->correctOption, ['A', 'B', 'C', 'D'], true)) {
+            return false;
+        }
+        $options = [$question->option1, $question->option2, $question->option3, $question->option4];
+        foreach (array_merge([$question->question], $options) as $field) {
+            if ($field === null || trim((string) $field) === '') {
+                return false;
+            }
+        }
+
+        return count(array_unique($options)) === 4;
+    }
+
     public function query(?string $issue = null): Builder
     {
-        $query = Question::where('status', 'Draft');
+        // The verification queue also surfaces published-but-unverified
+        // questions (legacy rows, or content published before verification
+        // existed) so they are flagged instead of invisible (finding 34).
+        // Other queues stay Draft-only.
+        $query = $issue === 'verification'
+            ? Question::whereIn('status', ['Draft', 'Published'])
+            : Question::where('status', 'Draft');
 
         return match ($issue) {
             'answer' => $query->where(function ($q) {

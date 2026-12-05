@@ -10,11 +10,10 @@ class LearnerNextStep
     {
         $pending=LearnerPracticeAttempt::where('user_id',$userId)->whereNull('completed_at')->where('expires_at','>',now())->latest('id')->limit(10)->get();
         foreach($pending as $attempt) {
-            $questions=Question::where('status','Published')->whereIn('id',array_column($attempt->questions,'id'))->get()->keyBy('id');
-            $valid=collect($attempt->questions)->every(function($saved)use($questions){
-                $question=$questions->get($saved['id']);
-                return $question && hash_equals($saved['hash'],hash('sha256',json_encode($question->only(['question','option1','option2','option3','option4','correctOption','explanation']))));
-            });
+            // Attempts grade from their snapshot, so a later edit, archival
+            // or deletion of a live question does not stop resuming.
+            try { app(PracticeAttemptGrader::class)->assertSnapshot($attempt); $valid=true; }
+            catch (\Symfony\Component\HttpKernel\Exception\HttpException) { $valid=false; }
             if($valid) return ['action'=>'resume','attempt_id'=>$attempt->id,'label'=>'Resume your practice','reason'=>'Your unfinished session is ready. Continue before it expires.','url'=>route('learn.practice.attempt',$attempt)];
         }
         $mistakes=app(PracticeRevision::class)->questions($userId);

@@ -19,16 +19,23 @@ class MediaStorageAudit {
                 if (!$owner) $issues[]=['type'=>'Missing owner','disk'=>$media->disk,'path'=>$path,'record'=>'Media #'.$media->id];
             } catch (\Throwable $e) { $issues[]=['type'=>'Storage or owner unavailable','disk'=>$media->disk,'path'=>$path,'record'=>'Media #'.$media->id]; }
         }
+        foreach (\App\Models\PremiumPayment::whereNotNull('manual_screenshot_path')->cursor() as $record) {
+            $references[$record->manual_screenshot_path]=true;
+        }
         foreach (\App\Models\LearningContentImport::whereNotNull('file_path')->cursor() as $record) {
             $references[$record->file_path]=true;
             try { if (!Storage::disk('learning-content')->exists($record->file_path)) $issues[]=['type'=>'Missing file','disk'=>'learning-content','path'=>$record->file_path,'record'=>'Learning resource #'.$record->id]; }
             catch (\Throwable $e) { $issues[]=['type'=>'Storage unavailable','disk'=>'learning-content','path'=>$record->file_path,'record'=>'Learning resource #'.$record->id]; }
         }
-        foreach (['public','protected-media','learning-content'] as $name) {
+        // Include the s3 media disk (production R2) so its orphans are
+        // audited too; skip listing it when no bucket is configured.
+        $disks=['public','protected-media','learning-content'];
+        if (config('filesystems.disks.s3.bucket')) $disks[]='s3';
+        foreach ($disks as $name) {
             try {
                 foreach (Storage::disk($name)->allFiles() as $path) {
                     if (basename($path)==='.gitignore') continue;
-                    if ($name==='learning-content' && (str_starts_with($path,'pdf-previews/') || str_starts_with($path,'translation-builds/'))) continue;
+                    if ($name==='learning-content' && (str_starts_with($path,'pdf-previews/') || str_starts_with($path,'translation-builds/') || str_starts_with($path,'backups/'))) continue;
                     $known=$name==='learning-content' ? isset($references[$path]) : isset($roots[$name][explode('/',$path)[0]]);
                     if (!$known) $issues[]=['type'=>'Possibly unused upload','disk'=>$name,'path'=>$path,'record'=>'No matching database reference'];
                 }

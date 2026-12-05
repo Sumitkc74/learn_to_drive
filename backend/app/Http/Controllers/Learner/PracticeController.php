@@ -1,14 +1,17 @@
 <?php
 namespace App\Http\Controllers\Learner;
-use App\Models\{Question,LearnerPracticeAttempt,UserHistory};
+use App\Models\{Question,LearnerPracticeAttempt};
+use App\Services\PracticeAttemptGrader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class PracticeController extends \App\Http\Controllers\Controller {
-    private const FIELDS=['question','option1','option2','option3','option4','correctOption','explanation'];
     public function index(){
-        $categories=Question::where('status','Published')->select('category')->distinct()->orderBy('category')->pluck('category');
-        $count=Question::where('status','Published')->count();
-        $samples=Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->where('language',app()->getLocale())->orderBy('id')->limit(5)->get();
+        // Counts/categories must match what start() can actually serve:
+        // published with a valid answer key in a selectable language.
+        $base=fn()=>Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->whereIn('language',['en','ne']);
+        $categories=$base()->select('category')->distinct()->orderBy('category')->pluck('category');
+        $count=$base()->count();
+        $samples=$base()->where('language',app()->getLocale())->orderBy('id')->limit(5)->get();
         if($samples->isEmpty())$samples=Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->orderBy('id')->limit(5)->get();
         return view('learner.practice-start',compact('categories','count','samples'));
     }
@@ -29,27 +32,27 @@ class PracticeController extends \App\Http\Controllers\Controller {
         if($questions->isEmpty() && $request->expectsJson())throw \Illuminate\Validation\ValidationException::withMessages(['practice'=>__('No questions match this topic and language. Try another selection.')]);
         if($questions->isEmpty() && in_array($request->input('mode'),['revision','personalized']))return redirect()->route('learn.premium.modules')->with('success',__('No current mistakes to practise in this topic. Complete a regular session to update your recommendations.'));
         if($questions->isEmpty())return back()->withErrors(['practice'=>__('No questions match this topic and language. Try another selection.')])->withInput();
-        $snapshot=$questions->map(fn($q)=>['id'=>$q->id,'hash'=>hash('sha256',json_encode($q->only(self::FIELDS))),'text'=>$q->question,'options'=>['A'=>$q->option1,'B'=>$q->option2,'C'=>$q->option3,'D'=>$q->option4],'correct'=>$q->correctOption,'explanation'=>$q->explanation])->all();
+        // Snapshot everything show/grade needs (including the image URL):
+        // later edits, archival or deletion must not brick the attempt.
+        $snapshot=$questions->map(fn($q)=>['id'=>$q->id,'hash'=>hash('sha256',json_encode($q->only(['question','option1','option2','option3','option4','correctOption','explanation']))),'text'=>$q->question,'options'=>['A'=>$q->option1,'B'=>$q->option2,'C'=>$q->option3,'D'=>$q->option4],'correct'=>$q->correctOption,'explanation'=>$q->explanation,'image_url'=>$q->image_url])->all();
         $attempt=LearnerPracticeAttempt::create(['user_id'=>$request->user()->id,'questions'=>$snapshot,'mode'=>$data['mode'] ?? 'practice','expires_at'=>($data['mode'] ?? '')==='mock'?now()->addMinutes(30):now()->addHours(2)]);
         if($request->expectsJson())return $this->show($request,$attempt->id);
         return redirect()->route('learn.practice.attempt',$attempt);
     }
-    private function current($attempt){
-        $questions=Question::where('status','Published')->whereIn('id',array_column($attempt->questions,'id'))->get()->keyBy('id');
-        foreach($attempt->questions as $saved){$q=$questions->get($saved['id']);abort_unless($q && hash_equals($saved['hash'],hash('sha256',json_encode($q->only(self::FIELDS)))),409,__('A question changed. Please start a new practice session.'));}
-        return $questions;
-    }
     public function show(Request $request,int $id){
         $attempt=LearnerPracticeAttempt::where('user_id',$request->user()->id)->findOrFail($id);
+        // An expired mock is graded on any access, from its saved draft.
         if(!$attempt->completed_at && $attempt->mode==='mock' && $attempt->expires_at->isPast()) {
-            DB::transaction(function()use($attempt){
-                $locked=LearnerPracticeAttempt::whereKey($attempt->id)->lockForUpdate()->firstOrFail();
-                if(!$locked->completed_at){$this->current($locked);$this->complete($locked,$locked->answers ?? [],true);}
-            });
+            app(PracticeAttemptGrader::class)->finalizeExpiredMock($attempt->id);
             $attempt->refresh();
         }
         if(!$attempt->completed_at)abort_if($attempt->expires_at->isPast(),410,__('This practice session expired. Start a new session.'));
-        $questions=$this->current($attempt);
+        app(PracticeAttemptGrader::class)->assertSnapshot($attempt);
+        // Display from the snapshot; legacy snapshots without an image URL
+        // fall back to the live question's image when it still exists.
+        $legacyIds=collect($attempt->questions)->filter(fn($q)=>!array_key_exists('image_url',$q))->pluck('id');
+        $liveImages=$legacyIds->isEmpty()?collect():Question::withTrashed()->whereIn('id',$legacyIds)->get()->mapWithKeys(fn($q)=>[$q->id=>$q->image_url]);
+        $questions=collect($attempt->questions)->mapWithKeys(fn($q)=>[$q['id'] => (object)['image_url'=>$q['image_url'] ?? $liveImages->get($q['id'])]]);
         if($request->expectsJson())return response()->json(['data'=>[
             'id'=>$attempt->id,'mode'=>$attempt->mode,'questions'=>collect($attempt->questions)->map(fn($q)=>array_merge($attempt->completed_at?$q:collect($q)->except(['correct','explanation','hash'])->all(),['image_url'=>$questions[$q['id']]->image_url]))->values(),
             'answers'=>(object)($attempt->answers ?? []),'score'=>$attempt->completed_at?$attempt->score:null,
@@ -59,37 +62,37 @@ class PracticeController extends \App\Http\Controllers\Controller {
     }
     public function submit(Request $request,int $id){
         $data=$request->validate(['answers'=>['required','array','max:25'],'answers.*'=>['required','in:A,B,C,D']]);
-        DB::transaction(function()use($request,$id,$data){
-            $attempt=LearnerPracticeAttempt::where('user_id',$request->user()->id)->lockForUpdate()->findOrFail($id);
-            if($attempt->completed_at)return;
-            abort_if($attempt->expires_at->isPast(),410,__('This practice session expired.'));$this->current($attempt);
-            $this->complete($attempt,$data['answers']);
-        });
+        $attempt=LearnerPracticeAttempt::where('user_id',$request->user()->id)->findOrFail($id);
+        // A late mock submit still grades the submitted answers instead of
+        // discarding them; completed_at stays the expiry time.
+        if(!$attempt->completed_at && $attempt->mode==='mock' && $attempt->expires_at->isPast()) {
+            app(PracticeAttemptGrader::class)->finalizeExpiredMock($attempt->id,$data['answers']);
+        } else {
+            DB::transaction(function()use($request,$id,$data){
+                $attempt=LearnerPracticeAttempt::where('user_id',$request->user()->id)->lockForUpdate()->findOrFail($id);
+                if($attempt->completed_at)return;
+                abort_if($attempt->expires_at->isPast(),410,__('This practice session expired.'));
+                app(PracticeAttemptGrader::class)->complete($attempt,$data['answers']);
+            });
+        }
         if($request->expectsJson())return $this->show($request,$id);
         return redirect()->route('learn.practice.attempt',$id);
-    }
-
-    private function complete($attempt,array $submitted,bool $allowUnanswered=false): void
-    {
-        $answers=[];$score=0;
-        foreach($attempt->questions as $q){
-            if(!isset($submitted[$q['id']]) && !$allowUnanswered)throw \Illuminate\Validation\ValidationException::withMessages(['answers'=>__('Answer every question before submitting.')]);
-            $answer=$submitted[$q['id']] ?? '';$answers[$q['id']]=$answer;$score+=(int)($answer===$q['correct']);
-        }
-        $attempt->update(['answers'=>$answers,'score'=>$score,'completed_at'=>now()]);
-        $payload=['user_id'=>$attempt->user_id,'attempted_questions'=>json_encode(array_column($attempt->questions,'text')),'correct_options'=>json_encode(array_column($attempt->questions,'correct')),'selected_options'=>json_encode(array_values($answers))];
-        foreach(['A','B','C','D'] as $letter)$payload['option'.$letter]=json_encode(array_map(fn($q)=>$q['options'][$letter],$attempt->questions));
-        UserHistory::create($payload);
     }
 
     public function saveDraft(Request $request,int $id)
     {
         $data=$request->validate(['answers'=>['nullable','array','max:25'],'answers.*'=>['required','in:A,B,C,D']]);
+        $attempt=LearnerPracticeAttempt::where('user_id',$request->user()->id)->findOrFail($id);
+        if(!$attempt->completed_at && $attempt->mode==='mock' && $attempt->expires_at->isPast()) {
+            app(PracticeAttemptGrader::class)->finalizeExpiredMock($attempt->id,$data['answers'] ?? []);
+            return $request->expectsJson() ? response()->json(['message'=>__('Answers saved.')])
+                : redirect()->route('learn.practice.attempt',$id);
+        }
         DB::transaction(function()use($request,$id,$data){
             $attempt=LearnerPracticeAttempt::where('user_id',$request->user()->id)->lockForUpdate()->findOrFail($id);
             abort_if($attempt->completed_at,409);
             abort_if($attempt->expires_at->isPast(),410);
-            $this->current($attempt);
+            app(PracticeAttemptGrader::class)->assertSnapshot($attempt);
             $answers=$data['answers'] ?? [];
             abort_if(array_diff(array_keys($answers),array_column($attempt->questions,'id')),422);
             $attempt->update(['answers'=>array_replace($attempt->answers ?? [],$answers)]);

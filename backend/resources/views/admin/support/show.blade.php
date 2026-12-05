@@ -13,6 +13,8 @@
 @foreach($replies as $reply)<div class="ltd-panel mb-3" style="overflow-wrap:anywhere"><strong>{{ $reply->author_role }} · {{ \App\Support\NepalTime::format($reply->created_at, 'M j, Y H:i') }}</strong><p style="white-space:pre-wrap">{{ $reply->message }}</p></div>@endforeach
 {{ $replies->links() }}
 <form class="ltd-panel" method="POST" action="{{ route('support.update', $ticket) }}">@csrf
+@error('message')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
+@error('status')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
 <div class="form-group"><label for="reply">Reply to user (optional)</label><textarea id="reply" name="message" maxlength="5000" rows="5" class="form-control">{{ old('message') }}</textarea><small>Replies are visible to the user.</small></div>
 <div class="form-group"><label for="status">Status</label><select id="status" name="status" class="form-control">@foreach(\App\Models\SupportTicket::STATUSES as $status)<option @selected(old('status', $ticket->status) === $status)>{{ $status }}</option>@endforeach</select></div>
 <button class="btn btn-primary">Save Update</button>

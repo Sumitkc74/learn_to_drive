@@ -119,7 +119,7 @@ class MobileLearnerParityTest extends TestCase
         Sanctum::actingAs(User::factory()->create(['is_active'=>false]));
         $this->getJson('/api/learner/account')->assertForbidden();
     }
-    public function test_timed_mock_expires_and_grades_only_saved_answers_once(): void
+    public function test_timed_mock_late_draft_grades_submitted_answers_once(): void
     {
         $user=User::factory()->create(['is_active'=>true]);Sanctum::actingAs($user);$q=$this->question();
         $id=$this->postJson('/api/learner/practice',['count'=>25,'mode'=>'mock'])->assertOk()->json('data.id');
@@ -127,8 +127,11 @@ class MobileLearnerParityTest extends TestCase
         $this->assertSame(30,(int)$attempt->created_at->diffInMinutes($attempt->expires_at));
         $this->patchJson('/api/learner/practice/'.$id,['answers'=>[$q->id=>'A']])->assertOk();
         $this->travel(31)->minutes();
-        $this->patchJson('/api/learner/practice/'.$id,['answers'=>[$q->id=>'B']])->assertStatus(410);
-        $this->getJson('/api/learner/practice/'.$id)->assertOk()->assertJsonPath('data.score',1);
+        // Late-submit semantics: answers submitted after expiry are graded
+        // (here B, replacing the saved A), completed_at stays the expiry.
+        $this->patchJson('/api/learner/practice/'.$id,['answers'=>[$q->id=>'B']])->assertOk();
+        $this->getJson('/api/learner/practice/'.$id)->assertOk()->assertJsonPath('data.score',0);
+        $this->patchJson('/api/learner/practice/'.$id,['answers'=>[$q->id=>'A']])->assertStatus(409);
         $this->getJson('/api/learner/practice/'.$id)->assertOk();
         $this->assertDatabaseCount('user_histories',1);
     }

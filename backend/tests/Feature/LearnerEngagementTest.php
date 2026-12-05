@@ -18,7 +18,7 @@ class LearnerEngagementTest extends TestCase
         $user=User::factory()->create(['is_active'=>true]);
         $other=User::factory()->create(['is_active'=>true]);
         foreach (['2026-09-17 18:30:00','2026-09-17 18:40:00','2026-09-16 19:00:00'] as $time) {
-            LearnerPracticeAttempt::create(['user_id'=>$user->id,'questions'=>[['id'=>1],['id'=>2]],'score'=>1,'completed_at'=>$time,'expires_at'=>now()]);
+            LearnerPracticeAttempt::create(['user_id'=>$user->id,'questions'=>[['id'=>1],['id'=>2]],'answers'=>[1=>'A',2=>'B'],'score'=>1,'completed_at'=>$time,'expires_at'=>now()]);
         }
         LearnerPracticeAttempt::create(['user_id'=>$other->id,'questions'=>[['id'=>1]],'score'=>1,'completed_at'=>'2026-09-15 19:00:00','expires_at'=>now()]);
         LearnerPracticeAttempt::create(['user_id'=>$user->id,'questions'=>[['id'=>1]],'expires_at'=>now()]);
@@ -40,7 +40,7 @@ class LearnerEngagementTest extends TestCase
     {
         $this->travelTo(\Carbon\Carbon::parse('2026-09-17 19:00:00', 'UTC'));
         $user=User::factory()->create(['is_active'=>true]);
-        LearnerPracticeAttempt::create(['user_id'=>$user->id,'questions'=>[['id'=>1],['id'=>2]],'score'=>2,'completed_at'=>'2026-09-17 18:30:00','expires_at'=>now()]);
+        LearnerPracticeAttempt::create(['user_id'=>$user->id,'questions'=>[['id'=>1],['id'=>2]],'answers'=>[1=>'A',2=>'A'],'score'=>2,'completed_at'=>'2026-09-17 18:30:00','expires_at'=>now()]);
         $this->actingAs($user)->get('/learn/account')->assertOk()
             ->assertSee('1 day in a row')
             ->assertSee('1 completed session')

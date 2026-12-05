@@ -43,12 +43,14 @@ class ExamPaperController extends Controller
         $paper = ExamPaper::findOrFail($id);
         $data = $this->validated($request, false);
         $file = $data['pdf'] ?? null; unset($data['pdf']);
-        $paper->fill($data);
-        if ($file) $paper->replacePdf($file);
-        $paper->save();
-        if ($media = $paper->pdfMedia()) {
-            $media->setCustomProperty('language', $paper->language)->save();
-        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($paper, $data, $file) {
+            $paper->fill($data);
+            $paper->save();
+            if ($file) $paper->replacePdf($file);
+            if ($media = $paper->pdfMedia()) {
+                $media->setCustomProperty('language', $paper->language)->save();
+            }
+        });
         return redirect()->route('allExamPaper')->with('success','Question bank updated successfully.');
     }
     public function deleteExamPaper($id)
@@ -63,13 +65,11 @@ class ExamPaperController extends Controller
     {
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1', 'max:50', 'distinct'],
-            'ids.*' => ['integer', 'exists:exam_papers,id'],
+            'ids.*' => ['integer', 'min:1'],
         ]);
 
-        foreach ($data['ids'] as $id) {
-            ExamPaper::findOrFail($id)->delete();
-        }
+        $result = \App\Support\BulkDelete::run(ExamPaper::class, $data['ids']);
 
-        return redirect()->back()->with('success', trans_choice(':count question bank deleted.|:count question banks deleted.', count($data['ids']), ['count' => count($data['ids'])]));
+        return redirect()->back()->with('success', \App\Support\BulkDelete::message(trans_choice(':count question bank deleted.|:count question banks deleted.', $result['deleted'], ['count' => $result['deleted']]), $result['missing']));
     }
 }
