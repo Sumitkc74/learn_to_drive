@@ -22,6 +22,8 @@ class BookingToolsController extends Controller {
             abort_unless(DrivingLesson::availableProvider()->whereKey($lesson)->exists() && !$slot->cancelled && $slot->starts_at->isFuture(),422);
             if($slot->vehicle->instructor_id===$r->user()->id) throw ValidationException::withMessages(['lesson'=>__('You can\'t join the waitlist for a lesson you\'re teaching.')]);
             abort_unless($slot->bookings()->where('status','Booked')->exists(),422);
+            if(\App\Services\Availability::learnerBusy($r->user()->id,$slot->starts_at,$slot->ends_at,['excludeLessonId'=>$slot->id]))
+                throw ValidationException::withMessages(['lesson'=>__('You already have a booking at this time.')]);
             abort_if($slot->bookings()->where('status','Booked')->where('learner_id',$r->user()->id)->exists(),422);
             // Joining never touches an entry the learner already holds:
             // re-joining must not wipe an offer or move them in line.
@@ -56,7 +58,8 @@ class BookingToolsController extends Controller {
             // Rescheduling onto a held seat would steal the offer: the
             // next learner in line keeps it until their hold ends.
             if ($held=LessonWaitlist::heldByOther($next->id,$r->user()->id)) throw ValidationException::withMessages(['lesson_id'=>__('This seat is held for the next learner in line until :time Nepal time.',['time'=>\Carbon\Carbon::parse($held->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')])]);
-            if(LessonBooking::where('learner_id',$r->user()->id)->where('status','Booked')->where('id','!=',$record->id)->whereHas('lesson',fn($q)=>$q->overlapping($next->starts_at,$next->ends_at))->exists()
+            if(\App\Services\Availability::learnerBusy($r->user()->id,$next->starts_at,$next->ends_at,['excludeLessonId'=>$next->id])
+                || LessonBooking::where('learner_id',$r->user()->id)->where('status','Booked')->where('id','!=',$record->id)->whereHas('lesson',fn($q)=>$q->overlapping($next->starts_at,$next->ends_at))->exists()
                 || DB::table('school_class_sessions as s')->join('school_batch_members as m','m.school_batch_id','=','s.school_batch_id')->where('m.user_id',$r->user()->id)->where('s.cancelled',false)->where('s.starts_at','<',$next->ends_at)->where('s.ends_at','>',$next->starts_at)->exists())
                 throw ValidationException::withMessages(['lesson_id'=>__('You already have a booking at this time.')]);
             $payment=$record->payment()->lockForUpdate()->first();

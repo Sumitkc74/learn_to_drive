@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Learner;
 
 use App\Http\Controllers\Controller;
-use App\Models\{ClassPackage, DrivingSchool, LessonVehicle, PackageAppointment, PackageSwapRequest, SchoolJoinRequest, SchoolMembership, User};
+use App\Models\{ClassPackage, DrivingLesson, LessonBooking, DrivingSchool, LessonVehicle, PackageAppointment, PackageSwapRequest, PrivateLessonRequest, SchoolJoinRequest, SchoolMembership, User};
+use App\Services\Availability;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -35,10 +37,8 @@ class SchoolMapController extends Controller
     {
         $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
             ->with('media')->firstOrFail();
-        $instructors = User::where('is_active', true)
-            ->whereHas('schoolMemberships', fn ($m) => $m
-                ->where('role', 'Instructor')->where('driving_school_id', $school->id))
-            ->orderBy('name')->get(['id', 'name']);
+        $this->expireStaleSwaps($school->id);
+        $instructors = $this->schoolInstructors($school);
         $vehicles = LessonVehicle::where('driving_school_id', $school->id)
             ->with('instructor:id,name')->orderBy('name')->get();
         $enrollment = $request->user()
@@ -54,25 +54,43 @@ class SchoolMapController extends Controller
         $packageMinutes = in_array((int) $request->query('package_minutes', 60), [30, 60], true)
             ? (int) $request->query('package_minutes', 60) : 60;
         $packageStart = $request->query('package_start');
-        if (!is_string($packageStart) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $packageStart)) {
+        if (!is_string($packageStart) || !$this->isRealDate($packageStart)) {
             $packageStart = now('Asia/Kathmandu')->addDay()->toDateString();
         }
         $capacity = $this->packageCapacity($school);
+        $effectiveSeats = $capacity;
+        $rangeStart = Carbon::parse($packageStart.' 00:00', 'Asia/Kathmandu')->utc();
+        $intervals = $this->busyIntervals($school, $rangeStart,
+            $rangeStart->copy()->addDays($packageDays + 1), $request->user()?->id);
+        $holds = $this->activeHolds($school);
         // Each daily time is its own class: seats are per time slot, so
         // different learners can hold different times on the same day.
-        $slots = collect(self::packageSlots($school, $packageMinutes))->map(function ($time) use ($school, $capacity, $packageStart, $packageDays, $packageMinutes) {
-            $seatsLeft = $capacity;
-            for ($i = 0; $i < $packageDays; $i++) {
-                $start = \Carbon\Carbon::parse($packageStart.' '.$time, 'Asia/Kathmandu')->addDays($i);
-                $taken = $this->overlappingAppointments($school, $start, $start->copy()->addMinutes($packageMinutes))->count();
-                $seatsLeft = min($seatsLeft, max(0, $capacity - $taken));
-            }
-            return ['time' => $time, 'seats_left' => $seatsLeft, 'locked' => $seatsLeft < 1];
-        });
+        // Seats left also reflects instructors/vehicles blocked by
+        // lessons, private sessions, and class sessions.
+        $slots = collect(self::packageSlots($school, $packageMinutes))->map(
+            function ($time) use ($school, $capacity, $packageStart, $packageDays, $packageMinutes, $intervals, $holds, $request) {
+                $seatsLeft = $capacity;
+                for ($i = 0; $i < $packageDays; $i++) {
+                    $date = Carbon::parse($packageStart, 'Asia/Kathmandu')->addDays($i)->toDateString();
+                    $start = $this->utcStart($date, $time);
+                    $end = $start->copy()->addMinutes($packageMinutes);
+                    $taken = $this->packageOverlapCount($intervals, $school->id, $start, $end);
+                    $freePairs = count($this->freePairs($school, $intervals, $start, $end));
+                    $left = min($capacity - $taken, $freePairs);
+                    if ($this->holdBlocks($holds, $request->user()?->id, $date, $time, $packageMinutes)) {
+                        $left = min($left, max(0, ($capacity - 1) - $taken));
+                    }
+                    $seatsLeft = min($seatsLeft, max(0, $left));
+                }
+                return ['time' => $time, 'seats_left' => $seatsLeft, 'locked' => $seatsLeft < 1];
+            });
         $myPackages = $request->user()
             ? ClassPackage::where('user_id', $request->user()->id)
-                ->where('driving_school_id', $school->id)->latest('id')->get()
+                ->where('driving_school_id', $school->id)
+                ->with(['appointments.instructor:id,name', 'appointments.vehicle:id,name'])
+                ->latest('id')->get()
             : collect();
+        $myPackages->each(fn ($package) => $package->refreshCompletion());
 
         $incomingSwapRequests = $request->user()
             ? PackageSwapRequest::where('target_user_id', $request->user()->id)
@@ -91,7 +109,7 @@ class SchoolMapController extends Controller
 
         return view('learner.school', compact('school', 'instructors', 'vehicles', 'enrollment', 'isMember',
             'packageDays', 'packageMinutes', 'packageStart', 'slots', 'myPackages', 'alternatives',
-            'incomingSwapRequests', 'outgoingSwapRequests'));
+            'incomingSwapRequests', 'outgoingSwapRequests', 'effectiveSeats'));
     }
 
     // Daily start times inside the school's operating window, on
@@ -112,66 +130,226 @@ class SchoolMapController extends Controller
         return $slots;
     }
 
+    private function isRealDate(string $date): bool
+    {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m)) return false;
+        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+    }
+
+    // Package times are entered in Nepal time and stored in UTC, like
+    // every other booking system.
+    private function utcStart(string $date, string $time): Carbon
+    {
+        return Carbon::parse($date.' '.$time, 'Asia/Kathmandu')->second(0)->utc();
+    }
+
+    private function schoolInstructors(DrivingSchool $school)
+    {
+        return User::where('is_active', true)
+            ->whereHas('schoolMemberships', fn ($m) => $m
+                ->where('role', 'Instructor')->where('driving_school_id', $school->id))
+            ->orderBy('name')->get(['id', 'name']);
+    }
+
+    // Vehicles that can actually run a package session: registered at
+    // the school and owned by one of its active instructors. A session
+    // always pairs a vehicle with its own instructor.
+    private function packageVehicles(DrivingSchool $school)
+    {
+        $instructorIds = $this->schoolInstructors($school)->pluck('id')->all();
+        return LessonVehicle::where('driving_school_id', $school->id)
+            ->whereIn('instructor_id', $instructorIds)->orderBy('name')->get();
+    }
+
+    // Effective seats per class time: the school's chosen seats, never
+    // more than the instructor/vehicle pairs actually available.
     private function packageCapacity(DrivingSchool $school): int
     {
-        $instructors = User::where('is_active', true)
-            ->whereHas('schoolMemberships', fn ($m) => $m
-                ->where('role', 'Instructor')->where('driving_school_id', $school->id))->count();
-        $vehicles = LessonVehicle::where('driving_school_id', $school->id)->count();
-        $available = min($instructors, $vehicles);
-        // The school chooses seats per class; never more than the
-        // instructors/vehicles actually available at that time.
-        return $school->class_seats ? min((int) $school->class_seats, $available) : $available;
+        $pairs = $this->packageVehicles($school)->pluck('instructor_id')->unique()->count();
+        return $school->class_seats ? min((int) $school->class_seats, $pairs) : $pairs;
     }
 
-    // Booked appointments at this school overlapping [start, end) on a date.
-    private function overlappingAppointments(DrivingSchool $school, $start, $end)
+    /**
+     * Busy intervals from every booking system in [from, to), as plain
+     * arrays with UTC timestamps, loaded once so slot checks run in PHP.
+     */
+    private function busyIntervals(DrivingSchool $school, Carbon $from, Carbon $to, ?int $learnerId = null, ?int $excludePackageId = null): array
     {
-        return PackageAppointment::where('status', 'Booked')
-            ->whereHas('package', fn ($q) => $q->where('driving_school_id', $school->id))
-            ->where('starts_at', '<', $end)->where('ends_at', '>', $start)->get();
+        $instructorIds = $this->schoolInstructors($school)->pluck('id')->all();
+        $vehicleIds = LessonVehicle::where('driving_school_id', $school->id)->pluck('id')->all();
+        $intervals = [];
+        $add = function ($start, $end, $instructorId, $vehicleId, $learner, $kind, $packageId = null, $schoolId = null) use (&$intervals) {
+            $intervals[] = ['start' => Carbon::parse($start)->timestamp,
+                'end' => Carbon::parse($end)->timestamp,
+                'instructor_id' => $instructorId ? (int) $instructorId : null,
+                'vehicle_id' => $vehicleId ? (int) $vehicleId : null,
+                'learner_id' => $learner ? (int) $learner : null,
+                'kind' => $kind, 'package_id' => $packageId, 'school_id' => $schoolId];
+        };
+        foreach (DrivingLesson::where('cancelled', false)->overlapping($from, $to)
+            ->join('lesson_vehicles', 'lesson_vehicles.id', '=', 'driving_lessons.lesson_vehicle_id')
+            ->where(fn ($q) => $q->whereIn('lesson_vehicles.instructor_id', $instructorIds)
+                ->orWhereIn('driving_lessons.lesson_vehicle_id', $vehicleIds))
+            ->select('driving_lessons.*', 'lesson_vehicles.instructor_id as vehicle_instructor_id')->get() as $lesson) {
+            $add($lesson->starts_at, $lesson->ends_at, $lesson->vehicle_instructor_id,
+                $lesson->lesson_vehicle_id, null, 'lesson');
+        }
+        foreach (LessonBooking::where('status', 'Booked')
+            ->when($learnerId, fn ($q) => $q->where('learner_id', $learnerId))
+            ->whereHas('lesson', fn ($q) => $q->where('cancelled', false)->overlapping($from, $to))
+            ->with('lesson')->get() as $booking) {
+            $add($booking->lesson->starts_at, $booking->lesson->ends_at, null, null,
+                $booking->learner_id, 'booking');
+        }
+        foreach (PrivateLessonRequest::whereIn('status', ['Pending', 'PriceProposed'])
+            ->where('starts_at', '<', $to)->where('starts_at', '>', $from->copy()->subHours(4))->get() as $req) {
+            if ($req->endsAt() <= $from) continue;
+            if (!in_array($req->instructor_id, $instructorIds) && !in_array($req->lesson_vehicle_id, $vehicleIds)
+                && $req->learner_id !== $learnerId) continue;
+            $add($req->starts_at, $req->endsAt(), $req->instructor_id,
+                $req->lesson_vehicle_id, $req->learner_id, 'private');
+        }
+        foreach (DB::table('school_class_sessions as s')
+            ->join('school_batches as b', 'b.id', '=', 's.school_batch_id')
+            ->where('s.cancelled', false)->where('s.starts_at', '<', $to)->where('s.ends_at', '>', $from)
+            ->select('s.starts_at', 's.ends_at', 'b.instructor_id', 's.school_batch_id')->get() as $session) {
+            $members = $learnerId ? DB::table('school_batch_members')
+                ->where('school_batch_id', $session->school_batch_id)
+                ->where('user_id', $learnerId)->exists() : false;
+            if (!in_array((int) $session->instructor_id, $instructorIds) && !$members) continue;
+            $add($session->starts_at, $session->ends_at, $session->instructor_id, null,
+                $members ? $learnerId : null, 'class');
+        }
+        foreach (PackageAppointment::where('status', 'Booked')
+            ->where('starts_at', '<', $to)->where('ends_at', '>', $from)
+            ->when($excludePackageId, fn ($q) => $q->where('class_package_id', '!=', $excludePackageId))
+            ->with('package:id,user_id,driving_school_id')->get() as $appt) {
+            if (!in_array($appt->instructor_id, $instructorIds)
+                && !in_array($appt->lesson_vehicle_id, $vehicleIds)
+                && $appt->package?->user_id !== $learnerId
+                && $appt->package?->driving_school_id !== $school->id) continue;
+            $add($appt->starts_at, $appt->ends_at, $appt->instructor_id,
+                $appt->lesson_vehicle_id, $appt->package?->user_id, 'package',
+                $appt->class_package_id, $appt->package?->driving_school_id);
+        }
+        return $intervals;
     }
 
-    private function slotLocked(DrivingSchool $school, int $capacity, string $startDate, int $days, string $time, int $minutes): bool
+    private function overlappingIntervals(array $intervals, Carbon $start, Carbon $end): array
     {
-        if ($capacity < 1) return true;
-        for ($i = 0; $i < $days; $i++) {
-            $start = \Carbon\Carbon::parse($startDate.' '.$time, 'Asia/Kathmandu')->addDays($i);
-            if ($this->overlappingAppointments($school, $start, $start->copy()->addMinutes($minutes))->count() >= $capacity) {
+        $s = $start->timestamp;
+        $e = $end->timestamp;
+        return array_values(array_filter($intervals,
+            fn ($i) => $i['start'] < $e && $i['end'] > $s));
+    }
+
+    private function packageOverlapCount(array $intervals, int $schoolId, Carbon $start, Carbon $end): int
+    {
+        return count(array_filter($this->overlappingIntervals($intervals, $start, $end),
+            fn ($i) => $i['kind'] === 'package' && $i['school_id'] === $schoolId));
+    }
+
+    // Free instructor/vehicle pairs (vehicle with its own instructor)
+    // at [start, end), least-loaded that Nepal day first.
+    private function freePairs(DrivingSchool $school, array $intervals, Carbon $start, Carbon $end, array $planned = []): array
+    {
+        $overlap = array_merge($this->overlappingIntervals($intervals, $start, $end),
+            $this->overlappingIntervals($planned, $start, $end));
+        $busyInstructors = array_filter(array_column($overlap, 'instructor_id'));
+        $busyVehicles = array_filter(array_column($overlap, 'vehicle_id'));
+        $dayStart = $start->copy()->timezone('Asia/Kathmandu')->startOfDay()->utc()->timestamp;
+        $dayEnd = $dayStart + 86400;
+        $load = [];
+        foreach (array_merge($intervals, $planned) as $i) {
+            if ($i['vehicle_id'] && $i['start'] >= $dayStart && $i['start'] < $dayEnd) {
+                $load[$i['vehicle_id']] = ($load[$i['vehicle_id']] ?? 0) + 1;
+            }
+        }
+        return $this->packageVehicles($school)
+            ->reject(fn ($v) => in_array($v->id, $busyVehicles)
+                || in_array($v->instructor_id, $busyInstructors))
+            ->sortBy(fn ($v) => $load[$v->id] ?? 0)->values()->all();
+    }
+
+    private function activeHolds(DrivingSchool $school)
+    {
+        return PackageSwapRequest::where('driving_school_id', $school->id)
+            ->where('status', 'Accepted')->whereNotNull('held_until')
+            ->where('held_until', '>', now())->get();
+    }
+
+    // A freed slot held for a swap requester blocks everyone else from
+    // taking the last seat at that daily time.
+    private function holdBlocks($holds, ?int $userId, string $date, string $time, int $minutes): bool
+    {
+        $start = Carbon::parse($date.' '.$time, 'Asia/Kathmandu');
+        $end = $start->copy()->addMinutes($minutes);
+        foreach ($holds as $hold) {
+            if ($hold->requester_id === $userId) continue;
+            $holdStart = Carbon::parse($date.' '.$hold->daily_time, 'Asia/Kathmandu');
+            $holdEnd = $holdStart->copy()->addMinutes((int) $hold->session_minutes);
+            $rangeEnd = Carbon::parse($hold->start_date->toDateString(), 'Asia/Kathmandu')
+                ->addDays((int) $hold->days);
+            if ($date >= $hold->start_date->toDateString()
+                && Carbon::parse($date, 'Asia/Kathmandu')->lt($rangeEnd)
+                && $start->lt($holdEnd) && $end->gt($holdStart)) {
                 return true;
             }
         }
         return false;
     }
 
-    // All booked appointments at the school in a date range, loaded once
-    // so slot/alternative checks run in PHP. Times are compared as
-    // wall-clock strings (Asia/Kathmandu), matching how they are stored.
-    private function appointmentsBetween(DrivingSchool $school, $from, $to)
+    private function expireStaleSwaps(?int $schoolId = null): void
     {
-        return PackageAppointment::where('status', 'Booked')
-            ->whereHas('package', fn ($q) => $q->where('driving_school_id', $school->id))
-            ->where('starts_at', '<', $to->format('Y-m-d H:i:s'))
-            ->where('ends_at', '>', $from->format('Y-m-d H:i:s'))
-            ->with('package:id,user_id')->get();
+        PackageSwapRequest::where('status', 'Pending')
+            ->when($schoolId, fn ($q) => $q->where('driving_school_id', $schoolId))
+            ->where('start_date', '<', now('Asia/Kathmandu')->toDateString())
+            ->update(['status' => 'Expired']);
     }
 
-    private function overlapList($appointments, $start, $end)
+    private function requireEnrolledLearner(Request $request, DrivingSchool $school): void
     {
-        $s = $start->format('Y-m-d H:i:s');
-        $e = $end->format('Y-m-d H:i:s');
-        return $appointments->filter(fn ($a) => $a->starts_at->format('Y-m-d H:i:s') < $e
-            && $a->ends_at->format('Y-m-d H:i:s') > $s)->values();
+        $membership = $request->user()->schoolMemberships()
+            ->where('driving_school_id', $school->id)->first();
+        if ($membership && $membership->role === 'Instructor') {
+            throw ValidationException::withMessages(['days' =>
+                __('Instructors cannot book class packages at their own school.')]);
+        }
+        if (!$membership || $membership->role !== 'Student'
+            || ($membership->enrollment_status ?? 'Active') !== 'Active') {
+            throw ValidationException::withMessages(['days' =>
+                __('Enroll at this school before booking a class package.')]);
+        }
+    }
+
+    private function validatePackageInput(array $data): void
+    {
+        if (!$this->isRealDate($data['start_date'])) {
+            throw ValidationException::withMessages(['start_date' => __('Choose a real calendar date.')]);
+        }
+        if ($data['start_date'] > now('Asia/Kathmandu')->addYear()->toDateString()) {
+            throw ValidationException::withMessages(['start_date' =>
+                __('Choose a start date within the next year.')]);
+        }
     }
 
     // Segments are [daily time, minutes] pairs; a split session has two.
-    private function segmentsFit($appointments, int $capacity, string $startDate, int $days, array $segments): bool
+    private function segmentsFit(DrivingSchool $school, array $intervals, int $capacity,
+        string $startDate, int $days, array $segments, ?int $learnerId, $holds): bool
     {
         if ($capacity < 1) return false;
         for ($i = 0; $i < $days; $i++) {
+            $date = Carbon::parse($startDate, 'Asia/Kathmandu')->addDays($i)->toDateString();
             foreach ($segments as [$time, $minutes]) {
-                $start = \Carbon\Carbon::parse($startDate.' '.$time, 'Asia/Kathmandu')->addDays($i);
-                if ($this->overlapList($appointments, $start, $start->copy()->addMinutes($minutes))->count() >= $capacity) {
+                $start = $this->utcStart($date, $time);
+                $end = $start->copy()->addMinutes($minutes);
+                if ($this->packageOverlapCount($intervals, $school->id, $start, $end) >= $capacity) {
+                    return false;
+                }
+                if ($this->freePairs($school, $intervals, $start, $end) === []) return false;
+                if ($learnerId && Availability::learnerBusy($learnerId, $start, $end)) return false;
+                if ($this->holdBlocks($holds, $learnerId, $date, $time, $minutes)
+                    && $this->packageOverlapCount($intervals, $school->id, $start, $end) >= $capacity - 1) {
                     return false;
                 }
             }
@@ -182,7 +360,7 @@ class SchoolMapController extends Controller
     // Best split of a 60-minute session into two 30-minute halves around
     // existing bookings, closest to the requested time. Null if no pair
     // of halves fits every day.
-    private function bestSplit(DrivingSchool $school, $appointments, int $capacity, array $data): ?array
+    private function bestSplit(DrivingSchool $school, array $intervals, int $capacity, array $data, ?int $learnerId, $holds): ?array
     {
         if ((int) $data['session_minutes'] !== 60) return null;
         $starts = self::packageSlots($school, 30);
@@ -197,8 +375,8 @@ class SchoolMapController extends Controller
                 if ($bMin < $aMin + 30) continue;
                 // Keep the halves near the requested hour, not scattered.
                 if ($bMin > $requested + 120 || $aMin < $requested - 60) continue;
-                if (!$this->segmentsFit($appointments, $capacity, $data['start_date'], (int) $data['days'],
-                    [[$a, 30], [$b, 30]])) {
+                if (!$this->segmentsFit($school, $intervals, $capacity, $data['start_date'],
+                    (int) $data['days'], [[$a, 30], [$b, 30]], $learnerId, $holds)) {
                     continue;
                 }
                 $score = abs($aMin - $requested) + abs($bMin - ($requested + 30));
@@ -214,17 +392,29 @@ class SchoolMapController extends Controller
     // Ordered alternatives when the requested time cannot fit whole:
     // ask the other learner, other vehicle (checked), split session,
     // next available time / private sessions. No personal data included.
-    private function packageAlternatives(DrivingSchool $school, $appointments, int $capacity, array $data, int $requesterId): array
+    private function packageAlternatives(DrivingSchool $school, array $intervals, int $capacity, array $data, int $requesterId, $holds): array
     {
-        $first = \Carbon\Carbon::parse($data['start_date'].' '.$data['daily_time'], 'Asia/Kathmandu');
         $conflictOwner = null;
-        for ($i = 0; $i < (int) $data['days'] && $conflictOwner === null; $i++) {
-            $start = $first->copy()->addDays($i);
-            foreach ($this->overlapList($appointments, $start, $start->copy()->addMinutes((int) $data['session_minutes'])) as $appt) {
-                if ($appt->package && $appt->package->user_id !== $requesterId) {
-                    $conflictOwner = $appt->package->user_id;
-                    break;
+        $otherVehicleAvailable = false;
+        $vehicles = $this->packageVehicles($school);
+        for ($i = 0; $i < (int) $data['days']; $i++) {
+            $date = Carbon::parse($data['start_date'], 'Asia/Kathmandu')->addDays($i)->toDateString();
+            $start = $this->utcStart($date, $data['daily_time']);
+            $end = $start->copy()->addMinutes((int) $data['session_minutes']);
+            $overlap = $this->overlappingIntervals($intervals, $start, $end);
+            $packageOverlap = array_filter($overlap,
+                fn ($x) => $x['kind'] === 'package' && $x['school_id'] === $school->id);
+            if (count($packageOverlap) >= $capacity) {
+                foreach ($packageOverlap as $appt) {
+                    if ($appt['learner_id'] !== $requesterId) {
+                        $conflictOwner = $appt['learner_id'];
+                        break;
+                    }
                 }
+            }
+            $busyVehicles = array_filter(array_column($overlap, 'vehicle_id'));
+            if ($vehicles->contains(fn ($v) => !in_array($v->id, $busyVehicles))) {
+                $otherVehicleAvailable = true;
             }
         }
         $next = null;
@@ -233,8 +423,8 @@ class SchoolMapController extends Controller
             array_filter($slots, fn ($s) => $s > $data['daily_time']),
             array_filter($slots, fn ($s) => $s < $data['daily_time']));
         foreach ($ordered as $time) {
-            if ($this->segmentsFit($appointments, $capacity, $data['start_date'], (int) $data['days'],
-                [[$time, (int) $data['session_minutes']]])) {
+            if ($this->segmentsFit($school, $intervals, $capacity, $data['start_date'],
+                (int) $data['days'], [[$time, (int) $data['session_minutes']]], $requesterId, $holds)) {
                 $next = $time;
                 break;
             }
@@ -246,11 +436,9 @@ class SchoolMapController extends Controller
             'daily_time' => $data['daily_time'],
             'session_minutes' => (int) $data['session_minutes'],
             'swap_possible' => $conflictOwner !== null,
-            // Booking only reaches alternatives after every registered
-            // vehicle was checked and none could fit the full session.
             'other_vehicle_checked' => true,
-            'other_vehicle_available' => false,
-            'split_times' => $this->bestSplit($school, $appointments, $capacity, $data),
+            'other_vehicle_available' => $otherVehicleAvailable,
+            'split_times' => $this->bestSplit($school, $intervals, $capacity, $data, $requesterId, $holds),
             'next_available_time' => $next,
         ];
     }
@@ -265,83 +453,91 @@ class SchoolMapController extends Controller
             'allow_split' => ['nullable', 'boolean'],
             'split_times' => ['nullable', 'regex:/^([01]\d|2[0-3]):(00|30),([01]\d|2[0-3]):(00|30)$/'],
         ]);
+        $this->validatePackageInput($data);
         $user = $request->user();
-        $result = DB::transaction(function () use ($school, $user, $data) {
+        $result = DB::transaction(function () use ($school, $user, $data, $request) {
             $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
                 ->lockForUpdate()->firstOrFail();
+            $this->requireEnrolledLearner($request, $school);
             $price = $school->packagePricePaisa((int) $data['days']);
             if ($price === null) {
                 throw ValidationException::withMessages(['days' => __('This package is not offered by the school yet.')]);
-            }
-            $first = \Carbon\Carbon::parse($data['start_date'].' '.$data['daily_time'], 'Asia/Kathmandu');
-            if ($first->lt(now('Asia/Kathmandu')->addHours(24))) {
-                throw ValidationException::withMessages(['start_date' => __('Book at least 24 hours before your first session.')]);
-            }
-            if (!$school->sessionFitsWindow($data['daily_time'], (int) $data['session_minutes'])
-                && empty($data['allow_split'])) {
-                throw ValidationException::withMessages(['daily_time' => __('That time is outside class hours or crosses a break.')]);
             }
             $capacity = $this->packageCapacity($school);
             if ($capacity < 1) {
                 throw ValidationException::withMessages(['daily_time' => __('No instructor or vehicle is available at this school yet.')]);
             }
-            $instructors = User::where('is_active', true)
-                ->whereHas('schoolMemberships', fn ($m) => $m
-                    ->where('role', 'Instructor')->where('driving_school_id', $school->id))
-                ->orderBy('name')->get(['id', 'name']);
-            $vehicles = LessonVehicle::where('driving_school_id', $school->id)->orderBy('name')->get();
-            $rangeStart = \Carbon\Carbon::parse($data['start_date'].' 00:00', 'Asia/Kathmandu');
-            $appointments = $this->appointmentsBetween($school, $rangeStart,
-                $rangeStart->copy()->addDays((int) $data['days'] + 1));
+            $rangeStart = $this->utcStart($data['start_date'], '00:00');
+            $intervals = $this->busyIntervals($school, $rangeStart,
+                $rangeStart->copy()->addDays((int) $data['days'] + 1), $user->id);
+            $holds = $this->activeHolds($school);
 
-            // Segments per day: one whole session, or two halves when the
-            // learner accepted a split around an existing booking.
+            // Segments per day: one whole session, or two validated
+            // halves when the learner accepted a split. An invalid
+            // split is rejected, never silently replaced.
             $segments = [[$data['daily_time'], (int) $data['session_minutes']]];
-            if (!empty($data['allow_split']) && (int) $data['session_minutes'] === 60) {
+            if (!empty($data['split_times']) && empty($data['allow_split'])) {
+                throw ValidationException::withMessages(['split_times' => __('Choose the split session option to book two halves.')]);
+            }
+            if (!empty($data['allow_split'])) {
+                if ((int) $data['session_minutes'] !== 60) {
+                    throw ValidationException::withMessages(['split_times' => __('Only a 1-hour session can be split.')]);
+                }
                 $split = !empty($data['split_times'])
                     ? explode(',', $data['split_times'])
-                    : $this->bestSplit($school, $appointments, $capacity, $data);
-                if ($split && $school->sessionFitsWindow($split[0], 30)
-                    && $school->sessionFitsWindow($split[1], 30)) {
-                    $segments = [[$split[0], 30], [$split[1], 30]];
+                    : $this->bestSplit($school, $intervals, $capacity, $data, $user->id, $holds);
+                if (!$split) {
+                    throw ValidationException::withMessages(['split_times' => __('No split session fits around the existing bookings.')]);
+                }
+                $toMinutes = fn (string $t) => (int) substr($t, 0, 2) * 60 + (int) substr($t, 3, 2);
+                $requested = $toMinutes($data['daily_time']);
+                if ($split[0] === $split[1] || $toMinutes($split[1]) < $toMinutes($split[0]) + 30
+                    || $toMinutes($split[0]) < $requested - 60
+                    || $toMinutes($split[1]) > $requested + 120) {
+                    throw ValidationException::withMessages(['split_times' =>
+                        __('Split halves must be two different times near your requested time.')]);
+                }
+                $segments = [[$split[0], 30], [$split[1], 30]];
+            }
+            foreach ($segments as [$time, $minutes]) {
+                if (!$school->sessionFitsWindow($time, $minutes)) {
+                    throw ValidationException::withMessages(['daily_time' => __('That time is outside class hours or crosses a break.')]);
+                }
+                $first = $this->utcStart($data['start_date'], $time);
+                if ($first->lt(now()->addHours(24))) {
+                    throw ValidationException::withMessages(['start_date' => __('Book at least 24 hours before your first session.')]);
                 }
             }
 
             $plan = [];
-            $planned = collect();
+            $planned = [];
             for ($i = 0; $i < (int) $data['days']; $i++) {
+                $date = Carbon::parse($data['start_date'], 'Asia/Kathmandu')->addDays($i)->toDateString();
                 foreach ($segments as [$time, $minutes]) {
-                    $start = \Carbon\Carbon::parse($data['start_date'].' '.$time, 'Asia/Kathmandu')->addDays($i);
+                    $start = $this->utcStart($date, $time);
                     $end = $start->copy()->addMinutes($minutes);
-                    $overlap = $this->overlapList($appointments->concat($planned), $start, $end);
-                    if ($overlap->count() >= $capacity) {
-                        return ['alternatives' => $this->packageAlternatives(
-                            $school, $appointments, $capacity, $data, $user->id),
-                            'locked_date' => $start->toDateString()];
+                    if (Availability::learnerBusy($user->id, $start, $end)) {
+                        throw ValidationException::withMessages(['daily_time' =>
+                            __('You already have a booking at this time.')]);
                     }
-                    // Maximize slots / avoid overlap per vehicle: assign
-                    // the least-loaded free vehicle and instructor that
-                    // day (best-fit packing), so other vehicles stay
-                    // open for other learners. Instructor may vary.
-                    $dayAppts = $appointments->concat($planned)
-                        ->filter(fn ($a) => $a->appointment_date->toDateString() === $start->toDateString());
-                    $busyInstructors = $overlap->pluck('instructor_id')->all();
-                    $busyVehicles = $overlap->pluck('lesson_vehicle_id')->all();
-                    $freeVehicles = $vehicles->reject(fn ($v) => in_array($v->id, $busyVehicles))
-                        ->sortBy(fn ($v) => $dayAppts->where('lesson_vehicle_id', $v->id)->count())->values();
-                    $freeInstructors = $instructors->reject(fn ($u) => in_array($u->id, $busyInstructors))
-                        ->sortBy(fn ($u) => $dayAppts->where('instructor_id', $u->id)->count())->values();
-                    $vehicle = $freeVehicles->first(fn ($v) => $freeInstructors->contains('id', $v->instructor_id))
-                        ?? $freeVehicles->first();
-                    $instructor = ($vehicle ? $freeInstructors->firstWhere('id', $vehicle->instructor_id) : null)
-                        ?? $freeInstructors->first();
-                    $plan[] = [$start, $end, $instructor?->id, $vehicle?->id];
-                    $planned->push(new PackageAppointment([
-                        'appointment_date' => $start->toDateString(),
-                        'starts_at' => $start, 'ends_at' => $end,
-                        'instructor_id' => $instructor?->id,
-                        'lesson_vehicle_id' => $vehicle?->id, 'status' => 'Booked',
-                    ]));
+                    $taken = $this->packageOverlapCount($intervals, $school->id, $start, $end);
+                    if ($this->holdBlocks($holds, $user->id, $date, $time, $minutes)
+                        && $taken >= $capacity - 1 && $taken < $capacity) {
+                        throw ValidationException::withMessages(['daily_time' =>
+                            __('That time is held for another learner for 24 hours.')]);
+                    }
+                    $pairs = $this->freePairs($school, $intervals, $start, $end, $planned);
+                    if ($taken >= $capacity || $pairs === []) {
+                        return ['alternatives' => $this->packageAlternatives(
+                            $school, $intervals, $capacity, $data, $user->id, $holds),
+                            'locked_date' => $date];
+                    }
+                    $vehicle = $pairs[0];
+                    $plan[] = [$date, $start, $end, $vehicle->instructor_id, $vehicle->id];
+                    $planned[] = ['start' => $start->timestamp, 'end' => $end->timestamp,
+                        'instructor_id' => $vehicle->instructor_id, 'vehicle_id' => $vehicle->id,
+                        'learner_id' => $user->id, 'kind' => 'package',
+                        'package_id' => null, 'school_id' => $school->id];
                 }
             }
             $package = ClassPackage::create([
@@ -350,18 +546,28 @@ class SchoolMapController extends Controller
                 'daily_time' => $segments[0][0], 'session_minutes' => (int) $data['session_minutes'],
                 'price_paisa' => $price, 'status' => 'Active',
             ]);
-            foreach ($plan as [$start, $end, $instructorId, $vehicleId]) {
+            foreach ($plan as [$date, $start, $end, $instructorId, $vehicleId]) {
                 PackageAppointment::create([
                     'class_package_id' => $package->id,
-                    'appointment_date' => $start->toDateString(),
+                    'appointment_date' => $date,
                     'starts_at' => $start, 'ends_at' => $end,
                     'instructor_id' => $instructorId, 'lesson_vehicle_id' => $vehicleId,
                     'status' => 'Booked',
                 ]);
             }
+            // Booking the held time consumes the requester's hold.
+            foreach ($holds as $hold) {
+                if ($hold->requester_id === $user->id
+                    && $this->holdBlocks(collect([$hold]), null, $data['start_date'],
+                        $segments[0][0], (int) $data['session_minutes'])) {
+                    $hold->update(['held_until' => null]);
+                }
+            }
+            $times = count($segments) === 2
+                ? $segments[0][0].' and '.$segments[1][0] : $segments[0][0];
             \App\Services\SchoolNotifications::send($user->id,
                 'Your '.$data['days'].'-day class package at '.$school->name.' starts '.$data['start_date']
-                .' at '.$segments[0][0].' ('.$data['session_minutes'].' minutes daily).',
+                .' at '.$times.' ('.$data['session_minutes'].' minutes daily).',
                 'package', route('learn.schools.show', $school->id));
             return ['package' => $package];
         });
@@ -374,8 +580,30 @@ class SchoolMapController extends Controller
         return back()->with('success', __('Package booked. Your daily appointment is locked in.'));
     }
 
+    public function cancelPackage(Request $request, int $school, int $package)
+    {
+        $schoolModel = DrivingSchool::whereKey($school)->where('status', 'Approved')->firstOrFail();
+        DB::transaction(function () use ($request, $school, $package, $schoolModel) {
+            $record = ClassPackage::whereKey($package)->where('driving_school_id', $school)
+                ->where('user_id', $request->user()->id)->lockForUpdate()->firstOrFail();
+            $record->refreshCompletion();
+            if ($record->status !== 'Active') {
+                throw ValidationException::withMessages(['package' =>
+                    __('Only an active package can be cancelled.')]);
+            }
+            $record->appointments()->where('status', 'Booked')
+                ->where('starts_at', '>', now())->update(['status' => 'Cancelled']);
+            $record->update(['status' => 'Cancelled']);
+            \App\Services\SchoolNotifications::send($request->user()->id,
+                'Your class package at '.$schoolModel->name.' was cancelled. Future sessions are freed.',
+                'package', route('learn.schools.show', $school));
+        });
+        return back()->with('success', __('Package cancelled. Future sessions are freed.'));
+    }
+
     // Option 1 on a conflict: ask the learner holding the overlapping
     // session to move. Their identity is never shown to the requester.
+    // Only when the slot is actually full, and only once per request.
     public function requestPackageSwap(Request $request, int $school)
     {
         $data = $request->validate([
@@ -384,33 +612,49 @@ class SchoolMapController extends Controller
             'daily_time' => ['required', 'regex:/^([01]\d|2[0-3]):(00|30)$/'],
             'session_minutes' => ['required', 'integer', 'in:30,60'],
         ]);
+        $this->validatePackageInput($data);
         $school = DrivingSchool::whereKey($school)->where('status', 'Approved')->firstOrFail();
-        $rangeStart = \Carbon\Carbon::parse($data['start_date'].' 00:00', 'Asia/Kathmandu');
-        $appointments = $this->appointmentsBetween($school, $rangeStart,
-            $rangeStart->copy()->addDays((int) $data['days'] + 1));
+        $this->requireEnrolledLearner($request, $school);
+        $this->expireStaleSwaps($school->id);
+        if (PackageSwapRequest::where('requester_id', $request->user()->id)
+            ->where('driving_school_id', $school->id)->where('status', 'Pending')
+            ->whereDate('start_date', $data['start_date'])->where('daily_time', $data['daily_time'])
+            ->where('days', $data['days'])->where('session_minutes', $data['session_minutes'])->exists()) {
+            throw ValidationException::withMessages(['daily_time' =>
+                __('You already sent this swap request.')]);
+        }
+        $capacity = $this->packageCapacity($school);
+        $rangeStart = $this->utcStart($data['start_date'], '00:00');
+        $intervals = $this->busyIntervals($school, $rangeStart,
+            $rangeStart->copy()->addDays((int) $data['days'] + 1), $request->user()->id);
         $target = null;
         for ($i = 0; $i < (int) $data['days'] && $target === null; $i++) {
-            $start = \Carbon\Carbon::parse($data['start_date'].' '.$data['daily_time'], 'Asia/Kathmandu')->addDays($i);
-            foreach ($this->overlapList($appointments, $start, $start->copy()->addMinutes((int) $data['session_minutes'])) as $appt) {
-                if ($appt->package && $appt->package->user_id !== $request->user()->id) {
+            $date = Carbon::parse($data['start_date'], 'Asia/Kathmandu')->addDays($i)->toDateString();
+            $start = $this->utcStart($date, $data['daily_time']);
+            $end = $start->copy()->addMinutes((int) $data['session_minutes']);
+            $overlap = array_filter($this->overlappingIntervals($intervals, $start, $end),
+                fn ($x) => $x['kind'] === 'package' && $x['school_id'] === $school->id);
+            if (count($overlap) < $capacity) continue;
+            foreach ($overlap as $appt) {
+                if ($appt['learner_id'] !== $request->user()->id) {
                     $target = $appt;
                     break;
                 }
             }
         }
         if ($target === null) {
-            throw ValidationException::withMessages(['daily_time' => __('That time is no longer locked. Try booking it again.')]);
+            throw ValidationException::withMessages(['daily_time' => __('That time is not locked. Try booking it again.')]);
         }
         PackageSwapRequest::create([
             'requester_id' => $request->user()->id,
-            'target_user_id' => $target->package->user_id,
+            'target_user_id' => $target['learner_id'],
             'driving_school_id' => $school->id,
-            'class_package_id' => $target->class_package_id,
+            'class_package_id' => $target['package_id'],
             'days' => (int) $data['days'], 'start_date' => $data['start_date'],
             'daily_time' => $data['daily_time'],
             'session_minutes' => (int) $data['session_minutes'], 'status' => 'Pending',
         ]);
-        \App\Services\SchoolNotifications::send($target->package->user_id,
+        \App\Services\SchoolNotifications::send($target['learner_id'],
             'Another learner asked if you could move your class session at '.$school->name
             .' ('.$data['daily_time'].', '.$data['session_minutes'].' minutes, from '.$data['start_date']
             .') so they can book that time. No change has been made to your booking.',
@@ -420,7 +664,7 @@ class SchoolMapController extends Controller
     }
 
     // Only the learner who was asked to move may answer, and only while
-    // the request is still Pending.
+    // the request is still Pending and not stale.
     private function pendingSwapForTarget(Request $request, int $school, int $swap): PackageSwapRequest
     {
         $swapRequest = PackageSwapRequest::whereKey($swap)
@@ -436,6 +680,7 @@ class SchoolMapController extends Controller
 
     public function declinePackageSwap(Request $request, int $school, int $swap)
     {
+        $this->expireStaleSwaps($school);
         $schoolModel = DrivingSchool::whereKey($school)->where('status', 'Approved')->firstOrFail();
         DB::transaction(function () use ($request, $school, $swap, $schoolModel) {
             $swapRequest = $this->pendingSwapForTarget($request, $school, $swap);
@@ -451,10 +696,11 @@ class SchoolMapController extends Controller
 
     // Accepting moves the target's whole package to the next available
     // daily time that fits every remaining day, freeing the requested
-    // time for the requester to book. If no time fits, nothing changes
-    // and the request stays Pending.
+    // time for the requester (held for them for 24 hours). If no time
+    // fits, nothing changes and the request stays Pending.
     public function acceptPackageSwap(Request $request, int $school, int $swap)
     {
+        $this->expireStaleSwaps($school);
         $result = DB::transaction(function () use ($request, $school, $swap) {
             $schoolModel = DrivingSchool::whereKey($school)->where('status', 'Approved')
                 ->lockForUpdate()->firstOrFail();
@@ -463,89 +709,118 @@ class SchoolMapController extends Controller
             if (!$package || $package->user_id !== $request->user()->id) {
                 throw ValidationException::withMessages(['swap' => __('Your package for this request could not be found.')]);
             }
-            $now = now('Asia/Kathmandu')->format('Y-m-d H:i:s');
             $future = $package->appointments()->where('status', 'Booked')
-                ->where('starts_at', '>', $now)->orderBy('starts_at')->get();
+                ->where('starts_at', '>', now())->orderBy('starts_at')->get();
             if ($future->isEmpty()) {
                 throw ValidationException::withMessages(['swap' => __('Your package has no upcoming sessions to move.')]);
             }
+            // Re-verify the conflict still exists; a package that
+            // already moved makes this request moot.
+            $stillConflicts = false;
+            for ($i = 0; $i < (int) $swapRequest->days && !$stillConflicts; $i++) {
+                $date = Carbon::parse($swapRequest->start_date->toDateString(), 'Asia/Kathmandu')
+                    ->addDays($i)->toDateString();
+                $start = $this->utcStart($date, $swapRequest->daily_time);
+                $end = $start->copy()->addMinutes((int) $swapRequest->session_minutes);
+                $stillConflicts = $future->contains(
+                    fn ($a) => $a->starts_at->lt($end) && $a->ends_at->gt($start));
+            }
+            if (!$stillConflicts) {
+                $swapRequest->update(['status' => 'Expired']);
+                return ['moved_to' => null, 'expired' => true];
+            }
+            // Minimum notice: sessions starting within 24 hours do not move.
+            if ($future->first()->starts_at->lte(now()->addHours(24))) {
+                throw ValidationException::withMessages(['swap' =>
+                    __('Sessions starting within 24 hours cannot be moved, so the request stays pending.')]);
+            }
             $capacity = $this->packageCapacity($schoolModel);
-            $rangeStart = $future->first()->appointment_date->copy()->startOfDay();
-            $rangeEnd = $future->last()->appointment_date->copy()->addDay();
-            $appointments = $this->appointmentsBetween($schoolModel,
-                \Carbon\Carbon::parse($rangeStart->toDateString().' 00:00', 'Asia/Kathmandu'),
-                \Carbon\Carbon::parse($rangeEnd->toDateString().' 00:00', 'Asia/Kathmandu'))
-                ->reject(fn ($a) => $a->class_package_id === $package->id)->values();
-            $instructors = User::where('is_active', true)
-                ->whereHas('schoolMemberships', fn ($m) => $m
-                    ->where('role', 'Instructor')->where('driving_school_id', $schoolModel->id))
-                ->orderBy('name')->get(['id', 'name']);
-            $vehicles = LessonVehicle::where('driving_school_id', $schoolModel->id)->orderBy('name')->get();
+            $rangeStart = $future->first()->starts_at->copy()->subDay();
+            $rangeEnd = $future->last()->ends_at->copy()->addDay();
+            $intervals = $this->busyIntervals($schoolModel, $rangeStart, $rangeEnd,
+                $request->user()->id, $package->id);
+            $holds = $this->activeHolds($schoolModel);
 
-            // Candidate daily times: after the current time first, then
-            // earlier ones; never the current time itself. Each future
-            // appointment keeps its duration and its offset from the
-            // package daily time (so split sessions shift as a pair).
             $current = $package->daily_time;
             $slots = self::packageSlots($schoolModel, (int) $package->session_minutes);
             $ordered = array_merge(
                 array_filter($slots, fn ($s) => $s > $current),
                 array_filter($slots, fn ($s) => $s < $current));
+            $ordered = array_values(array_filter($ordered,
+                fn ($s) => $s !== $current && $s !== $swapRequest->daily_time));
             $toMinutes = fn (string $t) => (int) substr($t, 0, 2) * 60 + (int) substr($t, 3, 2);
 
             foreach ($ordered as $candidate) {
                 $delta = $toMinutes($candidate) - $toMinutes($current);
                 $plan = [];
+                $planned = [];
                 $fits = true;
                 foreach ($future as $appt) {
                     $start = $appt->starts_at->copy()->addMinutes($delta);
                     $end = $appt->ends_at->copy()->addMinutes($delta);
-                    $minutes = $start->diffInMinutes($end);
-                    if (!$schoolModel->sessionFitsWindow($start->format('H:i'), (int) $minutes)) {
+                    $nepal = $start->copy()->timezone('Asia/Kathmandu');
+                    $minutes = (int) $start->diffInMinutes($end);
+                    if (!$schoolModel->sessionFitsWindow($nepal->format('H:i'), $minutes)) {
                         $fits = false;
                         break;
                     }
-                    $overlap = $this->overlapList($appointments, $start, $end);
-                    if ($overlap->count() >= $capacity) {
+                    // The moved sessions must not land back on the
+                    // requested time.
+                    $reqStart = $this->utcStart($nepal->toDateString(), $swapRequest->daily_time);
+                    $reqEnd = $reqStart->copy()->addMinutes((int) $swapRequest->session_minutes);
+                    if ($nepal->toDateString() >= $swapRequest->start_date->toDateString()
+                        && $start->lt($reqEnd) && $end->gt($reqStart)) {
                         $fits = false;
                         break;
                     }
-                    // Keep instructor/vehicle when free at the new time,
-                    // otherwise reassign the least-loaded free ones.
-                    $dayAppts = $appointments->filter(
-                        fn ($a) => $a->appointment_date->toDateString() === $start->toDateString());
-                    $busyInstructors = $overlap->pluck('instructor_id')->all();
-                    $busyVehicles = $overlap->pluck('lesson_vehicle_id')->all();
-                    $vehicleId = $appt->lesson_vehicle_id && !in_array($appt->lesson_vehicle_id, $busyVehicles)
-                        ? $appt->lesson_vehicle_id
-                        : $vehicles->reject(fn ($v) => in_array($v->id, $busyVehicles))
-                            ->sortBy(fn ($v) => $dayAppts->where('lesson_vehicle_id', $v->id)->count())
-                            ->first()?->id;
-                    $instructorId = $appt->instructor_id && !in_array($appt->instructor_id, $busyInstructors)
-                        ? $appt->instructor_id
-                        : $instructors->reject(fn ($u) => in_array($u->id, $busyInstructors))
-                            ->sortBy(fn ($u) => $dayAppts->where('instructor_id', $u->id)->count())
-                            ->first()?->id;
-                    if ($capacity >= 1 && ($vehicleId === null || $instructorId === null)) {
+                    if ($this->packageOverlapCount($intervals, $schoolModel->id, $start, $end) >= $capacity) {
                         $fits = false;
                         break;
                     }
-                    $plan[] = [$appt, $start, $end, $instructorId, $vehicleId];
+                    if (Availability::learnerBusy($request->user()->id, $start, $end,
+                        ['excludePackageId' => $package->id])) {
+                        $fits = false;
+                        break;
+                    }
+                    $pairs = $this->freePairs($schoolModel, $intervals, $start, $end, $planned);
+                    if ($pairs === []) {
+                        $fits = false;
+                        break;
+                    }
+                    $vehicle = collect($pairs)->firstWhere('id', $appt->lesson_vehicle_id) ?? $pairs[0];
+                    $plan[] = [$appt, $nepal->toDateString(), $start, $end,
+                        $vehicle->instructor_id, $vehicle->id];
+                    $planned[] = ['start' => $start->timestamp, 'end' => $end->timestamp,
+                        'instructor_id' => $vehicle->instructor_id, 'vehicle_id' => $vehicle->id,
+                        'learner_id' => $request->user()->id, 'kind' => 'package',
+                        'package_id' => $package->id, 'school_id' => $schoolModel->id];
                 }
                 if (!$fits) {
                     continue;
                 }
-                foreach ($plan as [$appt, $start, $end, $instructorId, $vehicleId]) {
+                foreach ($plan as [$appt, $date, $start, $end, $instructorId, $vehicleId]) {
                     $appt->update([
+                        'appointment_date' => $date,
                         'starts_at' => $start, 'ends_at' => $end,
                         'instructor_id' => $instructorId, 'lesson_vehicle_id' => $vehicleId,
                     ]);
                 }
                 $package->update(['daily_time' => $candidate]);
-                $swapRequest->update(['status' => 'Accepted']);
+                $swapRequest->update(['status' => 'Accepted', 'held_until' => now()->addHours(24)]);
+                // Sibling requests against the same package are moot now.
+                $siblings = PackageSwapRequest::where('class_package_id', $package->id)
+                    ->where('status', 'Pending')->where('id', '!=', $swapRequest->id)->get();
+                foreach ($siblings as $sibling) {
+                    $sibling->update(['status' => 'Declined']);
+                    \App\Services\SchoolNotifications::send($sibling->requester_id,
+                        'Your request to move a class session at '.$schoolModel->name
+                        .' was declined because that learner already moved.',
+                        'package-swap', route('learn.schools.show', $school));
+                }
                 \App\Services\SchoolNotifications::send($swapRequest->requester_id,
                     'The other learner moved their class session at '.$schoolModel->name
-                    .'. The '.$swapRequest->daily_time.' time you asked for is now free to book.',
+                    .'. The '.$swapRequest->daily_time.' time you asked for is now free to book'
+                    .' and is held for you for 24 hours.',
                     'package-swap', route('learn.schools.show', $school));
                 \App\Services\SchoolNotifications::send($request->user()->id,
                     'Your class package at '.$schoolModel->name.' now runs daily at '.$candidate.'.',
@@ -555,6 +830,9 @@ class SchoolMapController extends Controller
             return ['moved_to' => null];
         });
 
+        if (!empty($result['expired'])) {
+            return back()->withErrors(['swap' => __('That time no longer conflicts with your package.')]);
+        }
         if ($result['moved_to'] === null) {
             return back()->withErrors(['swap' => __('No other daily time fits your package right now, so the request stays pending.')]);
         }

@@ -18,6 +18,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('content:recover-screening')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('notices:archive-old')->dailyAt('02:20')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('lessons:mark-completed')->dailyAt('02:30')->timezone('Asia/Kathmandu')->withoutOverlapping();
+        $schedule->command('packages:mark-completed')->dailyAt('02:35')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('lessons:generate-recurring')->dailyAt('02:10')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('waitlist:advance-expired-holds')->hourly()->withoutOverlapping();
         $schedule->command('backup:r2')->dailyAt('04:00')->timezone('Asia/Kathmandu')->withoutOverlapping();

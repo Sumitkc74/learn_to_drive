@@ -113,7 +113,8 @@ class PartnerController extends Controller
                 foreach(DB::table('school_class_sessions')->where('school_batch_id',$batch->id)->where('cancelled',false)->where('ends_at','>',now())->get() as $session) {
                     if(\App\Models\LessonBooking::where('learner_id',$r->user()->id)->where('status','Booked')->whereHas('lesson',fn($q)=>$q->overlapping($session->starts_at,$session->ends_at))->exists())
                         throw ValidationException::withMessages(['batch_id'=>__('You already have a booking at this time.')]);
-                    if(DB::table('school_class_sessions as s')->join('school_batch_members as m','m.school_batch_id','=','s.school_batch_id')->where('m.user_id',$r->user()->id)->where('s.cancelled',false)->where('s.starts_at','<',$session->ends_at)->where('s.ends_at','>',$session->starts_at)->exists())
+                    if(DB::table('school_class_sessions as s')->join('school_batch_members as m','m.school_batch_id','=','s.school_batch_id')->where('m.user_id',$r->user()->id)->where('s.cancelled',false)->where('s.starts_at','<',$session->ends_at)->where('s.ends_at','>',$session->starts_at)->exists()
+                        || \App\Services\Availability::learnerBusy($r->user()->id,$session->starts_at,$session->ends_at))
                         throw ValidationException::withMessages(['batch_id'=>__('You already have a booking at this time.')]);
                 }
                 abort_if(DB::table('school_batch_members')->where('school_batch_id',$batch->id)->count()>=$batch->capacity,422,__('This batch is full.'));
@@ -229,10 +230,10 @@ class PartnerController extends Controller
                     $start->utc(); $end=$start->copy()->addMinutes((int) $d['duration']); // validated form values arrive as strings; Carbon 3 rejects a string here
                     abort_if($end->copy()->timezone('Asia/Kathmandu')->toDateString()>$batch->ends_on,422);
                     $learnerBusy=\App\Models\LessonBooking::whereIn('learner_id',$learners)->where('status','Booked')->whereHas('lesson',fn($q)=>$q->overlapping($start,$end))->exists()
-                        || DB::table('school_class_sessions as s')->join('school_batch_members as m','m.school_batch_id','=','s.school_batch_id')->whereIn('m.user_id',$learners)->where('s.cancelled',false)->where('s.starts_at','<',$end)->where('s.ends_at','>',$start)->exists();
+                        || DB::table('school_class_sessions as s')->join('school_batch_members as m','m.school_batch_id','=','s.school_batch_id')->whereIn('m.user_id',$learners)->where('s.cancelled',false)->where('s.starts_at','<',$end)->where('s.ends_at','>',$start)->exists()
+                        || $learners->contains(fn($id)=>\App\Services\Availability::learnerBusy((int) $id,$start,$end));
                     if($learnerBusy) throw ValidationException::withMessages(['starts_at'=>__('An enrolled learner already has a class or booking at this time.')]);
-                    $overlap=DB::table('school_class_sessions as s')->join('school_batches as b','b.id','=','s.school_batch_id')->where('b.instructor_id',$batch->instructor_id)->where('s.cancelled',false)->where('s.starts_at','<',$end)->where('s.ends_at','>',$start)->exists();
-                    if($overlap || DrivingLesson::where('cancelled',false)->whereHas('vehicle',fn($q)=>$q->where('instructor_id',$batch->instructor_id))->overlapping($start,$end)->exists()) throw ValidationException::withMessages(['starts_at'=>__('The instructor already has a lesson at this time.')]);
+                    if(\App\Services\Availability::instructorBusy((int) $batch->instructor_id,$start,$end)) throw ValidationException::withMessages(['starts_at'=>__('The instructor already has a lesson at this time.')]);
                     DB::table('school_class_sessions')->insert(['school_batch_id'=>$batch->id,'starts_at'=>$start,'ends_at'=>$end,'location'=>$d['location'],'created_at'=>now(),'updated_at'=>now()]);
                     }
                     foreach(DB::table('school_batch_members')->where('school_batch_id',$batch->id)->pluck('user_id') as $id) SchoolNotifications::send($id,'New classes were added to your school schedule.');

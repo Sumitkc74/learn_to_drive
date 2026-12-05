@@ -226,8 +226,8 @@ class DrivingSchoolController extends Controller
             'package_14_price_rs' => ['nullable', 'numeric', 'min:0'],
             'package_30_price_rs' => ['nullable', 'numeric', 'min:0'],
             'class_seats' => ['nullable', 'integer', 'min:1', 'max:100'],
-            'class_start_time' => ['nullable', 'date_format:H:i'],
-            'class_end_time' => ['nullable', 'date_format:H:i'],
+            'class_start_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):(00|30)$/'],
+            'class_end_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):(00|30)$/'],
             'class_breaks_text' => ['nullable', 'string', 'max:500']];
     }
 
@@ -248,7 +248,12 @@ class DrivingSchoolController extends Controller
     {
         $start = $data['class_start_time'] ?? null;
         $end = $data['class_end_time'] ?? null;
-        if ($start && $end && $end <= $start) {
+        // Validate against the effective window (blank means the
+        // 06:00-19:00 defaults), so a lone 20:00 start or 05:00 end
+        // cannot silently produce zero bookable slots.
+        $effectiveStart = $start ?: '06:00';
+        $effectiveEnd = $end ?: '19:00';
+        if ($effectiveEnd <= $effectiveStart) {
             throw ValidationException::withMessages([
                 'class_end_time' => __('Class end time must be after the start time.')]);
         }
@@ -256,16 +261,42 @@ class DrivingSchoolController extends Controller
         foreach (preg_split('/\R/', trim($data['class_breaks_text'] ?? '')) as $line) {
             $line = trim($line);
             if ($line === '') continue;
-            if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/', $line)) {
+            if (!preg_match('/^([01]\d|2[0-3]):(00|30)-([01]\d|2[0-3]):(00|30)$/', $line)) {
                 throw ValidationException::withMessages([
-                    'class_breaks_text' => __('Enter each break as HH:MM-HH:MM, one per line.')]);
+                    'class_breaks_text' => __('Enter each break as HH:MM-HH:MM on half-hour steps, one per line.')]);
             }
             [$breakStart, $breakEnd] = explode('-', $line);
             if ($breakEnd <= $breakStart) {
                 throw ValidationException::withMessages([
                     'class_breaks_text' => __('Each break must end after it starts.')]);
             }
+            if ($breakStart < $effectiveStart || $breakEnd > $effectiveEnd) {
+                throw ValidationException::withMessages([
+                    'class_breaks_text' => __('Breaks must be inside class hours.')]);
+            }
             $breaks[] = ['start' => $breakStart, 'end' => $breakEnd];
+        }
+        usort($breaks, fn ($a, $b) => $a['start'] <=> $b['start']);
+        for ($i = 1; $i < count($breaks); $i++) {
+            if ($breaks[$i]['start'] < $breaks[$i - 1]['end']) {
+                throw ValidationException::withMessages([
+                    'class_breaks_text' => __('Breaks must not overlap.')]);
+            }
+        }
+        // At least one 30-minute slot must remain bookable.
+        $probe = new DrivingSchool(['class_start_time' => $start,
+            'class_end_time' => $end, 'class_breaks' => $breaks]);
+        $hasSlot = false;
+        $toMinutes = fn (string $t) => (int) substr($t, 0, 2) * 60 + (int) substr($t, 3, 2);
+        for ($m = $toMinutes($effectiveStart); $m + 30 <= $toMinutes($effectiveEnd); $m += 30) {
+            if ($probe->sessionFitsWindow(sprintf('%02d:%02d', intdiv($m, 60), $m % 60), 30)) {
+                $hasSlot = true;
+                break;
+            }
+        }
+        if (!$hasSlot) {
+            throw ValidationException::withMessages([
+                'class_breaks_text' => __('Class hours and breaks leave no bookable slot.')]);
         }
         $data['class_start_time'] = $start ?: null;
         $data['class_end_time'] = $end ?: null;

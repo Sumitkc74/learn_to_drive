@@ -11,7 +11,7 @@
     <div class="col-md-6 form-group">
         <label for="school-class-seats" class="ltd-field-label">{{ __('Seats per class') }}</label>
         <input id="school-class-seats" class="form-control" type="number" step="1" min="1" max="100" name="class_seats" value="{{ old('class_seats', $school->class_seats ?? '') }}">
-        <span class="ltd-field-help">{{ __('How many learners can book the same class time. Leave blank to use instructor/vehicle availability.') }}</span>
+        <span class="ltd-field-help">{{ __('How many learners can book the same class time. Capped by the instructor/vehicle pairs available; the school page shows the effective seats. Leave blank to use instructor/vehicle availability.') }}</span>
     </div>
 </div></section>
 <section class="ltd-form-section"><h2 class="ltd-form-section__title">{{ __('Map location') }}</h2>
@@ -31,7 +31,7 @@
 <div class="form-group"><x-upload-field name="gallery_images[]" id="school-gallery-images" :label="__('Gallery photos (optional)')" accept="image/jpeg,image/png,image/webp" multiple :max-size-kb="\App\Models\AppSetting::imageLimitKb()" /></div>
 <div class="form-group mb-0"><x-upload-field name="gallery_videos[]" id="school-gallery-videos" :label="__('Gallery videos (optional)')" accept="video/mp4,video/webm" multiple :max-size-kb="\App\Models\AppSetting::videoLimitKb()" /></div></section>
 <section class="ltd-form-section"><h2 class="ltd-form-section__title">{{ __('Class package prices') }}</h2>
-<span class="ltd-field-help">{{ __('Set by the school, in rupees. Leave blank if the package is not offered.') }}</span>
+<span class="ltd-field-help">{{ __('Set by the school, in rupees. Enter 0 for a free package. Leave blank if the package is not offered.') }}</span>
 <div class="row">
     @foreach([14, 30] as $packageDays)
         <div class="col-md-6 form-group">

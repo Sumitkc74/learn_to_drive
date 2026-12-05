@@ -38,9 +38,9 @@
 </section>
 <section class="card stack">
     <h2>{{ __('Class packages') }}</h2>
-    <p>{{ __('14-day package') }}: @if($school->packagePricePaisa(14) !== null){{ __('NPR') }} {{ number_format($school->packagePricePaisa(14) / 100) }}@else<span class="muted">{{ __('Price not set yet') }}</span>@endif
-    · {{ __('30-day package') }}: @if($school->packagePricePaisa(30) !== null){{ __('NPR') }} {{ number_format($school->packagePricePaisa(30) / 100) }}@else<span class="muted">{{ __('Price not set yet') }}</span>@endif</p>
-    @if($school->class_seats)<p>{{ __('Seats per class') }}: {{ $school->class_seats }}</p>@endif
+    <p>{{ __('14-day package') }}: @if($school->packagePricePaisa(14) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(14) === 0){{ __('Free') }}@else{{ __('NPR') }} {{ number_format($school->packagePricePaisa(14) / 100) }}@endif
+    · {{ __('30-day package') }}: @if($school->packagePricePaisa(30) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(30) === 0){{ __('Free') }}@else{{ __('NPR') }} {{ number_format($school->packagePricePaisa(30) / 100) }}@endif</p>
+    <p>{{ __('Seats per class') }}: {{ $effectiveSeats }}</p>
     <p>{{ __('Class hours') }}: {{ $school->classWindowStart() }}–{{ $school->classWindowEnd() }}@foreach($school->classBreaksList() as $break) · {{ __('Break') }} {{ $break['start'] }}–{{ $break['end'] }}@endforeach</p>
     <p class="muted">{{ __('Pick a daily time and it is locked in as your appointment every day of the package. Book at least 24 hours before your first session. Your instructor may vary by availability.') }}</p>
     <form method="get" action="{{ route('learn.schools.show', $school->id) }}" class="stack">
@@ -88,7 +88,7 @@
                 </form>
                 @else{{ __('Request the other learner to move') }} — {{ __('not available for this time') }}@endif
             </li>
-            <li>{{ __('Another vehicle was checked — none can fit the full session at that time.') }}</li>
+            <li>@if($alternatives['other_vehicle_available']){{ __('Another vehicle is free, but no instructor can fit the full session at that time.') }}@else{{ __('Another vehicle was checked — none can fit the full session at that time.') }}@endif</li>
             <li>
                 @if($alternatives['split_times'])
                 <form method="post" action="{{ route('learn.schools.packages', $school->id) }}">@csrf
@@ -123,7 +123,15 @@
     <h3>{{ __('My packages at this school') }}</h3>
     <ul>
         @foreach($myPackages as $myPackage)
-        <li>{{ __(':days-day package', ['days' => $myPackage->days]) }} · {{ $myPackage->start_date->toDateString() }} · {{ $myPackage->daily_time }} · {{ $myPackage->session_minutes }} {{ __('minutes') }} · {{ __($myPackage->status) }}</li>
+        <li>{{ __(':days-day package', ['days' => $myPackage->days]) }} · {{ $myPackage->start_date->toDateString() }} · {{ $myPackage->daily_time }} · {{ $myPackage->session_minutes }} {{ __('minutes') }} · {{ __($myPackage->status) }}
+        @php($nextAppt = $myPackage->appointments->first(fn ($a) => $a->status === 'Booked' && $a->starts_at->isFuture()))
+        @if($nextAppt && $nextAppt->instructor) · {{ __('Instructor') }}: {{ $nextAppt->instructor->name }}@endif
+        @if($nextAppt && $nextAppt->vehicle) · {{ __('Vehicle') }}: {{ $nextAppt->vehicle->name }}@endif
+        @if($myPackage->status === 'Active')
+        <form method="post" action="{{ route('learn.schools.packages.cancel', [$school->id, $myPackage->id]) }}" style="display:inline">@csrf
+            <button class="button small secondary">{{ __('Cancel package') }}</button>
+        </form>
+        @endif</li>
         @endforeach
     </ul>
     @endif

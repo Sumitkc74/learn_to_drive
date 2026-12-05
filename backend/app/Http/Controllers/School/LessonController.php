@@ -99,14 +99,10 @@ class LessonController extends Controller
             if (!$start->isFuture() || $start->greaterThan(now()->addYear())) {
                 throw ValidationException::withMessages(['starts_at' => __('Choose a future time within the next year.')]);
             }
-            if (DrivingLesson::where('cancelled', false)->whereHas('vehicle', fn ($q) => $q->where('instructor_id', $request->user()->id))
-                ->overlapping($start, $end)->exists() || DB::table('school_class_sessions as s')->join('school_batches as b','b.id','=','s.school_batch_id')
-                    ->where('b.instructor_id',$request->user()->id)->where('s.cancelled',false)->where('s.starts_at','<',$end)->where('s.ends_at','>',$start)->exists()
-                // A private request awaiting the instructor or the learner
-                // holds its slot: publishing over it would strand the
-                // proposal on a time that can no longer be accepted.
-                || PrivateLessonRequest::where('instructor_id', $request->user()->id)->whereIn('status', ['Pending', 'PriceProposed'])->get()
-                    ->contains(fn ($r) => $r->starts_at < $end && $r->endsAt() > $start)) {
+            // Lessons, class sessions, private requests awaiting an
+            // answer, and class packages all hold the instructor/vehicle.
+            if (\App\Services\Availability::instructorBusy($request->user()->id, $start, $end)
+                || \App\Services\Availability::vehicleBusy($vehicle->id, $start, $end)) {
                 throw ValidationException::withMessages(['starts_at' => __('You already have a lesson at this time.')]);
             }
             DrivingLesson::create(['lesson_vehicle_id' => $vehicle->id, 'starts_at' => $start, 'ends_at' => $end,
@@ -141,14 +137,11 @@ class LessonController extends Controller
             if (!$start->isFuture()) {
                 throw ValidationException::withMessages(['starts_at' => __('Choose a future time within the next year.')]);
             }
-            if (DrivingLesson::where('cancelled', false)->whereHas('vehicle', fn ($q) => $q->where('instructor_id', $request->user()->id))
-                    ->overlapping($start, $end)->exists()) {
+            if (\App\Services\Availability::instructorBusy($request->user()->id, $start, $end, ['excludePrivateRequestId' => $record->id])
+                || \App\Services\Availability::vehicleBusy($record->lesson_vehicle_id, $start, $end, ['excludePrivateRequestId' => $record->id])) {
                 throw ValidationException::withMessages(['starts_at' => __('You already have a lesson at this time.')]);
             }
-            if (LessonBooking::where('learner_id', $record->learner_id)->where('status', 'Booked')
-                    ->whereHas('lesson', fn ($q) => $q->overlapping($start, $end))->exists()
-                || DB::table('school_class_sessions as s')->join('school_batch_members as m', 'm.school_batch_id', '=', 's.school_batch_id')
-                    ->where('m.user_id', $record->learner_id)->where('s.cancelled', false)->where('s.starts_at', '<', $end)->where('s.ends_at', '>', $start)->exists()) {
+            if (\App\Services\Availability::learnerBusy($record->learner_id, $start, $end, ['excludePrivateRequestId' => $record->id])) {
                 throw ValidationException::withMessages(['starts_at' => __('The learner already has a booking at this time.')]);
             }
             $record->update(['status' => 'PriceProposed', 'proposed_price_npr' => (int) $data['price_npr']]);

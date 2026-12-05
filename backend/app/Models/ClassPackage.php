@@ -22,6 +22,17 @@ class ClassPackage extends Model
         return $this->belongsTo(DrivingSchool::class, 'driving_school_id');
     }
 
+    // An Active package whose last appointment has ended is Completed.
+    // Computed on read so the status is right even between sweeps.
+    public function refreshCompletion(): void
+    {
+        if ($this->status !== 'Active') return;
+        $lastEnd = $this->appointments()->where('status', 'Booked')->max('ends_at');
+        if ($lastEnd && \Carbon\Carbon::parse($lastEnd)->lte(now())) {
+            $this->update(['status' => 'Completed']);
+        }
+    }
+
     public function appointments()
     {
         return $this->hasMany(PackageAppointment::class)->orderBy('starts_at');

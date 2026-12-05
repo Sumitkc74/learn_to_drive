@@ -96,6 +96,12 @@ class DrivingLessonController extends Controller
             if ($held = \App\Services\LessonWaitlist::heldByOther($slot->id, $request->user()->id)) {
                 throw ValidationException::withMessages(['lesson' => __('This seat is held for the next learner in line until :time Nepal time.', ['time' => \Carbon\Carbon::parse($held->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')])]);
             }
+            // Class packages block the learner, instructor, and vehicle too.
+            if (\App\Services\Availability::learnerBusy($request->user()->id, $slot->starts_at, $slot->ends_at, ['excludeLessonId' => $slot->id])
+                || \App\Services\Availability::instructorBusy($slot->vehicle->instructor_id, $slot->starts_at, $slot->ends_at, ['excludeLessonId' => $slot->id])
+                || \App\Services\Availability::vehicleBusy($slot->lesson_vehicle_id, $slot->starts_at, $slot->ends_at, ['excludeLessonId' => $slot->id])) {
+                throw ValidationException::withMessages(['lesson' => __('You already have a booking at this time.')]);
+            }
             if(DB::table('school_class_sessions as s')->join('school_batch_members as m','m.school_batch_id','=','s.school_batch_id')
                 ->where('m.user_id',$request->user()->id)->where('s.cancelled',false)->where('s.starts_at','<',$slot->ends_at)->where('s.ends_at','>',$slot->starts_at)->exists()) {
                 throw ValidationException::withMessages(['lesson'=>__('You already have a booking at this time.')]);
