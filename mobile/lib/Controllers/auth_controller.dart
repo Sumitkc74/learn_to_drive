@@ -57,6 +57,9 @@ class AuthController extends GetxController {
     required String password,
     String? mfaCode,
   }) async {
+    if (loading.value && mfaCode == null) return;
+    loading.value = true;
+    try {
     if (email.isNotEmpty && password.isNotEmpty) {
       http.Response response = await _request(
         () => AuthServicesRepo.login(email, password, mfaCode: mfaCode),
@@ -106,6 +109,9 @@ class AuthController extends GetxController {
     } else {
       Get.snackbar("Failed", "Enter all the required fields");
     }
+    } finally {
+      loading.value = false;
+    }
   }
 
   Future<void> register({
@@ -118,6 +124,9 @@ class AuthController extends GetxController {
     required bool termsAccepted,
     required bool ageConfirmed,
   }) async {
+    if (loading.value) return;
+    loading.value = true;
+    try {
     if (!termsAccepted || !ageConfirmed) {
       Get.snackbar("Failed", 'Please accept the terms and confirm you are 18 or older');
       return;
@@ -152,6 +161,9 @@ class AuthController extends GetxController {
       }
     } else {
       Get.snackbar("Invalid Email", 'Enter a valid email address');
+    }
+    } finally {
+      loading.value = false;
     }
   }
 

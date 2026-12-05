@@ -1,4 +1,5 @@
 import 'package:learn_to_drive/Screens/Learner/home_account.dart';
+import 'package:learn_to_drive/Screens/Learner/driving.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:learn_to_drive/Controllers/auth_controller.dart';
@@ -76,6 +77,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextButton(
                         onPressed: () => Get.to(() => premiumPage()),
                         child: Text('Free and Premium plans'.tr)),
+                    const DemoNote(),
+                    TextButton(
+                        onPressed: () =>
+                            Get.to(() => const SampleQuestionsPage()),
+                        child: Text('Sample questions'.tr)),
                     CustomFilledButtonWidget(
                         label: 'login'.tr,
                         onPressed: () => loginController.login(

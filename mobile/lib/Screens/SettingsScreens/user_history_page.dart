@@ -5,6 +5,7 @@ import 'package:learn_to_drive/models/current_user_model.dart';
 import 'package:learn_to_drive/models/user_history_model.dart';
 import 'package:learn_to_drive/Screens/SettingsScreens/individual_user_history_page.dart';
 import 'package:learn_to_drive/utils/widgets/screens_app_bar.dart';
+import 'package:learn_to_drive/Screens/Learner/common.dart';
 
 class UserHistoryScreen extends StatelessWidget {
   UserHistoryScreen({super.key});
@@ -76,7 +77,7 @@ class UserHistoryScreen extends StatelessWidget {
                                               height: 10,
                                             ),
                                             Text(
-                                              userHistory.updatedAt ?? "",
+                                              nepalTimeLabel(userHistory.updatedAt),
                                               style:
                                                   const TextStyle(fontSize: 18),
                                             ),

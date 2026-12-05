@@ -15,6 +15,7 @@ import 'practice.dart';
 import 'resources.dart';
 import 'support_premium.dart';
 import 'schools.dart';
+import 'driving.dart';
 
 class BrowserLoginPage extends StatefulWidget {
   const BrowserLoginPage({super.key});
@@ -376,6 +377,11 @@ Widget libraryHome() => LearnerDataPage(
     title: 'Library',
     path: 'learner/catalog',
     builder: (r, refresh) => [
+          const DemoNote(),
+          learnerTile('Available courses', () => Get.to(coursesPage)),
+          learnerTile('Find driving schools', () => Get.to(schoolsPage)),
+          learnerTile('Sample questions',
+              () => Get.to(() => const SampleQuestionsPage())),
           for (final type in r['data']['types'])
             learnerTile(
                 type['title'],

@@ -16,6 +16,9 @@ class AppConfigurationController extends Controller
             'exam_passing_score' => $settings['exam_passing_score'],
             'exam_question_count' => $settings['exam_question_count'],
             'maintenance_notice' => $settings['maintenance_notice'],
+            'timezone' => 'Asia/Kathmandu (GMT+5:45)',
+            'demo_scenarios_enabled' => (bool) config('demo.scenarios_enabled'),
+            'practice_notice' => __(MobileDrivingController::PRACTICE_NOTICE),
         ]]);
     }
 }

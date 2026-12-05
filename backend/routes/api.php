@@ -74,9 +74,24 @@ Route::prefix('learner')->middleware([\App\Http\Middleware\ForceJsonResponse::cl
     $controller = \App\Http\Controllers\API\LearnerController::class;
     $practice = \App\Http\Controllers\Learner\PracticeController::class;
     Route::get('catalog', [$controller,'catalog']);
+    $driving = \App\Http\Controllers\API\MobileDrivingController::class;
+    Route::get('courses', [$driving,'courses']);
+    Route::get('schools', [$driving,'schools']);
+    Route::get('schools/{school}', [$driving,'school'])->whereNumber('school');
+    Route::get('sample-questions', [$driving,'sampleQuestions']);
     Route::get('library/{type}', [$controller,'library']);
     Route::get('library/{type}/{id}', [$controller,'detail'])->whereNumber('id');
-    Route::middleware(['auth:sanctum', \App\Http\Middleware\MobileLearner::class])->group(function () use ($controller,$practice) {
+    Route::middleware(['auth:sanctum', \App\Http\Middleware\MobileLearner::class])->group(function () use ($controller,$practice,$driving) {
+        Route::get('bookings', [$driving,'bookings']);
+        Route::post('courses/{lesson}/book', [$driving,'book'])->whereNumber('lesson')->middleware('throttle:10,1');
+        Route::delete('bookings/{booking}', [$driving,'cancelBooking'])->whereNumber('booking')->middleware('throttle:10,1');
+        Route::post('courses/{lesson}/waitlist', [$driving,'waitlist'])->whereNumber('lesson')->middleware('throttle:20,1');
+        Route::post('schools/{school}/enroll', [$driving,'enroll'])->whereNumber('school')->middleware('throttle:10,1');
+        Route::post('schools/{school}/packages', [$driving,'bookPackage'])->whereNumber('school')->middleware('throttle:10,1');
+        Route::post('schools/{school}/packages/{package}/cancel', [$driving,'cancelPackage'])->whereNumber('school')->whereNumber('package')->middleware('throttle:10,1');
+        Route::post('schools/{school}/packages/swap-request', [$driving,'requestSwap'])->whereNumber('school')->middleware('throttle:10,1');
+        Route::post('schools/{school}/packages/swap-requests/{swap}/accept', [$driving,'acceptSwap'])->whereNumber('school')->whereNumber('swap')->middleware('throttle:10,1');
+        Route::post('schools/{school}/packages/swap-requests/{swap}/decline', [$driving,'declineSwap'])->whereNumber('school')->whereNumber('swap')->middleware('throttle:10,1');
         Route::get('account', [$controller,'account']);
         $account=\App\Http\Controllers\API\LearnerAccountController::class;
         Route::patch('settings/{field}',[$account,'detail'])->middleware('throttle:10,1');

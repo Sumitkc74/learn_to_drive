@@ -166,6 +166,7 @@ class _LearnerFormPageState extends State<LearnerFormPage> {
     'to',
   };
   final Map<String, TextEditingController> controllers = {};
+  final Set<String> visiblePasswords = {};
   bool busy = false;
   @override
   void initState() {
@@ -243,13 +244,26 @@ class _LearnerFormPageState extends State<LearnerFormPage> {
                 : TextField(
                     controller: controllers[field.key],
                     enabled: !busy,
-                    obscureText: field.key.contains('password'),
+                    obscureText: field.key.contains('password') &&
+                        !visiblePasswords.contains(field.key),
                     autocorrect: !field.key.contains('password'),
                     enableSuggestions: !field.key.contains('password'),
                     maxLines: ['message', 'notes'].contains(field.key) ? 5 : 1,
                     decoration: InputDecoration(
                       labelText: field.value.tr,
-                      suffixIcon: dateFields.contains(field.key)
+                      suffixIcon: field.key.contains('password')
+                          ? IconButton(
+                              tooltip: 'Show password'.tr,
+                              icon: Icon(visiblePasswords.contains(field.key)
+                                  ? Icons.visibility_off
+                                  : Icons.visibility),
+                              onPressed: () => setState(() {
+                                visiblePasswords.contains(field.key)
+                                    ? visiblePasswords.remove(field.key)
+                                    : visiblePasswords.add(field.key);
+                              }),
+                            )
+                          : dateFields.contains(field.key)
                           ? IconButton(
                               tooltip: 'Choose date'.tr,
                               icon: const Icon(Icons.calendar_month),

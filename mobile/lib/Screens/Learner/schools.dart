@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:learn_to_drive/Services/learner_api.dart';
 import 'common.dart';
+import 'driving.dart';
 import 'student_records.dart';
 
 Future<void> schoolAction(
@@ -19,11 +20,11 @@ Widget schoolCentrePage() => LearnerDataPage(
   builder: (result, refresh) {
     final data = result['data'];
     return [
-      learnerTile('Find driving schools', () => website('schools')),
-      learnerTile('Book a private driving lesson', () => website('lessons')),
+      learnerTile('Find driving schools', () => Get.to(schoolsPage)),
+      learnerTile('Available courses', () => Get.to(coursesPage)),
       learnerTile(
         'My driving bookings',
-        () => website('lessons.bookings'),
+        () => Get.to(bookingsPage),
         subtitle: 'Bookings, payments and refunds'.tr,
       ),
       for (final membership in data['schools'])
