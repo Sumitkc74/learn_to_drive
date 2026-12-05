@@ -118,7 +118,10 @@ class PracticeJourneyTest extends TestCase
 
         auth()->logout();
         $this->get(route('learn.lessons'))
-            ->assertOk()->assertSee('This seat is held for the next learner in line until');
+            ->assertOk()->assertSee('This seat is held for the next learner in line until')
+            ->assertSee('Seat held')->assertDontSee('Sign in to book this course')
+            ->assertSee('Practice mode. This action updates your account and notifications.')
+            ->assertDontSee('Arrange payment directly with the school after booking.');
         $other = User::factory()->create(['is_active' => true]);
         $this->actingAs($other)->get(route('learn.lessons'))
             ->assertOk()->assertSee('This seat is held for the next learner in line until');

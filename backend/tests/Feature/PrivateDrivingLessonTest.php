@@ -40,17 +40,16 @@ class PrivateDrivingLessonTest extends TestCase
         $this->get(route('learn.lessons'))->assertOk()->assertDontSee('Training car');
     }
 
-    public function test_bookings_page_links_to_private_driving_lessons(): void
+    public function test_bookings_page_links_to_browse_courses(): void
     {
-        // The bookings heading used to link "Book a private driving
-        // lesson" to the course list; the Nov 22 private-lessons
-        // rewrite dropped the link entirely. It is back, now pointing
-        // at the real private-lessons page.
+        // Booking history shortcut goes to the course list and is
+        // labelled Browse courses, distinct from private lessons.
         [$teacher, $school, $car, $slot] = $this->offering();
         $learner = User::factory()->create(['is_active' => true]);
         $this->actingAs($learner)->post(route('learn.lessons.book', $slot))->assertSessionHasNoErrors();
         $this->get(route('learn.lessons.bookings'))->assertOk()
-            ->assertSee('<a href="'.route('learn.private-lessons').'">Book a private driving lesson</a>', false);
+            ->assertSee('<a href="'.route('learn.lessons').'">Browse courses</a>', false)
+            ->assertDontSee('Book a private driving lesson');
     }
 
     public function test_booking_is_single_occupancy_and_cancellation_preserves_history_and_reopens_slot(): void

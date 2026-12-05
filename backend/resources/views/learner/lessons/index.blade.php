@@ -2,7 +2,7 @@
 @section('title', __('Available courses'))
 @section('content')
 <div class="page-heading"><h1>{{ __('Available courses') }}</h1><p>{{ __('Book a course with a car and instructor together. Each course is one driving session: the time shown is when it starts and ends in Nepal time, and the price is for that one session.') }}</p></div>
-<p>{{ __(config('schools.payments_enabled') ? 'Online payment is available from My driving bookings after confirming your course.' : 'Arrange payment directly with the school after booking.') }}</p>
+@if($lessons->contains(fn ($l) => ($l->vehicle->school->booking_mode ?? 'practice') !== 'live'))@include('learner.practice-notice')@endif
 @if($school)<h2>{{ $school->name }}</h2><p><a href="{{ route('learn.lessons') }}">{{ __('View courses from all schools') }}</a></p>@endif
 @auth<p><a href="{{ route('learn.lessons.bookings') }}">{{ __('My driving bookings') }}</a></p>@endauth
 <form method="get" class="filters">
@@ -43,8 +43,11 @@
     @else
     @if(isset($heldOffers[$lesson->id]) && request('availability') !== 'booked')
     <p role="alert">{{ __('This seat is held for the next learner in line until :time Nepal time.', ['time' => \Carbon\Carbon::parse($heldOffers[$lesson->id]->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
+    <span class="button" aria-disabled="true">{{ __('Seat held') }}</span>
+    @else
+    <a class="button" href="{{ route('learn.login', ['redirect' => request()->fullUrlWithQuery(['lesson' => $lesson->id]).'#lesson-'.$lesson->id]) }}">{{ request('availability') === 'booked' ? __('Sign in to join the waitlist') : __('Sign in to book this course') }}</a>
     @endif
-    <a class="button" href="{{ route('learn.login', ['redirect' => request()->fullUrlWithQuery(['lesson' => $lesson->id]).'#lesson-'.$lesson->id]) }}">{{ request('availability') === 'booked' ? __('Sign in to join the waitlist') : __('Sign in to book this course') }}</a>@endauth
+    @endauth
     </div>
 </article>
 @empty

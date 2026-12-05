@@ -1480,5 +1480,7 @@
   "Enrollment fees owed — current snapshot (NPR)": "तिर्न बाँकी भर्ना शुल्क — हालको अवस्था (रु.)",
   "This change leaves :count future package appointment(s) outside the new seats, class hours, breaks, or package prices. Tick the confirmation box and save again to apply it anyway.": "यो परिवर्तनले :count भावी प्याकेज अपोइन्टमेन्ट नयाँ सिट, कक्षा समय, ब्रेक वा प्याकेज मूल्यभन्दा बाहिर राख्छ। पुष्टि बाकसमा टिक गरी फेरि बचत गर्नुहोस्।",
   "Apply seats, class hours, breaks, or package price changes even if future package appointments fall outside the new rules.": "भावी प्याकेज अपोइन्टमेन्ट नयाँ नियमभन्दा बाहिर परे पनि सिट, कक्षा समय, ब्रेक वा प्याकेज मूल्य परिवर्तन लागू गर्नुहोस्।",
-  "Feedback is locked 7 days after the class ends.": "कक्षा सकिएको ७ दिनपछि प्रतिक्रिया बन्द हुन्छ।"
+  "Feedback is locked 7 days after the class ends.": "कक्षा सकिएको ७ दिनपछि प्रतिक्रिया बन्द हुन्छ।",
+  "Seat held": "सिट सुरक्षित गरिएको छ",
+  "Browse courses": "कोर्सहरू हेर्नुहोस्"
 }
