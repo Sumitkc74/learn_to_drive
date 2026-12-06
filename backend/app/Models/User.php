@@ -34,6 +34,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'last_login_at',
         'profileImage',
         'phone_verified_at',
+        'must_change_password',
     ];
 
     /**
@@ -116,7 +117,11 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     public function hasPremium(): bool
     {
         return $this->is_active && (in_array($this->role,['Admin','PremiumUser']) || $this->premium_until?->isFuture()
-            || $this->schoolMemberships()->where('role','Student')->where(fn($q)=>$q->where('enrollment_status','Active')->orWhereNull('enrollment_status'))->where(fn($q)=>$q->whereNull('enrollment_ends_at')->orWhere('enrollment_ends_at','>',now()))->whereHas('school',fn($q)=>$q->where('status','Approved'))->exists());
+            || $this->schoolMemberships()->where('role','Student')->where(fn($q)=>$q->where('enrollment_status','Active')->orWhereNull('enrollment_status'))->where(fn($q)=>$q->whereNull('enrollment_ends_at')->orWhere('enrollment_ends_at','>',now()))->whereHas('school',fn($q)=>$q->where('status','Approved'))
+                // A practice enrollment only carries Premium while the
+                // school is still practice; flipping to live ends it.
+                ->where(fn($q)=>$q->where('booking_mode','live')
+                    ->orWhereHas('school',fn($s)=>$s->where('booking_mode','practice')))->exists());
     }
 
     public function canBeManagedBy(User $actor): bool

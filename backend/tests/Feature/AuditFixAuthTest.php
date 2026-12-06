@@ -96,7 +96,7 @@ class AuditFixAuthTest extends TestCase
     }
 
     // Finding 15: delete guard + safe cleanup + orphan ticket reply.
-    public function test_admin_cannot_delete_user_with_premium_payments(): void
+    public function test_admin_anonymizes_user_with_premium_payments(): void
     {
         $admin = User::factory()->create(['role' => 'Admin']);
         $user = User::factory()->create();
@@ -106,8 +106,8 @@ class AuditFixAuthTest extends TestCase
         ]);
 
         $this->actingAs($admin)->delete(route('deleteUser', $user->id))
-            ->assertSessionHas('error');
-        $this->assertNotNull($user->fresh());
+            ->assertSessionHas('success');
+        $this->assertSame('Deleted user', $user->fresh()->name);
     }
 
     public function test_admin_delete_cleans_tokens_and_orphan_ticket_reply_does_not_500(): void

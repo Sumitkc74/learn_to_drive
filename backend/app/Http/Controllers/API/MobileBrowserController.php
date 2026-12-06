@@ -48,7 +48,7 @@ class MobileBrowserController extends Controller
             $user=User::findOrFail($flow['user']);abort_unless($user->is_active && hash_equals($flow['marker'],$this->marker($user)),403);
             Cache::forget($key);
             $expires=now()->addDays(\App\Models\AppSetting::read('access_token_expiry_days'));
-            $token=$user->createToken('Flutter mobile',['*'],$expires);
+            $token=$user->createToken('Flutter mobile',['*','mfa-verified'],$expires);
             return response()->json(['user'=>$user->only(['id','name','email','phoneNumber','role']),'token'=>['access_token'=>$token->plainTextToken,'token_type'=>'Bearer','expires_at'=>$expires]])->header('Cache-Control','no-store');
         });
     }
@@ -71,7 +71,8 @@ class MobileBrowserController extends Controller
         return Cache::lock('mobile-handoff-lock:'.$id,10)->block(3,function()use($id,$request){
             $flow=Cache::pull('mobile-handoff:'.$id);abort_unless($flow,410);
             $token=\Laravel\Sanctum\PersonalAccessToken::find($flow['token_id']);
-            abort_unless($token && (!$token->expires_at || $token->expires_at->isFuture()),403);
+            abort_unless($token && $token->can('mfa-verified')
+                && (!$token->expires_at || $token->expires_at->isFuture()),403);
             $user=User::findOrFail($flow['user']);abort_unless($user->is_active && hash_equals($flow['marker'],$this->marker($user)),403);
             Auth::guard('web')->login($user);$request->session()->regenerate();
             $request->session()->put('mfa_verified',AccountMfa::marker($user));

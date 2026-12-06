@@ -270,6 +270,10 @@ class PartnerController extends Controller
                     // with a different role/fee.
                     $fee=$join->enrollment_fee_paisa ?? $schoolModel->effectiveEnrollmentFeePaisa();
                     $wasActiveStudent=$existing && $existing->role==='Student' && $existing->isEnrollmentActive();
+                    if(!$schoolModel->isPracticeBooking() && (int)$fee>0 && !$wasActiveStudent) {
+                        $actionError=__('Verified payment is required before live enrollment can be activated. Online enrollment payment is not available yet; contact the school.');
+                        break;
+                    }
                     $oldFee=$wasActiveStudent ? (int)$existing->enrollment_fee_paisa : 0;
                     $wasInstructor=$existing && $existing->role==='Instructor';
                     $membership=SchoolMembership::updateOrCreate(
@@ -294,7 +298,7 @@ class PartnerController extends Controller
                     // email is already registered, validation fails and
                     // staff should use Invite instead.
                     $d=$r->validate(['name'=>'required|string|max:100','email'=>'required|email|max:255|unique:users,email','phoneNumber'=>'required|digits:10','password'=>'required|string|min:8|confirmed']);
-                    $user=User::create(['name'=>$d['name'],'email'=>$d['email'],'phoneNumber'=>$d['phoneNumber'],'password'=>Hash::make($d['password']),'role'=>'User','profileImage'=>'dist/img/avatar.png','is_active'=>true]);
+                    $user=User::create(['name'=>$d['name'],'email'=>$d['email'],'phoneNumber'=>$d['phoneNumber'],'password'=>Hash::make($d['password']),'must_change_password'=>true,'role'=>'User','profileImage'=>'dist/img/avatar.png','is_active'=>true]);
                     SchoolMembership::create(['driving_school_id'=>$school,'user_id'=>$user->id,'role'=>'Student','enrollment_source'=>'school','enrollment_fee_paisa'=>0]);
                     SchoolNotifications::send($user->id,'You have been added as a student. Sign in with the account details your school gave you, then change your password in Account settings.'); break;
                 case 'invite':

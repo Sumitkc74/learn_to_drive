@@ -108,6 +108,9 @@ class NoticeImportController extends Controller
 
     private function map(array $row): array
     {
-        return ['title' => $row['title'], 'description' => $row['description'], 'nepaliTitle' => $row['nepali_title'], 'nepaliDescription' => $row['nepali_description'], 'link' => $row['link'] ?: null, 'status' => $row['status'], 'publish_at' => $row['publish_at'] ?: null, 'expires_at' => $row['expires_at'] ?: null];
+        // Imported times are Nepal wall-clock (as exported); store UTC.
+        $toUtc = fn ($value) => $value
+            ? \Carbon\Carbon::parse($value, 'Asia/Kathmandu')->utc() : null;
+        return ['title' => $row['title'], 'description' => $row['description'], 'nepaliTitle' => $row['nepali_title'], 'nepaliDescription' => $row['nepali_description'], 'link' => $row['link'] ?: null, 'status' => $row['status'], 'publish_at' => $toUtc($row['publish_at']), 'expires_at' => $toUtc($row['expires_at'])];
     }
 }

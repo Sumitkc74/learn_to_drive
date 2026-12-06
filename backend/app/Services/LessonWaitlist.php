@@ -10,6 +10,16 @@ class LessonWaitlist {
     // in join order, and get offered like any other waiter. Returns true
     // when an offer went out.
     public static function released(int $lesson): bool {
+        return DB::transaction(fn () => self::releasedLocked($lesson));
+    }
+
+    private static function releasedLocked(int $lesson): bool {
+        // Serialize offers per lesson: lock the lesson row so two
+        // concurrent releases cannot both pass the active-offer check.
+        $row = DB::table('driving_lessons')->where('id', $lesson)->lockForUpdate()->first();
+        if (!$row || $row->cancelled || \Carbon\Carbon::parse($row->starts_at)->isPast()) return false;
+        if (DB::table('lesson_bookings')->where('driving_lesson_id', $lesson)
+            ->where('status', 'Booked')->exists()) return false;
         if (self::activeOffer($lesson)) return false;
         $entry = DB::table('lesson_waitlist')->where('driving_lesson_id', $lesson)
             ->whereIn('status', ['Waiting', 'Notified'])
@@ -56,6 +66,7 @@ class LessonWaitlist {
     // lapses and the seat opens to everyone.
     private static function advanceOne(object $entry): bool {
         return DB::transaction(function () use ($entry) {
+            DB::table('driving_lessons')->where('id', $entry->driving_lesson_id)->lockForUpdate()->first();
             $row = DB::table('lesson_waitlist')->where('id', $entry->id)->lockForUpdate()->first();
             if (!$row || $row->status !== 'Offered' || $row->held_until > now()) return false;
             // Back of the queue means strictly after every current

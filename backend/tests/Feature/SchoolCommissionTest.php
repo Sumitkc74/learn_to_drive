@@ -118,7 +118,7 @@ class SchoolCommissionTest extends TestCase {
         $id=SchoolJoinRequest::where('user_id',$learner->id)->value('id');
         $this->actingAs($owner)->postJson('/api/school-centre/'.$school->id.'/join-approve',['request_id'=>$id])->assertOk();
         $this->assertDatabaseHas('school_memberships',['user_id'=>$learner->id,'enrollment_source'=>'discovery','enrollment_fee_paisa'=>25000]);
-        $default=DrivingSchool::create(['name'=>'Default School','status'=>'Approved','booking_mode'=>'live']);
+        $default=DrivingSchool::create(['name'=>'Default School','status'=>'Approved','booking_mode'=>'practice']);
         $owner2=User::factory()->create(['is_active'=>true]);
         $default->memberships()->create(['user_id'=>$owner2->id,'role'=>'Owner']);
         $learner2=User::factory()->create(['is_active'=>true]);

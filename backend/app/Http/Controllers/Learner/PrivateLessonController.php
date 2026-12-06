@@ -180,9 +180,12 @@ class PrivateLessonController extends Controller
 
     public function cancel(Request $request, int $privateRequest)
     {
-        $record = PrivateLessonRequest::where('learner_id', $request->user()->id)->findOrFail($privateRequest);
-        abort_unless($record->status === 'Pending', 422);
-        $record->update(['status' => 'Cancelled']);
+        DB::transaction(function () use ($request, $privateRequest) {
+            $record = PrivateLessonRequest::where('learner_id', $request->user()->id)
+                ->lockForUpdate()->findOrFail($privateRequest);
+            abort_unless($record->status === 'Pending', 422);
+            $record->update(['status' => 'Cancelled']);
+        });
         return back()->with('success', __('Private session request cancelled.'));
     }
 
@@ -230,14 +233,17 @@ class PrivateLessonController extends Controller
     public function declinePrice(Request $request, int $privateRequest)
     {
         $data = $request->validate(['decline_reason' => ['nullable', 'string', 'max:500']]);
-        $record = PrivateLessonRequest::where('learner_id', $request->user()->id)->findOrFail($privateRequest);
-        if ($record->status !== 'PriceProposed') {
-            throw ValidationException::withMessages(['request' => __('This request is no longer waiting for a price decision.')]);
-        }
-        $record->update(['status' => 'Declined', 'decline_reason' => $data['decline_reason'] ?? null]);
-        \App\Services\SchoolNotifications::send($record->instructor_id, $record->isPracticeBooking()
-            ? 'Practice request: the learner declined your proposed price for the simulated private session.'
-            : 'The learner declined your proposed price for the private session.');
+        DB::transaction(function () use ($request, $privateRequest, $data) {
+            $record = PrivateLessonRequest::where('learner_id', $request->user()->id)
+                ->lockForUpdate()->findOrFail($privateRequest);
+            if ($record->status !== 'PriceProposed') {
+                throw ValidationException::withMessages(['request' => __('This request is no longer waiting for a price decision.')]);
+            }
+            $record->update(['status' => 'Declined', 'decline_reason' => $data['decline_reason'] ?? null]);
+            \App\Services\SchoolNotifications::send($record->instructor_id, $record->isPracticeBooking()
+                ? 'Practice request: the learner declined your proposed price for the simulated private session.'
+                : 'The learner declined your proposed price for the private session.');
+        });
         return back()->with('success', __('You declined the proposed price.'));
     }
 }

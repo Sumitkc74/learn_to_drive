@@ -51,6 +51,18 @@ class LocalBackup {
                 ? DB::table('media')->distinct()->pluck('disk')->all() : [];
             $missingDisks=array_diff($referenced,$disks);
             if($missingDisks!==[]) throw new RuntimeException('Backup cannot include media on disk(s): '.implode(', ',$missingDisks).'. Configure the disk before backing up.');
+            $referencedFiles=[];
+            if(\Illuminate\Support\Facades\Schema::hasTable('media')) {
+                foreach(DB::table('media')->get(['disk','id','file_name']) as $media) {
+                    if(in_array($media->disk,['public','protected-media','s3'],true))
+                        $referencedFiles[]='files/'.$media->disk.'/'.$media->id.'/'.$media->file_name;
+                }
+            }
+            if(\Illuminate\Support\Facades\Schema::hasTable('learning_content_imports')) {
+                foreach(DB::table('learning_content_imports')->whereNotNull('file_path')->pluck('file_path') as $filePath)
+                    $referencedFiles[]='files/learning-content/'.$filePath;
+            }
+            $manifest['referenced_files']=array_values(array_unique($referencedFiles));
             $manifest['disks_included']=$disks;
             $manifest['media_referenced_disks']=$referenced;
             $tempFiles=[];
@@ -71,6 +83,10 @@ class LocalBackup {
                     $manifest[$name]=hash_file('sha256',$temp);
                     if(!$zip->addFile($temp,$name)) throw new RuntimeException('Could not add an upload.');
                 }
+            }
+            foreach($manifest['referenced_files'] as $referencedFile) {
+                if(!isset($manifest[$referencedFile]))
+                    throw new RuntimeException('Backup is missing referenced file: '.$referencedFile);
             }
             $zip->addFromString('manifest.json',json_encode($manifest));
             $closed=$zip->close();
@@ -333,6 +349,10 @@ class LocalBackup {
                 $stream=$zip->getStream($file);if(!$stream) throw new RuntimeException('Missing backup file.');
                 $ctx=hash_init('sha256');hash_update_stream($ctx,$stream);fclose($stream);
                 if(!hash_equals($hash,hash_final($ctx))) throw new RuntimeException('Backup file checksum mismatch.');
+            }
+            foreach($manifest['referenced_files'] ?? [] as $referencedFile) {
+                if(!isset($manifest[$referencedFile]))
+                    throw new RuntimeException('Backup is missing referenced file: '.$referencedFile);
             }
             if(isset($manifest['database.sql'])) {
                 // No MySQL/Postgres server is available to test-restore

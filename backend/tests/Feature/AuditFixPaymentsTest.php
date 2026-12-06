@@ -144,7 +144,7 @@ class AuditFixPaymentsTest extends TestCase
             ->where('message', 'like', '%remains active%')->exists());
     }
 
-    public function test_khalti_refund_failure_releases_the_claim_and_keeps_access(): void
+    public function test_khalti_refund_failure_keeps_claim_and_access(): void
     {
         $user = $this->learner(['premium_until' => now()->addDays(30)]);
         $p = $this->payment($user, [
@@ -156,8 +156,8 @@ class AuditFixPaymentsTest extends TestCase
         $this->actingAs($this->admin())->post(route('admin.payments.refund', $p))
             ->assertSessionHas('error');
 
-        $this->assertSame('Paid', $p->fresh()->status);
-        $this->assertSame('failed', $p->fresh()->refund_status);
+        $this->assertSame('RefundRequested', $p->fresh()->status);
+        $this->assertSame('unknown', $p->fresh()->refund_status);
         $this->assertTrue($user->fresh()->hasPremium());
     }
 

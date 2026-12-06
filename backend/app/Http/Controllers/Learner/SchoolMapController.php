@@ -597,6 +597,8 @@ class SchoolMapController extends Controller
             $record->appointments()->where('status', 'Booked')
                 ->where('starts_at', '>', now())->update(['status' => 'Cancelled']);
             $record->update(['status' => 'Cancelled']);
+            PackageSwapRequest::where('class_package_id', $record->id)
+                ->where('status', 'Pending')->update(['status' => 'Expired']);
             \App\Services\SchoolNotifications::send($request->user()->id,
                 ($record->isPracticeBooking() ? 'Practice package cancelled. ' : '')
                 .'Your class package at '.$schoolModel->name.' was cancelled. Future sessions are freed.',
@@ -709,8 +711,9 @@ class SchoolMapController extends Controller
             $schoolModel = DrivingSchool::whereKey($school)->where('status', 'Approved')
                 ->lockForUpdate()->firstOrFail();
             $swapRequest = $this->pendingSwapForTarget($request, $school, $swap);
-            $package = $swapRequest->conflictingPackage;
-            if (!$package || $package->user_id !== $request->user()->id) {
+            $package = $swapRequest->class_package_id
+                ? ClassPackage::whereKey($swapRequest->class_package_id)->lockForUpdate()->first() : null;
+            if (!$package || $package->user_id !== $request->user()->id || $package->status !== 'Active') {
                 throw ValidationException::withMessages(['swap' => __('Your package for this request could not be found.')]);
             }
             $future = $package->appointments()->where('status', 'Booked')
@@ -778,6 +781,11 @@ class SchoolMapController extends Controller
                         break;
                     }
                     if ($this->packageOverlapCount($intervals, $schoolModel->id, $start, $end) >= $capacity) {
+                        $fits = false;
+                        break;
+                    }
+                    if ($this->holdBlocks($holds, $request->user()->id,
+                        $nepal->toDateString(), $candidate, $minutes)) {
                         $fits = false;
                         break;
                     }

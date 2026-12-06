@@ -17,6 +17,18 @@ use Illuminate\Support\Facades\DB;
  */
 class Availability
 {
+    // Serialize check-then-book across every booking system. Callers
+    // run inside a transaction; on Postgres a transaction advisory
+    // lock makes a concurrent check wait until the first booking
+    // commits, after which its queries see that booking. SQLite
+    // (tests) is single-writer already.
+    private static function lock(): void
+    {
+        if (DB::connection()->getDriverName() === 'pgsql' && DB::transactionLevel() > 0) {
+            DB::select('SELECT pg_advisory_xact_lock(?)', [20261205]);
+        }
+    }
+
     public static function instructorBusy(int $instructorId, $start, $end, array $opts = []): bool
     {
         return in_array($instructorId, self::busyInstructorIds($start, $end, $opts), true);
@@ -29,6 +41,7 @@ class Availability
 
     public static function learnerBusy(int $userId, $start, $end, array $opts = []): bool
     {
+        self::lock();
         if (LessonBooking::where('learner_id', $userId)->where('status', 'Booked')
             ->whereHas('lesson', fn ($q) => $q->where('cancelled', false)
                 ->when($opts['excludeLessonId'] ?? null, fn ($q, $id) => $q->where('id', '!=', $id))
@@ -56,6 +69,7 @@ class Availability
     /** Instructor ids blocked at [start, end) by any system. */
     public static function busyInstructorIds($start, $end, array $opts = []): array
     {
+        self::lock();
         $ids = DrivingLesson::where('driving_lessons.cancelled', false)
             ->where('driving_lessons.starts_at', '<', $end)
             ->where('driving_lessons.ends_at', '>', $start)
@@ -82,6 +96,7 @@ class Availability
     /** Vehicle ids blocked at [start, end) by any system. */
     public static function busyVehicleIds($start, $end, array $opts = []): array
     {
+        self::lock();
         $ids = DrivingLesson::where('driving_lessons.cancelled', false)
             ->where('driving_lessons.starts_at', '<', $end)
             ->where('driving_lessons.ends_at', '>', $start)

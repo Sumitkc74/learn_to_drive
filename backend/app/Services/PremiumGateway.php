@@ -71,7 +71,11 @@ class PremiumGateway {
             $payment=PremiumPayment::lockForUpdate()->findOrFail($p->id);
             if($payment->status==='Paid')return true;
             if(!in_array($payment->gateway,['khalti','esewa'],true) || $payment->status!=='Pending')return false;
-            $this->grant($payment,$transaction);
+            try { $this->grant($payment,$transaction); }
+            catch (\RuntimeException $e) {
+                if ($payment->fresh()->status !== 'RefundRequested') throw $e;
+                return false;
+            }
             return true;
         });
     }
@@ -104,6 +108,16 @@ class PremiumGateway {
     private function grant(PremiumPayment $payment,?string $transaction):void {
         if($payment->access_days<=0 && !config('payments.lifetime'))throw new \RuntimeException('Premium access duration is not configured.');
         $user=User::lockForUpdate()->findOrFail($payment->user_id);
+        // Two pending checkouts can both be paid; the second lifetime
+        // payment must not silently extend/reset access. Record it as
+        // needing a refund instead of granting again.
+        if($payment->access_days<=0 && PremiumPayment::where('user_id',$payment->user_id)
+            ->where('id','!=',$payment->id)->where('status','Paid')
+            ->where('access_days','<=',0)->exists()){
+            $payment->update(['status'=>'RefundRequested','refund_status'=>'duplicate_lifetime',
+                'transaction_id'=>$transaction,'paid_at'=>now()]);
+            throw new \RuntimeException('Duplicate lifetime Premium payment recorded for refund.');
+        }
         // access_days 0 means lifetime: a 100-year expiry, which
         // hasPremium() treats as active. Timed access stacks onto
         // any existing future expiry; lifetime resets to now + 100y.
@@ -138,7 +152,9 @@ class PremiumGateway {
                     throw new \RuntimeException('A refund for this payment is already in progress.');
                 }
                 // Stale claim from an interrupted attempt: reclaim it.
-                $locked->update(['refund_status' => 'processing', 'refund_reason' => $reason]);
+                // The provider may already have refunded, so the retry
+                // must look up before calling refund again.
+                $locked->update(['refund_status' => 'processing_retry', 'refund_reason' => $reason]);
                 return $locked;
             }
             if ($locked->status !== 'Paid') {
@@ -157,6 +173,15 @@ class PremiumGateway {
                 if (! $claimed->provider_id) {
                     throw new \RuntimeException('No provider transaction was captured for this Khalti payment.');
                 }
+                if ($claimed->refund_status === 'processing_retry') {
+                    $lookup = $this->http()
+                        ->withHeaders(['Authorization' => 'Key '.config('payments.khalti_key')])
+                        ->post($this->khaltiBase($claimed->live).'/epayment/lookup/', ['pidx' => $claimed->provider_id]);
+                    if ($lookup->successful() && ($lookup->json('refunded') ?? false)) {
+                        return $claimed->recordRefund($reason, $actorId)
+                            ?? throw new \RuntimeException('This payment has already been refunded.');
+                    }
+                }
                 $response = $this->http()
                     ->withHeaders(['Authorization' => 'Key '.config('payments.khalti_key')])
                     ->post($this->khaltiBase($claimed->live).'/refund/', [
@@ -172,12 +197,14 @@ class PremiumGateway {
             }
             // manual / esewa: record-only, no provider call exists.
         } catch (\Throwable $e) {
-            // Release the claim so the admin can retry; access was
-            // never removed while the refund was only claimed.
+            // Outcome unknown (timeout/crash may follow a successful
+            // provider refund): keep the claim so a retry looks up
+            // first instead of refunding twice. Access stays until
+            // the refund is confirmed and recorded.
             DB::transaction(function () use ($claimed) {
                 $locked = PremiumPayment::lockForUpdate()->findOrFail($claimed->id);
-                if ($locked->status === 'RefundRequested' && $locked->refund_status === 'processing') {
-                    $locked->update(['status' => 'Paid', 'refund_status' => 'failed']);
+                if ($locked->status === 'RefundRequested') {
+                    $locked->update(['refund_status' => 'unknown']);
                 }
             });
             throw $e;

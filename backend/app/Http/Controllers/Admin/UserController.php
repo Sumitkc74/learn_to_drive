@@ -311,10 +311,50 @@ class UserController extends Controller
             ['school_attendance', 'marked_by', 'attendance records'],
             ['school_lesson_feedback', 'instructor_id', 'lesson feedback'],
         ];
+        $mustKeep = false;
         foreach ($restrictReferences as [$table, $column, $label]) {
             if (Schema::hasTable($table) && DB::table($table)->where($column, $user->id)->exists()) {
-                return back()->with('error', "This account has {$label} on record and cannot be deleted. Suspend the account instead.");
+                $mustKeep = true;
             }
+        }
+        if ($mustKeep) {
+            // Financial/teaching history stays, identity goes.
+            DB::transaction(function () use ($user) {
+                $record = User::lockForUpdate()->findOrFail($user->id);
+                $record->tokens()->delete();
+                if (Schema::hasTable('password_reset_tokens')) {
+                    DB::table('password_reset_tokens')->where('email', $record->email)->delete();
+                }
+                if (Schema::hasTable('sessions')) {
+                    DB::table('sessions')->where('user_id', $record->id)->delete();
+                }
+                if (Schema::hasTable('audit_logs')) {
+                    foreach (DB::table('audit_logs')->where('subject_type', 'User')
+                        ->where('subject_id', $record->id)->get() as $log) {
+                        $scrub = function ($json) {
+                            $values = json_decode($json ?? '[]', true) ?: [];
+                            foreach (['name','email','phoneNumber','phone','address'] as $key) unset($values[$key]);
+                            return json_encode($values);
+                        };
+                        DB::table('audit_logs')->where('id', $log->id)->update([
+                            'subject_label' => 'Deleted user',
+                            'old_values' => $scrub($log->old_values),
+                            'new_values' => $scrub($log->new_values),
+                        ]);
+                    }
+                }
+                $record->forceFill([
+                    'name' => 'Deleted user',
+                    'email' => 'deleted-'.$record->id.'@invalid.example',
+                    'phoneNumber' => null, 'password' => null,
+                    'google_id' => null, 'mfa_secret' => null,
+                    'mfa_recovery_codes' => null, 'is_active' => false,
+                    'remember_token' => Str::random(60),
+                ])->save();
+            });
+            try { $user->clearMediaCollection(); } catch (\Throwable $e) { report($e); }
+            return redirect()->to('/admin/users')
+                ->with('success', 'User anonymized. Financial records were kept without personal details.');
         }
 
         try {

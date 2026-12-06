@@ -103,6 +103,7 @@ class SettingsController extends Controller
         $request->user()->forceFill([
             'password' => Hash::make($data['password']),
             'remember_token' => Str::random(60),
+            'must_change_password' => false,
         ])->save();
         $request->user()->tokens()->delete();
         $request->session()->regenerate();

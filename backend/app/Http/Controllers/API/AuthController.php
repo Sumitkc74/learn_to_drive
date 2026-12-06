@@ -57,7 +57,7 @@ class AuthController extends BaseController
         // $user->addMedia('/public/dist/image.jpg')->toMediaCollection('avatar');
 
         $expiresAt = Carbon::now()->addDays(AppSetting::read('access_token_expiry_days'));
-        $token = $user->createToken('Personal Access Token', ['*'], $expiresAt);
+        $token = $user->createToken('Personal Access Token', ['*', 'mfa-verified'], $expiresAt);
         $text= $token->plainTextToken;
 
         $user = $user->only([
@@ -107,8 +107,6 @@ class AuthController extends BaseController
             \App\Support\LoginLockout::recordFailure($email);
             return response()->json(['message' => 'The provided credentials are incorrect.'], 401);
         }
-        \App\Support\LoginLockout::clear($email);
-
         if (!$user->is_active) {
             return response()->json(['message' => 'This account is suspended. Contact an administrator.'], 403);
         }
@@ -118,12 +116,14 @@ class AuthController extends BaseController
         if ($user->mfa_secret) {
             $request->validate(['mfa_code'=>'nullable|string|max:64']);
             if(!$request->filled('mfa_code') || !app(\App\Services\AccountMfa::class)->consume($user,$request->mfa_code)) {
+                if ($request->filled('mfa_code')) \App\Support\LoginLockout::recordFailure($email);
                 return response()->json(['message'=>'Enter a fresh authenticator code or unused recovery code.', 'mfa_required'=>true],403);
             }
         }
 
+        \App\Support\LoginLockout::clear($email);
         $expiresAt = Carbon::now()->addDays(AppSetting::read('access_token_expiry_days'));
-        $token = $user->createToken('Personal Access Token', ['*'], $expiresAt);
+        $token = $user->createToken('Personal Access Token', ['*', 'mfa-verified'], $expiresAt);
         $text= $token->plainTextToken;
 
         // $response = ['user' => $user, 'token' => $token, 'message' => 'User Login Successful'];
@@ -176,6 +176,7 @@ class AuthController extends BaseController
         }
 
         $user->password = Hash::make($request->new_password);
+        $user->must_change_password = false;
         $user->setRememberToken(\Illuminate\Support\Str::random(60));
 
         if ($user->save()) {

@@ -7,6 +7,11 @@ class LearnerSession {
             \Illuminate\Support\Facades\Auth::logout();$request->session()->invalidate();$request->session()->regenerateToken();
             return redirect()->route('learn.login')->withErrors(['email'=>'Your account is suspended. Contact support.']);
         }
+        if (!empty($request->user()->must_change_password)
+            && !$request->routeIs('learn.settings','learn.settings.password','learn.logout','learn.language')) {
+            return redirect()->route('learn.settings')
+                ->with('error', 'Please change your password before continuing.');
+        }
         $response=$next($request);$response->headers->set('Cache-Control','private, no-store');return $response;
     }
 }
