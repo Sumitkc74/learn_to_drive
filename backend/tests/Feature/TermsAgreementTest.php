@@ -14,7 +14,7 @@ class TermsAgreementTest extends TestCase {
         $this->withSession(['google_flow'=>['expires'=>time()+600,'link'=>null]]);
     }
     private function googleFinishPayload(): array {
-        return ['name'=>'Learner','phoneNumber'=>'9800000000','password'=>'password-123','password_confirmation'=>'password-123','age'=>'1'];
+        return ['name'=>'Learner','age'=>'1'];
     }
     private function registration(string $email): array {
         return ['name'=>'New Learner','email'=>$email,'phoneNumber'=>'9800000001','password'=>'Password123','password_confirmation'=>'Password123','age'=>'1'];
@@ -77,6 +77,8 @@ class TermsAgreementTest extends TestCase {
             ->assertSee('name="terms"',false)
             ->assertSee('I agree to the')
             ->assertSee('href="'.route('learn.terms').'"',false)
-            ->assertSee('target="_blank"',false);
+            ->assertSee('target="_blank"',false)
+            ->assertDontSee('Backup password')
+            ->assertSee('Google learner');
     }
 }

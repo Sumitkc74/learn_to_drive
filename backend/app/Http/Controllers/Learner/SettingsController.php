@@ -86,9 +86,10 @@ class SettingsController extends Controller
 
     public function password(Request $request)
     {
+        $hasPassword = (bool) $request->user()->password;
         $data = $request->validate([
-            'current_password' => ['required', 'current_password:web'],
-            'password' => ['required', 'confirmed', 'different:current_password', Password::min(8)],
+            'current_password' => $hasPassword ? ['required', 'current_password:web'] : ['nullable'],
+            'password' => ['required', 'confirmed', ...($hasPassword ? ['different:current_password'] : []), Password::min(8)],
         ]);
         $request->user()->forceFill([
             'password' => Hash::make($data['password']),

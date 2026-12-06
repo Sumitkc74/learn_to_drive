@@ -12,11 +12,11 @@ class ValidateBrowserPassword
         $user=$guard->user();
         if(!$user){
             $response=$next($request);
-            if($signedIn=$guard->user())$request->session()->put('browser_password.'.$signedIn->getAuthIdentifier(),$signedIn->getAuthPassword());
+            if($signedIn=$guard->user())$request->session()->put('browser_password.'.$signedIn->getAuthIdentifier(),($signedIn->getAuthPassword() ?? ''));
             return $response;
         }
         $key='browser_password.'.$user->getAuthIdentifier();
-        $hash=$user->getAuthPassword();
+        $hash=$user->getAuthPassword() ?? '';
         $stored=$request->session()->get($key);
         $recalled=$guard->viaRemember() ? explode('|',(string)$request->cookie($guard->getRecallerName())) : null;
         if(($stored===null || !is_string($stored) || !hash_equals($hash,$stored)) || ($recalled!==null && !hash_equals($hash,$recalled[2] ?? ''))){
@@ -28,7 +28,7 @@ class ValidateBrowserPassword
         $request->session()->put($key,$hash);
         $response=$next($request);
         if($guard->user()?->getAuthIdentifier()===$user->getAuthIdentifier()){
-            $request->session()->put($key,$guard->user()->getAuthPassword());
+            $request->session()->put($key,$guard->user()->getAuthPassword() ?? '');
         }
         return $response;
     }

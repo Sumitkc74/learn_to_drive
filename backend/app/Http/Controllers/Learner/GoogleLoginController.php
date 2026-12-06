@@ -3,7 +3,7 @@ namespace App\Http\Controllers\Learner;
 use App\Models\User;
 use App\Support\LearnerIntendedRedirect;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth,Hash};
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 class GoogleLoginController extends \App\Http\Controllers\Controller {
@@ -53,19 +53,19 @@ class GoogleLoginController extends \App\Http\Controllers\Controller {
     public function finish(Request $request) {
         abort_if((bool)$request->user(),409);
         $google=$request->session()->get('google_signup');abort_unless($google && $google['expires']>=time(),419);
-        $data=$request->validate(['name'=>'required|string|max:100','phoneNumber'=>'required|digits:10','password'=>['required','confirmed',\Illuminate\Validation\Rules\Password::min(8)],'terms'=>['accepted'],'age'=>['accepted']]);
+        $data=$request->validate(['name'=>'required|string|max:100','terms'=>['accepted'],'age'=>['accepted']]);
         unset($data['terms']);unset($data['age']);
         $google['email']=User::normalizeEmail($google['email']);
         if(User::emailTakenByAnother($google['email']) || User::where('google_id',$google['id'])->exists())return redirect()->route('learn.login')->with('error',__('This account already exists. Sign in to continue.'));
-        $user=new User($data+['email'=>$google['email'],'role'=>'User','is_active'=>true,'profileImage'=>'dist/img/avatar.png']);
-        $user->password=Hash::make($data['password']);
+        $user=new User(['name'=>$data['name'],'email'=>$google['email'],'phoneNumber'=>null,'password'=>null,'role'=>'User','is_active'=>true,'profileImage'=>'dist/img/avatar.png']);
         try { $user->forceFill(['google_id'=>$google['id'],'email_verified_at'=>now()])->save(); }
         catch(\Illuminate\Database\QueryException $e) { return redirect()->route('learn.login')->with('error',__('This account already exists. Sign in to continue.')); }
         $request->session()->forget('google_signup');Auth::login($user);$request->session()->regenerate();$request->session()->forget('admin_ai_chat_history');
         if($intended=LearnerIntendedRedirect::pull($request))return redirect()->to($intended);
-        return redirect()->route('learn.account')->with('success',__('Your account is ready. You can sign in with Google or your password.'));
+        return redirect()->route('learn.account')->with('success',__('Your account is ready. You can sign in with Google.'));
     }
     public function disconnect(Request $request) {
+        if(!$request->user()->password)return back()->with('error',__('Set a password in Account settings before disconnecting Google.'));
         $request->validate(['current_password'=>['required','current_password:web']]);
         $request->user()->forceFill(['google_id'=>null])->save();
         return back()->with('success',__('Google disconnected. Use your email and password to sign in.'));

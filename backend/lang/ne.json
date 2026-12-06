@@ -1492,5 +1492,10 @@
   "See bookable practice courses": "बुक गर्न मिल्ने अभ्यास कोर्सहरू हेर्नुहोस्",
   "Actions": "कार्यहरू",
   "This lesson is already cancelled.": "यो कक्षा पहिले नै रद्द भइसकेको छ।",
-  "Cancel this lesson? Its booking and waitlist are cancelled too, and affected learners are notified.": "यो कक्षा रद्द गर्ने? यसको बुकिङ र प्रतीक्षा सूची पनि रद्द हुन्छन्, र प्रभावित विद्यार्थीहरूलाई जानकारी दिइन्छ।"
+  "Cancel this lesson? Its booking and waitlist are cancelled too, and affected learners are notified.": "यो कक्षा रद्द गर्ने? यसको बुकिङ र प्रतीक्षा सूची पनि रद्द हुन्छन्, र प्रभावित विद्यार्थीहरूलाई जानकारी दिइन्छ।",
+  ". Confirm your name to create your account.": ". खाता बनाउन आफ्नो नाम पुष्टि गर्नुहोस्।",
+  "Your account is ready. You can sign in with Google.": "खाता तयार छ। Google बाट साइन इन गर्न सक्नुहुन्छ।",
+  "Set a password in Account settings before disconnecting Google.": "Google विच्छेद गर्नुअघि खाता सेटिङमा पासवर्ड राख्नुहोस्।",
+  "You sign in with Google. Set a password here if you also want email sign-in.": "तपाईं Google बाट साइन इन गर्नुहुन्छ। इमेल साइन-इन पनि चाहनुहुन्छ भने यहाँ पासवर्ड राख्नुहोस्।",
+  "Set a password above before disconnecting Google.": "Google विच्छेद गर्नुअघि माथि पासवर्ड राख्नुहोस्।"
 }

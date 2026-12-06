@@ -48,8 +48,10 @@ class SocialMfaTest extends TestCase {
         $this->google('google-new','google@example.test');
         $this->get(route('learn.google.callback'))->assertRedirect(route('learn.google.finish'));
         $this->get(route('learn.google.finish'))->assertOk();
-        $this->post(route('learn.google.finish'),['name'=>'Learner','phoneNumber'=>'9800000000','password'=>'password-123','password_confirmation'=>'password-123','terms'=>'1','age'=>'1'])->assertRedirect(route('learn.account'));
-        $user=User::where('email','google@example.test')->firstOrFail();$this->assertTrue($user->hasVerifiedEmail());$this->assertSame('User',$user->role);
+        $this->post(route('learn.google.finish'),['name'=>'Learner','terms'=>'1','age'=>'1'])->assertRedirect(route('learn.account'));
+        $user=User::where('email','google@example.test')->firstOrFail();$this->assertTrue($user->hasVerifiedEmail());$this->assertSame('User',$user->role);$this->assertNull($user->password);$this->assertNull($user->phoneNumber);
+        $this->delete(route('learn.google.disconnect'),['current_password'=>'anything'])->assertSessionHas('error');$this->assertNotNull($user->fresh()->google_id);
+        $this->put(route('learn.settings.password'),['password'=>'password-123','password_confirmation'=>'password-123'])->assertRedirect(route('learn.settings'));$this->assertNotNull($user->fresh()->password);
         $this->post('/learn/logout');
         $user->forceFill(['mfa_secret'=>(new Google2FA)->generateSecretKey()])->save();
         $this->google('google-new','google@example.test');
