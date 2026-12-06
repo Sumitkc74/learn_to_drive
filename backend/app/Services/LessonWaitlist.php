@@ -25,7 +25,12 @@ class LessonWaitlist {
             ->whereIn('status', ['Waiting', 'Notified'])
             ->orderBy('queued_at')->orderBy('id')->lockForUpdate()->first();
         if (!$entry) return false;
+        // The hold never outlives the lesson: booking closes at the
+        // start time, so a same-day release quotes the earlier of
+        // 24 hours and the lesson start.
+        $startsAt = \Carbon\Carbon::parse($row->starts_at);
         $until = now()->addHours(self::HOLD_HOURS);
+        if ($startsAt->lt($until)) $until = $startsAt;
         DB::table('lesson_waitlist')->where('id', $entry->id)->update(['status' => 'Offered', 'held_until' => $until, 'updated_at' => now()]);
         SchoolNotifications::send($entry->user_id, 'A lesson on your waitlist is available. You have until '.$until->copy()->timezone('Asia/Kathmandu')->format('d M Y H:i').' Nepal time (GMT+5:45) to accept it.',
             'waitlist-offer', route('learn.lessons', ['lesson' => $lesson]).'#lesson-'.$lesson);

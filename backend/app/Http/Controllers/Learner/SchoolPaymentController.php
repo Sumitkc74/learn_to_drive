@@ -23,9 +23,16 @@ class SchoolPaymentController extends Controller {
                 // without one snapshot the current agreed rate now.
                 'commission_percent_snapshot'=>$b->commission_percent_snapshot ?? $b->lesson->vehicle->school->effectiveCommissionPercent()])->save(); }
             elseif($p->status==='Pending' && $p->gateway!==$data['gateway']){
-                // Switching gateway on a pending payment: drop the previous
-                // gateway's checkout state so a stale pidx or checkout URL
-                // can never be reused, and record the new merchant.
+                // Switching gateway on a pending payment: snapshot the
+                // outgoing attempt (its provider reference included)
+                // before clearing checkout state, so paying in the
+                // original checkout tab still verifies against the
+                // kept attempt instead of being lost.
+                $exists=$p->attempts()->where('gateway',$p->gateway)
+                    ->where(fn($q)=>$p->provider_id===null?$q->whereNull('provider_id'):$q->where('provider_id',$p->provider_id))
+                    ->where(fn($q)=>$p->merchant===null?$q->whereNull('merchant'):$q->where('merchant',$p->merchant))->exists();
+                if(!$exists){ $attempt=new \App\Models\SchoolLessonPaymentAttempt;
+                    $attempt->forceFill(['id'=>(string)Str::uuid(),'school_lesson_payment_id'=>$p->id,'gateway'=>$p->gateway,'merchant'=>$p->merchant,'provider_id'=>$p->provider_id,'checkout_url'=>$p->checkout_url])->save(); }
                 $p->update(['gateway'=>$data['gateway'],'merchant'=>$data['gateway']==='esewa'?config('payments.esewa_code'):null,'provider_id'=>null,'checkout_url'=>null]);
             }
             return $p;

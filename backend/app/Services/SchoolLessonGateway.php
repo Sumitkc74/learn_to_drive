@@ -31,29 +31,50 @@ class SchoolLessonGateway {
         $fields['signature']=base64_encode(hash_hmac('sha256','total_amount='.$amount.',transaction_uuid='.$p->id.',product_code='.$p->merchant,config('payments.esewa_secret'),true));
         return ['action'=>($p->live?'https://epay.esewa.com.np':'https://rc-epay.esewa.com.np').'/api/epay/main/v2/form','fields'=>$fields];
     }
-    public function verify(SchoolLessonPayment $p):bool {
-        if($p->booking?->isPracticeBooking())throw new \RuntimeException('Practice bookings cannot be paid online.');
-        if(in_array($p->status,['Paid','RefundRequested','Refunded'],true))return true;
-        if(!$this->ready($p->gateway) || $p->live!==(bool)config('schools.payments_live'))throw new \RuntimeException('School verification unavailable.');
-        if($p->gateway==='khalti'){
-            if(!$p->provider_id)return false;
-            $r=$this->http()->withHeaders(['Authorization'=>'Key '.config('payments.khalti_key')])->post($this->khalti($p->live).'/epayment/lookup/',['pidx'=>$p->provider_id]);
+    // Check one gateway attempt: returns the provider transaction id
+    // when that attempt is paid, null when it is not (yet) paid.
+    private function checkAttempt(SchoolLessonPayment $p,string $gateway,?string $merchant,?string $providerId):?string {
+        if(!$this->ready($gateway) || $p->live!==(bool)config('schools.payments_live'))throw new \RuntimeException('School verification unavailable.');
+        if($gateway==='khalti'){
+            if(!$providerId)return null;
+            $r=$this->http()->withHeaders(['Authorization'=>'Key '.config('payments.khalti_key')])->post($this->khalti($p->live).'/epayment/lookup/',['pidx'=>$providerId]);
             if(!$r->successful())throw new \RuntimeException('Payment verification failed.');
             $d=$r->json();
-            if(($d['status']??'')!=='Completed' || ($d['pidx']??'')!==$p->provider_id || ($d['refunded']??false))return false;
+            if(($d['status']??'')!=='Completed' || ($d['pidx']??'')!==$providerId || ($d['refunded']??false))return null;
             if((string)($d['total_amount']??'')!==(string)$p->amount_paisa)throw new \RuntimeException('Payment amount mismatch.');
             $transaction=$d['transaction_id']??null;
         }else{
             $r=$this->http()->get(($p->live?'https://epay.esewa.com.np':'https://rc.esewa.com.np').'/api/epay/transaction/status/',[
-                'product_code'=>$p->merchant,'total_amount'=>number_format($p->amount_paisa/100,2,'.',''),'transaction_uuid'=>$p->id]);
+                'product_code'=>$merchant,'total_amount'=>number_format($p->amount_paisa/100,2,'.',''),'transaction_uuid'=>$p->id]);
             if(!$r->successful())throw new \RuntimeException('Payment verification failed.');$d=$r->json();
-            if(($d['status']??'')!=='COMPLETE')return false;
-            if(($d['transaction_uuid']??'')!==$p->id || ($d['product_code']??'')!==$p->merchant || !is_numeric($d['total_amount']??null)
+            if(($d['status']??'')!=='COMPLETE')return null;
+            if(($d['transaction_uuid']??'')!==$p->id || ($d['product_code']??'')!==$merchant || !is_numeric($d['total_amount']??null)
                 || (int)round((float)$d['total_amount']*100)!==$p->amount_paisa)throw new \RuntimeException('Payment amount mismatch.');
             $transaction=$d['ref_id']??null;
         }
         if(!is_string($transaction) || $transaction==='')throw new \RuntimeException('Missing transaction reference.');
-        DB::transaction(function()use($p,$transaction){
+        return $transaction;
+    }
+    public function verify(SchoolLessonPayment $p):bool {
+        if($p->booking?->isPracticeBooking())throw new \RuntimeException('Practice bookings cannot be paid online.');
+        if(in_array($p->status,['Paid','RefundRequested','Refunded'],true))return true;
+        // The current gateway first, then every kept earlier attempt:
+        // switching methods must not lose a payment completed in the
+        // original checkout tab.
+        $candidates=[[$p->gateway,$p->merchant,$p->provider_id]];
+        foreach($p->attempts()->orderBy('created_at')->get() as $attempt)
+            $candidates[]=[$attempt->gateway,$attempt->merchant,$attempt->provider_id];
+        $transaction=null;$winner=null;$failure=null;
+        foreach($candidates as [$gateway,$merchant,$providerId]){
+            try { $transaction=$this->checkAttempt($p,$gateway,$merchant,$providerId); }
+            catch(\Throwable $e){ $failure=$e; continue; }
+            if($transaction!==null){ $winner=[$gateway,$merchant,$providerId]; break; }
+        }
+        if($transaction===null){
+            if($failure)throw $failure;
+            return false;
+        }
+        DB::transaction(function()use($p,$transaction,$winner){
             $booking=\App\Models\LessonBooking::whereKey($p->lesson_booking_id)->lockForUpdate()->firstOrFail();
             $locked=SchoolLessonPayment::whereKey($p->id)->lockForUpdate()->firstOrFail();
             if($locked->status!=='Pending')return;
@@ -69,7 +90,9 @@ class SchoolLessonGateway {
                 $split['commission_paisa']=(int)round($locked->amount_paisa*$percent/100);
                 $split['school_payout_paisa']=$locked->amount_paisa-$split['commission_paisa'];
             }
-            $locked->update(['transaction_id'=>$transaction,'status'=>$status,'paid_at'=>now()]+$split);
+            // Record the attempt that actually paid as the payment's
+            // gateway/reference, so receipt and refund use it.
+            $locked->update(['gateway'=>$winner[0],'merchant'=>$winner[1],'provider_id'=>$winner[2],'transaction_id'=>$transaction,'status'=>$status,'paid_at'=>now()]+$split);
             SchoolNotifications::send($booking->learner_id,'Your school lesson payment was verified. Check your booking receipt.');
         });return true;
     }

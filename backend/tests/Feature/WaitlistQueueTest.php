@@ -229,4 +229,23 @@ class WaitlistQueueTest extends TestCase
         $this->assertDatabaseHas('lesson_waitlist', ['user_id' => $first->id, 'status' => 'Cancelled']);
         $this->assertDatabaseHas('school_notifications', ['user_id' => $first->id, 'message' => 'A lesson on your waitlist was cancelled by the instructor.']);
     }
+
+    public function test_same_day_cancellation_offer_ends_at_lesson_start_not_24h(): void
+    {
+        $setup = $this->setupSchool();
+        [, , , $booker, $first, , , $slots] = $setup;
+        // Lesson starts in 2 hours: a seat opening now cannot be held
+        // for 24 hours, booking closes at the start time.
+        $startsAt = now()->addHours(2);
+        $slots[0]->update(['starts_at' => $startsAt, 'ends_at' => $startsAt->copy()->addHour()]);
+        $this->bookAndWait($setup, false);
+        $this->cancelBooking($booker);
+        $this->assertDatabaseHas('lesson_waitlist', ['user_id' => $first->id, 'status' => 'Offered']);
+        $until = Carbon::parse(DB::table('lesson_waitlist')->where('user_id', $first->id)->value('held_until'));
+        $this->assertSame($startsAt->format('Y-m-d H:i:s'), $until->format('Y-m-d H:i:s'), "held_until {$until} should equal lesson start {$startsAt}");
+        $this->assertDatabaseHas('school_notifications', ['user_id' => $first->id, 'message' => $this->offerMessage($first)]);
+        // The holder can still accept before the lesson starts.
+        $this->actingAs($first)->post(route('learn.lessons.book', $slots[0]->id))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('lesson_bookings', ['driving_lesson_id' => $slots[0]->id, 'learner_id' => $first->id, 'status' => 'Booked']);
+    }
 }

@@ -91,4 +91,29 @@ class SchoolLessonPaymentTest extends TestCase {
         $this->actingAs($user)->post(route('learn.lesson-payment.checkout',$booking->id),['gateway'=>'esewa'])->assertRedirect();
         $this->actingAs($user)->post(route('learn.lesson-payment.start',$p->id))->assertOk()->assertSee('https://rc-epay.esewa.com.np/api/epay/main/v2/form');
     }
+
+    public function test_switching_gateway_keeps_original_attempt_and_it_still_verifies():void {
+        [$user,$booking,$p]=$this->booking();
+        $p->update(['provider_id'=>'pidx-old','checkout_url'=>'https://test-pay.khalti.com/checkout/old']);
+        $this->actingAs($user)->post(route('learn.lesson-payment.checkout',$booking->id),['gateway'=>'esewa'])->assertRedirect();
+        // Original Khalti attempt is kept, not discarded.
+        $this->assertDatabaseHas('school_lesson_payment_attempts',['school_lesson_payment_id'=>$p->id,'gateway'=>'khalti','provider_id'=>'pidx-old']);
+        // Learner pays in the original Khalti tab; eSewa shows unpaid.
+        Http::fake(['*/api/epay/transaction/status/*'=>Http::response(['status'=>'PENDING']),
+            '*/epayment/lookup/'=>Http::response(['status'=>'Completed','pidx'=>'pidx-old','total_amount'=>150000,'transaction_id'=>'txn-old','refunded'=>false])]);
+        $this->actingAs($user)->post(route('learn.lesson-payment.verify',$p->id))->assertSessionHas('success');
+        $p=$p->fresh();
+        $this->assertSame('Paid',$p->status);$this->assertSame('khalti',$p->gateway);
+        $this->assertSame('pidx-old',$p->provider_id);$this->assertSame('txn-old',$p->transaction_id);
+    }
+    public function test_switching_from_esewa_keeps_attempt_and_it_still_verifies():void {
+        [$user,$booking,$p]=$this->booking();
+        $p->update(['gateway'=>'esewa','merchant'=>'EPAYTEST']);
+        $this->actingAs($user)->post(route('learn.lesson-payment.checkout',$booking->id),['gateway'=>'khalti'])->assertRedirect();
+        $this->assertDatabaseHas('school_lesson_payment_attempts',['school_lesson_payment_id'=>$p->id,'gateway'=>'esewa','merchant'=>'EPAYTEST']);
+        Http::fake(['*/api/epay/transaction/status/*'=>Http::response(['status'=>'COMPLETE','transaction_uuid'=>$p->id,'product_code'=>'EPAYTEST','total_amount'=>1500,'ref_id'=>'esewa-old'])]);
+        $this->actingAs($user)->post(route('learn.lesson-payment.verify',$p->id))->assertSessionHas('success');
+        $p=$p->fresh();
+        $this->assertSame('Paid',$p->status);$this->assertSame('esewa',$p->gateway);$this->assertSame('esewa-old',$p->transaction_id);
+    }
 }
