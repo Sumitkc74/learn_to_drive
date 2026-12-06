@@ -93,4 +93,18 @@ class BackupDownloadTest extends TestCase
         $failedId = $this->fabricateBackup('Failed');
         $this->actingAs($admin)->get(route('backups.download', $failedId))->assertNotFound();
     }
+
+    public function test_failed_backup_logs_exception_and_flashes_safe_category(): void
+    {
+        \Illuminate\Support\Facades\Log::spy();
+        $this->app->instance(LocalBackup::class, new class extends LocalBackup {
+            public function create(): array { throw new \RuntimeException('pg_dump failed: connection to secret-host refused'); }
+        });
+        $admin = User::factory()->create(['role' => 'Admin']);
+        $this->actingAs($admin)->post(route('backups.create'))
+            ->assertSessionHasErrors(['backup' => 'Backup failed (database dump). The full error is in the server log; retry during a quiet period.']);
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('error')
+            ->withArgs(fn ($message, $context = []) => str_contains($message, 'backup creation failed') && ($context['exception'] ?? null) instanceof \RuntimeException)
+            ->once();
+    }
 }

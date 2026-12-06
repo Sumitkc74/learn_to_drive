@@ -98,12 +98,6 @@ class HighAuditFixesTest extends TestCase {
   for($i=0;$i<6;$i++) $this->postJson('/api/auth/login',['email'=>'mfa@example.com','password'=>'password123','mfa_code'=>'000000']);
   $this->postJson('/api/auth/login',['email'=>'mfa@example.com','password'=>'password123','mfa_code'=>'000000'])->assertStatus(429);
  }
- public function test_backup_fails_when_referenced_media_missing(): void {
-  Storage::fake('public'); Storage::fake('protected-media'); Storage::fake('learning-content');
-  DB::table('media')->insert(['model_type'=>User::class,'model_id'=>1,'uuid'=>(string)Str::uuid(),'collection_name'=>'default','name'=>'x','file_name'=>'missing.jpg','mime_type'=>'image/jpeg','disk'=>'public','conversions_disk'=>'public','size'=>1,'manipulations'=>'[]','custom_properties'=>'[]','generated_conversions'=>'[]','responsive_images'=>'[]','created_at'=>now(),'updated_at'=>now()]);
-  $this->expectException(\RuntimeException::class);
-  app(LocalBackup::class)->create();
- }
  public function test_notice_import_nepal_time_stored_utc(): void {
   $admin=User::factory()->create(['role'=>'Admin','is_active'=>true]);
   $csv="title,description,nepali_title,nepali_description,link,status,publish_at,expires_at\nTrial,Desc,शीर्षक,विवरण,,Draft,2026-09-15 09:00,2026-09-30 23:59\n";

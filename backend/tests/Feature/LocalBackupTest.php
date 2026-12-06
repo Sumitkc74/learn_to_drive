@@ -77,4 +77,15 @@ class LocalBackupTest extends TestCase {
         $this->assertNull($backup->downloadPath($info['id']));
         $this->expectException(\RuntimeException::class);$this->expectExceptionMessage('checksum mismatch');$backup->verify($info['id']);
     }
+
+    public function test_backup_records_missing_referenced_media_instead_of_failing(): void {
+        if(!class_exists(\ZipArchive::class)) $this->markTestSkipped('ZIP extension required.');
+        foreach(['public','protected-media','learning-content'] as $disk) Storage::fake($disk);
+        \Illuminate\Support\Facades\DB::table('media')->insert(['model_type'=>\App\Models\User::class,'model_id'=>1,'uuid'=>(string)\Illuminate\Support\Str::uuid(),'collection_name'=>'default','name'=>'x','file_name'=>'missing.jpg','mime_type'=>'image/jpeg','disk'=>'public','conversions_disk'=>'public','size'=>1,'manipulations'=>'[]','custom_properties'=>'[]','generated_conversions'=>'[]','responsive_images'=>'[]','created_at'=>now(),'updated_at'=>now()]);
+        $backup=$this->backupService();
+        $info=$backup->create();
+        $this->assertSame('Verified',$info['status']);
+        $this->assertSame(1,$info['missing_files'] ?? null);
+        $this->assertSame('Verified',$backup->verify($info['id'])['status']);
+    }
 }

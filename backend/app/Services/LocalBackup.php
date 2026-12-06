@@ -1,6 +1,6 @@
 <?php
 namespace App\Services;
-use Illuminate\Support\Facades\{DB,Storage};
+use Illuminate\Support\Facades\{DB,Log,Storage};
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -84,20 +84,24 @@ class LocalBackup {
                     if(!$zip->addFile($temp,$name)) throw new RuntimeException('Could not add an upload.');
                 }
             }
-            foreach($manifest['referenced_files'] as $referencedFile) {
-                if(!isset($manifest[$referencedFile]))
-                    throw new RuntimeException('Backup is missing referenced file: '.$referencedFile);
-            }
+            // A referenced file that is already gone (e.g. protected-media
+            // on Render's ephemeral disk, wiped by a deploy) must not block
+            // every future backup forever: record it in the manifest and
+            // warn, but still capture everything that exists.
+            $missingReferenced=array_values(array_filter($manifest['referenced_files'],fn($f)=>!isset($manifest[$f])));
+            $manifest['missing_referenced_files']=$missingReferenced;
+            if($missingReferenced!==[]) Log::warning('Backup proceeding with '.count($missingReferenced).' missing referenced file(s).',['missing_referenced_files'=>$missingReferenced]);
             $zip->addFromString('manifest.json',json_encode($manifest));
             $closed=$zip->close();
             foreach($tempFiles ?? [] as $temp) if(is_file($temp)) unlink($temp);
             if(!$closed) throw new RuntimeException('Could not finish backup archive.');
             if($driver==='sqlite' && $version!==$pdo->query('PRAGMA data_version')->fetchColumn()) throw new RuntimeException('Database changed during backup. Retry during a quiet period.');
-            $info['status']='Created';$info['files']=count(array_filter(array_keys($manifest),fn($key)=>str_starts_with($key,'files/')));$info['sha256']=hash_file('sha256',$zipPath);
+            $info['status']='Created';$info['missing_files']=count($missingReferenced ?? []);$info['files']=count(array_filter(array_keys($manifest),fn($key)=>str_starts_with($key,'files/')));$info['sha256']=hash_file('sha256',$zipPath);
             file_put_contents($root.'/'.$id.'.json',json_encode($info));
             $info=$this->verify($id);
             return $this->encryptArchive($id,$info);
         } catch(\Throwable $e) {
+            Log::error('Backup creation failed.',['exception'=>$e]);
             $info['status']='Failed';$info['error']='Backup creation or verification failed. Check extensions, disk space and logs, then retry during a quiet period.';
             file_put_contents($root.'/'.$id.'.json',json_encode($info));
             throw $e;
@@ -351,7 +355,7 @@ class LocalBackup {
                 if(!hash_equals($hash,hash_final($ctx))) throw new RuntimeException('Backup file checksum mismatch.');
             }
             foreach($manifest['referenced_files'] ?? [] as $referencedFile) {
-                if(!isset($manifest[$referencedFile]))
+                if(!isset($manifest[$referencedFile]) && !in_array($referencedFile,$manifest['missing_referenced_files'] ?? [],true))
                     throw new RuntimeException('Backup is missing referenced file: '.$referencedFile);
             }
             if(isset($manifest['database.sql'])) {
@@ -403,10 +407,10 @@ class LocalBackup {
                 foreach($pdo->query('SELECT id, disk, file_name FROM media') as $media) {
                     if(isset($manifest['disks_included']) && !in_array($media['disk'],$manifest['disks_included'],true))
                         throw new RuntimeException('Backup does not include media disk '.$media['disk'].'.');
-                    if(in_array($media['disk'],['public','protected-media','s3'],true) && !isset($manifest['files/'.$media['disk'].'/'.$media['id'].'/'.$media['file_name']])) throw new RuntimeException('Backup is missing referenced media.');
+                    if(in_array($media['disk'],['public','protected-media','s3'],true) && !isset($manifest['files/'.$media['disk'].'/'.$media['id'].'/'.$media['file_name']]) && !in_array('files/'.$media['disk'].'/'.$media['id'].'/'.$media['file_name'],$manifest['missing_referenced_files'] ?? [],true)) throw new RuntimeException('Backup is missing referenced media.');
                 }
                 foreach($pdo->query('SELECT file_path FROM learning_content_imports WHERE file_path IS NOT NULL') as $record) {
-                    if(!isset($manifest['files/learning-content/'.$record['file_path']])) throw new RuntimeException('Backup is missing a review file.');
+                    if(!isset($manifest['files/learning-content/'.$record['file_path']]) && !in_array('files/learning-content/'.$record['file_path'],$manifest['missing_referenced_files'] ?? [],true)) throw new RuntimeException('Backup is missing a review file.');
                 }
                 $pdo=null;
                 $info['restore_verified']=true;
