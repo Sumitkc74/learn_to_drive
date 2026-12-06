@@ -27,9 +27,7 @@ class AdminDataContext
         $end = $start->copy()->addDay();
         $yesterday = $start->copy()->subDay();
         $users = User::query();
-        $premium = User::where('is_active', true)->where('role', '!=', 'Admin')
-            ->where(fn($q) => $q->where('role', 'PremiumUser')->orWhere('premium_until', '>', now())
-                ->orWhereHas('schoolMemberships', fn($m) => $m->where('role', 'Student')->whereHas('school', fn($s) => $s->where('status', 'Approved'))));
+        $premium = User::withPremiumAccess();
         $stats = [
             'read_at' => now('Asia/Kathmandu')->toIso8601String(), 'reporting_timezone' => 'Asia/Kathmandu',
             'today' => now('Asia/Kathmandu')->toDateString(),

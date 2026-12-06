@@ -9,13 +9,13 @@ class ProtectedMediaController extends Controller {
         $owner = Question::withTrashed()->find($media->model_id);
         abort_unless($owner,404);
         $isReview = request()->routeIs('media.review');
-        $published = $owner->status === 'Published' && !$owner->trashed();
+        $published = $owner->status === 'Published' && !$owner->trashed() && $media->collection_name === 'question-images';
         // A practice attempt snapshots the image URL (and, for newer
         // attempts, the media id). Unpublishing or materially editing
         // the question afterwards must not 404 the image inside an
         // attempt that already contains it: the attempt owner may keep
         // viewing that snapshot image. Everyone else still gets 404.
-        $snapshot = !$isReview && !$published && $this->attemptOwnsSnapshot($media, $owner);
+        $snapshot = !$isReview && $this->attemptOwnsSnapshot($media, $owner);
         if (!$isReview) abort_unless($published || $snapshot,404);
         // Always stream through the app after the status check above:
         // redirecting to the disk's public URL would hand out a direct

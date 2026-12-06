@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AiUsageLog;
 use App\Models\AppSetting;
 use App\Models\AuditLog;
 use App\Models\DrivingSchool;
@@ -51,7 +52,7 @@ class DashboardController extends Controller
      */
     private function dashboardData(): array
     {
-        $users = $this->safe(fn () => ['total' => User::count(), 'premium' => User::where('role', 'PremiumUser')->count(), 'verified' => User::whereNotNull('email_verified_at')->whereNotNull('phone_verified_at')->count(), 'new_this_month' => User::where('created_at', '>=', now()->startOfMonth())->count()], ['total' => null, 'premium' => null, 'verified' => null, 'new_this_month' => null]);
+        $users = $this->safe(fn () => ['total' => User::count(), 'premium' => User::withPremiumAccess()->count(), 'verified' => User::whereNotNull('email_verified_at')->whereNotNull('phone_verified_at')->count(), 'new_this_month' => User::where('created_at', '>=', now()->startOfMonth())->count()], ['total' => null, 'premium' => null, 'verified' => null, 'new_this_month' => null]);
         $questions = $this->safe(fn () => ['total' => Question::count(), 'published' => Question::where('status', 'Published')->count(), 'draft' => Question::where('status', 'Draft')->count(), 'archived' => Question::where('status', 'Archived')->count()], ['total' => null, 'published' => null, 'draft' => null, 'archived' => null]);
         $operations = $this->safe(fn () => ['schools' => DrivingSchool::count(), 'schools_pending' => DrivingSchool::where('status', 'Pending')->count(), 'lesson_bookings' => LessonBooking::count(), 'school_payments' => SchoolLessonPayment::count(), 'school_paid_paisa' => SchoolLessonPayment::where('status', 'Paid')->sum('amount_paisa'), 'premium_payments' => PremiumPayment::count()], ['schools' => null, 'schools_pending' => null, 'lesson_bookings' => null, 'school_payments' => null, 'school_paid_paisa' => null, 'premium_payments' => null]);
         $passingScore = AppSetting::read('exam_passing_score');
@@ -113,7 +114,10 @@ class DashboardController extends Controller
         return [
             'failed_sources' => $this->safe(fn () => DB::table('content_source_runs')->whereIn('id', DB::table('content_source_runs')->selectRaw('MAX(id)')->groupBy('source'))->where('status', 'Failed')->count()),
             'needs_review' => $this->safe(fn () => LearningContentImport::where('source_check_status', 'Needs review')->count()),
+            // All-time failed content screenings; distinct from today's
+            // failed provider calls on the AI Usage page.
             'failed_ai' => $this->safe(fn () => LearningContentImport::where('ai_status', 'Failed')->count() + GovernmentNoticeImport::where('ai_status', 'Failed')->count()),
+            'failed_ai_today' => $this->safe(fn () => AiUsageLog::whereDate('day', now('Asia/Kathmandu')->toDateString())->where('status', 'failed')->count()),
             'expiring' => $this->safe(fn () => Notice::visibleToLearners()->whereBetween('expires_at', [now(), now()->addDays(7)])->count()),
             'declined_rates' => $this->safe(fn () => DrivingSchool::whereNotNull('rates_declined_at')->count()),
             'link_check' => $this->safe(function () {

@@ -114,6 +114,19 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         return $this->getFirstMediaUrl() ?: asset('dist/img/avatar.png');
     }
 
+    /** Active non-admin users who currently have Premium access (same rule as hasPremium, minus Admin). */
+    public function scopeWithPremiumAccess($query)
+    {
+        return $query->where('is_active', true)->where('role', '!=', 'Admin')
+            ->where(fn ($q) => $q->where('role', 'PremiumUser')->orWhere('premium_until', '>', now())
+                ->orWhereHas('schoolMemberships', fn ($m) => $m->where('role', 'Student')
+                    ->where(fn ($e) => $e->where('enrollment_status', 'Active')->orWhereNull('enrollment_status'))
+                    ->where(fn ($e) => $e->whereNull('enrollment_ends_at')->orWhere('enrollment_ends_at', '>', now()))
+                    ->whereHas('school', fn ($s) => $s->where('status', 'Approved'))
+                    ->where(fn ($e) => $e->where('booking_mode', 'live')
+                        ->orWhereHas('school', fn ($s) => $s->where('booking_mode', 'practice')))));
+    }
+
     public function hasPremium(): bool
     {
         return $this->is_active && (in_array($this->role,['Admin','PremiumUser']) || $this->premium_until?->isFuture()

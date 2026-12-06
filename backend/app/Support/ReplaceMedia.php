@@ -24,7 +24,18 @@ class ReplaceMedia
         $replacement = $record->addMedia($file)->toMediaCollection($collection);
         $replacement->order_column = $previous?->order_column ?? 1;
         $replacement->save();
-        if ($previous && $previous->id !== $replacement->id) $previous->delete();
+        if ($previous && $previous->id !== $replacement->id) {
+            if ($collection === 'question-images') {
+                // Practice attempts snapshot this media id; deleting it
+                // 404s the image inside existing attempts. Retain it in
+                // a superseded collection (same id/file, so snapshot
+                // URLs keep working for the attempt owner only).
+                $previous->collection_name = 'superseded-question-images';
+                $previous->save();
+            } else {
+                $previous->delete();
+            }
+        }
         $record->unsetRelation('media');
     }
 }

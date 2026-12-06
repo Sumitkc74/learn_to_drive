@@ -79,7 +79,7 @@ class AdminReviewFixesTest extends TestCase
             ->assertSee('Declined rate proposals: 1')
             ->assertSee('Driving schools')
             ->assertSee('Premium users')
-            ->assertSee('Failed AI checks: 1');
+            ->assertSee('Failed AI screenings (all time): 1');
     }
 
     public function test_dashboard_degrades_when_a_table_is_missing(): void

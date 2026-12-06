@@ -238,3 +238,10 @@ html[data-theme=dark] .notice-row-date,html[data-theme=dark] .notice-row-snippet
 html[data-theme=dark] .phone-number-nudge{background:#29323d;border-color:#a38b00;color:#f1f5f9}
 html[data-theme=dark] .phone-number-nudge p{color:#cbd5e1}
 @media(max-width:700px){.phone-number-nudge{align-items:stretch;flex-direction:column;padding:20px}.phone-number-nudge-actions{align-items:stretch}.phone-number-nudge-actions .button{flex:1}.phone-number-nudge-actions form{flex:1}.phone-number-nudge-actions form .button{width:100%}}
+
+/* Course filter bar: wrap instead of squeezing labels/controls at
+   desktop widths; each field keeps a usable minimum width. */
+.filters{flex-wrap:wrap}
+.filters label{flex:1 1 160px;min-width:0}
+.filters label:first-child{flex:2 1 220px}
+.filters .button,.filters>a{flex:none;white-space:nowrap}

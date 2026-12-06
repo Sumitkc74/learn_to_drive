@@ -143,7 +143,7 @@ class AdminLessonsTest extends TestCase
         }
         $this->assertSame([
             route('allUser'),
-            route('allUser', ['role' => 'PremiumUser']),
+            route('allUser', ['premium' => '1']),
             route('allUser', ['joined' => 'this_month']),
             route('admin.schools.index'),
             route('admin.schools.index', ['status' => 'Pending']),

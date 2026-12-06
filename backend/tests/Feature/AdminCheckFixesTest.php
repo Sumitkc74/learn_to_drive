@@ -74,7 +74,7 @@ class AdminCheckFixesTest extends TestCase
         LearningContentImport::create(['source_key' => 'other', 'source_name' => 'Official', 'source_url' => 'https://example.org/2', 'asset_url' => 'https://example.org/file2.pdf', 'url_hash' => hash('sha256', 'lc2'), 'title' => 'Test 2', 'kind' => 'question-bank-document', 'fetched_at' => now()])->forceFill(['ai_status' => 'Ready'])->save();
 
         $this->actingAs($this->admin())->get(route('adminDashboard'))->assertOk()
-            ->assertSee('Failed AI checks: 3');
+            ->assertSee('Failed AI screenings (all time): 3');
     }
 
     public function test_sidebar_links_school_payments_and_search_finds_schools(): void
