@@ -43,6 +43,14 @@ class AppServiceProvider extends ServiceProvider
         // .page-link, which the admin CSS already provides.
         Paginator::useBootstrap();
 
+        // Resend over HTTPS (Render free tier blocks outbound SMTP).
+        // MAIL_MAILER=resend + RESEND_API_KEY in the environment.
+        \Illuminate\Support\Facades\Mail::extend('resend', fn (array $config) => new \App\Mail\Transport\ResendTransport(
+            $config['key'] ?? config('services.resend.key'),
+            $config['endpoint'] ?? 'https://api.resend.com/emails',
+            (int) ($config['timeout'] ?? 10),
+        ));
+
         \Illuminate\Support\Facades\URL::forceRootUrl(config('app.url'));
         // Render terminates TLS in front of the app, and the APP_URL value
         // in the Render dashboard can drift back to http (live pagination

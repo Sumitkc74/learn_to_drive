@@ -19,8 +19,8 @@ class LearnerFeedbackBatchTest extends TestCase {
         $this->notice('Today notice', now());
         $this->notice('Older notice', now()->subDays(3));
         $content = $this->get('/learn/library/notice')->assertOk()->getContent();
-        $this->assertSame(1, substr_count($content, '<h2 class="notice-date-group">' . now()->format('d M Y') . '</h2>'));
-        $this->assertSame(1, substr_count($content, '<h2 class="notice-date-group">' . now()->subDays(3)->format('d M Y') . '</h2>'));
+        $this->assertSame(1, substr_count($content, '<h2 class="notice-date-group">' . now()->timezone('Asia/Kathmandu')->format('d M Y') . '</h2>'));
+        $this->assertSame(1, substr_count($content, '<h2 class="notice-date-group">' . now()->subDays(3)->timezone('Asia/Kathmandu')->format('d M Y') . '</h2>'));
     }
     public function test_other_library_types_still_use_cards_and_12_per_page(): void {
         for ($i = 1; $i <= 13; $i++) Tutorial::create(['title' => 'Tutorial ' . str_pad((string) $i, 2, '0', STR_PAD_LEFT), 'description' => 'Learn', 'videoLink' => 'https://example.test/' . $i]);

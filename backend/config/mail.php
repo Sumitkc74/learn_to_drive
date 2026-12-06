@@ -29,7 +29,7 @@ return [
     | mailers below. You are free to add additional mailers as required.
     |
     | Supported: "smtp", "sendmail", "mailgun", "ses", "ses-v2"
-    |            "postmark", "log", "array", "failover"
+    |            "postmark", "resend", "log", "array", "failover"
     |
     */
 
@@ -61,6 +61,16 @@ return [
             // 'client' => [
             //     'timeout' => 5,
             // ],
+        ],
+
+        // Resend HTTP API; production on Render (free tier blocks SMTP).
+        // Set MAIL_MAILER=resend, RESEND_API_KEY and a MAIL_FROM_ADDRESS
+        // on a domain verified in Resend.
+        'resend' => [
+            'transport' => 'resend',
+            'key' => env('RESEND_API_KEY'),
+            'endpoint' => env('RESEND_API_URL', 'https://api.resend.com/emails'),
+            'timeout' => (int) env('RESEND_TIMEOUT', 10),
         ],
 
         'sendmail' => [
