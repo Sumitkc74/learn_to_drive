@@ -7,7 +7,23 @@ use Illuminate\Database\Eloquent\Model;
 class ClassPackage extends Model
 {
     protected $fillable = ['user_id', 'driving_school_id', 'days', 'start_date',
-        'daily_time', 'session_minutes', 'price_paisa', 'status'];
+        'daily_time', 'session_minutes', 'price_paisa', 'status', 'booking_mode'];
+
+    // Snapshot the school's mode at creation (see LessonBooking).
+    protected static function booted(): void
+    {
+        static::creating(function (ClassPackage $package) {
+            if (empty($package->booking_mode)) {
+                $package->booking_mode = DrivingSchool::whereKey($package->driving_school_id)
+                    ->value('booking_mode') ?? 'practice';
+            }
+        });
+    }
+
+    public function isPracticeBooking(): bool
+    {
+        return ($this->booking_mode ?? 'practice') !== 'live';
+    }
 
     protected $casts = ['days' => 'integer', 'start_date' => 'date',
         'session_minutes' => 'integer', 'price_paisa' => 'integer'];

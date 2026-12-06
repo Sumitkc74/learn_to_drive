@@ -545,6 +545,7 @@ class SchoolMapController extends Controller
                 'days' => (int) $data['days'], 'start_date' => $data['start_date'],
                 'daily_time' => $segments[0][0], 'session_minutes' => (int) $data['session_minutes'],
                 'price_paisa' => $price, 'status' => 'Active',
+                'booking_mode' => $school->isPracticeBooking() ? 'practice' : 'live',
             ]);
             foreach ($plan as [$date, $start, $end, $instructorId, $vehicleId]) {
                 PackageAppointment::create([
@@ -566,8 +567,10 @@ class SchoolMapController extends Controller
             $times = count($segments) === 2
                 ? $segments[0][0].' and '.$segments[1][0] : $segments[0][0];
             \App\Services\SchoolNotifications::send($user->id,
-                'Your '.$data['days'].'-day class package at '.$school->name.' starts '.$data['start_date']
-                .' at '.$times.' ('.$data['session_minutes'].' minutes daily).',
+                ($package->isPracticeBooking() ? 'Practice package booked. ' : '')
+                .'Your '.$data['days'].'-day class package at '.$school->name.' starts '.$data['start_date']
+                .' at '.$times.' ('.$data['session_minutes'].' minutes daily).'
+                .($package->isPracticeBooking() ? ' Payments are simulated and no real seat is reserved.' : ''),
                 'package', route('learn.schools.show', $school->id));
             return ['package' => $package];
         });
@@ -595,7 +598,8 @@ class SchoolMapController extends Controller
                 ->where('starts_at', '>', now())->update(['status' => 'Cancelled']);
             $record->update(['status' => 'Cancelled']);
             \App\Services\SchoolNotifications::send($request->user()->id,
-                'Your class package at '.$schoolModel->name.' was cancelled. Future sessions are freed.',
+                ($record->isPracticeBooking() ? 'Practice package cancelled. ' : '')
+                .'Your class package at '.$schoolModel->name.' was cancelled. Future sessions are freed.',
                 'package', route('learn.schools.show', $school));
         });
         return back()->with('success', __('Package cancelled. Future sessions are freed.'));
@@ -861,7 +865,8 @@ class SchoolMapController extends Controller
                 'status' => 'Pending', 'enrollment_fee_paisa' => $school->effectiveEnrollmentFeePaisa(),
                 'expires_at' => now()->addDays(30), 'pending_key' => $school->id.':'.$user->id]);
             \App\Services\SchoolEnrollment::notifyStaff($school->id,
-                $user->name.' asked to join '.$school->name.'. Review the request in your school centre.');
+                ($school->isPracticeBooking() ? 'Practice request: ' : '')
+                .$user->name.' asked to join '.$school->name.'. Review the request in your school centre.');
         });
         return $request->expectsJson()
             ? response()->json(['message' => __('Join request sent. The school will review it.')])
@@ -869,10 +874,10 @@ class SchoolMapController extends Controller
     }
 
     // Learner enrollment. In practice mode the payment is simulated and
-    // approved immediately; when the payment gateway is ready, its
-    // verified payment result replaces this simulated approval and the
-    // rest of the flow (Active enrollment, Premium while active,
-    // notification) stays the same in practice and live modes.
+    // approved immediately. In live mode a paid enrollment requires a
+    // verified payment first (see the gate in enroll()); it is never
+    // simulated. The stored booking_mode keeps a practice enrollment
+    // labelled practice after the school flips to live.
     public function enroll(Request $request, int $school)
     {
         $user = $request->user();
@@ -888,28 +893,41 @@ class SchoolMapController extends Controller
                 ->where('user_id', $user->id)->lockForUpdate()->first();
             if ($existing && $existing->role !== 'Student')
                 throw ValidationException::withMessages(['school' => __('You are already a member of this school.')]);
-            // Direct enrolment supersedes any pending join request or
-            // invitation, so neither can later re-apply stale terms.
-            \App\Services\SchoolEnrollment::clearPending($school->id, $user->id);
             if ($existing && $existing->isEnrollmentActive())
                 return true;
             $fee = $school->effectiveEnrollmentFeePaisa();
+            // Server-side payment gate: a paid live enrollment may only
+            // activate on a verified payment. No enrollment checkout
+            // exists yet, so refuse instead of simulating approval
+            // (practice mode keeps the simulated approval, and a free
+            // live enrollment needs no payment).
+            if (!$school->isPracticeBooking() && $fee > 0) {
+                throw ValidationException::withMessages(['school' =>
+                    __('Verified payment is required before live enrollment can be activated. Online enrollment payment is not available yet; contact the school.')]);
+            }
+            // Direct enrolment supersedes any pending join request or
+            // invitation, so neither can later re-apply stale terms.
+            \App\Services\SchoolEnrollment::clearPending($school->id, $user->id);
             $membership = SchoolMembership::updateOrCreate(
                 ['driving_school_id' => $school->id, 'user_id' => $user->id],
                 ['role' => 'Student', 'enrollment_status' => 'Active',
                  'enrollment_ends_at' => null,
                  'enrollment_source' => 'discovery',
+                 'booking_mode' => $school->isPracticeBooking() ? 'practice' : 'live',
                  'enrollment_fee_paisa' => $fee]
             );
             \App\Services\SchoolEnrollment::recordFee($membership, $fee, 'discovery');
             \App\Services\SchoolNotifications::send(
                 $user->id,
-                'Enrollment confirmed at '.$school->name.'. Your enrollment is Active and Premium access is included while it stays active.',
+                ($membership->isPracticeBooking() ? 'Practice enrollment confirmed at ' : 'Enrollment confirmed at ')
+                .$school->name.'. Your enrollment is Active and Premium access is included while it stays active.'
+                .($membership->isPracticeBooking() ? ' Payments are simulated.' : ''),
                 'enrollment',
                 route('learn.account')
             );
             \App\Services\SchoolEnrollment::notifyStaff($school->id,
-                $user->name.' enrolled at '.$school->name.'.');
+                ($membership->isPracticeBooking() ? 'Practice enrollment: ' : '')
+                .$user->name.' enrolled at '.$school->name.'.');
             return false;
         });
         if ($alreadyActive)

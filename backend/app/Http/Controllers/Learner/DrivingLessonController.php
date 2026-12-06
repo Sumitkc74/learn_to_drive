@@ -107,9 +107,10 @@ class DrivingLessonController extends Controller
             // and returns it with a notice instead of erroring or
             // creating a second record/notification. The unique
             // active_lesson_id claim is the race-proof backstop.
-            if (LessonBooking::where('driving_lesson_id', $slot->id)
-                ->where('learner_id', $request->user()->id)->where('status', 'Booked')->exists()) {
-                return ['practice' => ($slot->vehicle->school->booking_mode ?? 'practice') !== 'live', 'existing' => true];
+            $existing = LessonBooking::where('driving_lesson_id', $slot->id)
+                ->where('learner_id', $request->user()->id)->where('status', 'Booked')->first();
+            if ($existing) {
+                return ['practice' => $existing->isPracticeBooking(), 'existing' => true];
             }
             if ($slot->vehicle->instructor_id === $request->user()->id) {
                 throw ValidationException::withMessages(['lesson' => __('You can\'t book a lesson you\'re teaching.')]);
@@ -138,10 +139,15 @@ class DrivingLessonController extends Controller
                 throw ValidationException::withMessages(['lesson'=>__('You already have a booking at this time.')]);
             }
             DB::table('lesson_waitlist')->where('driving_lesson_id',$slot->id)->where('user_id',$request->user()->id)->delete();
+            $practice = $slot->vehicle->school->isPracticeBooking();
             $booking = LessonBooking::create(['driving_lesson_id' => $slot->id, 'active_lesson_id' => $slot->id, 'learner_id' => $request->user()->id,
+                'booking_mode' => $practice ? 'practice' : 'live',
                 'commission_percent_snapshot' => $slot->vehicle->school->effectiveCommissionPercent()]);
-            \App\Services\SchoolNotifications::send($slot->vehicle->instructor_id, 'A learner booked your driving lesson. Check your lesson schedule.');
-            $practice = ($slot->vehicle->school->booking_mode ?? 'practice') !== 'live';
+            // Practice bookings do not contact the school: only a live
+            // booking notifies the instructor.
+            if (!$practice) {
+                \App\Services\SchoolNotifications::send($slot->vehicle->instructor_id, 'A learner booked your driving lesson. Check your lesson schedule.');
+            }
             \App\Services\SchoolNotifications::send($request->user()->id,
                 ($practice ? 'Practice booking confirmed at ' : 'Booking confirmed at ')
                 .$slot->vehicle->school->name.' with '.$slot->vehicle->instructor->name.' on '
@@ -168,7 +174,9 @@ class DrivingLessonController extends Controller
             $record->update(['status' => 'Cancelled', 'active_lesson_id' => null]);
             \App\Models\SchoolLessonPayment::where('lesson_booking_id',$record->id)->where('status','Paid')->update(['status'=>'RefundRequested']);
             \App\Services\LessonWaitlist::released($slot->id);
-            \App\Services\SchoolNotifications::send($slot->vehicle->instructor_id, 'A learner cancelled their driving lesson booking.');
+            if (!$record->isPracticeBooking()) {
+                \App\Services\SchoolNotifications::send($slot->vehicle->instructor_id, 'A learner cancelled their driving lesson booking.');
+            }
         });
         return back()->with('success', __('Booking cancelled.'));
     }

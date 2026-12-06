@@ -152,7 +152,7 @@ class DemoResetAndIdempotencyTest extends TestCase
 
         $this->assertSame(1, SchoolMembership::where('user_id', $learner->id)->count());
         $this->assertSame(1, DB::table('school_notifications')->where('user_id', $learner->id)
-            ->where('message', 'like', 'Enrollment confirmed%')->count());
+            ->where('message', 'like', 'Practice enrollment confirmed%')->count());
         if (DB::getSchemaBuilder()->hasTable('school_enrollment_fee_ledger')) {
             $this->assertSame(1, DB::table('school_enrollment_fee_ledger')
                 ->where('user_id', $learner->id)->count());

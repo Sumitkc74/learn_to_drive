@@ -44,7 +44,11 @@ class LessonCancellation
         $bookings = $slot->bookings()->where('status', 'Booked')->lockForUpdate()->get();
         foreach ($bookings as $booking) {
             SchoolLessonPayment::where('lesson_booking_id', $booking->id)->where('status', 'Paid')->update(['status' => 'RefundRequested']);
-            SchoolNotifications::send($booking->learner_id, $bookingMessage);
+            // Stored mode: an old practice booking stays labelled
+            // practice even if the school has since flipped to live.
+            SchoolNotifications::send($booking->learner_id, $booking->isPracticeBooking()
+                ? 'Your practice booking was cancelled. No real seat was reserved.'
+                : $bookingMessage);
         }
         $slot->bookings()->where('status', 'Booked')->update(['status' => 'Cancelled', 'active_lesson_id' => null]);
 

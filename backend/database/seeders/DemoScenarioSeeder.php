@@ -301,7 +301,7 @@ class DemoScenarioSeeder extends Seeder
             ->update(['status' => 'Cancelled', 'active_lesson_id' => null]);
         LessonBooking::updateOrCreate(
             ['driving_lesson_id' => $lesson->id, 'learner_id' => $booked->id],
-            ['status' => 'Booked', 'active_lesson_id' => $lesson->id]
+            ['status' => 'Booked', 'active_lesson_id' => $lesson->id, 'booking_mode' => 'practice']
         );
 
         DB::table('lesson_waitlist')->where('driving_lesson_id', $lesson->id)->delete();
@@ -349,6 +349,7 @@ class DemoScenarioSeeder extends Seeder
             'status' => 'PriceProposed',
             'proposed_price_npr' => 1500,
             'decline_reason' => null,
+            'booking_mode' => 'practice',
         ])->save();
     }
 }

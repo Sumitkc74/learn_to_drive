@@ -11,6 +11,7 @@ class SchoolLessonGateway {
             && (bool)match($gateway){'khalti'=>config('payments.khalti_key'),'esewa'=>config('payments.esewa_code') && config('payments.esewa_secret'),default=>false};
     }
     public function start(SchoolLessonPayment $p):array {
+        if($p->booking?->isPracticeBooking())throw new \RuntimeException('Practice bookings cannot be paid online.');
         if(!$this->ready($p->gateway) || $p->live!==(bool)config('schools.payments_live'))throw new \RuntimeException('School checkout unavailable.');
         if($p->gateway==='khalti'){
             if($p->checkout_url)return ['url'=>$p->checkout_url];
@@ -31,6 +32,7 @@ class SchoolLessonGateway {
         return ['action'=>($p->live?'https://epay.esewa.com.np':'https://rc-epay.esewa.com.np').'/api/epay/main/v2/form','fields'=>$fields];
     }
     public function verify(SchoolLessonPayment $p):bool {
+        if($p->booking?->isPracticeBooking())throw new \RuntimeException('Practice bookings cannot be paid online.');
         if(in_array($p->status,['Paid','RefundRequested','Refunded'],true))return true;
         if(!$this->ready($p->gateway) || $p->live!==(bool)config('schools.payments_live'))throw new \RuntimeException('School verification unavailable.');
         if($p->gateway==='khalti'){

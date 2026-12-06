@@ -55,7 +55,7 @@ class DemoPreviewSeeder extends Seeder
             }
             foreach([0,1] as $i){
                 $booking=LessonBooking::firstOrCreate(['driving_lesson_id'=>$slots[$i]->id,'learner_id'=>$accounts['student']->id],[
-                    'status'=>$i?'Cancelled':'Booked','active_lesson_id'=>$i?null:$slots[$i]->id,
+                    'status'=>$i?'Cancelled':'Booked','active_lesson_id'=>$i?null:$slots[$i]->id,'booking_mode'=>'practice',
                 ]);
                 if($i===0 && !$booking->payment()->exists()){
                     $payment=new SchoolLessonPayment;

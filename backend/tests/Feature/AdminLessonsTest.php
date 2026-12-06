@@ -26,7 +26,7 @@ class AdminLessonsTest extends TestCase
     {
         $learner = User::factory()->create(['is_active' => true, 'name' => 'Lesson Learner']);
         $instructor = User::factory()->create(['is_active' => true, 'name' => 'Lesson Instructor']);
-        $school = DrivingSchool::create(['name' => 'Lesson Admin School', 'status' => 'Approved']);
+        $school = DrivingSchool::create(['name' => 'Lesson Admin School', 'status' => 'Approved', 'booking_mode' => 'live']);
         $school->memberships()->create(['user_id' => $instructor->id, 'role' => 'Instructor']);
         $vehicle = LessonVehicle::create(['driving_school_id' => $school->id, 'instructor_id' => $instructor->id, 'name' => 'Admin Alto', 'registration' => 'ADMIN-1', 'transmission' => 'Manual']);
         $lesson = DrivingLesson::create(['lesson_vehicle_id' => $vehicle->id, 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHour(), 'price_npr' => 1500, 'meeting_point' => 'Admin School Gate']);

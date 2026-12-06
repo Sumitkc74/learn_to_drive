@@ -8,12 +8,12 @@
     @if($school->logoUrl())<img class="school-logo" src="{{ $school->logoUrl() }}" alt="{{ $school->name }} logo" loading="lazy">@else<span class="school-logo-fallback" aria-hidden="true">{{ mb_strtoupper(mb_substr($school->name, 0, 1)) }}</span>@endif
     @auth
     @if($enrollment && $enrollment->isEnrollmentActive())
-    <p><strong>{{ __('Enrolled') }} · {{ __('Active') }}</strong> — {{ __('Premium access is included while your enrollment is active.') }}</p>
+    <p><strong>{{ __('Enrolled') }} · {{ __('Active') }}</strong>@if($enrollment->isPracticeBooking()) · {{ __('Practice enrollment') }}@endif — {{ __('Premium access is included while your enrollment is active.') }}</p>
     @elseif(!$isMember)
     <form method="post" data-submit-once action="{{ route('learn.schools.enroll', $school->id) }}" class="stack">@csrf
         @include('learner.practice-notice', ['school' => $school])
         <p>{{ __('Enrollment fee') }}: {{ __('NPR') }} {{ number_format($school->effectiveEnrollmentFeePaisa() / 100, 2) }}. {{ __('Premium access is included while your enrollment is active.') }}</p>
-        <div><button class="button small">{{ __('Enroll and simulate payment') }}</button></div>
+        <div><button class="button small">{{ __($school->isPracticeBooking() ? 'Enroll and simulate payment' : 'Enroll') }}</button></div>
     </form>
     @endif
     @endauth
@@ -123,7 +123,7 @@
     <h3>{{ __('My packages at this school') }}</h3>
     <ul>
         @foreach($myPackages as $myPackage)
-        <li>{{ __(':days-day package', ['days' => $myPackage->days]) }} · {{ $myPackage->start_date->toDateString() }} · {{ $myPackage->daily_time }} {{ __('Nepal time (GMT+5:45)') }} · {{ $myPackage->session_minutes }} {{ __('minutes') }} · {{ __($myPackage->status) }}
+        <li>{{ __(':days-day package', ['days' => $myPackage->days]) }}@if($myPackage->isPracticeBooking()) · {{ __('Practice package') }}@endif · {{ $myPackage->start_date->toDateString() }} · {{ $myPackage->daily_time }} {{ __('Nepal time (GMT+5:45)') }} · {{ $myPackage->session_minutes }} {{ __('minutes') }} · {{ __($myPackage->status) }}
         @php($nextAppt = $myPackage->appointments->first(fn ($a) => $a->status === 'Booked' && $a->starts_at->isFuture()))
         @if($nextAppt && $nextAppt->instructor) · {{ __('Instructor') }}: {{ $nextAppt->instructor->name }}@endif
         @if($nextAppt && $nextAppt->vehicle) · {{ __('Vehicle') }}: {{ $nextAppt->vehicle->name }}@endif

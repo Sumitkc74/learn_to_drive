@@ -68,7 +68,11 @@ class BookingToolsController extends Controller {
             DB::table('lesson_booking_changes')->insert(['lesson_booking_id'=>$record->id,'from_lesson_id'=>$old->id,'to_lesson_id'=>$next->id,'created_at'=>now(),'updated_at'=>now()]);
             DB::table('lesson_waitlist')->where('driving_lesson_id',$next->id)->where('user_id',$r->user()->id)->delete();
             LessonWaitlist::released($old->id);
-            foreach(collect([$r->user()->id,$old->vehicle->instructor_id,$next->vehicle->instructor_id])->unique() as $id)
+            // Practice bookings do not contact the school (stored mode).
+            $notifyIds = $record->isPracticeBooking()
+                ? collect([$r->user()->id])
+                : collect([$r->user()->id,$old->vehicle->instructor_id,$next->vehicle->instructor_id])->unique();
+            foreach($notifyIds as $id)
                 SchoolNotifications::send($id,'A driving lesson was rescheduled. Check the updated booking time.');
         });
         return redirect()->route('learn.lessons.bookings')->with('success',__('Booking rescheduled. Your existing payment stays with this booking.'));

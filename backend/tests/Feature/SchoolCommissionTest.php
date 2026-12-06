@@ -19,7 +19,7 @@ class SchoolCommissionTest extends TestCase {
         config(['schools.payments_enabled'=>true,'schools.payments_live'=>false,'schools.commission_percent'=>10,'payments.khalti_key'=>'test-secret','payments.esewa_code'=>'EPAYTEST','payments.esewa_secret'=>'test-secret']);
         Http::preventStrayRequests();
         $user=User::factory()->create(['is_active'=>true]);$teacher=User::factory()->create(['is_active'=>true]);
-        $school=DrivingSchool::create(['name'=>'Payment School','status'=>'Approved']);
+        $school=DrivingSchool::create(['name'=>'Payment School','status'=>'Approved','booking_mode'=>'live']);
         $school->memberships()->create(['user_id'=>$teacher->id,'role'=>'Instructor']);
         $car=LessonVehicle::create(['driving_school_id'=>$school->id,'instructor_id'=>$teacher->id,'name'=>'Car','registration'=>'TEST-1','transmission'=>'Manual']);
         $lesson=DrivingLesson::create(['lesson_vehicle_id'=>$car->id,'starts_at'=>now()->addDay(),'ends_at'=>now()->addDay()->addHour(),'price_npr'=>1500,'meeting_point'=>'School']);
@@ -57,12 +57,12 @@ class SchoolCommissionTest extends TestCase {
         return $p->fresh();
     }
     public function test_verified_payment_uses_school_agreed_commission():void {
-        $agreed=DrivingSchool::create(['name'=>'Agreed School','status'=>'Approved','commission_percent'=>15]);
+        $agreed=DrivingSchool::create(['name'=>'Agreed School','status'=>'Approved','booking_mode'=>'live','commission_percent'=>15]);
         $p=$this->verifyLessonPayment($agreed);
         $this->assertSame('Paid',$p->status);
         $this->assertSame(22500,$p->commission_paisa);
         $this->assertSame(127500,$p->school_payout_paisa);
-        $default=DrivingSchool::create(['name'=>'Default School','status'=>'Approved']);
+        $default=DrivingSchool::create(['name'=>'Default School','status'=>'Approved','booking_mode'=>'live']);
         $p2=$this->verifyLessonPayment($default);
         $this->assertSame(15000,$p2->commission_paisa);
         $this->assertSame(135000,$p2->school_payout_paisa);
@@ -80,6 +80,7 @@ class SchoolCommissionTest extends TestCase {
         $this->actingAs($owner)->postJson('/api/school-centre/'.$school->id.'/rate-accept')->assertOk();
         $this->assertDatabaseHas('driving_schools',['id'=>$school->id,'commission_percent'=>15,'enrollment_fee_paisa'=>25000,'proposed_commission_percent'=>null,'proposed_enrollment_fee_paisa'=>null]);
         $this->assertSame(15000,$old->fresh()->commission_paisa);
+        $school->update(['booking_mode'=>'live']); // real checkout needs a live booking
         $new=$this->verifyLessonPayment($school);
         $this->assertSame(22500,$new->commission_paisa);
         $this->assertSame(127500,$new->school_payout_paisa);
@@ -117,7 +118,7 @@ class SchoolCommissionTest extends TestCase {
         $id=SchoolJoinRequest::where('user_id',$learner->id)->value('id');
         $this->actingAs($owner)->postJson('/api/school-centre/'.$school->id.'/join-approve',['request_id'=>$id])->assertOk();
         $this->assertDatabaseHas('school_memberships',['user_id'=>$learner->id,'enrollment_source'=>'discovery','enrollment_fee_paisa'=>25000]);
-        $default=DrivingSchool::create(['name'=>'Default School','status'=>'Approved']);
+        $default=DrivingSchool::create(['name'=>'Default School','status'=>'Approved','booking_mode'=>'live']);
         $owner2=User::factory()->create(['is_active'=>true]);
         $default->memberships()->create(['user_id'=>$owner2->id,'role'=>'Owner']);
         $learner2=User::factory()->create(['is_active'=>true]);

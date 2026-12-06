@@ -9,7 +9,23 @@ class SchoolMembership extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['driving_school_id', 'user_id', 'role', 'enrollment_source', 'enrollment_fee_paisa', 'enrollment_status', 'enrollment_ends_at'];
+    protected $fillable = ['driving_school_id', 'user_id', 'role', 'enrollment_source', 'enrollment_fee_paisa', 'enrollment_status', 'enrollment_ends_at', 'booking_mode'];
+
+    // Snapshot the school's mode at creation (see LessonBooking).
+    protected static function booted(): void
+    {
+        static::creating(function (SchoolMembership $membership) {
+            if (empty($membership->booking_mode)) {
+                $membership->booking_mode = DrivingSchool::whereKey($membership->driving_school_id)
+                    ->value('booking_mode') ?? 'practice';
+            }
+        });
+    }
+
+    public function isPracticeBooking(): bool
+    {
+        return ($this->booking_mode ?? 'practice') !== 'live';
+    }
     protected $casts = ['share_progress' => 'boolean', 'enrollment_fee_paisa' => 'integer', 'enrollment_ends_at' => 'datetime'];
 
     // Active means the status says so and any scheduled end has not

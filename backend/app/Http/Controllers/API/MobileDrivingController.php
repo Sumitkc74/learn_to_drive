@@ -77,8 +77,9 @@ class MobileDrivingController extends Controller
             ...$this->meta(),
             'bookings' => $data['bookings']->getCollection()->map(fn ($b) => [
                 'id' => $b->id, 'status' => $b->status,
-                'practice' => $b->lesson?->vehicle?->school?->isPracticeBooking() ?? true,
-                'label' => ($b->status === 'Booked' && ($b->lesson?->vehicle?->school?->isPracticeBooking() ?? true))
+                'booking_mode' => $b->booking_mode ?? 'practice',
+                'practice' => $b->isPracticeBooking(),
+                'label' => ($b->status === 'Booked' && $b->isPracticeBooking())
                     ? __('Practice booking confirmed') : $b->status,
                 'lesson' => $b->lesson ? $this->lesson($b->lesson) : null,
             ])->values(),
@@ -114,6 +115,7 @@ class MobileDrivingController extends Controller
                 'logo_url' => $s->logoUrl(),
                 'member' => in_array($s->id, $memberSchoolIds, true),
                 'enrollment_status' => $enrollments[$s->id]->enrollment_status ?? null,
+                'enrollment_booking_mode' => $enrollments[$s->id]->booking_mode ?? null,
             ])->values(),
         ]]);
     }
@@ -148,6 +150,8 @@ class MobileDrivingController extends Controller
             'enrollment' => $data['enrollment'] ? [
                 'status' => $data['enrollment']->enrollment_status,
                 'active' => $data['enrollment']->isEnrollmentActive(),
+                'booking_mode' => $data['enrollment']->booking_mode ?? 'practice',
+                'practice' => $data['enrollment']->isPracticeBooking(),
             ] : null,
             'is_member' => (bool) $data['isMember'],
             'package_days' => $data['packageDays'],
@@ -158,6 +162,7 @@ class MobileDrivingController extends Controller
                 'id' => $p->id, 'days' => $p->days, 'start_date' => $p->start_date?->toDateString(),
                 'daily_time' => $p->daily_time, 'session_minutes' => $p->session_minutes,
                 'price_paisa' => $p->price_paisa, 'status' => $p->status,
+                'booking_mode' => $p->booking_mode ?? 'practice', 'practice' => $p->isPracticeBooking(),
                 'appointments' => $p->appointments->map(fn ($a) => [
                     'id' => $a->id, 'starts_at' => $a->starts_at?->toIso8601String(),
                     'ends_at' => $a->ends_at?->toIso8601String(), 'status' => $a->status,

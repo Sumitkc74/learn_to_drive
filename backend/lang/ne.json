@@ -1511,5 +1511,11 @@
   "Your request has been received. We will contact you at the email you gave us to verify it before deleting anything.": "तपाईंको अनुरोध प्राप्त भयो। केही मेटाउनुअघि प्रमाणित गर्न हामीले तपाईंले दिनुभएको इमेलमा सम्पर्क गर्नेछौं।",
   "If you cannot sign in, use the public deletion request form instead. We will contact you at the email you give us to verify the request before deleting anything.": "साइन इन गर्न सक्नुहुन्न भने, सार्वजनिक मेटाउने अनुरोध फारम प्रयोग गर्नुहोस्। केही मेटाउनुअघि प्रमाणित गर्न हामीले तपाईंले दिनुभएको इमेलमा सम्पर्क गर्नेछौं।",
   "Request data deletion without signing in": "साइन इन नगरी डेटा मेटाउन अनुरोध गर्नुहोस्",
-  "Data deletion": "डेटा मेटाउने"
+  "Data deletion": "डेटा मेटाउने",
+  "Practice enrollment": "अभ्यास भर्ना",
+  "Practice package": "अभ्यास प्याकेज",
+  "Enroll": "भर्ना गर्नुहोस्",
+  "Practice bookings cannot be paid online.": "अभ्यास बुकिङको अनलाइन भुक्तानी गर्न मिल्दैन।",
+  "Verified payment is required before live enrollment can be activated. Online enrollment payment is not available yet; contact the school.": "प्रत्यक्ष भर्ना सक्रिय गर्नुअघि प्रमाणित भुक्तानी आवश्यक छ। अनलाइन भर्ना भुक्तानी अहिलेसम्म उपलब्ध छैन; विद्यालयमा सम्पर्क गर्नुहोस्।",
+  "Practice booking confirmed. This practice booking does not reserve a real seat.": "अभ्यास बुकिङ पुष्टि भयो। यो अभ्यास बुकिङले वास्तविक सिट आरक्षित गर्दैन।"
 }

@@ -79,6 +79,7 @@ class PartnerController extends Controller
                 $membership=SchoolMembership::updateOrCreate(
                     ['driving_school_id'=>$school->id,'user_id'=>$r->user()->id],
                     ['role'=>$invite->role,'enrollment_source'=>'school','enrollment_fee_paisa'=>0,
+                     'booking_mode'=>$school->isPracticeBooking()?'practice':'live',
                      'enrollment_status'=>$invite->role==='Student'?'Active':'Ended',
                      'enrollment_ends_at'=>$invite->role==='Student'?null:now()]);
                 if($wasInstructor && $invite->role!=='Instructor') SchoolEnrollment::clearInstructorBatches($school->id,$r->user()->id);
@@ -274,6 +275,7 @@ class PartnerController extends Controller
                     $membership=SchoolMembership::updateOrCreate(
                         ['driving_school_id'=>$school,'user_id'=>$join->user_id],
                         ['role'=>'Student','enrollment_source'=>'discovery','enrollment_fee_paisa'=>$fee,
+                         'booking_mode'=>$schoolModel->isPracticeBooking()?'practice':'live',
                          'enrollment_status'=>'Active','enrollment_ends_at'=>null]);
                     SchoolEnrollment::recordFee($membership,(int)$fee-$oldFee,'discovery');
                     if($wasInstructor) SchoolEnrollment::clearInstructorBatches($school,$join->user_id);
@@ -335,6 +337,7 @@ class PartnerController extends Controller
                         // Status stays Active with the fee recorded.
                         $fee=$schoolModel->effectiveEnrollmentFeePaisa();
                         $target->update(['role'=>'Student','enrollment_source'=>'role-change',
+                            'booking_mode'=>$schoolModel->isPracticeBooking()?'practice':'live',
                             'enrollment_fee_paisa'=>$fee,'enrollment_status'=>'Active','enrollment_ends_at'=>null]);
                         SchoolEnrollment::recordFee($target,$fee,'role-change');
                     } elseif($oldRole==='Student') {

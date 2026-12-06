@@ -303,7 +303,7 @@ class AuditFixEnrollmentTest extends TestCase
         config(['schools.payments_enabled' => true, 'schools.payments_live' => false,
             'payments.khalti_key' => 'test-secret', 'payments.esewa_code' => 'EPAYTEST', 'payments.esewa_secret' => 'test-secret']);
         Http::preventStrayRequests();
-        [$school, $owner, $teacher, $student] = $this->school(['commission_percent' => 15]);
+        [$school, $owner, $teacher, $student] = $this->school(['commission_percent' => 15, 'booking_mode' => 'live']);
         $car = LessonVehicle::create(['driving_school_id' => $school->id, 'instructor_id' => $teacher->id,
             'name' => 'Car', 'registration' => 'AUDIT-2', 'transmission' => 'Manual']);
         $lesson = DrivingLesson::create(['lesson_vehicle_id' => $car->id, 'starts_at' => now()->addDay(),

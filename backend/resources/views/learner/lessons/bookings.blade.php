@@ -2,16 +2,16 @@
 @section('title', __('My driving bookings'))
 @section('content')
 <div class="page-heading"><h1>{{ __('My driving bookings') }}</h1><a href="{{ route('learn.lessons') }}">{{ __('Browse courses') }}</a></div>
-@php($anyLiveBooking = $bookings->contains(fn ($b) => ($b->lesson->vehicle->school->booking_mode ?? 'practice') === 'live'))
+@php($anyLiveBooking = $bookings->contains(fn ($b) => ! $b->isPracticeBooking()))
 @if($anyLiveBooking)
 <p>{{ __(config('schools.payments_enabled') ? 'Pay online using your booking receipt, or arrange payment with the school. Do not pay twice.' : 'Arrange payment directly with the school. Check this page for booking status before travelling.') }}</p>
 @endif
 @forelse($bookings as $booking)
 <article class="card" id="booking-{{ $booking->id }}">@include('learner.lessons.details', ['lesson' => $booking->lesson])
-    @php($practiceBooking = ($booking->lesson->vehicle->school->booking_mode ?? 'practice') !== 'live')
+    @php($practiceBooking = $booking->isPracticeBooking())
     <p><strong>{{ $booking->status === 'Booked' ? __($practiceBooking ? 'Practice booking confirmed' : 'Confirmed') : __($booking->status) }}</strong></p>
     @if($practiceBooking && $booking->status === 'Booked')
-    @include('learner.practice-notice', ['school' => $booking->lesson->vehicle->school])
+    @include('learner.practice-notice', ['forcePractice' => true])
     <p>{{ __('Next: no action needed. This practice booking does not reserve a real seat.') }}</p>
     @elseif($booking->status === 'Booked' && $booking->lesson->starts_at->isFuture() && ! $booking->provider_available)
     <p>{{ __('Next: contact the school or cancel this booking.') }}</p>

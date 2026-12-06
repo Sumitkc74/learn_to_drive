@@ -51,7 +51,7 @@ class PracticeJourneyTest extends TestCase
         ]);
         $this->assertTrue($learner->fresh()->hasPremium());
         $notification = DB::table('school_notifications')->where('user_id', $learner->id)->sole();
-        $this->assertStringContainsString('Enrollment confirmed at Nepal Driving Center', $notification->message);
+        $this->assertStringContainsString('Practice enrollment confirmed at Nepal Driving Center', $notification->message);
         $this->assertSame(route('learn.account'), $notification->link);
 
         $this->actingAs($learner)->get(route('learn.account'))

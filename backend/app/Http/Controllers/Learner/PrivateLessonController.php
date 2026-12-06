@@ -165,8 +165,14 @@ class PrivateLessonController extends Controller
                 'learner_id' => $request->user()->id, 'driving_school_id' => $school->id, 'instructor_id' => $instructor->id,
                 'lesson_vehicle_id' => $vehicle->id, 'starts_at' => $start, 'duration_minutes' => (int) $data['duration'],
                 'meeting_point' => $data['meeting_point'], 'note' => $data['note'] ?? null,
+                'booking_mode' => $school->isPracticeBooking() ? 'practice' : 'live',
             ]);
-            \App\Services\SchoolNotifications::send($instructor->id, 'A learner requested a private session. Check your lesson schedule.');
+            // The instructor must still propose a price in the demo
+            // flow, so a practice request is labelled as practice
+            // instead of looking like a real reservation request.
+            \App\Services\SchoolNotifications::send($instructor->id, $record->isPracticeBooking()
+                ? 'Practice request: a learner requested a simulated private session. No real seat is reserved.'
+                : 'A learner requested a private session. Check your lesson schedule.');
             return $record;
         });
         return redirect()->route('learn.private-lessons')->with('success', __('Request sent.'));
@@ -210,10 +216,13 @@ class PrivateLessonController extends Controller
             $lesson = DrivingLesson::create(['lesson_vehicle_id' => $record->lesson_vehicle_id, 'starts_at' => $start, 'ends_at' => $end,
                 'price_npr' => (int) $record->proposed_price_npr, 'meeting_point' => $record->meeting_point]);
             LessonBooking::create(['driving_lesson_id' => $lesson->id, 'active_lesson_id' => $lesson->id, 'learner_id' => $record->learner_id,
+                'booking_mode' => $record->booking_mode ?? 'practice',
                 'commission_percent_snapshot' => $record->school->effectiveCommissionPercent()]);
             $record->update(['status' => 'Accepted', 'driving_lesson_id' => $lesson->id]);
-            \App\Services\SchoolNotifications::send($record->learner_id, (($record->school->booking_mode ?? 'practice') !== 'live' ? 'Practice booking confirmed. Your private session is simulated and does not reserve a real seat. View My driving bookings.' : 'Your private session is confirmed. View My driving bookings.'), 'booking', route('learn.lessons.bookings'));
-            \App\Services\SchoolNotifications::send($record->instructor_id, 'The learner accepted your proposed price for the private session.');
+            \App\Services\SchoolNotifications::send($record->learner_id, ($record->isPracticeBooking() ? 'Practice booking confirmed. Your private session is simulated and does not reserve a real seat. View My driving bookings.' : 'Your private session is confirmed. View My driving bookings.'), 'booking', route('learn.lessons.bookings'));
+            \App\Services\SchoolNotifications::send($record->instructor_id, $record->isPracticeBooking()
+                ? 'Practice booking: the learner accepted your proposed price for the simulated private session.'
+                : 'The learner accepted your proposed price for the private session.');
         });
         return back()->with('success', __('Private session confirmed.'));
     }
@@ -226,7 +235,9 @@ class PrivateLessonController extends Controller
             throw ValidationException::withMessages(['request' => __('This request is no longer waiting for a price decision.')]);
         }
         $record->update(['status' => 'Declined', 'decline_reason' => $data['decline_reason'] ?? null]);
-        \App\Services\SchoolNotifications::send($record->instructor_id, 'The learner declined your proposed price for the private session.');
+        \App\Services\SchoolNotifications::send($record->instructor_id, $record->isPracticeBooking()
+            ? 'Practice request: the learner declined your proposed price for the simulated private session.'
+            : 'The learner declined your proposed price for the private session.');
         return back()->with('success', __('You declined the proposed price.'));
     }
 }

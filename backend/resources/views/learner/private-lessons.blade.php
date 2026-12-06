@@ -93,13 +93,15 @@
     <p>{{ __('Next: the instructor reviews your request and proposes a price before :date Nepal time (GMT+5:45).', ['date' => $req->starts_at->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y, H:i')]) }}</p>
     @elseif($req->status === 'PriceProposed')
     <p>{{ __('Next: review the proposed price and respond before :date Nepal time (GMT+5:45).', ['date' => $req->starts_at->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y, H:i')]) }}</p>
+    @elseif($req->status === 'Accepted' && $req->isPracticeBooking())
+    <p>{{ __('Practice booking confirmed. This practice booking does not reserve a real seat.') }}</p>
     @elseif($req->status === 'Accepted')
     <p>{{ __('Next: attend on :date Nepal time (GMT+5:45). Your booking is in My driving bookings.', ['date' => $req->starts_at->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('d M Y, H:i')]) }}</p>
     @elseif(in_array($req->status, ['Declined', 'Cancelled'], true))
     <p>{{ __('Next: no action needed. Request another session if you still want one.') }}</p>
     @endif
     @if($req->status === 'PriceProposed')<p>{{ __('Proposed price') }}: {{ __('NPR') }} {{ number_format($req->proposed_price_npr) }}</p>
-    @include('learner.practice-notice', ['school' => $req->school])
+    @if($req->isPracticeBooking())@include('learner.practice-notice', ['forcePractice' => true])@endif
     <form method="post" action="{{ route('learn.private-lessons.accept-price', $req->id) }}">@csrf<button>{{ __('Accept price') }}</button></form>
     <details><summary>{{ __('Decline price') }}</summary><form method="post" action="{{ route('learn.private-lessons.decline-price', $req->id) }}" class="stack">@csrf
         <label>{{ __('Decline reason (optional)') }}<input name="decline_reason" maxlength="500"></label>
