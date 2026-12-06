@@ -21,6 +21,7 @@
 <p>{{ __('You must be at least 16 years old to create an account. In Nepal, the minimum licence age is 16 for Category A (motorcycle) and Category K (scooter or moped), 18 for Category B (car, jeep, or van), and 21 for heavy vehicles.') }}</p>
 <h3>{{ __('5. Asking for your data to be corrected or deleted') }}</h3>
 <p>{{ __('If you want your data corrected or deleted, open a support ticket and tell us what to change or delete.') }} <a href="{{ route('learn.support') }}">{{ __('Open a support ticket') }}</a></p>
+<p>{{ __('If you cannot sign in, use the public deletion request form instead. We will contact you at the email you give us to verify the request before deleting anything.') }} <a href="{{ route('learn.data-deletion') }}">{{ __('Request data deletion without signing in') }}</a></p>
 <h3>{{ __('6. Cookies') }}</h3>
 <p>{{ __('We use a small number of cookies that are needed for the site to work, such as keeping you signed in and remembering your language. See our') }} <a href="{{ route('learn.cookies') }}">{{ __('Cookie Policy') }}</a>.</p>
 <h3>{{ __('7. Changes to this policy') }}</h3>

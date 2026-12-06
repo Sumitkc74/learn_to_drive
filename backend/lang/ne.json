@@ -1500,5 +1500,16 @@
   "Set a password above before disconnecting Google.": "Google विच्छेद गर्नुअघि माथि पासवर्ड राख्नुहोस्।",
   "Add your phone number": "आफ्नो फोन नम्बर थप्नुहोस्",
   "Complete your profile by adding a phone number. You can also do this later in Account settings.": "फोन नम्बर थपेर आफ्नो प्रोफाइल पूरा गर्नुहोस्। यो पछि खाता सेटिङहरूमा पनि गर्न सक्नुहुन्छ।",
-  "Add phone number": "फोन नम्बर थप्नुहोस्"
+  "Add phone number": "फोन नम्बर थप्नुहोस्",
+  "Request data deletion": "डेटा मेटाउन अनुरोध गर्नुहोस्",
+  "Use this form if you cannot sign in. Tell us the email on your account and what you want deleted. We will contact you at that email to verify the request before deleting anything.": "साइन इन गर्न सक्नुहुन्न भने यो फारम प्रयोग गर्नुहोस्। तपाईंको खाताको इमेल र के मेटाउन चाहनुहुन्छ भन्नुहोस्। केही मेटाउनुअघि अनुरोध प्रमाणित गर्न हामी त्यही इमेलमा सम्पर्क गर्नेछौं।",
+  "What should we delete?": "हामीले के मेटाउनुपर्छ?",
+  "Website": "वेबसाइट",
+  "Send deletion request": "मेटाउने अनुरोध पठाउनुहोस्",
+  "If you can sign in, you can also": "साइन इन गर्न सक्नुहुन्छ भने, तपाईंले पनि सक्नुहुन्छ",
+  "open a support ticket": "सहयोग टिकट खोल्नुहोस्",
+  "Your request has been received. We will contact you at the email you gave us to verify it before deleting anything.": "तपाईंको अनुरोध प्राप्त भयो। केही मेटाउनुअघि प्रमाणित गर्न हामीले तपाईंले दिनुभएको इमेलमा सम्पर्क गर्नेछौं।",
+  "If you cannot sign in, use the public deletion request form instead. We will contact you at the email you give us to verify the request before deleting anything.": "साइन इन गर्न सक्नुहुन्न भने, सार्वजनिक मेटाउने अनुरोध फारम प्रयोग गर्नुहोस्। केही मेटाउनुअघि प्रमाणित गर्न हामीले तपाईंले दिनुभएको इमेलमा सम्पर्क गर्नेछौं।",
+  "Request data deletion without signing in": "साइन इन नगरी डेटा मेटाउन अनुरोध गर्नुहोस्",
+  "Data deletion": "डेटा मेटाउने"
 }

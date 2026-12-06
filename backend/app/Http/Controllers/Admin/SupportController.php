@@ -12,7 +12,7 @@ class SupportController extends Controller
 {
     public function index(Request $request)
     {
-        $tickets = AdminTable::paginate(SupportTicket::with('user'), $request, ['subject', 'message'],
+        $tickets = AdminTable::paginate(SupportTicket::with('user'), $request, ['subject', 'message', 'requester_email'],
             ['id', 'subject', 'status', 'created_at', 'updated_at'],
             ['status' => ['allowed' => SupportTicket::STATUSES], 'type' => ['allowed' => SupportTicket::TYPES]]);
         return view('admin.support.index', compact('tickets'));

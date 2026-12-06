@@ -4,7 +4,8 @@
 <div class="ltd-page-header"><h1>Ticket #{{ $ticket->id }}</h1><a href="{{ route('support.index') }}" class="btn btn-outline-secondary">Back to Inbox</a></div>
 <div class="ltd-panel mb-3" style="overflow-wrap:anywhere">
 <h2>{{ $ticket->subject }}</h2><p>{{ $ticket->type }} · {{ $ticket->status }}</p>
-<p>{{ $ticket->user?->name ?? 'Former user' }} · {{ $ticket->user?->email }}</p>
+<p>{{ $ticket->user?->name ?? ($ticket->requester_email ? 'Public request (unverified)' : 'Former user') }} · {{ $ticket->user?->email ?? $ticket->requester_email }}</p>
+@if($ticket->requester_email && !$ticket->user_id)<p class="text-muted">Submitted without signing in. Verify identity by email before deleting or disclosing anything.</p>@endif
 @if($ticket->content_type)<p>Related content: {{ $ticket->content_type }} #{{ $ticket->content_id }}
 @php($related = \App\Support\ReportableContent::TYPES[$ticket->content_type] ?? null)
 @if($related && $related[0]::whereKey($ticket->content_id)->exists())<a href="{{ route($related[1],$ticket->content_id) }}">Open content</a>@else<span class="text-muted">Content unavailable</span>@endif</p>@endif
