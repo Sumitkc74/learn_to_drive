@@ -51,7 +51,7 @@ class QuestionCsvImportTest extends TestCase
         $this->actingAs($admin)->get(route('questionExport'))->assertOk()->assertHeader('content-disposition');
         if (class_exists(ZipArchive::class)) {
             $this->actingAs($admin)->get(route('questionExport', ['format' => 'xlsx']))
-                ->assertOk()->assertDownload('questions-'.now()->format('Y-m-d').'.xlsx');
+                ->assertOk()->assertDownload('questions-'.now('Asia/Kathmandu')->format('Y-m-d').'.xlsx');
         }
     }
 

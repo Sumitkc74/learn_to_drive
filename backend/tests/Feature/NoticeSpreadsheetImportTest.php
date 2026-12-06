@@ -61,11 +61,11 @@ class NoticeSpreadsheetImportTest extends TestCase
         Notice::create(['title' => 'Downloadable notice', 'description' => 'English description', 'nepaliTitle' => 'डाउनलोड सूचना', 'nepaliDescription' => 'नेपाली विवरण', 'status' => 'Draft']);
 
         $this->actingAs($admin)->get(route('noticeExport', ['format' => 'csv']))
-            ->assertOk()->assertDownload('notices-'.now()->format('Y-m-d').'.csv');
+            ->assertOk()->assertDownload('notices-'.now('Asia/Kathmandu')->format('Y-m-d').'.csv');
 
         if (class_exists(ZipArchive::class)) {
             $this->actingAs($admin)->get(route('noticeExport', ['format' => 'xlsx']))
-                ->assertOk()->assertDownload('notices-'.now()->format('Y-m-d').'.xlsx');
+                ->assertOk()->assertDownload('notices-'.now('Asia/Kathmandu')->format('Y-m-d').'.xlsx');
         }
     }
 }

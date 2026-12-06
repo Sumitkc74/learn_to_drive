@@ -42,7 +42,7 @@ class AdminFoundationCompletionTest extends TestCase
 
     public function test_analytics_uses_saved_passing_score_and_distinct_months_at_month_end(): void
     {
-        $this->travelTo(now()->setDate(2026, 3, 31));
+        $this->travelTo(\Carbon\Carbon::parse('2026-03-31 12:00', 'Asia/Kathmandu')->utc());
         $admin = User::where('is_seed_admin', true)->firstOrFail();
         AppSetting::updateOrCreate(['key' => 'exam_passing_score'], ['value' => '80']);
         UserHistory::create(['user_id' => $admin->id, 'attempted_questions' => '[1,2,3]', 'optionA' => '[]', 'optionB' => '[]', 'optionC' => '[]', 'optionD' => '[]', 'correct_options' => '["A","A","A"]', 'selected_options' => '["A","A","B"]']);

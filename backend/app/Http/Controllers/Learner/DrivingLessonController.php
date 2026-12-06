@@ -28,8 +28,23 @@ class DrivingLessonController extends Controller
             'school' => ['nullable', 'integer', 'min:1'], 'availability'=>['nullable','in:available,booked']]);
         $school = isset($data['school']) ? \App\Models\DrivingSchool::where('status', 'Approved')->findOrFail($data['school']) : null;
         $schools = \App\Models\DrivingSchool::where('status', 'Approved')->orderBy('name')->get(['id', 'name']);
+        $viewerId = $request->user()?->id;
         $lessons = DrivingLesson::availableProvider()->where('cancelled', false)->where('starts_at', '>', now())
-            ->when(($data['availability']??'available')==='booked',fn($q)=>$q->whereHas('bookings',fn($b)=>$b->where('status','Booked')),fn($q)=>$q->whereDoesntHave('bookings',fn($b)=>$b->where('status','Booked')))
+            ->when(($data['availability']??'available')==='booked',
+                fn($q)=>$q->whereHas('bookings',fn($b)=>$b->where('status','Booked')),
+                // "Available" must mean bookable by this viewer: a seat
+                // held for another waitlisted learner is excluded for
+                // guests and non-holders, while the offer holder still
+                // sees it (as Accept seat offer). The mobile courses API
+                // delegates here, so it inherits the same rule.
+                fn($q)=>$q->whereDoesntHave('bookings',fn($b)=>$b->where('status','Booked'))
+                    ->whereNotExists(function ($sub) use ($viewerId) {
+                        $sub->select(DB::raw(1))->from('lesson_waitlist')
+                            ->whereColumn('lesson_waitlist.driving_lesson_id', 'driving_lessons.id')
+                            ->where('lesson_waitlist.status', 'Offered')
+                            ->where('lesson_waitlist.held_until', '>', now())
+                            ->when($viewerId, fn ($s) => $s->where('lesson_waitlist.user_id', '!=', $viewerId));
+                    }))
             ->when($school, fn ($q) => $q->whereHas('vehicle', fn ($v) => $v->where('driving_school_id', $school->id)))
             ->when($data['transmission'] ?? null, fn ($q, $type) => $q->whereHas('vehicle', fn ($v) => $v->where('transmission', $type)))
             ->when($data['car'] ?? null, fn ($q, $car) => $q->whereHas('vehicle', fn ($v) => $v->where('name', 'like', '%'.$car.'%')))

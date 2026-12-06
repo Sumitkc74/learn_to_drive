@@ -117,15 +117,21 @@ class PracticeJourneyTest extends TestCase
         $this->actingAs($waiter)->get(route('learn.lessons.bookings'))
             ->assertOk()->assertSee('Seat offered')->assertSee('Accept this seat');
 
+        // The holder sees the held seat in Available as an offer to
+        // accept; guests and other learners do not see it there at
+        // all, since they cannot book it.
+        $this->actingAs($waiter)->get(route('learn.lessons'))
+            ->assertOk()->assertSee('Accept seat offer')
+            ->assertSee('This seat is held for you until');
         auth()->logout();
         $this->get(route('learn.lessons'))
-            ->assertOk()->assertSee('This seat is held for the next learner in line until')
-            ->assertSee('Seat held')->assertDontSee('Sign in to book this course')
-            ->assertSee('Practice mode. This action updates your account and notifications.')
+            ->assertOk()->assertDontSee('This seat is held for the next learner in line until')
+            ->assertDontSee('Seat held')->assertDontSee('Sign in to book this course')
             ->assertDontSee('Arrange payment directly with the school after booking.');
         $other = User::factory()->create(['is_active' => true]);
         $this->actingAs($other)->get(route('learn.lessons'))
-            ->assertOk()->assertSee('This seat is held for the next learner in line until');
+            ->assertOk()->assertDontSee('This seat is held for the next learner in line until')
+            ->assertDontSee('Seat held')->assertDontSee('Accept seat offer');
         $this->actingAs($waiter)->post(route('learn.lessons.book', $lesson->id))
             ->assertRedirect(route('learn.lessons.bookings'));
         $this->actingAs($waiter)->get(route('learn.lessons.bookings'))

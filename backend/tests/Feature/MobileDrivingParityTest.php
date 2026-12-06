@@ -74,12 +74,18 @@ class MobileDrivingParityTest extends TestCase
             'created_at' => now(), 'updated_at' => now()]);
         Sanctum::actingAs($holder);
         $this->getJson('/api/learner/courses')->assertOk()
+            ->assertJsonPath('data.courses.0.id', $lesson2->id)
+            ->assertJsonPath('data.courses.0.seat_held', true)
             ->assertJsonPath('data.courses.0.held_for_me', true);
+        // Available excludes held seats for non-holders and guests,
+        // same as web (the first lesson is booked, the second held).
         Sanctum::actingAs($other);
         $this->getJson('/api/learner/courses')->assertOk()
-            ->assertJsonPath('data.courses.0.seat_held', true)
-            ->assertJsonPath('data.courses.0.held_for_me', false);
+            ->assertJsonCount(0, 'data.courses');
         $this->postJson('/api/learner/courses/'.$lesson2->id.'/book')->assertStatus(422);
+        auth()->forgetGuards();
+        $this->getJson('/api/learner/courses')->assertOk()
+            ->assertJsonCount(0, 'data.courses');
     }
 
     public function test_enroll_and_package_booking_via_api(): void

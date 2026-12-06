@@ -90,6 +90,9 @@ class DemoFreshReviewerTest extends TestCase
         $lesson = DrivingLesson::create(['lesson_vehicle_id' => $vehicle->id,
             'starts_at' => now()->addDays(3), 'ends_at' => now()->addDays(3)->addHour(),
             'price_npr' => 1000, 'meeting_point' => 'Chabahil', 'cancelled' => false]);
+        $open = DrivingLesson::create(['lesson_vehicle_id' => $vehicle->id,
+            'starts_at' => now()->addDays(4), 'ends_at' => now()->addDays(4)->addHour(),
+            'price_npr' => 1000, 'meeting_point' => 'Open reception', 'cancelled' => false]);
         $holder = User::factory()->create(['is_active' => true]);
         $other = User::factory()->create(['is_active' => true]);
         DB::table('lesson_waitlist')->insert([
@@ -98,14 +101,20 @@ class DemoFreshReviewerTest extends TestCase
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
+        // Available = bookable by this viewer: the holder still sees
+        // the held seat as Accept seat offer, while other learners
+        // and guests do not see the held course at all — only the
+        // genuinely open one.
         $this->actingAs($holder)->get(route('learn.lessons'))->assertOk()
-            ->assertSee('Accept seat offer')->assertDontSee('Book this course');
+            ->assertSee('Accept seat offer')->assertSee('Chabahil')->assertSee('Open reception');
         $this->actingAs($other)->get(route('learn.lessons'))->assertOk()
-            ->assertSee('Seat held')
-            ->assertDontSee('Book this course')->assertDontSee('Accept seat offer');
+            ->assertSee('Open reception')->assertSee('Book this course')
+            ->assertDontSee('Chabahil')->assertDontSee('Seat held')
+            ->assertDontSee('Accept seat offer');
         $this->post(route('learn.logout'));
         $this->get(route('learn.lessons'))->assertOk()
-            ->assertSee('Seat held')->assertDontSee('Sign in to book this course');
+            ->assertSee('Open reception')->assertSee('Sign in to book this course')
+            ->assertDontSee('Chabahil')->assertDontSee('Seat held');
     }
 
     public function test_demo_note_on_home_and_sign_in_only_when_scenarios_enabled(): void
