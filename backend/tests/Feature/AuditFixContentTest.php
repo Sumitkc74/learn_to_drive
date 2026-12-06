@@ -97,11 +97,12 @@ class AuditFixContentTest extends TestCase
         $this->assertSame(0, DB::table('school_notifications')->where('user_id', $learner->id)->count());
         $notice->update(['publish_at' => now()->subMinute()]);
         $this->assertSame(1, DB::table('school_notifications')->where('user_id', $learner->id)->count());
-        // Re-publish must not re-notify.
+        // Re-publishing after archiving re-notifies once; the scheduler
+        // must not send a duplicate on top of that.
         $notice->update(['status' => 'Archived']);
         $notice->update(['status' => 'Published']);
         $this->artisan('notices:dispatch-due-notifications')->assertExitCode(0);
-        $this->assertSame(1, DB::table('school_notifications')->where('user_id', $learner->id)->count());
+        $this->assertSame(2, DB::table('school_notifications')->where('user_id', $learner->id)->count());
     }
 
     // 33: Nepal wall time stored as UTC; expires must follow publish.

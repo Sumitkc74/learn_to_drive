@@ -76,14 +76,28 @@ class PartnerController extends Controller
                 // Instructor): firstOrCreate used to keep the old role
                 // while marking the invitation Accepted.
                 $wasInstructor=$existing && $existing->role==='Instructor';
+                $wasActiveStudent=$existing && $existing->role==='Student' && $existing->isEnrollmentActive();
+                // Never overwrite an active membership's booking_mode:
+                // a practice enrollment accepted into a now-live school
+                // stays practice instead of silently becoming a free
+                // live enrollment (the paid live gate still applies to
+                // becoming live).
+                $bookingMode=$wasActiveStudent ? ($existing->booking_mode ?? 'practice')
+                    : ($school->isPracticeBooking()?'practice':'live');
                 $membership=SchoolMembership::updateOrCreate(
                     ['driving_school_id'=>$school->id,'user_id'=>$r->user()->id],
                     ['role'=>$invite->role,'enrollment_source'=>'school','enrollment_fee_paisa'=>0,
-                     'booking_mode'=>$school->isPracticeBooking()?'practice':'live',
+                     'booking_mode'=>$bookingMode,
                      'enrollment_status'=>$invite->role==='Student'?'Active':'Ended',
                      'enrollment_ends_at'=>$invite->role==='Student'?null:now()]);
-                if($wasInstructor && $invite->role!=='Instructor') SchoolEnrollment::clearInstructorBatches($school->id,$r->user()->id);
-                if($invite->role!=='Student') SchoolEnrollment::detachFutureBatches($school->id,$r->user()->id);
+                if($wasInstructor && $invite->role!=='Instructor') {
+                    SchoolEnrollment::clearInstructorBatches($school->id,$r->user()->id);
+                    SchoolEnrollment::cancelFutureInstructorHolds($school->id,$r->user()->id);
+                }
+                if($invite->role!=='Student') {
+                    SchoolEnrollment::detachFutureBatches($school->id,$r->user()->id);
+                    if($wasActiveStudent) SchoolEnrollment::cancelFutureLearnerHolds($school->id,$r->user()->id);
+                }
                 SchoolEnrollment::clearPending($school->id,$r->user()->id);
                 SchoolEnrollment::notifyStaff($school->id,$r->user()->name.' accepted an invitation to join '.$school->name.' as '.$invite->role.'.',$r->user()->id);
             }
@@ -168,6 +182,10 @@ class PartnerController extends Controller
                 if(!$target->isEnrollmentActive()) return;
                 $target->update(['enrollment_status'=>'Ended','enrollment_ends_at'=>now()]);
                 SchoolEnrollment::detachFutureBatches($school,$target->user_id);
+                // Future bookings/packages/private requests are
+                // cancelled so the departed learner stops blocking
+                // capacity (paid bookings move to RefundRequested).
+                SchoolEnrollment::cancelFutureLearnerHolds($school,$target->user_id);
                 if($target->user_id!==$r->user()->id)
                     SchoolNotifications::send($target->user_id,'Your enrollment at '.$schoolModel->name.' has ended.');
                 else
@@ -270,19 +288,31 @@ class PartnerController extends Controller
                     // with a different role/fee.
                     $fee=$join->enrollment_fee_paisa ?? $schoolModel->effectiveEnrollmentFeePaisa();
                     $wasActiveStudent=$existing && $existing->role==='Student' && $existing->isEnrollmentActive();
-                    if(!$schoolModel->isPracticeBooking() && (int)$fee>0 && !$wasActiveStudent) {
+                    // Only an already-live active enrollment bypasses
+                    // the paid gate: an active practice membership must
+                    // not be flipped to live for free by approval.
+                    $wasLiveActiveStudent=$wasActiveStudent && !$existing->isPracticeBooking();
+                    if(!$schoolModel->isPracticeBooking() && (int)$fee>0 && !$wasLiveActiveStudent) {
                         $actionError=__('Verified payment is required before live enrollment can be activated. Online enrollment payment is not available yet; contact the school.');
                         break;
                     }
                     $oldFee=$wasActiveStudent ? (int)$existing->enrollment_fee_paisa : 0;
                     $wasInstructor=$existing && $existing->role==='Instructor';
+                    // Preserve an active membership's booking_mode
+                    // instead of overwriting it with the school's
+                    // current mode.
+                    $bookingMode=$wasActiveStudent ? ($existing->booking_mode ?? 'practice')
+                        : ($schoolModel->isPracticeBooking()?'practice':'live');
                     $membership=SchoolMembership::updateOrCreate(
                         ['driving_school_id'=>$school,'user_id'=>$join->user_id],
                         ['role'=>'Student','enrollment_source'=>'discovery','enrollment_fee_paisa'=>$fee,
-                         'booking_mode'=>$schoolModel->isPracticeBooking()?'practice':'live',
+                         'booking_mode'=>$bookingMode,
                          'enrollment_status'=>'Active','enrollment_ends_at'=>null]);
                     SchoolEnrollment::recordFee($membership,(int)$fee-$oldFee,'discovery');
-                    if($wasInstructor) SchoolEnrollment::clearInstructorBatches($school,$join->user_id);
+                    if($wasInstructor) {
+                        SchoolEnrollment::clearInstructorBatches($school,$join->user_id);
+                        SchoolEnrollment::cancelFutureInstructorHolds($school,$join->user_id);
+                    }
                     DB::table('school_join_requests')->where('id',$join->id)->update(['status'=>'Approved','pending_key'=>null,'updated_at'=>now()]);
                     SchoolEnrollment::clearPending($school,$join->user_id);
                     SchoolNotifications::send($join->user_id,'Your request to join '.$schoolName.' was approved. You are now a student.');
@@ -297,14 +327,22 @@ class PartnerController extends Controller
                     // be used to create staff or admin accounts. If the
                     // email is already registered, validation fails and
                     // staff should use Invite instead.
-                    $d=$r->validate(['name'=>'required|string|max:100','email'=>'required|email|max:255|unique:users,email','phoneNumber'=>'required|digits:10','password'=>'required|string|min:8|confirmed']);
+                    // Normalize first and check uniqueness
+                    // case-insensitively: a mixed-case duplicate must
+                    // fail validation, not slip past unique:users,email
+                    // and collide with the stored lowercase address.
+                    if(is_string($r->input('email'))) $r->merge(['email'=>User::normalizeEmail($r->input('email'))]);
+                    $d=$r->validate(['name'=>'required|string|max:100','email'=>'required|email|max:255','phoneNumber'=>'required|digits:10','password'=>'required|string|min:8|confirmed']);
+                    if(User::emailTakenByAnother($d['email']))
+                        throw ValidationException::withMessages(['email'=>__('validation.unique',['attribute'=>'email'])]);
                     $user=User::create(['name'=>$d['name'],'email'=>$d['email'],'phoneNumber'=>$d['phoneNumber'],'password'=>Hash::make($d['password']),'must_change_password'=>true,'role'=>'User','profileImage'=>'dist/img/avatar.png','is_active'=>true]);
                     SchoolMembership::create(['driving_school_id'=>$school,'user_id'=>$user->id,'role'=>'Student','enrollment_source'=>'school','enrollment_fee_paisa'=>0]);
                     SchoolNotifications::send($user->id,'You have been added as a student. Sign in with the account details your school gave you, then change your password in Account settings.'); break;
                 case 'invite':
+                    if(is_string($r->input('email'))) $r->merge(['email'=>User::normalizeEmail($r->input('email'))]);
                     $d=$r->validate(['email'=>'required|email|max:255','role'=>'required|in:Student,Instructor,Manager']);
                     if($d['role']==='Manager' && $member->role!=='Owner') throw ValidationException::withMessages(['role'=>__('Only the owner can invite managers.')]);
-                    $user=User::where('email',$d['email'])->where('is_active',true)->where('role','!=','Admin')->first();
+                    $user=User::whereRaw('LOWER(email) = ?',[$d['email']])->where('is_active',true)->where('role','!=','Admin')->orderBy('id')->first();
                     if(!$user || SchoolMembership::where('driving_school_id',$school)->where('user_id',$user->id)->exists()) throw ValidationException::withMessages(['email'=>__('Choose an active account that is not already a member.')]);
                     $existingInvite=DB::table('school_invitations')->where('driving_school_id',$school)->where('user_id',$user->id)->lockForUpdate()->first();
                     // Re-inviting with the same role while the invitation
@@ -346,13 +384,17 @@ class PartnerController extends Controller
                         SchoolEnrollment::recordFee($target,$fee,'role-change');
                     } elseif($oldRole==='Student') {
                         // Promotion ends the student enrolment.
+                        $wasActiveStudent=$target->isEnrollmentActive();
                         $target->update(['role'=>$d['role'],'enrollment_status'=>'Ended','enrollment_ends_at'=>now()]);
                         SchoolEnrollment::detachFutureBatches($school,$target->user_id);
+                        if($wasActiveStudent) SchoolEnrollment::cancelFutureLearnerHolds($school,$target->user_id);
                     } else {
                         $target->update(['role'=>$d['role']]);
                     }
-                    if($oldRole==='Instructor' && $d['role']!=='Instructor')
+                    if($oldRole==='Instructor' && $d['role']!=='Instructor') {
                         SchoolEnrollment::clearInstructorBatches($school,$target->user_id);
+                        SchoolEnrollment::cancelFutureInstructorHolds($school,$target->user_id);
+                    }
                     SchoolEnrollment::clearPending($school,$target->user_id);
                     SchoolNotifications::send($target->user_id,'Your school role has changed. Check your school centre.'); break;
                 case 'course':
@@ -368,10 +410,24 @@ class PartnerController extends Controller
                     // the previous instructor was removed or demoted.
                     $d=$r->validate(['batch_id'=>'required|integer','instructor_id'=>'nullable|integer']);
                     $batch=$this->batch($school,$d['batch_id']);
-                    $newInstructor=$d['instructor_id'] ?? null;
+                    $newInstructor=isset($d['instructor_id']) ? (int)$d['instructor_id'] : null;
                     if($newInstructor!==null)
                         abort_unless(SchoolMembership::where('driving_school_id',$school)->where('user_id',$newInstructor)->where('role','Instructor')->whereHas('user',fn($q)=>$q->where('is_active',true))->exists(),422);
                     if((int)($batch->instructor_id ?? 0)===(int)($newInstructor ?? 0)) break;
+                    if($newInstructor!==null) {
+                        // The new instructor must be free for every
+                        // future session of this batch (lessons, class
+                        // sessions, private requests and packages all
+                        // block, via Availability). Lock the instructor
+                        // row so a concurrent booking cannot race this.
+                        User::whereKey($newInstructor)->lockForUpdate()->firstOrFail();
+                        $sessions=DB::table('school_class_sessions')->where('school_batch_id',$batch->id)
+                            ->where('cancelled',false)->where('ends_at','>',now())->orderBy('starts_at')->get();
+                        foreach($sessions as $session) {
+                            if(\App\Services\Availability::instructorBusy($newInstructor,$session->starts_at,$session->ends_at))
+                                throw ValidationException::withMessages(['instructor_id'=>__('The instructor already has a lesson at this time.')]);
+                        }
+                    }
                     DB::table('school_batches')->where('id',$batch->id)->update(['instructor_id'=>$newInstructor,'updated_at'=>now()]);
                     if($newInstructor!==null && $newInstructor!==$r->user()->id)
                         SchoolNotifications::send($newInstructor,'You are now the instructor for a class batch at '.$schoolModel->name.'.');

@@ -55,7 +55,9 @@ Route::get('/tutorial', [TutorialController::class, 'index']);
 Route::get('/notice', [NoticeController::class, 'index']);
 Route::get('/configuration', [AppConfigurationController::class, 'index']);
 
-Route::middleware('auth:sanctum')->group(function () {
+// MobileLearner also rejects suspended (is_active=false) accounts, so
+// a token issued before suspension cannot keep using the legacy API.
+Route::middleware(['auth:sanctum', \App\Http\Middleware\MobileLearner::class])->group(function () {
     Route::get('/support-tickets', [\App\Http\Controllers\API\SupportController::class, 'index']);
     Route::post('/support-tickets', [\App\Http\Controllers\API\SupportController::class, 'store'])->middleware('throttle:5,10');
     Route::get('/support-tickets/{ticket}', [\App\Http\Controllers\API\SupportController::class, 'show'])->whereNumber('ticket');

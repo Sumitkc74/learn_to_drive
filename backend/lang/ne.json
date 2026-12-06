@@ -1517,5 +1517,16 @@
   "Enroll": "भर्ना गर्नुहोस्",
   "Practice bookings cannot be paid online.": "अभ्यास बुकिङको अनलाइन भुक्तानी गर्न मिल्दैन।",
   "Verified payment is required before live enrollment can be activated. Online enrollment payment is not available yet; contact the school.": "प्रत्यक्ष भर्ना सक्रिय गर्नुअघि प्रमाणित भुक्तानी आवश्यक छ। अनलाइन भर्ना भुक्तानी अहिलेसम्म उपलब्ध छैन; विद्यालयमा सम्पर्क गर्नुहोस्।",
-  "Practice booking confirmed. This practice booking does not reserve a real seat.": "अभ्यास बुकिङ पुष्टि भयो। यो अभ्यास बुकिङले वास्तविक सिट आरक्षित गर्दैन।"
+  "Practice booking confirmed. This practice booking does not reserve a real seat.": "अभ्यास बुकिङ पुष्टि भयो। यो अभ्यास बुकिङले वास्तविक सिट आरक्षित गर्दैन।",
+  "Verified payment is required before a live class package can be booked. Online package payment is not available yet; contact the school.": "लाइभ कक्षा प्याकेज बुक गर्नुअघि प्रमाणित भुक्तानी आवश्यक छ। अनलाइन प्याकेज भुक्तानी अहिलेसम्म उपलब्ध छैन; विद्यालयमा सम्पर्क गर्नुहोस्।",
+  "School checkout is busy. Try again in a moment.": "विद्यालय चेकआउट व्यस्त छ। एकछिनपछि फेरि प्रयास गर्नुहोस्।",
+  "Payment verification is unavailable. Try again later before paying again.": "भुक्तानी प्रमाणीकरण उपलब्ध छैन। फेरि भुक्तानी गर्नुअघि पछि फेरि प्रयास गर्नुहोस्।",
+  "This checkout expired. Start a new checkout below, or verify if you already paid it.": "यो चेकआउटको म्याद सकियो। तल नयाँ चेकआउट सुरु गर्नुहोस्, वा तपाईंले पहिले नै भुक्तानी गर्नुभएको छ भने प्रमाणित गर्नुहोस्।",
+  "Start new checkout": "नयाँ चेकआउट सुरु गर्नुहोस्",
+  "Enter the transaction reference from your payment.": "तपाईंको भुक्तानीको कारोबार सन्दर्भ लेख्नुहोस्।",
+  "This instructor no longer teaches at this school. Please send a new request.": "यी प्रशिक्षकले अब यस विद्यालयमा पढाउनुहुन्न। कृपया नयाँ अनुरोध पठाउनुहोस्।",
+  "This school is no longer available. Please send a new request.": "यो विद्यालय अब उपलब्ध छैन। कृपया नयाँ अनुरोध पठाउनुहोस्।",
+  "This school now takes live bookings, so a practice booking cannot be rescheduled into a live seat. Cancel it and book again.": "यो विद्यालयले अब वास्तविक बुकिङ लिन्छ, त्यसैले अभ्यास बुकिङलाई वास्तविक सिटमा सार्न सकिँदैन। रद्द गरेर फेरि बुक गर्नुहोस्।",
+  "This school now takes live bookings, so this practice request cannot be confirmed. Please send a new request.": "यो विद्यालयले अब वास्तविक बुकिङ लिन्छ, त्यसैले यो अभ्यास अनुरोध पुष्टि गर्न सकिँदैन। कृपया नयाँ अनुरोध पठाउनुहोस्।",
+  "This vehicle is no longer available for this session. Please send a new request.": "यो सवारी यस सत्रका लागि अब उपलब्ध छैन। कृपया नयाँ अनुरोध पठाउनुहोस्।"
 }

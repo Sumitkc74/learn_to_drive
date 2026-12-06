@@ -5,6 +5,16 @@ use App\Services\AccountMfa;
 use App\Support\LearnerIntendedRedirect;
 use PragmaRX\Google2FA\Google2FA;
 class MfaController extends \App\Http\Controllers\Controller {
+    // Mirror password login: Admins to the admin dashboard, school
+    // staff to their school dashboard (centre when their school is
+    // not Approved yet, where the dashboard would refuse them),
+    // everyone else to the learner account.
+    private function landingRoute(\App\Models\User $user):string {
+        if($user->role==='Admin')return 'adminDashboard';
+        if($user->schoolMembershipsForStaff()->whereHas('school',fn($q)=>$q->where('status','Approved'))->exists())return 'learn.school.dashboard';
+        if($user->schoolMembershipsForStaff()->exists())return 'learn.school.centre';
+        return 'learn.account';
+    }
     public function setup(Request $request) {
         $request->validate(['current_password'=>['required','current_password:web']]);
         abort_if((bool)$request->user()->mfa_secret,409);
@@ -21,7 +31,7 @@ class MfaController extends \App\Http\Controllers\Controller {
         return redirect()->route('learn.settings')->with('recovery_codes',$codes)->with('success',__('MFA enabled. Save your recovery codes now; they are shown only once.'));
     }
     public function challenge(Request $request) {
-        if(!$request->user()->mfa_secret)return redirect()->route('learn.account');
+        if(!$request->user()->mfa_secret)return redirect()->route($this->landingRoute($request->user()));
         return response()->view('learner.mfa')->header('Cache-Control','private, no-store');
     }
     public function verify(Request $request,AccountMfa $mfa) {
@@ -30,7 +40,7 @@ class MfaController extends \App\Http\Controllers\Controller {
         $request->session()->regenerate();
         $request->session()->put('mfa_verified',AccountMfa::marker($request->user()));
         if($intended=LearnerIntendedRedirect::pull($request))return redirect()->to($intended);
-        return redirect()->route($request->user()->role==='Admin'?'adminDashboard':'learn.account');
+        return redirect()->route($this->landingRoute($request->user()));
     }
     public function disable(Request $request,AccountMfa $mfa) {
         $request->validate(['current_password'=>['required','current_password:web'],'code'=>'required|string|max:64']);

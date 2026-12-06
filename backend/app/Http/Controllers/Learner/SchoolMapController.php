@@ -463,6 +463,16 @@ class SchoolMapController extends Controller
             if ($price === null) {
                 throw ValidationException::withMessages(['days' => __('This package is not offered by the school yet.')]);
             }
+            // Server-side payment gate, like live enrollment: a paid
+            // live package may only consume seats on a verified
+            // payment. No package checkout exists yet, so refuse
+            // instead of activating unpaid (practice mode keeps the
+            // simulated booking, and a free live package needs no
+            // payment).
+            if (!$school->isPracticeBooking() && $price > 0) {
+                throw ValidationException::withMessages(['days' =>
+                    __('Verified payment is required before a live class package can be booked. Online package payment is not available yet; contact the school.')]);
+            }
             $capacity = $this->packageCapacity($school);
             if ($capacity < 1) {
                 throw ValidationException::withMessages(['daily_time' => __('No instructor or vehicle is available at this school yet.')]);
@@ -572,6 +582,23 @@ class SchoolMapController extends Controller
                 .' at '.$times.' ('.$data['session_minutes'].' minutes daily).'
                 .($package->isPracticeBooking() ? ' Payments are simulated and no real seat is reserved.' : ''),
                 'package', route('learn.schools.show', $school->id));
+            if (!$package->isPracticeBooking()) {
+                // A real (free) live booking must not be invisible to
+                // the school: tell the assigned instructors and the
+                // Owner/Managers, not only the learner.
+                $staffIds = collect($plan)->pluck(3)
+                    ->merge(SchoolMembership::where('driving_school_id', $school->id)
+                        ->whereIn('role', ['Owner', 'Manager'])->pluck('user_id'))
+                    ->map(fn ($id) => (int) $id)->unique()
+                    ->reject(fn ($id) => $id === (int) $user->id);
+                foreach ($staffIds as $staffId) {
+                    \App\Services\SchoolNotifications::send($staffId,
+                        $user->name.' booked a '.$data['days'].'-day class package at '.$school->name
+                        .' starting '.$data['start_date'].' at '.$times
+                        .' ('.$data['session_minutes'].' minutes daily).',
+                        'package', route('learn.schools.show', $school->id));
+                }
+            }
             return ['package' => $package];
         });
 
@@ -585,7 +612,10 @@ class SchoolMapController extends Controller
 
     public function cancelPackage(Request $request, int $school, int $package)
     {
-        $schoolModel = DrivingSchool::whereKey($school)->where('status', 'Approved')->firstOrFail();
+        // Cancelling stays available when the school is suspended:
+        // suspension stops new bookings, it must not trap a learner in
+        // a package they can no longer use or free.
+        $schoolModel = DrivingSchool::whereKey($school)->firstOrFail();
         DB::transaction(function () use ($request, $school, $package, $schoolModel) {
             $record = ClassPackage::whereKey($package)->where('driving_school_id', $school)
                 ->where('user_id', $request->user()->id)->lockForUpdate()->firstOrFail();
@@ -602,7 +632,7 @@ class SchoolMapController extends Controller
             \App\Services\SchoolNotifications::send($request->user()->id,
                 ($record->isPracticeBooking() ? 'Practice package cancelled. ' : '')
                 .'Your class package at '.$schoolModel->name.' was cancelled. Future sessions are freed.',
-                'package', route('learn.schools.show', $school));
+                'package', $schoolModel->status === 'Approved' ? route('learn.schools.show', $school) : null);
         });
         return back()->with('success', __('Package cancelled. Future sessions are freed.'));
     }

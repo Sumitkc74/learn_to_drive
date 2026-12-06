@@ -10,7 +10,6 @@ const Map<String, String> headers = {
 const String loginAPI = '${baseURL}auth/login';
 const String registerAPI = '${baseURL}auth/register';
 const String changePasswordAPI = '${baseURL}auth/password';
-const String updateProfileAPI = '${baseURL}auth/updateProfile';
 const String logoutAPI = '${baseURL}auth/logout';
 
 const String trafficSignAPI = '${baseURL}trafficSign';

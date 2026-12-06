@@ -54,6 +54,11 @@ class BookingToolsController extends Controller {
             abort_unless(!$next->cancelled && $next->starts_at->isFuture() && DrivingLesson::availableProvider()->whereKey($next->id)->exists(),422);
             if($next->vehicle->instructor_id===$r->user()->id) throw ValidationException::withMessages(['lesson_id'=>__('You can\'t reschedule to a lesson you\'re teaching.')]);
             abort_unless($old->vehicle->driving_school_id===$next->vehicle->driving_school_id && $old->price_npr===$next->price_npr,422);
+            // A practice booking must not move into a now-live seat:
+            // it was never paid for as a real booking. Live bookings
+            // reschedule as before.
+            if($record->isPracticeBooking() && !$next->vehicle->school->isPracticeBooking())
+                throw ValidationException::withMessages(['lesson_id'=>__('This school now takes live bookings, so a practice booking cannot be rescheduled into a live seat. Cancel it and book again.')]);
             if($next->bookings()->where('status','Booked')->exists()) throw ValidationException::withMessages(['lesson_id'=>__('This course is no longer available.')]);
             // Rescheduling onto a held seat would steal the offer: the
             // next learner in line keeps it until their hold ends.
@@ -63,7 +68,7 @@ class BookingToolsController extends Controller {
                 || DB::table('school_class_sessions as s')->join('school_batch_members as m','m.school_batch_id','=','s.school_batch_id')->where('m.user_id',$r->user()->id)->where('s.cancelled',false)->where('s.starts_at','<',$next->ends_at)->where('s.ends_at','>',$next->starts_at)->exists())
                 throw ValidationException::withMessages(['lesson_id'=>__('You already have a booking at this time.')]);
             $payment=$record->payment()->lockForUpdate()->first();
-            abort_if($payment && !in_array($payment->status,['Pending','Paid'],true),422);
+            abort_if($payment && !in_array($payment->status,['Pending','Paid','Expired'],true),422);
             $record->update(['driving_lesson_id'=>$next->id,'active_lesson_id'=>$next->id]);
             DB::table('lesson_booking_changes')->insert(['lesson_booking_id'=>$record->id,'from_lesson_id'=>$old->id,'to_lesson_id'=>$next->id,'created_at'=>now(),'updated_at'=>now()]);
             DB::table('lesson_waitlist')->where('driving_lesson_id',$next->id)->where('user_id',$r->user()->id)->delete();

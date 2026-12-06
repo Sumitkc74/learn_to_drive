@@ -54,7 +54,9 @@ class LibraryController extends \App\Http\Controllers\Controller {
         $nextStep=app(\App\Services\LearnerNextStep::class)->forUser($request->user()->id);
         $enrollments=$request->user()->schoolMemberships()->where('role','Student')->with('school')->latest('id')->get();
         $premiumActive=$request->user()->hasPremium();
-        $schoolPremium=$enrollments->contains(fn($e)=>$e->isEnrollmentActive() && $e->school?->status==='Approved');
+        // Same rule as User::hasPremium(): a practice enrollment only
+        // carries Premium while the school is still practice.
+        $schoolPremium=$enrollments->contains(fn($e)=>$e->isEnrollmentActive() && $e->school?->status==='Approved' && (!$e->isPracticeBooking() || $e->school->isPracticeBooking()));
         return view('learner.account',compact('attempts','total','progress','nextStep','enrollments','premiumActive','schoolPremium'));
     }
 }

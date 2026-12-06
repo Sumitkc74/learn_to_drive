@@ -44,7 +44,7 @@
                         <td>{{ $payment->user?->name ?? 'Unknown user' }}</td>
                         <td>
                             @if($payment->gateway === 'manual')
-                                Manual ({{ $payment->manual_method === 'esewa' ? 'eSewa' : ($payment->manual_method === 'khalti' ? 'Khalti' : 'Bank transfer') }})<br>
+                                Manual ({{ $payment->manual_method === 'esewa' ? 'eSewa' : ($payment->manual_method === 'khalti' ? 'Khalti' : 'Bank transfer') }})@unless($payment->live) <span class="badge badge-secondary">demo</span>@endunless<br>
                                 <small class="text-muted">
                                     @if($payment->provider_id)Ref: {{ $payment->provider_id }} · @endif
                                     From: @if($payment->manual_sender_name){{ $payment->manual_sender_name }} ({{ $payment->manual_sender }})@else{{ $payment->manual_sender }}@endif

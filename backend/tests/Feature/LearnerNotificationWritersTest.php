@@ -83,14 +83,15 @@ class LearnerNotificationWritersTest extends TestCase {
         $notice->update(['status' => 'Published']);
         $this->assertCount(1, $this->rows($user->id));
     }
-    public function test_republishing_an_archived_notice_sends_nothing_new(): void {
+    public function test_republishing_an_archived_notice_renotifies(): void {
         $user = $this->learner();
         $notice = Notice::create(['title' => 'Written exam dates announced', 'description' => 'The exam schedule is out.', 'nepaliTitle' => 'परीक्षा सूचना', 'nepaliDescription' => 'विवरण', 'status' => 'Draft', 'government_notice_import_id' => $this->import()->id]);
         $notice->update(['status' => 'Published']);
         $this->assertCount(1, $this->rows($user->id));
         $notice->update(['status' => 'Archived']);
         $notice->update(['status' => 'Published']);
-        $this->assertCount(1, $this->rows($user->id));
+        // Republishing is a material change: learners are re-notified.
+        $this->assertCount(2, $this->rows($user->id));
     }
     public function test_notice_fan_out_skips_admins_and_inactive_users(): void {
         $learner = $this->learner();

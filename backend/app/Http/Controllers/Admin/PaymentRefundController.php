@@ -27,7 +27,7 @@ class PaymentRefundController extends Controller
             ['gateway', 'status', 'provider_id', 'transaction_id', 'manual_sender', 'manual_sender_name'],
             ['created_at', 'amount_paisa', 'status', 'gateway'],
             [
-                'status' => ['allowed' => ['Pending', 'Paid', 'RefundRequested', 'Refunded', 'Rejected', 'Initiation failed']],
+                'status' => ['allowed' => ['Pending', 'Paid', 'RefundRequested', 'Refunded', 'Rejected', 'Expired', 'Initiation failed']],
                 'gateway' => ['allowed' => ['khalti', 'esewa', 'manual']],
             ]
         );

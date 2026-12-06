@@ -67,10 +67,16 @@ class DashboardController extends Controller
             // Removal must not leave stale references: future batch
             // rosters/capacity, batch-instructor pointers and pending
             // join/invitation rows are cleared with the membership.
+            // Future bookings/packages/private requests the member
+            // holds (as learner, and as instructor where relevant) are
+            // cancelled so they stop blocking capacity, and a removed
+            // instructor's recurring schedules are deactivated.
             \App\Services\SchoolEnrollment::detachFutureBatches($school->id, $member->user_id);
             if ($member->role === 'Instructor') {
                 \App\Services\SchoolEnrollment::clearInstructorBatches($school->id, $member->user_id);
+                \App\Services\SchoolEnrollment::cancelFutureInstructorHolds($school->id, $member->user_id, 'Instructor membership removed');
             }
+            \App\Services\SchoolEnrollment::cancelFutureLearnerHolds($school->id, $member->user_id, 'Membership removed');
             \App\Services\SchoolEnrollment::clearPending($school->id, $member->user_id);
             $removedUserId = $member->user_id;
             $member->delete();

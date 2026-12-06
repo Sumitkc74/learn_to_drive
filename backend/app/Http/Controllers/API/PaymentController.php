@@ -20,6 +20,7 @@ class PaymentController extends Controller
     {
         $data = $request->validate(['gateway' => 'required|in:khalti,esewa']);
         abort_unless($gateway->ready($data['gateway']), 503, __('This payment option is not configured.'));
+        app(\App\Services\PaymentExpiry::class)->expireStalePremium($request->user()->id, 'gateway');
         // Same rule as web checkout: only a lifetime paid holder is
         // blocked from buying again; enrolment/timed Premium may buy.
         if ($gateway->hasLifetimePaidPremium($request->user()->id)) {

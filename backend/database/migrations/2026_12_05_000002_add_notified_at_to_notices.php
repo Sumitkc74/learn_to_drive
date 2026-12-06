@@ -10,13 +10,17 @@ return new class extends Migration
     {
         Schema::table('notices', function (Blueprint $table) {
             // Set once learners have been notified about this notice, so
-            // scheduled notices notify when they become visible and
-            // re-publishing never re-notifies.
+            // scheduled notices notify when they become visible.
+            // Unpublishing/republishing or a material edit clears it
+            // (NoticeNotificationObserver) so learners are re-notified.
             $table->timestamp('notified_at')->nullable();
         });
-        // Existing published notices were already notified (or already
-        // visible) under the old behaviour: never notify them again.
+        // Existing already-visible published notices were already
+        // notified (or already visible) under the old behaviour: never
+        // notify them again. Future-scheduled notices have not been
+        // seen yet, so they stay null and notify when they come due.
         DB::table('notices')->where('status', 'Published')
+            ->where(fn ($q) => $q->whereNull('publish_at')->orWhere('publish_at', '<=', now()))
             ->update(['notified_at' => DB::raw('COALESCE(publish_at, created_at)')]);
     }
 

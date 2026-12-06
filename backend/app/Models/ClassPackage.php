@@ -45,7 +45,20 @@ class ClassPackage extends Model
         if ($this->status !== 'Active') return;
         $lastEnd = $this->appointments()->where('status', 'Booked')->max('ends_at');
         if ($lastEnd && \Carbon\Carbon::parse($lastEnd)->lte(now())) {
-            $this->update(['status' => 'Completed']);
+            // Conditional update: only complete a package that is still
+            // Active in the database, so a concurrent cancellation is
+            // never overwritten back to Completed.
+            $updated = static::whereKey($this->id)->where('status', 'Active')
+                ->update(['status' => 'Completed', 'updated_at' => now()]);
+            if ($updated) {
+                $this->status = 'Completed';
+                $this->syncOriginalAttribute('status');
+            } else {
+                // Someone else changed it first; reflect that instead
+                // of leaving this instance claiming Active.
+                $this->status = static::whereKey($this->id)->value('status') ?? $this->status;
+                $this->syncOriginalAttribute('status');
+            }
         }
     }
 

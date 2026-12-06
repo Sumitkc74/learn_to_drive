@@ -18,6 +18,8 @@ return [
     // and premium_until is set 100 years out — there is no separate
     // lifetime column, and hasPremium() already only checks isFuture().
     'lifetime'=>(bool)env('PREMIUM_LIFETIME',false),
+    'pending_manual_expiry_days'=>(int)env('PREMIUM_PENDING_MANUAL_EXPIRY_DAYS',7),
+    'pending_gateway_expiry_hours'=>(int)env('PREMIUM_PENDING_GATEWAY_EXPIRY_HOURS',24),
     'khalti_key'=>env('KHALTI_SECRET_KEY'),
     'esewa_code'=>env('ESEWA_PRODUCT_CODE'),
     'esewa_secret'=>env('ESEWA_SECRET_KEY'),

@@ -40,11 +40,21 @@ class GoogleLoginController extends \App\Http\Controllers\Controller {
             $linked->update(['last_login_at'=>now()]);
             if($linked->mfa_secret)return redirect()->route('learn.mfa.challenge');
             if($intended=LearnerIntendedRedirect::pull($request))return redirect()->to($intended);
-            return redirect()->route($linked->role==='Admin'?'adminDashboard':'learn.account');
+            return redirect()->route($this->landingRoute($linked));
         }
         if(User::emailTakenByAnother($google->getEmail()))return redirect()->route('learn.login')->with('error',__('An account already uses this email. Sign in with your password, then connect Google in Account settings.'));
         $request->session()->put('google_signup',['id'=>$google->getId(),'email'=>User::normalizeEmail($google->getEmail()),'name'=>Str::limit($google->getName() ?: 'Learner',100,''),'expires'=>time()+600]);
         return redirect()->route('learn.google.finish');
+    }
+    // Mirror password login: Admins to the admin dashboard, school
+    // staff to their school dashboard (centre when their school is
+    // not Approved yet, where the dashboard would refuse them),
+    // everyone else to the learner account.
+    private function landingRoute(User $user):string {
+        if($user->role==='Admin')return 'adminDashboard';
+        if($user->schoolMembershipsForStaff()->whereHas('school',fn($q)=>$q->where('status','Approved'))->exists())return 'learn.school.dashboard';
+        if($user->schoolMembershipsForStaff()->exists())return 'learn.school.centre';
+        return 'learn.account';
     }
     public function finishForm(Request $request) {
         $data=$request->session()->get('google_signup');abort_unless($data && $data['expires']>=time(),419);

@@ -21,6 +21,7 @@ class ExpireSchoolEnrollments extends Command {
                     if ($this->option('dry-run')) return;
                     $current->update(['enrollment_status' => 'Ended']);
                     SchoolEnrollment::detachFutureBatches($current->driving_school_id, $current->user_id);
+                    SchoolEnrollment::cancelFutureLearnerHolds($current->driving_school_id, $current->user_id);
                 });
             });
         $this->info(($this->option('dry-run') ? 'Eligible: ' : 'Ended: ').$count.' enrolments.');

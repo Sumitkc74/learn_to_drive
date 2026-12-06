@@ -33,6 +33,7 @@ class DrivingSchoolController extends Controller
 
     public function store(Request $request)
     {
+        if (is_string($request->input('owner_email'))) $request->merge(['owner_email' => User::normalizeEmail($request->input('owner_email'))]);
         $data = $request->validate($this->rules() + ['owner_email' => ['nullable', 'email', 'max:255'], 'logo' => SchoolMedia::logoRules()] + SchoolMedia::galleryRules());
         $school = DB::transaction(function () use ($data, $request) {
             // The owner is optional: an admin-curated listing (e.g. a real
@@ -40,8 +41,8 @@ class DrivingSchoolController extends Controller
             // an owner can be attached later when the school joins.
             $owner = null;
             if (!empty($data['owner_email'])) {
-                $owner = User::where('email', $data['owner_email'])->where('is_active', true)
-                    ->where('role', '!=', 'Admin')->lockForUpdate()->first();
+                $owner = User::whereRaw('LOWER(email) = ?', [$data['owner_email']])->where('is_active', true)
+                    ->where('role', '!=', 'Admin')->orderBy('id')->lockForUpdate()->first();
                 if (!$owner) {
                     throw ValidationException::withMessages(['owner_email' => __('Choose an existing active non-admin account.')]);
                 }
@@ -69,6 +70,7 @@ class DrivingSchoolController extends Controller
 
     public function update(Request $request, DrivingSchool $school)
     {
+        if (is_string($request->input('owner_email'))) $request->merge(['owner_email' => User::normalizeEmail($request->input('owner_email'))]);
         $data = $request->validate($this->rules() + ['status' => ['required', Rule::in(['Pending', 'Approved', 'Suspended'])], 'owner_email' => ['nullable', 'email', 'max:255'], 'logo' => SchoolMedia::logoRules(), 'remove_logo' => ['nullable', 'boolean'], 'remove_gallery' => ['nullable', 'array'], 'remove_gallery.*' => ['integer'], 'confirm_shrink' => ['nullable', 'boolean']] + SchoolMedia::galleryRules());
         DB::transaction(function () use ($request, $school, $data) {
             $school = DrivingSchool::whereKey($school->id)->lockForUpdate()->firstOrFail();
@@ -77,8 +79,8 @@ class DrivingSchoolController extends Controller
             // through the transfer flow, not this form.
             $owner = null;
             if (!empty($data['owner_email'])) {
-                $owner = User::where('email', $data['owner_email'])->where('is_active', true)
-                    ->where('role', '!=', 'Admin')->lockForUpdate()->first();
+                $owner = User::whereRaw('LOWER(email) = ?', [$data['owner_email']])->where('is_active', true)
+                    ->where('role', '!=', 'Admin')->orderBy('id')->lockForUpdate()->first();
                 if (!$owner) {
                     throw ValidationException::withMessages(['owner_email' => __('Choose an existing active non-admin account.')]);
                 }

@@ -21,14 +21,36 @@ class LessonWaitlist {
         if (DB::table('lesson_bookings')->where('driving_lesson_id', $lesson)
             ->where('status', 'Booked')->exists()) return false;
         if (self::activeOffer($lesson)) return false;
-        $entry = DB::table('lesson_waitlist')->where('driving_lesson_id', $lesson)
+        $entries = DB::table('lesson_waitlist')->where('driving_lesson_id', $lesson)
             ->whereIn('status', ['Waiting', 'Notified'])
-            ->orderBy('queued_at')->orderBy('id')->lockForUpdate()->first();
+            ->orderBy('queued_at')->orderBy('id')->lockForUpdate()->get();
+        // Offer to the earliest waiter who can actually take the seat.
+        // A waiter who is suspended, is the lesson's instructor, is
+        // already booked on it, or is busy at that time is skipped for
+        // this offer but keeps their place in line (status and
+        // queued_at unchanged) for a later freeing. The list is walked
+        // once, so skipped waiters cannot loop the offer.
+        $instructorId = DB::table('lesson_vehicles')->where('id', $row->lesson_vehicle_id)->value('instructor_id');
+        $startsAt = \Carbon\Carbon::parse($row->starts_at);
+        $endsAt = \Carbon\Carbon::parse($row->ends_at);
+        $entry = null;
+        foreach ($entries as $candidate) {
+            if ((int) $candidate->user_id === (int) $instructorId) continue;
+            if (!DB::table('users')->where('id', $candidate->user_id)->where('is_active', true)->exists()) continue;
+            if (DB::table('lesson_bookings')->where('driving_lesson_id', $lesson)
+                ->where('learner_id', $candidate->user_id)->where('status', 'Booked')->exists()) continue;
+            // learnerBusy takes the shared advisory lock; we already
+            // hold the lesson row lock, the same order the booking
+            // flow uses (lesson lock, then Availability).
+            if (Availability::learnerBusy((int) $candidate->user_id, $startsAt, $endsAt,
+                ['excludeLessonId' => $lesson])) continue;
+            $entry = $candidate;
+            break;
+        }
         if (!$entry) return false;
         // The hold never outlives the lesson: booking closes at the
         // start time, so a same-day release quotes the earlier of
         // 24 hours and the lesson start.
-        $startsAt = \Carbon\Carbon::parse($row->starts_at);
         $until = now()->addHours(self::HOLD_HOURS);
         if ($startsAt->lt($until)) $until = $startsAt;
         DB::table('lesson_waitlist')->where('id', $entry->id)->update(['status' => 'Offered', 'held_until' => $until, 'updated_at' => now()]);

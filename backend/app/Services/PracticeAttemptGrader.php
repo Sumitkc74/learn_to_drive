@@ -11,6 +11,14 @@ use Illuminate\Validation\ValidationException;
  */
 class PracticeAttemptGrader
 {
+    // Answers submitted with a late mock submit/saveDraft are only
+    // honoured within this grace window after expiry (clock skew and
+    // an in-flight/slow request; a submit one minute late has always
+    // been graded). Later than that, only the draft saved before
+    // expiry is graded, so extra time cannot be bought by simply
+    // not submitting.
+    public const LATE_SUBMIT_GRACE_SECONDS = 120;
+
     /** Snapshot entries must carry everything grading/display needs. */
     public function assertSnapshot($attempt): void
     {
@@ -73,7 +81,8 @@ class PracticeAttemptGrader
                 || !$attempt->expires_at || !$attempt->expires_at->isPast()) {
                 return false;
             }
-            $answers = array_replace($attempt->answers ?? [], $extraAnswers);
+            $withinGrace = now()->lte($attempt->expires_at->copy()->addSeconds(self::LATE_SUBMIT_GRACE_SECONDS));
+            $answers = array_replace($attempt->answers ?? [], $withinGrace ? $extraAnswers : []);
             $this->complete($attempt, $answers, true, $attempt->expires_at);
             return true;
         });

@@ -47,11 +47,15 @@ class PremiumGateway {
         // old fall-through treated them as eSewa), and a Rejected,
         // Refunded, RefundRequested, or failed payment must not be
         // re-granted by a later verify call.
-        if(!in_array($p->gateway,['khalti','esewa'],true) || $p->status!=='Pending')return false;
-        if($p->live!==(bool)config('payments.live'))throw new \RuntimeException('Environment mismatch.');
-        if(!$p->live && app()->environment('production'))throw new \RuntimeException('Test checkout is disabled in production.');
+        // An Expired checkout may still have been paid late, so it
+        // stays verifiable. Verification uses the payment's stored
+        // live flag, never the current config: flipping test/live
+        // or turning payments off must not strand an already-paid
+        // learner (starting a new checkout stays gated by ready()).
+        if(!in_array($p->gateway,['khalti','esewa'],true) || !in_array($p->status,['Pending','Expired'],true))return false;
         if($p->gateway==='khalti'){
             if(!$p->provider_id)return false;
+            if(!config('payments.khalti_key'))throw new \RuntimeException('Verification unavailable.');
             $r=$this->http()->withHeaders(['Authorization'=>'Key '.config('payments.khalti_key')])->post($this->khaltiBase($p->live).'/epayment/lookup/',['pidx'=>$p->provider_id]);
             if(!$r->successful())throw new \RuntimeException('Lookup failed.');
             $d=$r->json();
@@ -59,6 +63,7 @@ class PremiumGateway {
             if((string)($d['total_amount'] ?? '')!==(string)$p->amount_paisa)throw new \RuntimeException('Amount mismatch.');
             $transaction=$d['transaction_id'] ?? null;
         }else{
+            if(!$p->merchant)throw new \RuntimeException('Verification unavailable.');
             $base=$p->live?'https://epay.esewa.com.np':'https://rc.esewa.com.np';
             $r=$this->http()->get($base.'/api/epay/transaction/status/',['product_code'=>$p->merchant,'total_amount'=>number_format($p->amount_paisa/100,2,'.',''),'transaction_uuid'=>$p->id]);
             if(!$r->successful())throw new \RuntimeException('Lookup failed.');$d=$r->json();
@@ -70,7 +75,7 @@ class PremiumGateway {
         return DB::transaction(function()use($p,$transaction){
             $payment=PremiumPayment::lockForUpdate()->findOrFail($p->id);
             if($payment->status==='Paid')return true;
-            if(!in_array($payment->gateway,['khalti','esewa'],true) || $payment->status!=='Pending')return false;
+            if(!in_array($payment->gateway,['khalti','esewa'],true) || !in_array($payment->status,['Pending','Expired'],true))return false;
             try { $this->grant($payment,$transaction); }
             catch (\RuntimeException $e) {
                 if ($payment->fresh()->status !== 'RefundRequested') throw $e;
@@ -86,6 +91,13 @@ class PremiumGateway {
         DB::transaction(function()use($p,$transactionId,$actorId){
             $payment=PremiumPayment::lockForUpdate()->findOrFail($p->id);
             if($payment->gateway!=='manual' || $payment->status!=='Pending')throw new \RuntimeException('Only a pending manual payment can be approved.');
+            // A demo submission (live=false, made against the demo
+            // receiving accounts) must not become real Premium once
+            // manual payments go live: real receiving details are
+            // configured (demo mode off) or gateway payments are live.
+            // While demo mode is still on it stays approvable, which
+            // is the simulated flow working as intended.
+            if(!$payment->live && (!config('payments.manual.demo') || config('payments.live')))throw new \RuntimeException('This demo manual payment can no longer be approved now that manual payments are live. Reject it instead.');
             $user=User::lockForUpdate()->findOrFail($payment->user_id);
             // Safest duplicate guard: if a sibling manual payment that
             // was already pending when this one was submitted has since
@@ -115,7 +127,7 @@ class PremiumGateway {
             ->where('id','!=',$payment->id)->where('status','Paid')
             ->where('access_days','<=',0)->exists()){
             $payment->update(['status'=>'RefundRequested','refund_status'=>'duplicate_lifetime',
-                'transaction_id'=>$transaction,'paid_at'=>now()]);
+                'transaction_id'=>$transaction,'paid_at'=>now(),'expired_at'=>null]);
             throw new \RuntimeException('Duplicate lifetime Premium payment recorded for refund.');
         }
         // access_days 0 means lifetime: a 100-year expiry, which
@@ -125,7 +137,7 @@ class PremiumGateway {
             ? ($user->premium_until?->isFuture()?$user->premium_until->copy():now())->addDays($payment->access_days)
             : now()->addYears(100);
         $user->forceFill(['premium_until'=>$until])->save();
-        $payment->update(['status'=>'Paid','transaction_id'=>$transaction,'paid_at'=>now(),'access_until'=>$until]);
+        $payment->update(['status'=>'Paid','transaction_id'=>$transaction,'paid_at'=>now(),'access_until'=>$until,'expired_at'=>null]);
         SchoolNotifications::send($payment->user_id,'Premium access is active. Your study chatbot and revision modules are unlocked.','premium',route('learn.premium'));
     }
 

@@ -17,6 +17,14 @@ class LessonController extends Controller
             ->whereHas('school', fn ($q) => $q->where('status', 'Approved'))->with('school')->get();
     }
 
+    // Ownership of a lesson/request/schedule is not enough: the actor
+    // must still be an Instructor member of that (Approved) school, so
+    // a removed instructor cannot keep acting on stale records.
+    private function requireInstructorAt(Request $request, ?int $schoolId): void
+    {
+        abort_unless($schoolId && $this->schools($request)->contains('driving_school_id', $schoolId), 403);
+    }
+
     public function index(Request $request)
     {
         $schools = $this->schools($request);
@@ -52,8 +60,13 @@ class LessonController extends Controller
 
     public function toggleSchedule(Request $request, int $schedule)
     {
-        $schedule = LessonSchedule::where('instructor_id', $request->user()->id)->findOrFail($schedule);
-        $schedule->update(['active' => !$schedule->active]);
+        $schedule = DB::transaction(function () use ($request, $schedule) {
+            $schedule = LessonSchedule::where('instructor_id', $request->user()->id)
+                ->with('vehicle')->lockForUpdate()->findOrFail($schedule);
+            $this->requireInstructorAt($request, $schedule->vehicle?->driving_school_id);
+            $schedule->update(['active' => !$schedule->active]);
+            return $schedule;
+        });
         // Resuming re-publishes at once instead of waiting for the daily job.
         $count = $schedule->active ? RecurringLessonGenerator::generateFor($schedule) : 0;
         return back()->with('success', $schedule->active
@@ -63,10 +76,14 @@ class LessonController extends Controller
 
     public function destroySchedule(Request $request, int $schedule)
     {
-        $schedule = LessonSchedule::where('instructor_id', $request->user()->id)->findOrFail($schedule);
-        // Already published times stay as ordinary lessons; only future
-        // generation stops.
-        $schedule->delete();
+        DB::transaction(function () use ($request, $schedule) {
+            $schedule = LessonSchedule::where('instructor_id', $request->user()->id)
+                ->with('vehicle')->lockForUpdate()->findOrFail($schedule);
+            $this->requireInstructorAt($request, $schedule->vehicle?->driving_school_id);
+            // Already published times stay as ordinary lessons; only future
+            // generation stops.
+            $schedule->delete();
+        });
         return back()->with('success', __('Recurring schedule deleted. Already published lesson times stay as they are.'));
     }
 
@@ -158,6 +175,7 @@ class LessonController extends Controller
             // on the learner can be taken back by the instructor, so the
             // slot is never stuck on an unanswered proposal.
             $record = $this->pendingRequest($request, $privateRequest, ['Pending', 'PriceProposed']);
+            $this->requireInstructorAt($request, $record->driving_school_id);
             $record->update(['status' => 'Declined', 'decline_reason' => $data['decline_reason'] ?? null]);
             \App\Services\SchoolNotifications::send($record->learner_id, 'Your private session request was declined.');
         });
@@ -168,6 +186,7 @@ class LessonController extends Controller
     {
         DB::transaction(function () use ($request, $lesson) {
             $slot = DrivingLesson::whereHas('vehicle', fn ($q) => $q->where('instructor_id', $request->user()->id))->lockForUpdate()->findOrFail($lesson);
+            $this->requireInstructorAt($request, $slot->vehicle?->driving_school_id);
             \App\Services\LessonCancellation::cancel($slot, 'instructor');
         });
         return back()->with('success', __('Lesson cancelled. Affected bookings are marked cancelled.'));

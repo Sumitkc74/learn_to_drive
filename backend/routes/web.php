@@ -61,6 +61,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::delete('/admin/lessons/{lesson}', [LessonController::class, 'cancel'])->whereNumber('lesson')->middleware('throttle:10,1')->name('admin.lessons.cancel');
     Route::get('/admin/lesson-bookings', [LessonController::class, 'bookings'])->name('admin.lesson-bookings.index');
     Route::post('/admin/school-payments/{payment}/refund',[\App\Http\Controllers\Admin\SchoolPaymentController::class,'refund'])->middleware('throttle:5,1')->name('admin.school-payments.refund');
+    Route::post('/admin/school-payments/attempts/{attempt}/refund',[\App\Http\Controllers\Admin\SchoolPaymentController::class,'refundAttempt'])->middleware('throttle:5,1')->name('admin.school-payments.attempt-refund');
     Route::get('/admin/bulk-import', [\App\Http\Controllers\Admin\BulkImportController::class, 'index'])->name('bulkImport');
     Route::get('/admin/bulk-import/{type}/template', [\App\Http\Controllers\Admin\BulkImportController::class, 'template'])->name('bulkImport.template');
     Route::post('/admin/bulk-import/{type}', [\App\Http\Controllers\Admin\BulkImportController::class, 'store'])->middleware('throttle:5,1')->name('bulkImport.store');

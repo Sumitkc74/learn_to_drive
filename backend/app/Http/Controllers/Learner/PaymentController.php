@@ -21,6 +21,9 @@ class PaymentController extends \App\Http\Controllers\Controller {
         // gateway checkout rule.
         if($gateway->hasLifetimePaidPremium($r->user()->id))return redirect()->route('learn.premium')->with('success',__('You already have lifetime Premium access.'));
         try{$accessDays=$gateway->configuredAccessDays();}catch(\Throwable $e){abort(503,__('Manual payment is not available yet.'));}
+        // A stale manual submission expires on access instead of
+        // blocking a new one forever.
+        app(\App\Services\PaymentExpiry::class)->expireStalePremium($r->user()->id,'manual');
         $methods=$this->manualMethods();
         $data=$r->validate([
             'method'=>['required',Rule::in($methods)],
@@ -31,12 +34,13 @@ class PaymentController extends \App\Http\Controllers\Controller {
             'note'=>['nullable','string','max:500'],
         ]);
         $reference=trim($data['reference']);
+        if($this->normalizeReference($reference)==='')throw ValidationException::withMessages(['reference'=>__('Enter the transaction reference from your payment.')]);
         // Fast pre-checks before storing any screenshot; the locked
         // transaction below re-checks them so concurrent submissions
         // cannot create two pending payments or reuse one reference.
         $existing=PremiumPayment::where('user_id',$r->user()->id)->where('gateway','manual')->where('status','Pending')->first();
         if($existing)return redirect()->route('learn.payments.show',$existing)->with('error',__('You already have a manual payment waiting for review.'));
-        if(PremiumPayment::where('provider_id',$reference)->exists())throw ValidationException::withMessages(['reference'=>__('This transaction reference has already been submitted.')]);
+        if($this->referenceTaken($reference))throw ValidationException::withMessages(['reference'=>__('This transaction reference has already been submitted.')]);
         $id=(string)Str::uuid();
         $screenshotPath=null;
         if ($r->hasFile('screenshot')) {
@@ -53,7 +57,7 @@ class PaymentController extends \App\Http\Controllers\Controller {
                 if($gateway->hasLifetimePaidPremium($r->user()->id))throw ValidationException::withMessages(['reference'=>__('You already have lifetime Premium access.')]);
                 $existing=PremiumPayment::where('user_id',$r->user()->id)->where('gateway','manual')->where('status','Pending')->lockForUpdate()->first();
                 if($existing)return $existing;
-                if(PremiumPayment::where('provider_id',$reference)->lockForUpdate()->exists())throw ValidationException::withMessages(['reference'=>__('This transaction reference has already been submitted.')]);
+                if($this->referenceTaken($reference,true))throw ValidationException::withMessages(['reference'=>__('This transaction reference has already been submitted.')]);
                 // Demo (practice) submissions are not live payments;
                 // real receiving details mean real money, so live.
                 return PremiumPayment::create(['id'=>$id,'user_id'=>$r->user()->id,'gateway'=>'manual','live'=>!config('payments.manual.demo'),'amount_paisa'=>config('payments.amount_paisa'),'access_days'=>$accessDays,'provider_id'=>$reference,'manual_method'=>$data['method'],'manual_sender'=>$data['sender'],'manual_sender_name'=>$data['sender_name'],'manual_screenshot_path'=>$screenshotPath,'manual_note'=>$data['note']??null]);
@@ -68,6 +72,20 @@ class PaymentController extends \App\Http\Controllers\Controller {
         }
         return redirect()->route('learn.payments.show',$p)->with('success',__('Manual payment submitted. The admin team will check your payment and activate Premium.'));
     }
+    // References are compared normalized (trimmed, uppercased, spaces
+    // and hyphens removed) across manual payments only, so the same
+    // real transaction cannot be resubmitted as "txn-123", "TXN 123"
+    // and "TXN123". The reference as entered (trimmed) is stored so
+    // the admin can match it against the receiving account statement.
+    private function normalizeReference(?string $reference):string {
+        return strtoupper(preg_replace('/[\s-]+/','',trim((string)$reference)));
+    }
+    private function referenceTaken(string $reference,bool $lock=false):bool {
+        $normalized=$this->normalizeReference($reference);
+        $query=PremiumPayment::where('gateway','manual')->whereNotNull('provider_id');
+        if($lock)$query->lockForUpdate();
+        return $query->pluck('provider_id')->contains(fn($existing)=>$this->normalizeReference($existing)===$normalized);
+    }
     // Only payment methods with receiving details configured are offered.
     public function manualMethods():array {
         $methods=[];
@@ -79,6 +97,9 @@ class PaymentController extends \App\Http\Controllers\Controller {
     public function checkout(Request $r,PremiumGateway $gateway){
         $data=$r->validate(['gateway'=>'required|in:khalti,esewa']);
         abort_unless($gateway->ready($data['gateway']) && (int)config('payments.amount_paisa')>=1000,503,__('This payment option is not configured.'));
+        // Verify-then-expire stale gateway checkouts first: one may
+        // already be paid and grant lifetime access.
+        app(\App\Services\PaymentExpiry::class)->expireStalePremium($r->user()->id,'gateway');
         if($gateway->hasLifetimePaidPremium($r->user()->id))return redirect()->route('learn.premium')->with('success',__('You already have lifetime Premium access.'));
         $p=PremiumPayment::create(['id'=>(string)Str::uuid(),'user_id'=>$r->user()->id,'gateway'=>$data['gateway'],'live'=>config('payments.live'),'merchant'=>$data['gateway']==='esewa'?config('payments.esewa_code'):null,'amount_paisa'=>config('payments.amount_paisa'),'access_days'=>$gateway->configuredAccessDays()]);
         try {

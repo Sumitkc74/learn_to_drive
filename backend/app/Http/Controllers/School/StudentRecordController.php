@@ -18,13 +18,36 @@ class StudentRecordController extends Controller
     }
 
     protected function students(Request $request, int $school, SchoolMembership $member) {
+        $today=now('Asia/Kathmandu')->toDateString();
         return SchoolMembership::where('driving_school_id', $school)->where('role', 'Student')
             ->when($member->role === 'Student', fn($q) => $q->where('user_id', $request->user()->id))
-            ->when($member->role === 'Instructor', fn($q) => $q->whereExists(function($sub) use ($request, $school) {
-                $sub->selectRaw('1')->from('school_batch_members as bm')->join('school_batches as b','b.id','=','bm.school_batch_id')
-                    ->join('school_courses as c','c.id','=','b.school_course_id')->where('c.driving_school_id',$school)
-                    ->where('b.instructor_id',$request->user()->id)->whereColumn('bm.user_id','school_memberships.user_id');
-            }));
+            // Instructor access is current only: the student must be
+            // actively enrolled and in a current (not closed/finished)
+            // batch this instructor teaches. A finished batch roster
+            // or an ended enrollment must not grant access forever.
+            // Owner/Manager keep historical record access (email is
+            // still masked once enrollment ends, see maskEmail()).
+            ->when($member->role === 'Instructor', fn($q) => $q
+                ->where(fn($x) => $x->where('enrollment_status','Active')->orWhereNull('enrollment_status'))
+                ->where(fn($x) => $x->whereNull('enrollment_ends_at')->orWhere('enrollment_ends_at','>',now()))
+                ->whereExists(function($sub) use ($request, $school, $today) {
+                    $sub->selectRaw('1')->from('school_batch_members as bm')->join('school_batches as b','b.id','=','bm.school_batch_id')
+                        ->join('school_courses as c','c.id','=','b.school_course_id')->where('c.driving_school_id',$school)
+                        ->where('b.instructor_id',$request->user()->id)->where('b.closed',false)
+                        ->where(fn($x) => $x->where('b.ends_on','>=',$today)
+                            ->orWhereExists(fn($s) => $s->selectRaw('1')->from('school_class_sessions as cs')
+                                ->whereColumn('cs.school_batch_id','b.id')->where('cs.cancelled',false)
+                                ->where('cs.ends_at','>',now())))
+                        ->whereColumn('bm.user_id','school_memberships.user_id');
+                }));
+    }
+
+    // Email is only returned for a currently enrolled student, and
+    // never to an Instructor (matching the school dashboard).
+    protected function maskEmail(SchoolMembership $membership, SchoolMembership $member, Request $request): void {
+        $canSee=$membership->isEnrollmentActive()
+            && (in_array($member->role,['Owner','Manager'],true) || $membership->user_id===$request->user()->id);
+        if(!$canSee && $membership->user) $membership->user->email=null;
     }
 
     public function index(Request $request, int $school) {
@@ -32,9 +55,13 @@ class StudentRecordController extends Controller
         $filters=$request->validate(['q'=>'nullable|string|max:100','result'=>'nullable|in:'.implode(',',self::RESULTS),
             'date_from'=>'nullable|date_format:Y-m-d','date_to'=>'nullable|date_format:Y-m-d'.($request->filled('date_from')?'|after_or_equal:date_from':'')]);
         $studentQuery=$this->students($request,$school,$member)
-            ->when($filters['q']??null,fn($q,$term)=>$q->whereHas('user',fn($u)=>$u->where(fn($x)=>$x->where('name','like','%'.$term.'%')->orWhere('email','like','%'.$term.'%'))))
+            // Instructors never see emails, so they cannot search by
+            // email either (that would leak it by oracle).
+            ->when($filters['q']??null,fn($q,$term)=>$q->whereHas('user',fn($u)=>$u->where(fn($x)=>$x->where('name','like','%'.$term.'%')
+                ->when($member->role!=='Instructor',fn($y)=>$y->orWhere('email','like','%'.$term.'%')))))
             ->orderBy('id');
         $students=(clone $studentQuery)->with('user:id,name,email')->paginate(20)->withQueryString();
+        $students->getCollection()->each(fn($membership)=>$this->maskEmail($membership,$member,$request));
         $schedule=DB::table('school_student_exams as e')->join('users as u','u.id','=','e.user_id')
             ->where('e.driving_school_id',$school)->whereIn('e.user_id',(clone $studentQuery)->select('user_id'))
             ->when($filters['result']??null,fn($q,$result)=>$q->where('e.result',$result))
@@ -50,7 +77,9 @@ class StudentRecordController extends Controller
 
     public function show(Request $request,int $school,int $student) {
         $member=$this->member($request,$school);
-        $student=$this->students($request,$school,$member)->with('user:id,name,email')->where('user_id',$student)->firstOrFail()->user;
+        $membership=$this->students($request,$school,$member)->with('user:id,name,email')->where('user_id',$student)->firstOrFail();
+        $this->maskEmail($membership,$member,$request);
+        $student=$membership->user;
         $exams=DB::table('school_student_exams')->where('driving_school_id',$school)->where('user_id',$student->id)->orderByDesc('exam_date')->orderByDesc('id')->paginate(15)->withQueryString();
         $exams->getCollection()->transform(fn($exam)=>$this->normalizeExam($exam));
         $licences=DB::table('school_student_licences')->where('driving_school_id',$school)->where('user_id',$student->id)->orderBy('category')->get();

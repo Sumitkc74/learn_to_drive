@@ -6,6 +6,7 @@ use App\Models\SupportTicket;
 use App\Support\AdminTable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 class SupportController extends Controller
@@ -50,6 +51,18 @@ class SupportController extends Controller
         // Tickets outlive deleted accounts ("Former user"); notifying a
         // deleted user_id would violate the notifications foreign key.
         if (!empty($data['message']) && $ticket->user_id && \App\Models\User::whereKey($ticket->user_id)->exists()) \App\Services\SchoolNotifications::send($ticket->user_id, 'The admin team replied to your support request.', 'ticket', route('learn.support.show', $ticket));
+        // A public request (e.g. data deletion) has no account to
+        // notify in-app, so the reply goes to the requester by email.
+        // Status-only updates send nothing.
+        if (!empty($data['message']) && !$ticket->user_id && $ticket->requester_email && filter_var($ticket->requester_email, FILTER_VALIDATE_EMAIL)) {
+            try {
+                Mail::to($ticket->requester_email)->send(new \App\Mail\SupportTicketReply($ticket, $data['message']));
+            } catch (\Throwable $e) {
+                // The reply is already saved; a mail failure must not
+                // fail the update and invite a duplicate reply.
+                report($e);
+            }
+        }
         return back()->with('success', 'Support ticket updated.');
     }
 }

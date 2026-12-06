@@ -204,6 +204,25 @@ class PrivateLessonController extends Controller
             if ($record->status !== 'PriceProposed') {
                 throw ValidationException::withMessages(['request' => __('This request is no longer waiting for a price decision.')]);
             }
+            // Re-check the offering at accept time: the school,
+            // instructor, vehicle, or booking mode may have changed
+            // since the price was proposed.
+            $school = \App\Models\DrivingSchool::whereKey($record->driving_school_id)->lockForUpdate()->first();
+            if (!$school || $school->status !== 'Approved') {
+                throw ValidationException::withMessages(['request' => __('This school is no longer available. Please send a new request.')]);
+            }
+            // A practice request confirmed after the flip stays a
+            // labelled practice booking (stored mode); it creates its
+            // own lesson rather than taking live inventory.
+            $instructor = User::whereKey($record->instructor_id)->first();
+            if (!$instructor || !$instructor->is_active
+                || !$instructor->schoolMemberships()->where('role', 'Instructor')->where('driving_school_id', $school->id)->exists()) {
+                throw ValidationException::withMessages(['request' => __('This instructor no longer teaches at this school. Please send a new request.')]);
+            }
+            $vehicle = LessonVehicle::whereKey($record->lesson_vehicle_id)->lockForUpdate()->first();
+            if (!$vehicle || $vehicle->driving_school_id !== $school->id || $vehicle->instructor_id !== $record->instructor_id) {
+                throw ValidationException::withMessages(['request' => __('This vehicle is no longer available for this session. Please send a new request.')]);
+            }
             $start = $record->starts_at->copy()->utc();
             $end = $start->copy()->addMinutes((int) $record->duration_minutes);
             if (!$start->isFuture()) {

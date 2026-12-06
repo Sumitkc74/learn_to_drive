@@ -34,7 +34,7 @@ class PracticeController extends \App\Http\Controllers\Controller {
         if($questions->isEmpty())return back()->withErrors(['practice'=>__('No questions match this topic and language. Try another selection.')])->withInput();
         // Snapshot everything show/grade needs (including the image URL):
         // later edits, archival or deletion must not brick the attempt.
-        $snapshot=$questions->map(fn($q)=>['id'=>$q->id,'hash'=>hash('sha256',json_encode($q->only(['question','option1','option2','option3','option4','correctOption','explanation']))),'text'=>$q->question,'options'=>['A'=>$q->option1,'B'=>$q->option2,'C'=>$q->option3,'D'=>$q->option4],'correct'=>$q->correctOption,'explanation'=>$q->explanation,'image_url'=>$q->image_url])->all();
+        $snapshot=$questions->map(fn($q)=>['id'=>$q->id,'hash'=>hash('sha256',json_encode($q->only(['question','option1','option2','option3','option4','correctOption','explanation']))),'text'=>$q->question,'options'=>['A'=>$q->option1,'B'=>$q->option2,'C'=>$q->option3,'D'=>$q->option4],'correct'=>$q->correctOption,'explanation'=>$q->explanation,'image_url'=>$q->image_url,'image_media_id'=>$q->getFirstMedia('question-images')?->id])->all();
         $attempt=LearnerPracticeAttempt::create(['user_id'=>$request->user()->id,'questions'=>$snapshot,'mode'=>$data['mode'] ?? 'practice','expires_at'=>($data['mode'] ?? '')==='mock'?now()->addMinutes(30):now()->addHours(2)]);
         if($request->expectsJson())return $this->show($request,$attempt->id);
         return redirect()->route('learn.practice.attempt',$attempt);
@@ -51,10 +51,13 @@ class PracticeController extends \App\Http\Controllers\Controller {
         // Display from the snapshot; legacy snapshots without an image URL
         // fall back to the live question's image when it still exists.
         $legacyIds=collect($attempt->questions)->filter(fn($q)=>!array_key_exists('image_url',$q))->pluck('id');
-        $liveImages=$legacyIds->isEmpty()?collect():Question::withTrashed()->whereIn('id',$legacyIds)->get()->mapWithKeys(fn($q)=>[$q->id=>$q->image_url]);
+        // Point legacy snapshots at the published route (not the admin
+        // review route image_url yields once unpublished): the media
+        // controller serves it to the attempt owner from the snapshot.
+        $liveImages=$legacyIds->isEmpty()?collect():Question::withTrashed()->whereIn('id',$legacyIds)->get()->mapWithKeys(fn($q)=>[$q->id=>($m=$q->getFirstMedia('question-images'))?route('media.published',$m->id):null]);
         $questions=collect($attempt->questions)->mapWithKeys(fn($q)=>[$q['id'] => (object)['image_url'=>$q['image_url'] ?? $liveImages->get($q['id'])]]);
         if($request->expectsJson())return response()->json(['data'=>[
-            'id'=>$attempt->id,'mode'=>$attempt->mode,'questions'=>collect($attempt->questions)->map(fn($q)=>array_merge($attempt->completed_at?$q:collect($q)->except(['correct','explanation','hash'])->all(),['image_url'=>$questions[$q['id']]->image_url]))->values(),
+            'id'=>$attempt->id,'mode'=>$attempt->mode,'questions'=>collect($attempt->questions)->map(fn($q)=>array_merge($attempt->completed_at?$q:collect($q)->except(['correct','explanation','hash','image_media_id'])->all(),['image_url'=>$questions[$q['id']]->image_url]))->values(),
             'answers'=>(object)($attempt->answers ?? []),'score'=>$attempt->completed_at?$attempt->score:null,
             'completed_at'=>$attempt->completed_at,'expires_at'=>$attempt->expires_at,'server_time'=>now()->toIso8601String(),
         ]]);
@@ -63,8 +66,9 @@ class PracticeController extends \App\Http\Controllers\Controller {
     public function submit(Request $request,int $id){
         $data=$request->validate(['answers'=>['required','array','max:25'],'answers.*'=>['required','in:A,B,C,D']]);
         $attempt=LearnerPracticeAttempt::where('user_id',$request->user()->id)->findOrFail($id);
-        // A late mock submit still grades the submitted answers instead of
-        // discarding them; completed_at stays the expiry time.
+        // A late mock submit grades the submitted answers only within
+        // the grader's grace window; after that the saved draft is
+        // graded. completed_at stays the expiry time either way.
         if(!$attempt->completed_at && $attempt->mode==='mock' && $attempt->expires_at->isPast()) {
             app(PracticeAttemptGrader::class)->finalizeExpiredMock($attempt->id,$data['answers']);
         } else {

@@ -220,40 +220,6 @@ class AuthController extends GetxController {
     }
   }
 
-  Future<void> updateProfile({
-    required String name,
-    required String email,
-    required String phoneNumber,
-    required String profileImage,
-  }) async {
-    if (name.isNotEmpty &&
-        email.isNotEmpty &&
-        phoneNumber.isNotEmpty &&
-        profileImage.isNotEmpty) {
-      http.Response response = await _request(
-        () => AuthServicesRepo.updateProfile(
-          name,
-          email,
-          phoneNumber,
-          profileImage,
-        ),
-      );
-      Map responseMap = jsonDecode(response.body);
-      if (response.statusCode == 200 && responseMap['status'] != false) {
-        Get.back();
-        Get.snackbar(
-          "Success",
-          responseMap["message"],
-          backgroundColor: Colors.green,
-        );
-      } else {
-        Get.snackbar("Failed", responseMap["message"]);
-      }
-    } else {
-      Get.snackbar("Failed", 'Enter all the required fields');
-    }
-  }
-
   Future<void> forgotPassword({required String email}) async {
     if (email.isNotEmpty) {
       http.Response response = await _request(
