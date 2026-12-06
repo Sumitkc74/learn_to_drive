@@ -9,6 +9,7 @@ use App\Models\LessonVehicle;
 use App\Models\SchoolLessonPayment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -148,6 +149,69 @@ class AdminLessonsTest extends TestCase
             route('admin.schools.index', ['status' => 'Pending']),
             route('admin.lesson-bookings.index'),
         ], $hrefs);
+    }
+
+    public function test_lessons_list_shows_cancel_action_only_for_scheduled_future_lessons(): void
+    {
+        [, , , , $lesson, , , $cancelledLesson] = $this->setupData();
+
+        $this->actingAs($this->admin())->get(route('admin.lessons.index'))->assertOk()
+            ->assertSee('action="'.route('admin.lessons.cancel', $lesson->id).'"', false)
+            ->assertSee('data-confirm=', false)
+            ->assertDontSee('action="'.route('admin.lessons.cancel', $cancelledLesson->id).'"', false);
+    }
+
+    public function test_admin_cancel_cancels_booking_waitlist_and_notifies_everyone(): void
+    {
+        [$learner, $instructor, , , $lesson, $booking] = $this->setupData();
+        $payment = new SchoolLessonPayment(['lesson_booking_id' => $booking->id, 'amount_paisa' => 150000, 'gateway' => 'khalti', 'live' => false, 'status' => 'Paid']);
+        $payment->id = (string) Str::uuid();
+        $payment->save();
+        $waiting = User::factory()->create(['is_active' => true]);
+        $offered = User::factory()->create(['is_active' => true]);
+        DB::table('lesson_waitlist')->insert([
+            ['driving_lesson_id' => $lesson->id, 'user_id' => $waiting->id, 'status' => 'Waiting', 'held_until' => null, 'created_at' => now(), 'updated_at' => now()],
+            ['driving_lesson_id' => $lesson->id, 'user_id' => $offered->id, 'status' => 'Offered', 'held_until' => now()->addDay(), 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $this->actingAs($this->admin())->delete(route('admin.lessons.cancel', $lesson->id))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'Lesson cancelled. Affected bookings are marked cancelled.');
+
+        $this->assertTrue($lesson->fresh()->cancelled);
+        $this->assertSame('Cancelled', $booking->fresh()->status);
+        $this->assertNull($booking->fresh()->active_lesson_id);
+        $this->assertSame('RefundRequested', $payment->fresh()->status);
+        $this->assertSame(['Cancelled', 'Cancelled'], DB::table('lesson_waitlist')->where('driving_lesson_id', $lesson->id)->orderBy('id')->pluck('status')->all());
+        $this->assertDatabaseHas('school_notifications', ['user_id' => $learner->id, 'message' => 'An administrator cancelled your driving lesson. Check your booking and any refund status.']);
+        $this->assertDatabaseHas('school_notifications', ['user_id' => $waiting->id, 'message' => 'A lesson on your waitlist was cancelled by an administrator.']);
+        $this->assertDatabaseHas('school_notifications', ['user_id' => $offered->id, 'message' => 'A lesson on your waitlist was cancelled by an administrator.']);
+        $this->assertDatabaseHas('school_notifications', ['user_id' => $instructor->id, 'message' => 'An administrator cancelled one of your driving lessons.']);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'lesson.cancelled', 'subject_id' => $lesson->id]);
+
+        // A repeat cancel is a no-op: no duplicate notifications.
+        $count = DB::table('school_notifications')->count();
+        $this->delete(route('admin.lessons.cancel', $lesson->id))
+            ->assertSessionHas('success', 'This lesson is already cancelled.');
+        $this->assertSame($count, DB::table('school_notifications')->count());
+    }
+
+    public function test_admin_cannot_cancel_a_past_lesson(): void
+    {
+        [, , , $vehicle] = $this->setupData();
+        $past = DrivingLesson::create(['lesson_vehicle_id' => $vehicle->id, 'starts_at' => now()->subHour(), 'ends_at' => now(), 'price_npr' => 1500, 'meeting_point' => 'Past Gate']);
+
+        $this->actingAs($this->admin())->delete(route('admin.lessons.cancel', $past->id))->assertStatus(422);
+        $this->assertFalse($past->fresh()->cancelled);
+    }
+
+    public function test_admin_cancel_is_admin_only(): void
+    {
+        [, , , , $lesson] = $this->setupData();
+        $user = User::factory()->create(['is_active' => true]);
+
+        $this->actingAs($user)->delete(route('admin.lessons.cancel', $lesson->id))->assertForbidden();
+        $this->assertFalse($lesson->fresh()->cancelled);
     }
 
     public function test_admin_search_finds_lessons_and_bookings_pages(): void

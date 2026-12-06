@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\DrivingLesson;
 use App\Models\DrivingSchool;
 use App\Models\LessonBooking;
+use App\Services\LessonCancellation;
 use App\Support\AdminTable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class LessonController extends Controller
 {
@@ -32,6 +35,29 @@ class LessonController extends Controller
         );
 
         return view('admin.lessons.index', compact('lessons', 'schools'));
+    }
+
+    // Same cancellation the instructor action runs (bookings, refund
+    // state, waitlist, notifications), for lessons an admin must remove
+    // when the instructor cannot.
+    public function cancel(Request $request, int $lesson)
+    {
+        $cancelled = DB::transaction(function () use ($request, $lesson) {
+            $slot = DrivingLesson::with('vehicle.school')->lockForUpdate()->findOrFail($lesson);
+            if (! LessonCancellation::cancel($slot, 'admin')) {
+                return false;
+            }
+            AuditLog::create(['actor_id' => $request->user()->id, 'event' => 'lesson.cancelled',
+                'subject_type' => DrivingLesson::class, 'subject_id' => $slot->id,
+                'subject_label' => $slot->vehicle?->school?->name,
+                'old_values' => ['cancelled' => false], 'new_values' => ['cancelled' => true]]);
+
+            return true;
+        });
+
+        return back()->with('success', $cancelled
+            ? __('Lesson cancelled. Affected bookings are marked cancelled.')
+            : __('This lesson is already cancelled.'));
     }
 
     public function bookings(Request $request)

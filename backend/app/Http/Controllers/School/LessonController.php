@@ -168,17 +168,7 @@ class LessonController extends Controller
     {
         DB::transaction(function () use ($request, $lesson) {
             $slot = DrivingLesson::whereHas('vehicle', fn ($q) => $q->where('instructor_id', $request->user()->id))->lockForUpdate()->findOrFail($lesson);
-            abort_unless($slot->starts_at->isFuture(), 422);
-            $slot->update(['cancelled' => true]);
-            foreach(DB::table('lesson_waitlist')->where('driving_lesson_id',$slot->id)->whereIn('status',['Waiting','Notified','Offered'])->get() as $entry)
-                \App\Services\SchoolNotifications::send($entry->user_id,'A lesson on your waitlist was cancelled by the instructor.');
-            DB::table('lesson_waitlist')->where('driving_lesson_id',$slot->id)->update(['status'=>'Cancelled','updated_at'=>now()]);
-            $bookings=$slot->bookings()->where('status','Booked')->lockForUpdate()->get();
-            foreach($bookings as $booking){
-                \App\Models\SchoolLessonPayment::where('lesson_booking_id',$booking->id)->where('status','Paid')->update(['status'=>'RefundRequested']);
-                \App\Services\SchoolNotifications::send($booking->learner_id,'Your instructor cancelled a driving lesson. Check your booking and any refund status.');
-            }
-            $slot->bookings()->where('status', 'Booked')->update(['status' => 'Cancelled', 'active_lesson_id' => null]);
+            \App\Services\LessonCancellation::cancel($slot, 'instructor');
         });
         return back()->with('success', __('Lesson cancelled. Affected bookings are marked cancelled.'));
     }

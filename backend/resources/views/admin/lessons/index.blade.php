@@ -29,7 +29,7 @@
 
         <div class="table-responsive">
             <table class="table table-hover align-middle">
-                <th scope="col"ead>
+                <thead>
                     <tr>
                         <th scope="col">ID</th>
                         <th scope="col">{{ __('School') }}</th>
@@ -41,6 +41,7 @@
                         <th scope="col">{{ __('Price') }}</th>
                         <th scope="col">{{ __('Status') }}</th>
                         <th scope="col">{{ __('Booked by') }}</th>
+                        <th scope="col">{{ __('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -56,9 +57,16 @@
                         <td>Rs {{ number_format($lesson->price_npr) }}</td>
                         <td><span class="badge badge-{{ $lesson->cancelled ? 'danger' : 'success' }}">{{ $lesson->cancelled ? __('Cancelled') : __('Scheduled') }}</span></td>
                         <td>@if($lesson->bookings->first()?->learner){{ $lesson->bookings->first()->learner->name }}<div class="small text-muted">{{ $lesson->bookings->first()->learner->email }}</div>@else<span class="text-muted">{{ __('Available') }}</span>@endif</td>
+                        <td>
+                            @if(!$lesson->cancelled && $lesson->starts_at->isFuture())
+                            <form action="{{ route('admin.lessons.cancel', $lesson->id) }}" method="POST" class="d-inline">@csrf @method('DELETE')<button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="{{ __('Cancel this lesson? Its booking and waitlist are cancelled too, and affected learners are notified.') }}" data-confirm-label="{{ __('Cancel lesson') }}"><i class="fas fa-ban" aria-hidden="true"></i> {{ __('Cancel lesson') }}</button></form>
+                            @else
+                            <span class="text-muted">—</span>
+                            @endif
+                        </td>
                     </tr>
                     @empty
-                    <tr><td colspan="10" class="text-muted">{{ __('No lessons yet.') }}</td></tr>
+                    <tr><td colspan="11" class="text-muted">{{ __('No lessons yet.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

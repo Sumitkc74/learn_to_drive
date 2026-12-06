@@ -1489,5 +1489,8 @@
   "Accept seat offer": "सिट प्रस्ताव स्वीकार गर्नुहोस्",
   "Reviewing the demo?": "डेमो समीक्षा गर्दै हुनुहुन्छ?",
   "A practice course is kept bookable for reviewers, with simulated payments and no real seat reserved. If the sample data looks used, an administrator can reset it from the admin dashboard.": "समीक्षकहरूका लागि एउटा अभ्यास कोर्स बुक गर्न मिल्ने गरी राखिएको छ, भुक्तानी अनुकरण गरिएको छ र वास्तविक सिट सुरक्षित हुँदैन। नमुना डेटा प्रयोग भइसकेको देखिएमा प्रशासकले एडमिन ड्यासबोर्डबाट रिसेट गर्न सक्छन्।",
-  "See bookable practice courses": "बुक गर्न मिल्ने अभ्यास कोर्सहरू हेर्नुहोस्"
+  "See bookable practice courses": "बुक गर्न मिल्ने अभ्यास कोर्सहरू हेर्नुहोस्",
+  "Actions": "कार्यहरू",
+  "This lesson is already cancelled.": "यो कक्षा पहिले नै रद्द भइसकेको छ।",
+  "Cancel this lesson? Its booking and waitlist are cancelled too, and affected learners are notified.": "यो कक्षा रद्द गर्ने? यसको बुकिङ र प्रतीक्षा सूची पनि रद्द हुन्छन्, र प्रभावित विद्यार्थीहरूलाई जानकारी दिइन्छ।"
 }
