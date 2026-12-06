@@ -100,6 +100,7 @@ Route::prefix('learn')->name('learn.')->group(function () {
         Route::delete('mfa',[\App\Http\Controllers\Learner\MfaController::class,'disable'])->middleware('throttle:5,1,mfa-disable')->name('mfa.disable');
         Route::post('auth/google/connect',[\App\Http\Controllers\Learner\GoogleLoginController::class,'connect'])->middleware('throttle:5,1,google-connect')->name('google.connect');
         Route::delete('auth/google',[\App\Http\Controllers\Learner\GoogleLoginController::class,'disconnect'])->middleware('throttle:5,1,google-connect')->name('google.disconnect');
+        Route::post('settings/phone-number-nudge/dismiss',[\App\Http\Controllers\Learner\SettingsController::class,'dismissPhoneNumberNudge'])->middleware('throttle:10,1')->name('settings.phone-number-nudge.dismiss');
         Route::patch('settings/detail/{field}',[\App\Http\Controllers\Learner\SettingsController::class,'detail'])->middleware('throttle:10,1')->name('settings.detail');
         Route::post('verify-email',[\App\Http\Controllers\Learner\EmailSecurityController::class,'send'])->middleware('throttle:3,1')->name('verification.send');
         Route::get('verify-email/{id}/{hash}',[\App\Http\Controllers\Learner\EmailSecurityController::class,'verify'])->middleware(['signed','throttle:6,1'])->name('verification.verify');

@@ -1497,5 +1497,8 @@
   "Your account is ready. You can sign in with Google.": "खाता तयार छ। Google बाट साइन इन गर्न सक्नुहुन्छ।",
   "Set a password in Account settings before disconnecting Google.": "Google विच्छेद गर्नुअघि खाता सेटिङमा पासवर्ड राख्नुहोस्।",
   "You sign in with Google. Set a password here if you also want email sign-in.": "तपाईं Google बाट साइन इन गर्नुहुन्छ। इमेल साइन-इन पनि चाहनुहुन्छ भने यहाँ पासवर्ड राख्नुहोस्।",
-  "Set a password above before disconnecting Google.": "Google विच्छेद गर्नुअघि माथि पासवर्ड राख्नुहोस्।"
+  "Set a password above before disconnecting Google.": "Google विच्छेद गर्नुअघि माथि पासवर्ड राख्नुहोस्।",
+  "Add your phone number": "आफ्नो फोन नम्बर थप्नुहोस्",
+  "Complete your profile by adding a phone number. You can also do this later in Account settings.": "फोन नम्बर थपेर आफ्नो प्रोफाइल पूरा गर्नुहोस्। यो पछि खाता सेटिङहरूमा पनि गर्न सक्नुहुन्छ।",
+  "Add phone number": "फोन नम्बर थप्नुहोस्"
 }

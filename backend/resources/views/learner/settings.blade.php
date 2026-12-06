@@ -2,6 +2,7 @@
 @section('title',__('Account settings'))
 @section('content')
 <div class="page-heading settings-heading"><p class="eyebrow">{{ __('MAKE YOURSELF AT HOME') }}</p><h1>{{ __('Account settings') }}</h1><p class="lead">{{ __('Your personal details and sign-in security, in one place.') }}</p></div>
+@include('learner.phone-number-nudge')
 <div class="settings-layout">
 <aside class="settings-sidebar">
 <div class="settings-identity"><span class="settings-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name,0,1)) }}</span><strong>{{ $user->name }}</strong><span>{{ __('Member since') }} {{ $user->created_at?->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('M Y') }}</span></div>
@@ -23,7 +24,7 @@
 <div><button class="button">{{ __('Save profile photo') }}</button></div></form></section>
 <section class="card settings-card" id="personal-details" aria-labelledby="profile-title"><div class="settings-section-heading"><span class="badge">{{ __('PROFILE') }}</span><h2 id="profile-title">{{ __('Personal details') }}</h2><p>{{ __('Keep your name and contact information up to date.') }}</p></div>
 @foreach(['name'=>'Full name','email'=>'Email address','phoneNumber'=>'Phone number'] as $field=>$label)
-<details class="settings-detail" @if($errors->has($field) || ($field==='email' && $errors->has('current_password') && old('_edit_field')==='email')) open @endif>
+<details class="settings-detail" @if($errors->has($field) || request()->query('edit')===$field || ($field==='email' && $errors->has('current_password') && old('_edit_field')==='email')) open @endif>
 <summary><span><strong>{{ __($label) }}</strong><span class="setting-value">{{ $user->$field }}</span></span><span class="text-link">{{ __('Edit') }}</span></summary>
 <form class="stack" action="{{ route('learn.settings.detail',$field) }}" method="post">@csrf @method('PATCH')<input type="hidden" name="_edit_field" value="{{ $field }}">
 <label for="edit-{{ $field }}">{{ __($label) }}<input id="edit-{{ $field }}" name="{{ $field }}" type="{{ $field==='email'?'email':'text' }}" value="{{ old($field,$user->$field) }}" required maxlength="{{ $field==='name'?100:($field==='email'?255:10) }}" autocomplete="{{ $field==='phoneNumber'?'tel':$field }}" @if($field==='phoneNumber') pattern="[0-9]{10}" inputmode="tel" @endif></label>

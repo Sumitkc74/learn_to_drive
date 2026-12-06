@@ -17,6 +17,15 @@ class SettingsController extends Controller
         return view('learner.settings', ['user' => $request->user()]);
     }
 
+    public function dismissPhoneNumberNudge(Request $request)
+    {
+        return back()->withCookie(cookie(
+            'phone_number_nudge_dismissed_'.$request->user()->id,
+            '1',
+            60 * 24 * 90
+        ));
+    }
+
     public function profile(Request $request)
     {
         if (is_string($request->input('email'))) {

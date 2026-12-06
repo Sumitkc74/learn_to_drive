@@ -226,3 +226,15 @@ html[data-theme=dark] .notice-row-date,html[data-theme=dark] .notice-row-snippet
 .practice-history-score{display:block;font-size:24px;font-weight:800;color:var(--ink);margin:8px 0 10px}
 .practice-history-bar{display:block;height:8px;background:var(--line);border-radius:5px;overflow:hidden}
 .practice-history-bar>span{display:block;height:100%;background:var(--accent);border-radius:5px}
+
+/* Optional phone-number reminder for profiles without one (see
+   learner.phone-number-nudge). It is deliberately a quiet banner, not a
+   blocking prompt, and can be dismissed for 90 days. */
+.phone-number-nudge{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 24px;padding:22px 24px;background:#fff8c9;border:1px solid #d6b700;border-radius:14px;color:#292929}
+.phone-number-nudge h2{font-size:22px;margin-bottom:6px}
+.phone-number-nudge p{margin-bottom:0;color:#4b5563}
+.phone-number-nudge-actions{display:flex;align-items:center;gap:12px;flex-shrink:0;flex-wrap:wrap}
+.phone-number-nudge-actions form{margin:0}
+html[data-theme=dark] .phone-number-nudge{background:#29323d;border-color:#a38b00;color:#f1f5f9}
+html[data-theme=dark] .phone-number-nudge p{color:#cbd5e1}
+@media(max-width:700px){.phone-number-nudge{align-items:stretch;flex-direction:column;padding:20px}.phone-number-nudge-actions{align-items:stretch}.phone-number-nudge-actions .button{flex:1}.phone-number-nudge-actions form{flex:1}.phone-number-nudge-actions form .button{width:100%}}

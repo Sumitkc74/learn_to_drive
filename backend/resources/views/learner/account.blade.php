@@ -2,6 +2,7 @@
 @section('title',__('My learning'))
 @section('content')
 <div class="page-heading"><p class="eyebrow">{{ __('MY LEARNING') }}</p><h1>{{ __('Hello,') }} {{ auth()->user()->name }}.</h1><p class="lead">{{ __('Keep taking small steps forward.') }}</p></div>
+@include('learner.phone-number-nudge')
 <section class="card next-step" aria-labelledby="next-step-title"><h2 id="next-step-title">{{ __('Recommended next step') }}</h2><p>{{ __($nextStep['reason'],['topic'=>$nextStep['topic'] ?? '']) }}</p><a class="button" href="{{ $nextStep['url'] }}">{{ __($nextStep['label']) }}</a></section>
 <section class="card" aria-labelledby="enrollment-title"><h2 id="enrollment-title">{{ __('School enrollment') }}</h2>
 @forelse($enrollments as $enrollment)

@@ -56,4 +56,41 @@ class LearnerSettingsTest extends TestCase
         $this->assertTrue(Hash::check($data['password'],$user->fresh()->password));
         $this->assertFalse(Hash::check('password',$user->fresh()->password));
     }
+
+    public function test_phone_number_nudge_is_shown_until_phone_is_added_or_dismissed(): void
+    {
+        $user=User::factory()->create(['is_active'=>true,'phoneNumber'=>null]);
+        $this->actingAs($user);
+
+        $phoneFieldUrl=route('learn.settings',['edit'=>'phoneNumber']).'#edit-phoneNumber';
+        $this->get(route('learn.account'))->assertOk()
+            ->assertSee('Add your phone number')
+            ->assertSee('Complete your profile by adding a phone number. You can also do this later in Account settings.')
+            ->assertSee('href="'.$phoneFieldUrl.'"',false)
+            ->assertSee('action="'.route('learn.settings.phone-number-nudge.dismiss').'"',false)
+            ->assertSee('Not now');
+        $this->get(route('learn.settings'))->assertOk()->assertSee('Add your phone number');
+        $this->get($phoneFieldUrl)->assertOk()
+            ->assertSee('<details class="settings-detail"  open >',false)
+            ->assertSee('id="edit-phoneNumber"',false);
+        $this->withSession(['learner_locale'=>'ne'])->get(route('learn.account'))->assertOk()
+            ->assertSee('आफ्नो फोन नम्बर थप्नुहोस्')
+            ->assertSee('फोन नम्बर थपेर आफ्नो प्रोफाइल पूरा गर्नुहोस्। यो पछि खाता सेटिङहरूमा पनि गर्न सक्नुहुन्छ।')
+            ->assertSee('फोन नम्बर थप्नुहोस्')
+            ->assertSee('अहिले होइन');
+
+        $cookie='phone_number_nudge_dismissed_'.$user->id;
+        $this->from(route('learn.account'))
+            ->post(route('learn.settings.phone-number-nudge.dismiss'))
+            ->assertRedirect(route('learn.account'))
+            ->assertCookie($cookie,'1');
+        $this->withCookie($cookie,'1')->get(route('learn.account'))->assertOk()
+            ->assertDontSee('Add your phone number');
+        $this->withCookie($cookie,'1')->get(route('learn.settings'))->assertOk()
+            ->assertDontSee('Add your phone number');
+
+        $user->forceFill(['phoneNumber'=>'9800000000'])->save();
+        $this->get(route('learn.account'))->assertOk()->assertDontSee('Add your phone number');
+        $this->get(route('learn.settings'))->assertOk()->assertDontSee('Add your phone number');
+    }
 }
