@@ -1,5 +1,21 @@
 <?php
 
+// All persistent files live on Cloudflare R2: the public bucket
+// (AWS_BUCKET) for media, the private bucket
+// (AWS_LEARNING_CONTENT_BUCKET) for protected/learning/payment files.
+// Local disks are a dev/test fallback only — in production a missing
+// R2 configuration must fail loudly instead of silently writing to
+// Render's ephemeral disk, where deploys wipe the files.
+$r2Configured = env('AWS_BUCKET') && env('AWS_LEARNING_CONTENT_BUCKET')
+    && env('AWS_ACCESS_KEY_ID') && env('AWS_SECRET_ACCESS_KEY') && env('AWS_ENDPOINT');
+if (env('APP_ENV') === 'production' && !$r2Configured) {
+    throw new RuntimeException(
+        'R2 storage is not configured: set AWS_BUCKET, AWS_LEARNING_CONTENT_BUCKET, '
+        .'AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_ENDPOINT. '
+        .'Refusing to fall back to the ephemeral local disk in production.'
+    );
+}
+
 return [
 
     /*
@@ -13,7 +29,7 @@ return [
     |
     */
 
-    'default' => env('FILESYSTEM_DISK', 'local'),
+    'default' => env('FILESYSTEM_DISK') ?: (env('AWS_BUCKET') ? 's3' : 'local'),
 
     /*
     |--------------------------------------------------------------------------

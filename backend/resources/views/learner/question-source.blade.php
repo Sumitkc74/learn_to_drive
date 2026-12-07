@@ -1,1 +1,1 @@
-<p class="muted">{{ __('Practice questions are written for this app from publicly available driving guides and the exam syllabus topics — they are not the official question bank.') }}</p>
+<p class="muted">{{ __('Official pool questions come from the Department of Transport Management 2082-83 question collection (dotm.gov.np). Other practice questions are written for this app from publicly available driving guides and the exam syllabus topics. Learn to Drive is not endorsed by DoTM.') }}</p>

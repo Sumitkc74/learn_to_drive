@@ -32,29 +32,32 @@ class RealContentSeederTest extends TestCase
         $this->seed(RealContentSeeder::class);
         $this->assertSame($first, $this->counts(), 'Seeding twice must not duplicate rows.');
 
-        $this->assertSame(0, Question::where('status', '!=', 'Published')->count());
+        // App-written questions are all Published; official sign-image
+        // questions seed as Draft (no diagram attached yet).
+        $this->assertSame(0, Question::whereNull('source')->where('status', '!=', 'Published')->count());
         $this->assertSame(0, Question::whereNotIn('correctOption', ['A', 'B', 'C', 'D'])->count());
-        $this->assertSame(0, Question::whereNotIn('category', ['General', 'Road Signs', 'Traffic Rules', 'Road Safety', 'Vehicle Knowledge'])->count());
+        $this->assertSame(0, Question::whereNull('source')->whereNotIn('category', ['General', 'Road Signs', 'Traffic Rules', 'Road Safety', 'Vehicle Knowledge'])->count());
         $this->assertSame(0, Question::whereNull('explanation')->orWhere('explanation', '')->count());
 
         // The bank is bilingual: 44 English questions plus their 44 Nepali
         // translations, one-to-one per category, all Published, plus 15
         // traffic-sign questions (official sign diagram attached as media)
         // in each language.
-        $this->assertSame(118, $first['questions']);
-        $this->assertSame(59, Question::where('language', 'en')->count());
-        $this->assertSame(59, Question::where('language', 'ne')->count());
+        $this->assertSame(1118, $first['questions']);
+        $this->assertSame(118, Question::whereNull('source')->count());
+        $this->assertSame(59, Question::whereNull('source')->where('language', 'en')->count());
+        $this->assertSame(59, Question::whereNull('source')->where('language', 'ne')->count());
         $withDiagram = Question::where('category', 'Road Signs')->get()
             ->filter(fn ($question) => $question->getMedia('question-images')->isNotEmpty());
         $this->assertSame(30, $withDiagram->count(), 'Every traffic-sign question must carry its sign diagram as media.');
         foreach (['General', 'Road Signs', 'Traffic Rules', 'Road Safety', 'Vehicle Knowledge'] as $category) {
             $this->assertSame(
-                Question::where('language', 'en')->where('category', $category)->count(),
-                Question::where('language', 'ne')->where('category', $category)->count(),
+                Question::whereNull('source')->where('language', 'en')->where('category', $category)->count(),
+                Question::whereNull('source')->where('language', 'ne')->where('category', $category)->count(),
                 "Category $category must have the same number of English and Nepali questions."
             );
         }
-        foreach (Question::where('language', 'ne')->pluck('question') as $text) {
+        foreach (Question::whereNull('source')->where('language', 'ne')->pluck('question') as $text) {
             $this->assertMatchesRegularExpression('/\p{Devanagari}/u', $text, 'Every Nepali question must be written in Devanagari script.');
         }
     }
@@ -64,7 +67,7 @@ class RealContentSeederTest extends TestCase
         $this->seed(RealContentSeeder::class);
 
         foreach (['en', 'ne'] as $language) {
-            $questions = Question::where('language', $language)->get();
+            $questions = Question::whereNull('source')->where('language', $language)->get();
             $this->assertSame(59, $questions->count());
             foreach (['A', 'B', 'C', 'D'] as $letter) {
                 $count = $questions->where('correctOption', $letter)->count();
@@ -105,7 +108,7 @@ class RealContentSeederTest extends TestCase
         $question->refresh();
         $this->assertSame($balanced, [$question->option1, $question->option2, $question->option3, $question->option4, $question->correctOption]);
         $this->assertSame('Published', $question->status, 'Reshuffling must not unpublish seeded questions.');
-        $this->assertSame(118, Question::count(), 'Reshuffling must not duplicate rows.');
+        $this->assertSame(1118, Question::count(), 'Reshuffling must not duplicate rows.');
     }
 
     public function test_seeder_does_not_seed_driving_schools(): void

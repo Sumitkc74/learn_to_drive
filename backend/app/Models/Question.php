@@ -54,6 +54,9 @@ class Question extends Model implements HasMedia
         'difficulty',
         'explanation',
         'status',
+        'licence_category',
+        'source',
+        'source_number',
     ];
 
     public function registerMediaCollections(): void

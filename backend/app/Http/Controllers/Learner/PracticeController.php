@@ -16,7 +16,7 @@ class PracticeController extends \App\Http\Controllers\Controller {
         return view('learner.practice-start',compact('categories','count','samples'));
     }
     public function start(Request $request){
-        $data=$request->validate(['category'=>['nullable','string','max:100'],'count'=>['required','in:5,10,20,25'],'mode'=>['nullable','in:revision,personalized,mock'],'language'=>['nullable','in:en,ne']]);
+        $data=$request->validate(['category'=>['nullable','string','max:100'],'count'=>['required','in:5,10,20,25'],'mode'=>['nullable','in:revision,personalized,mock'],'language'=>['nullable','in:en,ne'],'licence_category'=>['nullable','in:A/K,B']]);
         $data['language']=$data['language'] ?? app()->getLocale();
         if($request->hasSession() && $request->has('language'))$request->session()->put('practice_language',$data['language'] ?? '');
         if(($data['mode'] ?? '')==='mock')$data['count']=25;
@@ -27,6 +27,13 @@ class PracticeController extends \App\Http\Controllers\Controller {
             $query->whereIn('id',app(\App\Services\PracticeRevision::class)->questions($request->user()->id)->pluck('id'));
         }
         if(!empty($data['category']))$query->where('category',$data['category']);
+        // Licence category: official-pool questions for that category,
+        // plus app-written general questions (no category) in practice;
+        // mocks draw only from the chosen official pool when set.
+        if(!empty($data['licence_category'])){
+            if(($data['mode'] ?? '')==='mock')$query->where('licence_category',$data['licence_category']);
+            else $query->where(fn($q)=>$q->where('licence_category',$data['licence_category'])->orWhereNull('licence_category'));
+        }
         $questions=$query->inRandomOrder()->limit((int)$data['count'])->get();
         if($request->input('mode')==='personalized')$questions=app(\App\Services\PracticeRevision::class)->personalized($request->user()->id,(int)$data['count'],$data['category'] ?? null,$data['language'] ?? null);
         if($questions->isEmpty() && $request->expectsJson())throw \Illuminate\Validation\ValidationException::withMessages(['practice'=>__('No questions match this topic and language. Try another selection.')]);

@@ -90,6 +90,6 @@ class LegalDisclaimerTest extends TestCase
     public function test_disclaimer_is_translated_in_nepali(): void
     {
         $this->withSession(['learner_locale' => 'ne'])->get('/')->assertOk()
-            ->assertSee('यो नेपाल सरकार वा यातायात व्यवस्था विभागद्वारा प्रदान गरिएको होइन');
+            ->assertSee('यो नेपाल सरकार वा यातायात व्यवस्था विभागद्वारा उपलब्ध गराइएको होइन');
     }
 }

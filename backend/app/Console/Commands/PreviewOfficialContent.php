@@ -39,8 +39,11 @@ class PreviewOfficialContent extends Command
         }
         if ($this->option('save')) {
             $path = 'private/official-content-preview.json';
-            Storage::disk('local')->put($path, json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
-            $this->info('Preview saved: '.Storage::disk('local')->path($path));
+            // R2 private bucket when configured; local only in dev/tests
+            // (production without R2 fails at config load).
+            $disk = config('filesystems.disks.learning-content.bucket') ? 'learning-content' : 'local';
+            Storage::disk($disk)->put($path, json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+            $this->info('Preview saved: '.$disk.':'.$path);
         }
         $this->info('No database records were created or published. Documents and images still require review.');
 

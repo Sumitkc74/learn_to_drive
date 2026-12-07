@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Storage;
  * 5 = traffic-sign library records; 6 = tutorials and exam info no
  * longer seeded (Nov 29, 2026: admin panel only); 7 = correct-answer
  * positions shuffled deterministically (balanced A/B/C/D) in the
- * English and Nepali question sets; 8 = exam-information text/PDF refresh against DoTM 2082-83) or new rows will
+ * English and Nepali question sets; 8 = exam-information text/PDF refresh against DoTM 2082-83; 9 = official DoTM 2082-83 question pools (English, A/K + B)) or new rows will
  * never seed.
  * A deleted row is likewise not restored until the version is bumped.
  *
@@ -60,7 +60,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 8;
+    public const VERSION = 9;
 
     public function run(): void
     {
@@ -130,6 +130,8 @@ class RealContentSeeder extends Seeder
             }
         }
 
+        $this->seedOfficialPools();
+
         $this->refreshExamInformation();
 
         // Tutorials and exam information are NOT seeded: they are added
@@ -140,6 +142,49 @@ class RealContentSeeder extends Seeder
         AppSetting::updateOrCreate(['key' => 'real_content_version'], ['value' => (string) self::VERSION]);
     }
 
+
+    /**
+     * Official DoTM 2082-83 written-exam question pools (English),
+     * parsed from the PDFs published on dotm.gov.np (Category A/K and
+     * Category B, 500 questions each with the published answer key).
+     * Rows are keyed by source + licence category + source number so
+     * re-seeding never duplicates them, and identical question texts
+     * across categories (or the repeated sign questions) stay distinct.
+     * Sign-image questions ("What does this traffic sign indicate?")
+     * seed as Draft: without the sign diagram they are unanswerable,
+     * so they are not served until an admin attaches the image.
+     * Nepali pools are not seeded: DoTM publishes no 2082-83 Nepali
+     * PDF, and the older Kalanki Nepali PDFs extract as garbled text.
+     */
+    private function seedOfficialPools(): void
+    {
+        $path = database_path('seeders/data/official-pools.json');
+        if (!is_file($path)) {
+            return;
+        }
+        $rows = json_decode(file_get_contents($path), true);
+        if (!is_array($rows)) {
+            return;
+        }
+        foreach ($rows as $row) {
+            $signImage = stripos($row['question'], 'this traffic sign') !== false;
+            Question::firstOrCreate(
+                ['source' => 'dotm-2082-83', 'licence_category' => $row['licence_category'], 'source_number' => $row['number']],
+                [
+                    'question' => $row['question'],
+                    'option1' => $row['options'][0],
+                    'option2' => $row['options'][1],
+                    'option3' => $row['options'][2],
+                    'option4' => $row['options'][3],
+                    'correctOption' => $row['correct'],
+                    'category' => $row['subject'],
+                    'difficulty' => 'Medium',
+                    'explanation' => 'From the Department of Transport Management 2082-83 question collection for Category '.$row['licence_category'].'.',
+                    'status' => $signImage ? 'Draft' : 'Published',
+                ]
+            );
+        }
+    }
 
     private function refreshExamInformation(): void
     {

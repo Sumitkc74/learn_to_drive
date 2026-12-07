@@ -6,7 +6,7 @@
 <h3>{{ __('1. What this service is') }}</h3>
 <p>{{ __('Learn to Drive is a study app for Nepal’s driving licence exam. It offers a learning library, practice questions, mock exams, driving-school discovery and lesson booking, and an optional Premium plan with a study chatbot and revision modules.') }}</p>
 <h3>{{ __('2. A study aid, not official material') }}</h3>
-<p>{{ __('Our questions, signs and explanations are study aids. They are not official Department of Transport Management material. Exam rules, fees and requirements change; always check the current official notices before you apply or sit an exam.') }}</p>
+<p>{{ __('Our explanations are study aids. Official pool questions are reproduced from the Department of Transport Management 2082-83 question collection published at dotm.gov.np; other questions are written for this app. Learn to Drive is not endorsed by DoTM. Exam rules, fees and requirements change; always check the current official notices before you apply or sit an exam.') }}</p>
 <h3>{{ __('3. Your account') }}</h3>
 <p>{{ __('Give accurate details when you register, keep your password safe, and do not share your account. One account per person. You are responsible for what happens under your account.') }}</p>
 <p>{{ __('You must be at least 16 years old to create an account. In Nepal, the minimum licence age is 16 for Category A (motorcycle) and Category K (scooter or moped), 18 for Category B (car, jeep, or van), and 21 for heavy vehicles.') }}</p>

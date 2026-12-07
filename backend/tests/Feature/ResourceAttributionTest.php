@@ -15,7 +15,7 @@ class ResourceAttributionTest extends TestCase
 
     private const COMMONS_URL = 'https://commons.wikimedia.org/wiki/Category:Diagrams_of_road_signs_of_Nepal';
     private const SIGN_MANUAL = 'Department of Roads Traffic Signs Manual';
-    private const QUESTION_NOT_OFFICIAL = 'they are not the official question bank';
+    private const QUESTION_NOT_OFFICIAL = 'Official pool questions come from the Department of Transport Management 2082-83 question collection';
 
     public function test_sign_source_on_traffic_sign_library_list(): void
     {
@@ -66,6 +66,6 @@ class ResourceAttributionTest extends TestCase
             ->assertSee('सङ्केतका चित्रहरू:')
             ->assertSee('सार्वजनिक डोमेन');
         $this->withSession(['learner_locale' => 'ne'])->get('/learn/practice')->assertOk()
-            ->assertSee('यी आधिकारिक प्रश्न बैंक होइनन्');
+            ->assertSee('आधिकारिक प्रश्नहरू यातायात व्यवस्था विभागको');
     }
 }
