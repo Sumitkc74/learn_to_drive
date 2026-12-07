@@ -29,7 +29,22 @@ return [
     */
 
     'disks' => [
-        'protected-media' => ['driver'=>'local','root'=>storage_path('app/private/media'),'visibility'=>'private','throw'=>true],
+        // Question images: private R2 bucket (same as learning-content,
+        // under protected-media/) when configured, so deploys on
+        // Render's ephemeral disk cannot wipe them; local fallback for
+        // dev/tests without R2. No 'url': served only via controller.
+        'protected-media' => env('AWS_LEARNING_CONTENT_BUCKET') ? [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION'),
+            'bucket' => env('AWS_LEARNING_CONTENT_BUCKET'),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'root' => 'protected-media',
+            'throw' => true,
+            'options' => ['CacheControl' => 'private, no-store'],
+        ] : ['driver'=>'local','root'=>storage_path('app/private/media'),'visibility'=>'private','throw'=>true],
 
         /*
          | Learning-content review copies live in their own PRIVATE R2

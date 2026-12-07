@@ -107,4 +107,31 @@ class BackupDownloadTest extends TestCase
             ->withArgs(fn ($message, $context = []) => str_contains($message, 'backup creation failed') && ($context['exception'] ?? null) instanceof \RuntimeException)
             ->once();
     }
+
+    public function test_manual_backup_uploads_to_r2_when_configured(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('learning-content');
+        config(['filesystems.disks.learning-content.bucket' => 'private-bucket']);
+        $uploaded = null;
+        $this->app->instance(LocalBackup::class, new class extends LocalBackup {
+            public ?string $uploadedId = null;
+            public function create(): array { return ['id' => 'manual-1', 'restore_verified' => true, 'missing_files' => 0]; }
+            public function uploadToRemote(string $id, int $keep = 7): string { $this->uploadedId = $id; return 'backups/manual-1.zip'; }
+        });
+        $admin = User::factory()->create(['role' => 'Admin']);
+        $this->actingAs($admin)->post(route('backups.create'))
+            ->assertSessionHas('success', fn ($m) => str_contains($m, 'Stored on R2.'));
+        $this->assertSame('manual-1', app(LocalBackup::class)->uploadedId);
+    }
+
+    public function test_admin_layout_asset_paths_exist(): void
+    {
+        foreach (['plugins/toastr/toastr.min.css', 'plugins/toastr/toastr.min.js', 'plugins/sweetalert2/sweetalert2.min.js'] as $asset) {
+            $this->assertFileExists(public_path($asset), $asset);
+        }
+        $layout = file_get_contents(resource_path('views/admin/layout/script.blade.php'))
+            .file_get_contents(resource_path('views/admin/layout/css.blade.php'));
+        $this->assertStringNotContainsString("asset('toastr/", $layout);
+        $this->assertStringNotContainsString('plugins/css/toastr', $layout);
+    }
 }

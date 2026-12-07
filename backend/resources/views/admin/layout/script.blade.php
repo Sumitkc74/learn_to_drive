@@ -29,8 +29,8 @@
 <!-- AdminLTE App -->
 <script src="{{ asset('dist/js/adminlte.js')}}"></script>
 <!-- Start Toaster and Sweetalert -->
-<script src="{{ asset('toastr/toastr.min.js')}}"></script>
-<script src="{{ asset('toastr/sweetalert.min.js')}}"></script>
+<script src="{{ asset('plugins/toastr/toastr.min.js')}}"></script>
+<script src="{{ asset('plugins/sweetalert2/sweetalert2.min.js')}}"></script>
 
 <!-- Scripts -->
 @vite(['resources/sass/app.scss', 'resources/js/app.js'])
@@ -59,19 +59,16 @@
     $(document).on("click", "#delete", function(e){
         e.preventDefault();
         var link = $(this).attr("href");
-        swal({
+        Swal.fire({
             title: "Are you sure you want to delete?",
             text: "Once deleted, the record cannot be recovered!",
             icon: "warning",
-            buttons: true,
-            dangerMode: true,
+            showCancelButton: true,
+            confirmButtonText: "Delete",
         })
-        .then((willDelete) => {
-            if(willDelete){
+        .then((result) => {
+            if(result.isConfirmed){
                 window.location.href =link;
-            }
-            else{
-                swal("Safe Data!");
             }
         })
     })

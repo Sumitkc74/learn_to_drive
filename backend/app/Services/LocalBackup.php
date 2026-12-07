@@ -69,7 +69,7 @@ class LocalBackup {
             foreach($disks as $diskName) {
                 $disk=Storage::disk($diskName);
                 foreach($disk->allFiles() as $file) {
-                    if($diskName==='learning-content' && (str_starts_with($file,'pdf-previews/') || str_starts_with($file,'translation-builds/') || str_starts_with($file,'backups/'))) continue;
+                    if($diskName==='learning-content' && (str_starts_with($file,'pdf-previews/') || str_starts_with($file,'translation-builds/') || str_starts_with($file,'backups/') || str_starts_with($file,'protected-media/'))) continue;
                     $name='files/'.$diskName.'/'.$file;
                     // Remote disks: stream to a temp file and hash/zip
                     // that instead of loading whole objects into memory.

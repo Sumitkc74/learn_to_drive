@@ -58,7 +58,7 @@ class Question extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
-        $this->addMediaCollection('question-images');
+        $this->addMediaCollection('question-images')->useDisk('protected-media');
     }
 
     protected $appends = ['image_url'];
