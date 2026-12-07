@@ -24,7 +24,7 @@
     @if($waiting->has($lesson->id))
     <p>{{ __('You are number :position in the waitlist queue.', ['position' => $waiting[$lesson->id]['position']]) }}</p>
     @else
-    <p>{{ __('Join the waitlist to be offered the seat in turn. An offer holds the seat for 24 hours.') }}</p>
+    <p>{{ __('Join the waitlist to be offered the seat in turn. Offers hold a seat for up to 24 hours, or until the lesson starts, whichever comes first.') }}</p>
     @endif
     @unless($waiting->has($lesson->id))
     @include('learner.practice-notice', ['school' => $lesson->vehicle->school])

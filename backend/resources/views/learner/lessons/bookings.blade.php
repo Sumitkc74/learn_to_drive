@@ -51,7 +51,7 @@
     <p><a class="button" href="{{ route('learn.lessons', ['lesson' => $entry->lesson->id]) }}#lesson-{{ $entry->lesson->id }}">{{ __('Accept this seat') }}</a></p>
     @else
     <p><strong>{{ __('Waitlisted') }}</strong></p>
-    <p>{{ __('Next: we will notify you if a seat opens. An offer holds the seat for 24 hours.') }}</p>
+    <p>{{ __('Next: we will notify you if a seat opens. Offers hold a seat for up to 24 hours, or until the lesson starts, whichever comes first.') }}</p>
     @endif
 </article>
 @endforeach
