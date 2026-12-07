@@ -1,13 +1,16 @@
 # Learn to Drive
 
-Learn to Drive is a driving-test preparation platform with a Laravel backend,
-administration interface, learner web experience, and Flutter mobile client.
+Learn to Drive is a Nepal driving-licence preparation and driving-school platform. Learners practise written-exam questions in English and Nepali, study traffic signs and learning resources, find driving schools, and book practice lessons. Schools manage instructors, vehicles, students, lessons, class packages, and private-session requests. An admin panel manages content, users, schools, payments, notices, AI usage, backups, and support.
 
-Live demo: https://learn-to-drive.onrender.com/
+**Live demo:** https://learn-to-drive.onrender.com/
+
+> Learn to Drive is an independent study aid. It is not provided by the Government of Nepal or the Department of Transport Management. Practice questions are written for study and may not be the same as the real exam questions. Check official notices for current exam requirements.
+>
+> The live demo runs in practice mode: payments are simulated and practice bookings do not reserve a real seat or contact a school.
 
 ## Screenshots
 
-Captured from the live demo.
+Captured from the live demo at full desktop size (1920 × 1000).
 
 **Homepage**
 
@@ -37,6 +40,59 @@ Captured from the live demo.
 
 ![Question banks](docs/screenshots/question-banks.jpg)
 
+## Features
+
+### Learners
+
+- Guest sample questions, plus scored practice and timed mock exams for signed-in learners (25 questions, 30 minutes, 60% to pass by default).
+- English and Nepali question sets covering general knowledge, road signs, traffic rules, road safety, and vehicle knowledge, with explanations.
+- Traffic-sign library and flashcards using Department of Roads sign diagrams.
+- Learning library: tutorials, question-bank PDFs, exam information, vision tests, flashcards, and official notices.
+- Driving-school directory with map, school detail pages, instructors, vehicles, class packages, and directions.
+- Lesson booking with practice/live booking modes stored per booking, cancellation, rescheduling, and a waitlist with timed seat offers (up to 24 hours, or until the lesson starts, whichever comes first).
+- 14-day and 30-day class packages with 30-minute or 1-hour sessions, school-set seats and operating hours, conflict alternatives, and learner-to-learner swap requests.
+- Private-session requests with instructor price proposals and accept/decline.
+- School enrollment, invitations, and Premium access for active students of approved schools.
+- Premium (Rs 500, one-time, lifetime in the demo configuration) with an AI study chat, revision sets built from missed questions, and progress tracking.
+- Account settings, Google sign-in, password reset by email, notifications, support tickets, and a public data-deletion request page that works without signing in.
+- All displayed times are Nepal time (GMT+5:45); storage is UTC.
+- Light/dark mode and English/Nepali interface.
+
+### Schools and instructors
+
+- School registration and approval, owner/manager/instructor/student roles.
+- Instructor and vehicle management, lesson publishing, booking and waitlist management, and lesson cancellation with learner notification.
+- Student enrollment by invitation or direct creation, batch management, and package appointment scheduling.
+- Private-session price proposals.
+- Commission and enrollment-fee configuration per school, with changes requiring school acceptance and applying to future bookings only.
+
+### Admin
+
+- Dashboard, user management, school approval, and role assignment.
+- Content management for questions, tutorials, traffic signs, vision tests, exam information, question banks, and notices, including bulk actions, import, translation, and content-readiness checks.
+- Official-source learning-content collection and review, and DoTM notice import.
+- Premium and school payment review, manual-payment approval, refunds, and payment-attempt reconciliation.
+- AI usage monitoring with per-user and global daily caps for learner chat, admin chat, translation, and content screening.
+- Support tickets, including public data-deletion requests.
+- Backups: database and media archives with manifest verification, optional age encryption, and upload to a private Cloudflare R2 bucket.
+- Audit logging and application settings.
+
+### Mobile
+
+- Flutter client with practice, mock exams, flashcards, library, schools, school detail, enrollment, class packages, bookings, and waitlist.
+- Private-session requests and package split-session alternatives currently hand off to the website.
+
+## Tech stack
+
+- **Backend:** Laravel 12, PHP 8.2+, Blade, MySQL/PostgreSQL (live demo uses Aiven PostgreSQL).
+- **Frontend:** Blade templates with Vite-built assets; no SPA framework.
+- **Mobile:** Flutter / Dart (`mobile/`).
+- **Storage:** Cloudflare R2 for public media, protected learning content, and private backups; local disk fallback for development.
+- **Email:** Resend HTTP API transport (Render free tier blocks SMTP), with standard Laravel mailers also supported.
+- **AI:** Google Gemini for study/admin chat, PDF translation, and content screening, behind per-user and global usage caps.
+- **Payments:** eSewa and Khalti gateway code plus a manual-payment review flow. Online checkout is gated off in the demo until merchant credentials are configured; demo receiving details are shown for manual payments.
+- **Hosting (demo):** Render web service, Aiven PostgreSQL, Cloudflare R2.
+
 ## Repository layout
 
 ```text
@@ -45,15 +101,14 @@ mobile/    Flutter mobile application
 docs/      Feature documentation and operational guides
 ```
 
-The repository has one Git root. Run Laravel, Composer, npm, and PHP commands
-from `backend/`; run Flutter commands from `mobile/`.
+The repository has one Git root. Run Laravel, Composer, npm, and PHP commands from `backend/`; run Flutter commands from `mobile/`.
 
 ## Prerequisites
 
 - PHP 8.2 or later with the required database, ZIP, and GD extensions
 - Composer
 - Node.js and npm
-- MySQL or another database supported by the configured Laravel connection
+- MySQL or PostgreSQL supported by the configured Laravel connection
 - Flutter/Dart matching `mobile/pubspec.yaml` (currently Dart >=3.10.0 <4.0.0; the committed lockfile was resolved with Dart >=3.13.0 and Flutter >=3.47.0)
 
 ## Backend setup
@@ -67,8 +122,7 @@ Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-Configure the database, mail, storage, authentication, and other services in
-`backend/.env`, then run migrations and start the development server:
+Configure the database, mail, storage, authentication, and other services in `backend/.env`, then run migrations and start the development server:
 
 ```powershell
 php artisan migrate
@@ -84,6 +138,25 @@ npm run build
 
 The application is then available at `http://localhost:8000`.
 
+## Configuration
+
+All configuration is through `backend/.env` (see `backend/.env.example`). Key groups:
+
+| Area | Variables |
+| --- | --- |
+| App | `APP_NAME`, `APP_ENV`, `APP_KEY`, `APP_DEBUG`, `APP_URL` |
+| Database | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` |
+| Mail | `MAIL_MAILER` (`resend` for the Resend transport), `RESEND_API_KEY`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` |
+| Storage / R2 | `FILESYSTEM_DISK`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_BUCKET`, `AWS_LEARNING_CONTENT_BUCKET`, `AWS_ENDPOINT` |
+| Backups | `BACKUP_AGE_PUBLIC_KEY` |
+| Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` |
+| AI | `GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_TRANSLATION_MODEL`, `PDF_TRANSLATION_DRIVER`, plus the `AI_*` / `*_CHAT_*` daily-limit variables |
+| Premium | `PREMIUM_PAYMENTS_ENABLED`, `PREMIUM_PAYMENTS_LIVE`, `PREMIUM_PRICE_PAISA`, `PREMIUM_LIFETIME` |
+| Gateways | eSewa/Khalti merchant variables documented in `.env.example`; leave unset to keep checkout gated off |
+| Notices / content | `DOTM_NOTICES_URL`, `DOTM_LISTING_URLS`, `CONTENT_AI_SCREENING`, `CONTENT_AI_DAILY_LIMIT` |
+
+Never commit real values for any of these.
+
 ## Mobile setup
 
 Start the backend first, then from `mobile/`:
@@ -93,11 +166,7 @@ flutter pub get
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/
 ```
 
-`10.0.2.2` points an Android emulator to the development computer. For a
-physical device, use the computer's LAN address and ensure both devices can
-reach the backend. Use HTTPS and production configuration for release builds.
-See [mobile setup](mobile/README.md) and [integration status](mobile/IMPORT.md)
-for current compatibility and API notes.
+`10.0.2.2` points an Android emulator to the development computer. For a physical device, use the computer's LAN address and ensure both devices can reach the backend. Use HTTPS and production configuration for release builds. See [mobile setup](mobile/README.md) and [integration status](mobile/IMPORT.md) for current compatibility and API notes.
 
 ## Verification
 
@@ -118,19 +187,23 @@ flutter analyze --no-pub
 flutter test --no-pub
 ```
 
+Current verified state: backend suite 1,060 tests passing; Flutter web analyze/build and 22 widget tests passing. Native installed-app testing is done separately on a physical device/emulator.
+
+## Deployment notes
+
+- The demo runs on Render's free tier, which does not auto-deploy: each push needs a manual deploy. The entrypoint runs migrations and seeders on boot.
+- Local disk on Render is ephemeral, so media and backups live on Cloudflare R2; seeded sign diagrams and library PDFs are re-attached on boot if their files are missing.
+- A daily scheduled backup creates and verifies an age-encrypted archive and uploads it to the private R2 bucket, keeping the most recent copies.
+- Free-tier services sleep when idle, so the first request after a quiet period can take longer while the service wakes.
+
 ## Documentation
 
-Feature and operational guides are available in [docs/](docs/). Open
-[learn-to-drive.code-workspace](learn-to-drive.code-workspace) in VS Code to
-work with the backend, mobile client, and documentation together.
+Feature and operational guides are available in [docs/](docs/). Open [learn-to-drive.code-workspace](learn-to-drive.code-workspace) in VS Code to work with the backend, mobile client, and documentation together.
 
 ## Security
 
-Never commit `.env` files, application keys, database credentials, payment
-secrets, or provider tokens. Client applications and compiled assets are public;
-server-side validation and authorization remain mandatory for protected actions.
+Never commit `.env` files, application keys, database credentials, payment secrets, or provider tokens. Client applications and compiled assets are public; server-side validation and authorization remain mandatory for protected actions.
 
 ## License
 
-This is a personal project and is not currently licensed for reuse or
-redistribution.
+This is a personal project and is not currently licensed for reuse or redistribution.
