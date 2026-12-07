@@ -23,7 +23,7 @@ class AppSetting extends Model
     public const DEFAULTS = [
         'exam_duration_minutes' => 30,
         'exam_passing_score' => 60,
-        'exam_question_count' => 20,
+        'exam_question_count' => 25,
         'otp_expiry_minutes' => 10,
         'otp_resend_seconds' => 60,
         'access_token_expiry_days' => 90,

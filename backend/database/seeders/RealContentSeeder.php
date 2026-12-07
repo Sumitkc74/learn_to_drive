@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Storage;
  * 5 = traffic-sign library records; 6 = tutorials and exam info no
  * longer seeded (Nov 29, 2026: admin panel only); 7 = correct-answer
  * positions shuffled deterministically (balanced A/B/C/D) in the
- * English and Nepali question sets) or new rows will
+ * English and Nepali question sets; 8 = exam-information text/PDF refresh against DoTM 2082-83) or new rows will
  * never seed.
  * A deleted row is likewise not restored until the version is bumped.
  *
@@ -60,7 +60,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 7;
+    public const VERSION = 8;
 
     public function run(): void
     {
@@ -130,6 +130,8 @@ class RealContentSeeder extends Seeder
             }
         }
 
+        $this->refreshExamInformation();
+
         // Tutorials and exam information are NOT seeded: they are added
         // from the admin panel only (Nov 29, 2026). Rows already live
         // stay put, and the every-boot repair below still re-attaches
@@ -138,6 +140,27 @@ class RealContentSeeder extends Seeder
         AppSetting::updateOrCreate(['key' => 'real_content_version'], ['value' => (string) self::VERSION]);
     }
 
+
+    private function refreshExamInformation(): void
+    {
+        $updates = [
+            'Licence categories A and B' => 'Category A is for motorcycles and Category K for scooters/mopeds (minimum age 16). Category B is for cars, jeeps, vans and pickups (minimum age 18). Heavier vehicles use further categories; confirm the exact category with your transport office before applying.',
+            'The written exam (Likhit)' => 'A computer-based multiple-choice exam in Nepali or English: 25 questions in 30 minutes, 4 marks each, with 60 of 100 needed to pass. Questions are drawn from the published 500-question DoTM collection for your licence category. Check your transport office notice before exam day.',
+            'The trial (practical) test' => 'A marked practical course scored out of 100, with 70 needed to pass. Stations vary by licence category: motorcycle/scooter trials include stations such as the figure-8 and narrow plank, while car trials use a different course. You get three attempts on one written pass.',
+            'Documents and steps to apply' => 'Apply through your province transport portal, then attend in person for biometrics and document checks. Bring your citizenship certificate and a passport photo, and be ready for blood-group and eye checks. Check the portal for current National ID and mobile-number requirements, and use your name exactly as on your citizenship.',
+        ];
+        foreach ($this->examInformationPdfs() as [$file, $name]) {
+            $info = ExamInformation::where('name', $name)->first();
+            if (!$info) continue;
+            $info->forceFill(['description' => $updates[$name]])->saveQuietly();
+            $path = database_path('seeders/data/exam-information/'.$file);
+            if (is_file($path)) {
+                foreach ($info->getMedia() as $media) $media->delete();
+                $info->unsetRelation('media');
+                $info->addMedia($path)->preservingOriginal()->withCustomProperties(['language' => $info->language])->toMediaCollection();
+            }
+        }
+    }
 
     /**
      * Deterministically rebalance correct-answer positions.
