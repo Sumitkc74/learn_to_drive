@@ -10,6 +10,20 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Notice extends Model
 {
     use HasFactory, SoftDeletes, TracksCreator;
+
+    public const CATEGORIES = [
+        'distribution' => 'Licence distribution',
+        'examination' => 'Examination',
+        'guidelines' => 'Guidelines',
+        'general' => 'General announcements',
+    ];
+
+    // Existing notices have no category field. Classify from their bilingual titles.
+    public const CATEGORY_SQL = "CASE
+        WHEN LOWER(title) LIKE '%printed driving licen%' OR LOWER(title) LIKE '%distribution%' OR nepaliTitle LIKE '%वितरण%' THEN 'distribution'
+        WHEN LOWER(title) LIKE '%guideline%' OR nepaliTitle LIKE '%कार्यविधि%' OR nepaliTitle LIKE '%निर्देशिका%' THEN 'guidelines'
+        WHEN LOWER(title) LIKE '%exam%' OR LOWER(title) LIKE '%trial%' OR nepaliTitle LIKE '%परीक्षा%' THEN 'examination'
+        ELSE 'general' END";
     /**
      * The attributes that are mass assignable.
      *

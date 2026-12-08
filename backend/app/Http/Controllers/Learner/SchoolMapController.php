@@ -14,20 +14,26 @@ class SchoolMapController extends Controller
 {
     public function index(Request $request)
     {
-        $data = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $data = $request->validate([
+            'q' => 'nullable|string|max:100',
+            'sort' => 'nullable|in:asc,desc',
+            'school' => 'nullable|integer|min:1',
+        ]);
         $search = trim($data['q'] ?? '');
+        $sort = $data['sort'] ?? 'asc';
         $schools = DrivingSchool::where('status', 'Approved')
+            ->when($data['school'] ?? null, fn ($query, $id) => $query->whereKey($id))
             ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
                 ->where('name', 'like', '%'.$search.'%')->orWhere('address', 'like', '%'.$search.'%')))
             ->with('media')
-            ->orderBy('name')->orderBy('id')->paginate(24, ['id', 'name', 'address', 'phone', 'email', 'latitude', 'longitude', 'booking_mode', 'enrollment_fee_paisa', 'status'])
+            ->orderBy('name', $sort)->orderBy('id')->paginate(24, ['id', 'name', 'address', 'phone', 'email', 'latitude', 'longitude', 'booking_mode', 'enrollment_fee_paisa', 'status'])
             ->withQueryString();
         $memberSchoolIds = $request->user()?->schoolMemberships()->pluck('driving_school_id')->all() ?? [];
         $enrollments = $request->user()
             ? $request->user()->schoolMemberships()->where('role', 'Student')->get()->keyBy('driving_school_id')
             : collect();
 
-        return response()->view('learner.schools', compact('schools', 'search', 'memberSchoolIds', 'enrollments'))
+        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'memberSchoolIds', 'enrollments'))
             ->header('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 

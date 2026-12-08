@@ -8,19 +8,19 @@ class LearnerFeedbackBatchTest extends TestCase {
     private function notice(string $title, $publishAt = null): Notice {
         return Notice::create(['title' => $title, 'description' => 'Details for ' . $title, 'nepaliTitle' => 'सूचना', 'nepaliDescription' => 'विवरण', 'status' => 'Published', 'publish_at' => $publishAt ?? now()]);
     }
-    public function test_notices_list_shows_25_rows_per_page(): void {
-        for ($i = 1; $i <= 26; $i++) $this->notice('Notice ' . str_pad((string) $i, 2, '0', STR_PAD_LEFT));
+    public function test_notices_list_shows_15_rows_per_page(): void {
+        for ($i = 1; $i <= 16; $i++) $this->notice('Notice ' . str_pad((string) $i, 2, '0', STR_PAD_LEFT));
         $this->get('/learn/library/notice')->assertOk()
-            ->assertSee('notice-list-row')->assertDontSee('class="card"', false)
-            ->assertSee('Notice 26')->assertSee('Notice 02')->assertDontSee('Notice 01');
+            ->assertSee('notice-list-item')->assertDontSee('class="card"', false)
+            ->assertSee('Notice 16')->assertSee('Notice 02')->assertDontSee('Notice 01');
         $this->get('/learn/library/notice?page=2')->assertOk()->assertSee('Notice 01');
     }
     public function test_notices_list_groups_by_publish_date(): void {
         $this->notice('Today notice', now());
         $this->notice('Older notice', now()->subDays(3));
         $content = $this->get('/learn/library/notice')->assertOk()->getContent();
-        $this->assertSame(1, substr_count($content, '<h2 class="notice-date-group">' . now()->timezone('Asia/Kathmandu')->format('d M Y') . '</h2>'));
-        $this->assertSame(1, substr_count($content, '<h2 class="notice-date-group">' . now()->subDays(3)->timezone('Asia/Kathmandu')->format('d M Y') . '</h2>'));
+        $this->assertSame(1, substr_count($content, '<h2 class="notice-date">' . now()->timezone('Asia/Kathmandu')->format('j M Y') . '</h2>'));
+        $this->assertSame(1, substr_count($content, '<h2 class="notice-date">' . now()->subDays(3)->timezone('Asia/Kathmandu')->format('j M Y') . '</h2>'));
     }
     public function test_other_library_types_still_use_cards_and_12_per_page(): void {
         for ($i = 1; $i <= 13; $i++) Tutorial::create(['title' => 'Tutorial ' . str_pad((string) $i, 2, '0', STR_PAD_LEFT), 'description' => 'Learn', 'videoLink' => 'https://example.test/' . $i]);
