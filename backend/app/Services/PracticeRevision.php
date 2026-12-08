@@ -28,4 +28,24 @@ class PracticeRevision {
             return isset($item['saved']['hash']) && hash_equals($item['saved']['hash'],$hash) && $item['answer']!==$question->correctOption;
         });
     }
+
+    /** Weakest topics ranked by wrong count, then miss rate. */
+    public function weakTopics(int $userId,int $limit=5) {
+        $stats=[];
+        $attempts=LearnerPracticeAttempt::where('user_id',$userId)->whereNotNull('completed_at')->get();
+        $ids=$attempts->flatMap(fn($a)=>collect($a->questions)->pluck('id'))->unique();
+        $categories=Question::whereIn('id',$ids)->pluck('category','id');
+        foreach($attempts as $attempt){
+            foreach($attempt->questions as $saved){
+                $category=$categories[$saved['id']] ?? null;
+                if(!$category || !isset($attempt->answers[$saved['id']]))continue;
+                $stats[$category] ??= ['topic'=>$category,'answered'=>0,'wrong'=>0];
+                $stats[$category]['answered']++;
+                if($attempt->answers[$saved['id']]!==$saved['correct'])$stats[$category]['wrong']++;
+            }
+        }
+        return collect($stats)->filter(fn($row)=>$row['wrong']>0)
+            ->map(fn($row)=>$row+['miss_rate'=>(int)round($row['wrong']/$row['answered']*100)])
+            ->sortByDesc(fn($row)=>[$row['wrong'],$row['miss_rate']])->take($limit)->values();
+    }
 }

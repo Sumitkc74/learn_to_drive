@@ -40,7 +40,8 @@ class PremiumController extends \App\Http\Controllers\Controller {
     }
     public function modules(Request $request,PracticeRevision $revision){
         $modules=$revision->questions($request->user()->id)->groupBy('category');
-        return view('learner.revision',compact('modules'));
+        $weakTopics=$revision->weakTopics($request->user()->id);
+        return view('learner.revision',compact('modules','weakTopics'));
     }
     public function chat(Request $request,PracticeRevision $revision){
         $request->validate(['question_id'=>'nullable|integer']);

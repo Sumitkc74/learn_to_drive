@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers\Learner;
 use App\Models\{Question,LearnerPracticeAttempt};
-use App\Services\PracticeAttemptGrader;
+use App\Services\{PracticeAttemptGrader,WrongAnswerExplainer};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class PracticeController extends \App\Http\Controllers\Controller {
@@ -13,7 +13,8 @@ class PracticeController extends \App\Http\Controllers\Controller {
         $count=$base()->count();
         $samples=$base()->where('language',app()->getLocale())->inRandomOrder()->limit(5)->get();
         if($samples->isEmpty())$samples=Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->inRandomOrder()->limit(5)->get();
-        return view('learner.practice-start',compact('categories','count','samples'));
+        $weakTopics=auth()->check()?app(\App\Services\PracticeRevision::class)->weakTopics(auth()->id()):collect();
+        return view('learner.practice-start',compact('categories','count','samples','weakTopics'));
     }
     public function start(Request $request){
         $data=$request->validate(['category'=>['nullable','string','max:100'],'count'=>['required','in:5,10,20,25'],'mode'=>['nullable','in:revision,personalized,mock'],'language'=>['nullable','in:en,ne'],'licence_category'=>['nullable','in:A/K,B']]);
@@ -110,5 +111,31 @@ class PracticeController extends \App\Http\Controllers\Controller {
         });
         return $request->expectsJson() ? response()->json(['message'=>__('Answers saved.')])
             : redirect()->route('learn.account')->with('success',__('Answers saved.'));
+    }
+
+    public function explain(Request $request,int $id,WrongAnswerExplainer $explainer){
+        $data=$request->validate(['question_id'=>'required|integer']);
+        $attempt=LearnerPracticeAttempt::where('user_id',$request->user()->id)->findOrFail($id);
+        abort_unless($attempt->completed_at,422);
+        $saved=collect($attempt->questions)->firstWhere('id',(int)$data['question_id']);
+        abort_unless($saved,404);
+        $chosen=$attempt->answers[$saved['id']] ?? null;
+        abort_if(!$chosen || $chosen===$saved['correct'],422);
+        $question=Question::findOrFail($saved['id']);
+        try{
+            [$explanation,$source]=$explainer->explain($question,$chosen,$request->user()->hasPremium());
+        }catch(\DomainException $e){
+            if($request->expectsJson())return response()->json(['message'=>__('AI explanations are a Premium feature.'),'upgrade_url'=>route('learn.premium')],403);
+            return redirect()->route('learn.premium')->with('error',__('AI explanations are a Premium feature.'));
+        }catch(\App\Services\AiUsageLimitException $e){
+            if($request->expectsJson())return response()->json(['message'=>__($e->getMessage())],429);
+            return back()->with('error',__($e->getMessage()));
+        }catch(\Throwable $e){
+            report($e);
+            if($request->expectsJson())return response()->json(['message'=>__('The explanation could not be generated. Please try again later.')],503);
+            return back()->with('error',__('The explanation could not be generated. Please try again later.'));
+        }
+        if($request->expectsJson())return response()->json(['explanation'=>$explanation,'source'=>$source]);
+        return back()->with('explanation_'.$saved['id'],$explanation);
     }
 }

@@ -121,6 +121,7 @@ Route::prefix('learn')->name('learn.')->group(function () {
         Route::post('practice/start',[PracticeController::class,'start'])->middleware('throttle:10,1')->name('practice.start');
         Route::get('practice/{id}',[PracticeController::class,'show'])->whereNumber('id')->name('practice.attempt');
         Route::post('practice/{id}',[PracticeController::class,'submit'])->whereNumber('id');
+        Route::post('practice/{id}/explain',[PracticeController::class,'explain'])->whereNumber('id')->middleware('throttle:10,1')->name('practice.explain');
         Route::get('support',[SupportController::class,'index'])->name('support');
         Route::post('support',[SupportController::class,'store'])->middleware('throttle:10,10');
         Route::get('support/{id}',[SupportController::class,'show'])->whereNumber('id')->name('support.show');
