@@ -1,37 +1,59 @@
 @extends('learner.layout')
 @section('title', __('Find driving schools'))
 @section('content')
-<p><a class="button" href="{{ route('learn.lessons') }}">{{ __('Book a private driving lesson') }}</a></p>
-<div class="page-heading"><p class="eyebrow">Learn to Drive</p><h1>{{ __('Find driving schools') }}</h1><p class="lead">{{ __('Explore approved driving schools by name or area.') }}</p></div>
-<form method="get" class="card stack">
-    <label for="school-search">{{ __('School name or area') }}</label>
-    <input id="school-search" type="search" name="q" value="{{ $search }}" maxlength="100">
-    <div><button class="button" type="submit">{{ __('Search') }}</button> <a href="{{ route('learn.schools') }}">{{ __('Clear') }}</a></div>
-</form>
-<p>{{ trans_choice(':count school found|:count schools found', $schools->total(), ['count' => $schools->total()]) }}</p>
-@if($schools->count())
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
-<p>{{ __('The map shows schools on this page with confirmed coordinates.') }}</p>
-<div id="school-map" style="height:420px;max-height:65vh;isolation:isolate;border-radius:16px" role="region" aria-label="{{ __('Driving school map') }}"></div>
-<p id="school-map-status" role="status" data-ready="{{ __('Select a marker to see the school name.') }}" data-empty="{{ __('Map locations have not been added for these schools yet.') }}">{{ __('If the map cannot load, use the school list below.') }}</p>
-<div class="grid">
-@foreach($schools as $school)
-    <article class="card" data-school-marker @if($school->latitude !== null && $school->longitude !== null) data-lat="{{ $school->latitude }}" data-lng="{{ $school->longitude }}" @endif>
-        <h2 data-school-name>{{ $school->name }}</h2>
-        <a class="button" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('Book a private driving lesson') }}</a>
-        @if($school->address)<p>{{ $school->address }}</p>@endif
-        @if($school->phone)<p>{{ __('Phone') }}: {{ $school->phone }}</p>@endif
-        @if($school->latitude !== null && $school->longitude !== null)
-            <button class="button small" type="button" data-show-school hidden>{{ __('Show on map') }}</button>
-            <a href="https://www.openstreetmap.org/directions?to={{ rawurlencode($school->latitude.','.$school->longitude) }}" target="_blank" rel="noopener noreferrer">{{ __('Get directions') }}</a>
-        @else<p class="muted">{{ __('Location not added yet') }}</p>@endif
-    </article>
-@endforeach
-</div>
-{{ $schools->links('pagination::simple-default') }}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
-<script src="{{ asset('js/school-map.js') }}" defer></script>
-@else
-<section class="card"><p>{{ __('No approved schools match your search. Try another name or area.') }}</p></section>
-@endif
+<section class="directory school-directory" data-school-directory>
+    <header class="page-heading directory-heading">
+        <h1>{{ __('Find your driving school.') }}</h1>
+        @if($schools->count())
+            <button class="directory-pill" type="button" data-map-toggle data-show="{{ __('Show map') }}" data-hide="{{ __('Hide map') }}" aria-controls="school-map-panel" aria-expanded="true" hidden>{{ __('Hide map') }}</button>
+        @endif
+    </header>
+    <form class="directory-search" method="get">
+        <input type="search" name="q" value="{{ $search }}" placeholder="{{ __('Search school or location') }}" aria-label="{{ __('Search school or location') }}" maxlength="100">
+        <input type="hidden" name="sort" value="{{ $sort }}">
+        <button class="directory-pill" type="submit">{{ __('Search') }}</button>
+    </form>
+    <div class="directory-toolbar directory-count">
+        <strong>{{ trans_choice(':count driving school|:count driving schools', $schools->total()) }}</strong>
+        <a href="{{ route('learn.schools', ['q' => $search, 'sort' => $sort === 'desc' ? 'asc' : 'desc']) }}">{{ $sort === 'desc' ? __('Name Z–A') : __('Name A–Z') }} &#8597;</a>
+    </div>
+    @if($schools->count())
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+        <div class="school-layout">
+            <div class="school-results">
+                <div class="school-list" tabindex="0" role="region" aria-label="{{ __('School results') }}">
+                    @foreach($schools as $school)
+                        @php($mapped = $school->latitude !== null && $school->longitude !== null)
+                        <article class="school-result" data-school-marker @if($mapped) data-lat="{{ $school->latitude }}" data-lng="{{ $school->longitude }}" @endif>
+                            <div class="school-photo" aria-hidden="true">@include('learner.icon', ['icon' => 'car'])</div>
+                            <div class="school-result-details">
+                                <h2 data-school-name>{{ $school->name }}</h2>
+                                @if($school->address)<p class="directory-muted">{{ $school->address }}</p>@endif
+                                @if($school->phone)<p><a href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}">{{ $school->phone }}</a></p>@endif
+                                @unless($mapped)<p class="directory-muted">{{ __('Location not added yet') }}</p>@endunless
+                                <div class="directory-actions">
+                                    <a class="button" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('View available lessons') }} &#8599;</a>
+                                    <button class="directory-pill" type="button" data-open-dialog="school-profile-{{ $school->id }}">{{ __('Details') }} &rarr;</button>
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+                @include('learner.directory-pagination', ['page' => $schools])
+            </div>
+            <aside id="school-map-panel" class="school-map-panel">
+                <div id="school-map" role="region" aria-label="{{ __('Driving school map') }}"></div>
+                <p id="school-map-status" role="status" data-empty="{{ __('Map locations have not been added for these schools yet.') }}" data-ready="{{ __('Select a marker to view school details.') }}">{{ __('The school list is available if the map cannot load.') }}</p>
+            </aside>
+        </div>
+        @foreach($schools as $school)
+            @include('learner.school-profile', ['school' => $school])
+        @endforeach
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+        <script src="{{ asset('js/school-map.js') }}" defer></script>
+    @else
+        <p class="directory-empty">{{ __('No approved schools match your search. Try another name or area.') }}</p>
+    @endif
+</section>
+<script src="{{ asset('js/learner-directory.js') }}" defer></script>
 @endsection
