@@ -189,6 +189,10 @@ flutter test --no-pub
 
 Current verified state: backend suite 1,060 tests passing; Flutter web analyze/build and 22 widget tests passing. Native installed-app testing is done separately on a physical device/emulator.
 
+## AI-assisted development
+
+I used AI-assisted development tools to help draft and expand parts of Learn to Drive, including many tests and documentation. I reviewed the changes against the intended behavior, verified the test results, and remain responsible for what is included in this repository.
+
 ## Deployment notes
 
 - The demo runs on Render's free tier, which does not auto-deploy: each push needs a manual deploy. The entrypoint runs migrations and seeders on boot.
