@@ -14,9 +14,22 @@ class SourceRevisionCheck {
                 $original=LearningContentImport::lockForUpdate()->findOrFail($resource->id);
                 if($original->status!=='Approved') return;
                 $latest=LearningContentImport::where('parent_resource_id',$original->id)->where('status','Approved')->latest('id')->first();
-                $referenceHash=$latest?->file_hash ?? $original->file_hash;
+                $reference=$latest ?? $original;
+                $referenceHash=$reference->file_hash;
                 $state='Unchanged';
-                if(!hash_equals($referenceHash,$file['file_hash'])) {
+                if(hash_equals($referenceHash,$file['file_hash'])) {
+                    // Source unchanged, but the referenced private copy
+                    // may be gone (e.g. saved on ephemeral disk before
+                    // the move to R2): keep the fetched copy as the
+                    // restored file instead of deleting it. Only when
+                    // storage definitively reports it missing — a down
+                    // disk must not replace a good path.
+                    if(!LearningContentStorage::hasStoredFile($reference) && !LearningContentStorage::unavailable($reference)) {
+                        $reference->forceFill($file)->save();
+                        $retained=true;
+                        $state='Unchanged — private copy restored';
+                    }
+                } else {
                     $key=hash('sha256',$original->asset_url.'|revision|'.$file['file_hash']);
                     $revision=LearningContentImport::where('url_hash',$key)->first();
                     if(!$revision) {

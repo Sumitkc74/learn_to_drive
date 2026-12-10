@@ -196,6 +196,30 @@ class LearningContentReviewTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_approved_missing_private_copy_is_restored_and_existing_copy_is_not_redownloaded(): void
+    {
+        Storage::fake('learning-content');
+        $this->admin();
+        $item = $this->resource();
+        $item->update(['source_key' => 'traffic-police', 'kind' => 'traffic-sign-sheet', 'asset_url' => 'https://traffic.nepalpolice.gov.np/media/signs.jpg']);
+        $jpeg = base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAAQABADAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==');
+        $item->forceFill(['status' => 'Approved', 'file_path' => 'gone.jpg', 'file_hash' => hash('sha256', $jpeg),
+            'mime_type' => 'image/jpeg', 'file_size' => strlen($jpeg), 'downloaded_at' => now()])->save();
+        $this->get(route('learningContent.show', $item))->assertOk()->assertSee('Restore Missing Private Copy');
+        Http::preventStrayRequests();
+        Http::fake([$item->asset_url => Http::response($jpeg, 200, ['Content-Type' => 'image/jpeg'])]);
+        $this->post(route('learningContent.download', $item))->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'Private copy restored from the unchanged source file.');
+        $item->refresh();
+        $this->assertNotSame('gone.jpg', $item->file_path);
+        Storage::disk('learning-content')->assertExists($item->file_path);
+        $this->assertSame($jpeg, Storage::disk('learning-content')->get($item->file_path));
+        Http::assertSentCount(1);
+        // Copy present and source unchanged: no further download.
+        $this->post(route('learningContent.download', $item))->assertStatus(409);
+        Http::assertSentCount(1);
+    }
+
     public function test_failed_private_download_shows_its_error_on_the_detail_page(): void
     {
         // Without a learning-content disk the download fails, and the

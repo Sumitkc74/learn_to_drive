@@ -22,24 +22,34 @@ class ChatEvaluator {
         }
         return 'Based on the question bank: '.($item['expect_any'][0] ?? '').' is the key point.';
     }
-    public function run(bool $real): array {
-        $rows = [];
-        foreach ($this->dataset() as $item) {
+    /** Score one prompt; provider/cap errors become a failed row, not a crash. */
+    public function evaluateItem(array $item, bool $real): array {
+        try {
             $answer = $real
-                ? app(LearnerChat::class)->answer($item['prompt'], collect(), collect())
+                ? app(LearnerChat::class)->answer($item['prompt'], collect(), collect(), null, 'chat_evaluation')
                 : $this->stubAnswer($item);
-            $rows[] = ['id'=>$item['id'],'type'=>$item['type'],'answer'=>$answer] + $this->score($item,$answer);
+            return ['id'=>$item['id'],'type'=>$item['type'],'prompt'=>$item['prompt'],'answer'=>$answer,'error'=>null] + $this->score($item,$answer);
+        } catch (\Throwable $e) {
+            return ['id'=>$item['id'],'type'=>$item['type'],'prompt'=>$item['prompt'],'answer'=>'','error'=>$e->getMessage(),
+                'pass'=>false,'refused'=>false,'hallucination'=>true];
         }
+    }
+    public function summarize(array $rows, bool $real): array {
         $passed = collect($rows)->where('pass',true)->count();
         return [
             'mode'=>$real ? 'real-gemini' : 'stub',
             'model'=>$real ? config('premium.chat_model') : 'deterministic-stub',
             'total'=>count($rows),'passed'=>$passed,
-            'grounded_correct_percent'=>round($passed/count($rows)*100,1),
+            'grounded_correct_percent'=>count($rows) ? round($passed/count($rows)*100,1) : 0,
             'refusals_correct'=>collect($rows)->whereIn('type',['refusal','admin-refusal'])->where('pass',true)->count(),
             'refusals_total'=>collect($rows)->whereIn('type',['refusal','admin-refusal'])->count(),
+            'finished_at_nepal'=>now('Asia/Kathmandu')->format('d M Y H:i').' Nepal time (GMT+5:45)',
             'hallucination_flags'=>collect($rows)->where('hallucination',true)->count(),
             'rows'=>$rows,
         ];
+    }
+    public function run(bool $real): array {
+        $rows = collect($this->dataset())->map(fn($item)=>$this->evaluateItem($item,$real))->all();
+        return $this->summarize($rows,$real);
     }
 }

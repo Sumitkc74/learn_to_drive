@@ -4,7 +4,7 @@ use App\Models\LearningContentImport;
 use App\Services\{LearningContentDownload,SourceRevisionCheck};
 use App\Support\LearningContentStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\{Queue,Storage};
+use Illuminate\Support\Facades\{Http,Queue,Storage};
 use Tests\TestCase;
 class SourceRevisionTest extends TestCase {
     use RefreshDatabase;
@@ -59,5 +59,41 @@ class SourceRevisionTest extends TestCase {
         $this->mock(LearningContentDownload::class)->shouldReceive('fetch')->once()->andReturn(['file_path'=>'temp.pdf','file_hash'=>hash('sha256','original'),'file_size'=>8,'mime_type'=>'application/pdf','downloaded_at'=>now()]);
         app(SourceRevisionCheck::class)->check($original);
         $this->assertSame('Unchanged', $original->fresh()->source_check_status);
+    }
+    public function test_missing_private_copy_is_restored_when_source_is_unchanged(): void
+    {
+        // Imports whose JPG was saved on ephemeral disk before the
+        // R2 move: file_path points at a file storage no longer has.
+        // The revision check already re-downloads to compare hashes;
+        // an unchanged source must restore the missing copy, not
+        // report Unchanged and delete the fetched file.
+        Storage::fake('learning-content'); Queue::fake();
+        $jpeg=base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAAQABADAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AvwH/2Q==');
+        $original=LearningContentImport::create(['source_key'=>'traffic-police','source_name'=>'Nepal Traffic Police','source_url'=>'https://traffic.nepalpolice.gov.np/about-us/traffic-signs/','asset_url'=>'https://traffic.nepalpolice.gov.np/media/signs.jpg','url_hash'=>hash('sha256','missing-sign-sheet'),'title'=>'Sign sheet','kind'=>'traffic-sign-sheet','fetched_at'=>now()]);
+        $original->forceFill(['status'=>'Approved','file_path'=>'gone.jpg','file_hash'=>hash('sha256',$jpeg),'mime_type'=>'image/jpeg','file_size'=>strlen($jpeg)])->save();
+        Storage::disk('learning-content')->assertMissing('gone.jpg');
+        Http::preventStrayRequests();
+        Http::fake([$original->asset_url=>Http::response($jpeg,200,['Content-Type'=>'image/jpeg'])]);
+        app(SourceRevisionCheck::class)->check($original->fresh());
+        $restored=$original->fresh();
+        $this->assertSame('Unchanged — private copy restored',$restored->source_check_status);
+        $this->assertNotSame('gone.jpg',$restored->file_path);
+        Storage::disk('learning-content')->assertExists($restored->file_path);
+        $this->assertSame($jpeg,Storage::disk('learning-content')->get($restored->file_path));
+        $this->assertSame(hash('sha256',$jpeg),$restored->file_hash);
+        Http::assertSentCount(1);
+    }
+    public function test_existing_private_copy_is_kept_when_source_is_unchanged(): void
+    {
+        Storage::fake('learning-content'); Queue::fake();
+        $original=$this->approved();
+        Storage::disk('learning-content')->put('old.pdf','original');
+        Storage::disk('learning-content')->put('temp.pdf','original');
+        $this->mock(LearningContentDownload::class)->shouldReceive('fetch')->once()->andReturn(['file_path'=>'temp.pdf','file_hash'=>hash('sha256','original'),'file_size'=>8,'mime_type'=>'application/pdf','downloaded_at'=>now()]);
+        app(SourceRevisionCheck::class)->check($original);
+        $this->assertSame('Unchanged',$original->fresh()->source_check_status);
+        $this->assertSame('old.pdf',$original->fresh()->file_path);
+        Storage::disk('learning-content')->assertExists('old.pdf');
+        Storage::disk('learning-content')->assertMissing('temp.pdf');
     }
 }

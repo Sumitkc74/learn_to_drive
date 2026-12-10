@@ -14,6 +14,12 @@ return [
             'per_user_daily' => (int) env('ADMIN_CHAT_DAILY_LIMIT', 100),
             'global_daily' => (int) env('AI_ADMIN_CHAT_GLOBAL_DAILY_LIMIT', 200),
         ],
+        // Chat evaluation: one real run is ~40 calls, so it needs its
+        // own pool (learner_chat's 30/day per-user cap would block it).
+        'chat_evaluation' => [
+            'per_user_daily' => (int) env('AI_CHAT_EVALUATION_PER_USER_DAILY_LIMIT', 80),
+            'global_daily' => (int) env('AI_CHAT_EVALUATION_GLOBAL_DAILY_LIMIT', 120),
+        ],
         // Question translation and PDF page translation share one pool:
         // both spend the same provider quota.
         'translation' => [

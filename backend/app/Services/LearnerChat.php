@@ -9,7 +9,7 @@ class LearnerChat {
     // the top-10 cut to questions that merely contain "driving" or "school".
     private const FEE_TERMS = ['fee','fees','price','prices','pricing','affordable','cheap','cheapest','cost','costs'];
 
-    public function answer(string $message,$history,$questions,?string $systemInstruction=null): string {
+    public function answer(string $message,$history,$questions,?string $systemInstruction=null,?string $feature=null): string {
         $model=config('premium.chat_model');
         if(!config('pdf-translation.gemini_key') || !preg_match('/^gemini-[a-zA-Z0-9._-]+$/',(string)$model))throw new \RuntimeException('Chat is not configured.');
         $providedContext=$questions instanceof \Illuminate\Support\Collection ? $questions->map(fn($q)=>[
@@ -40,7 +40,7 @@ class LearnerChat {
         // 4xx (e.g. 429), a blocked or non-STOP finish, and an empty
         // answer fail at once: retrying those would not help.
         $usage=app(AiUsage::class);
-        $log=$usage->begin($systemInstruction===null?'learner_chat':'admin_chat',auth()->id(),'gemini',$model,mb_strlen($message));
+        $log=$usage->begin($feature ?? ($systemInstruction===null?'learner_chat':'admin_chat'),auth()->id(),'gemini',$model,mb_strlen($message));
         $started=microtime(true); $attempts=0; $tokens=null;
         try{
             while(true){

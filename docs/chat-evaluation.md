@@ -13,8 +13,15 @@ cd backend
 php artisan chat:evaluate
 ```
 
-Real Gemini (needs `GEMINI_API_KEY`; each prompt counts toward learner-chat
-AI usage caps, so run deliberately):
+Real Gemini from the admin panel (no shell needed — Render free has none):
+Admin → Chat Evaluation → "Run real evaluation". It advances in chunked
+steps with progress, uses about 40 Gemini calls counted under the
+`chat_evaluation` AI cap (80/admin/day, 120 global/day by default), and
+stores the latest report on the private learning-content R2 disk, shown on
+the page. Keep the page open until it finishes.
+
+Real Gemini from a shell (needs `GEMINI_API_KEY`; same `chat_evaluation`
+cap pool, so run deliberately):
 
 ```powershell
 php artisan chat:evaluate --real

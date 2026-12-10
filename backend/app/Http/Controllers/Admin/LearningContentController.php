@@ -160,10 +160,17 @@ class LearningContentController extends Controller
 
     public function download(LearningContentImport $resource, LearningContentDownload $downloader)
     {
-        abort_unless($resource->status === 'Pending', 409, 'This resource has already been reviewed.');
+        abort_if($resource->status === 'Rejected', 409, 'This resource has already been reviewed.');
         if (LearningContentStorage::hasStoredFile($resource)) {
+            // An approved resource with its copy intact needs no
+            // re-download; a pending one just reports it is ready.
+            abort_if($resource->status === 'Approved', 409, 'This resource has already been reviewed.');
+
             return back()->with('success', 'A private copy is already available.');
         }
+        // Approved resources reach here only when the referenced
+        // private copy is missing from storage: re-download it below,
+        // verified against the approved hash before it is kept.
         if (! LearningContentStorage::disk()) {
             return back()->withErrors(['download' => LearningContentStorage::UNAVAILABLE_MESSAGE]);
         }
@@ -184,13 +191,20 @@ class LearningContentController extends Controller
         try {
             DB::transaction(function () use ($resource, $file) {
                 $locked = LearningContentImport::lockForUpdate()->findOrFail($resource->id);
-                abort_unless($locked->status === 'Pending', 409, 'This resource has already been reviewed.');
-            abort_if($locked->assigned_to && $locked->assigned_to !== auth()->id(),409,'This resource is assigned to another admin.');
+                abort_if($locked->status === 'Rejected', 409, 'This resource has already been reviewed.');
+            abort_if($locked->status === 'Pending' && $locked->assigned_to && $locked->assigned_to !== auth()->id(),409,'This resource is assigned to another admin.');
                 // Do not replace a copy another reviewer may already be inspecting.
                 if ($locked->file_path && LearningContentStorage::hasStoredFile($locked)) {
                     LearningContentStorage::delete($file['file_path']);
 
                     return;
+                }
+                // Restoring an approved resource's missing copy is
+                // only safe when the source still serves the exact
+                // approved bytes; a changed source must go through
+                // the revision check and review, not overwrite here.
+                if ($locked->status === 'Approved' && $locked->file_hash && ! hash_equals($locked->file_hash, $file['file_hash'])) {
+                    throw ValidationException::withMessages(['download' => 'The source file has changed since approval, so the missing private copy was not restored. Use “Check for updated source file” to review the new version.']);
                 }
                 $locked->forceFill($file)->save();
             });
@@ -199,7 +213,9 @@ class LearningContentController extends Controller
             throw $exception;
         }
 
-        return redirect()->route('learningContent.show', $resource)->with('success', 'Private copy saved. Inspect it before approving this reference.');
+        return redirect()->route('learningContent.show', $resource)->with('success', $resource->status === 'Approved'
+            ? 'Private copy restored from the unchanged source file.'
+            : 'Private copy saved. Inspect it before approving this reference.');
     }
 
     public function file(Request $request, LearningContentImport $resource)

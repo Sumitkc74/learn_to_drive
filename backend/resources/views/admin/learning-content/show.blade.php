@@ -57,9 +57,9 @@
         <a class="btn btn-primary" href="{{ route('learningContent.file', $resource) }}">Download Private Copy</a>
         <span class="small text-muted ml-2">{{ $resource->file_size !== null ? number_format($resource->file_size / 1024).' KB' : 'Size unknown' }} · Saved {{ \App\Support\NepalTime::format($resource->downloaded_at, 'M j, Y') ?? 'Unknown' }}</span>
         <details class="mt-3"><summary>File verification details</summary><p class="small mt-2 mb-0">SHA-256: {{ $resource->file_hash }}</p></details>
-    @elseif($resource->status === 'Pending')
+    @elseif(in_array($resource->status, ['Pending', 'Approved']))
         @error('download')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
-        <form method="POST" action="{{ route('learningContent.download', $resource) }}">@csrf<button class="btn btn-primary" type="submit">Save Private Copy for Review</button></form>
+        <form method="POST" action="{{ route('learningContent.download', $resource) }}">@csrf<button class="btn btn-primary" type="submit">{{ $resource->status === 'Approved' ? 'Restore Missing Private Copy' : 'Save Private Copy for Review' }}</button></form>
         <p class="small text-muted mt-2 mb-0">The saved copy stays in the admin area and uses the upload limits from Application Settings.</p>
     @endif
 </div>
