@@ -9,7 +9,7 @@ class BackupController extends \App\Http\Controllers\Controller {
             $message=($info['restore_verified'] ?? false) ? 'Backup created and verified in isolated storage.' : 'Backup created and verified.';
             if(($info['missing_files'] ?? 0)>0) $message.=' Note: '.$info['missing_files'].' referenced file(s) were already missing and could not be included; see the server log.';
             // Manual backups must be durable too: upload to private R2
-            // like the daily backup:r2 job, or a deploy wipes the only copy.
+            // like the weekly backup:r2 job, or a deploy wipes the only copy.
             if(config('filesystems.disks.learning-content.bucket')) {
                 try { $backup->uploadToRemote($info['id']); $message.=' Stored on R2.'; }
                 catch(\Throwable $e){ Log::error('Admin backup R2 upload failed.',['backup_id'=>$info['id'],'exception'=>$e]); $message.=' Warning: R2 upload failed; this copy is local only and will be lost on deploy.'; }

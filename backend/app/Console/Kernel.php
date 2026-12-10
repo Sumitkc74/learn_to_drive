@@ -15,17 +15,21 @@ class Kernel extends ConsoleKernel
         $schedule->command('schools:send-reminders')->hourly()->withoutOverlapping();
         $schedule->command('content:check-revisions')->dailyAt('03:00')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('links:check')->weeklyOn(0, '03:30')->timezone('Asia/Kathmandu')->withoutOverlapping();
-        $schedule->command('content:recover-screening')->everyFiveMinutes()->withoutOverlapping();
+        // 15-minute jobs, staggered so they never poll the 1 GB DB together.
+        $schedule->command('content:recover-screening')->cron('0,15,30,45 * * * *')->withoutOverlapping();
         $schedule->command('notices:archive-old')->dailyAt('02:20')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('lessons:mark-completed')->dailyAt('02:30')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('packages:mark-completed')->dailyAt('02:35')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('lessons:generate-recurring')->dailyAt('02:10')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('waitlist:advance-expired-holds')->hourly()->withoutOverlapping();
-        $schedule->command('practice:finalize-expired-mocks')->everyFiveMinutes()->withoutOverlapping();
-        $schedule->command('notices:dispatch-due-notifications')->everyFiveMinutes()->withoutOverlapping();
+        $schedule->command('practice:finalize-expired-mocks')->cron('5,20,35,50 * * * *')->withoutOverlapping();
+        $schedule->command('notices:dispatch-due-notifications')->cron('10,25,40,55 * * * *')->withoutOverlapping();
         $schedule->command('schools:expire-enrollments')->dailyAt('02:40')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('payments:expire-pending')->hourly()->withoutOverlapping();
-        $schedule->command('backup:r2')->dailyAt('04:00')->timezone('Asia/Kathmandu')->withoutOverlapping();
+        // Sunday 22:45 Nepal = Sunday 09:00 Pacific: before the 10:00-24:00
+        // Pacific keep-alive window, late-evening Nepal, so the dump does
+        // not compete with keep-alive traffic on the 1 GB database.
+        $schedule->command('backup:r2')->weeklyOn(0, '22:45')->timezone('Asia/Kathmandu')->withoutOverlapping();
         if (\Illuminate\Support\Facades\Schema::hasTable('scraping_sources')) {
             foreach(app(\App\Services\ScrapingSourceSettings::class)->all() as $key=>$source) {
                 if (!$source['enabled']) continue;

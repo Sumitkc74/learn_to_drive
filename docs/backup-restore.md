@@ -27,9 +27,10 @@ and review files. It does not overwrite the running database or application file
 Keep an off-device protected copy: a local backup alone cannot survive disk loss.
 Archives contain personal data and password hashes; never place them in public storage.
 
-## Automatic daily copy to R2
+## Automatic weekly copy to R2
 
-The scheduler runs `php artisan backup:r2` daily at 04:00 Nepal time (see
+The scheduler runs `php artisan backup:r2` weekly on Sundays at 22:45 Nepal time (Sunday 09:00 Pacific, before the
+10:00-24:00 Pacific keep-alive window) (see
 app/Console/Kernel.php; the scheduler itself runs in the web container via
 `schedule:work`, see backend/docker/entrypoint.sh). It creates and verifies a
 local backup exactly as above, then stores a copy in the private R2

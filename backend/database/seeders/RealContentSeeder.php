@@ -64,13 +64,18 @@ class RealContentSeeder extends Seeder
 
     public function run(): void
     {
-        // Runs on every boot, even when the version below is current:
-        // see the class docblock.
-        $this->repairSeededMedia();
-
         if (AppSetting::read('real_content_version') === (string) self::VERSION) {
+            // Version current: skip all seeding. Media repair only
+            // matters when seeded files can vanish with the local
+            // disk; on R2 (s3 driver) they persist, so skip its
+            // per-row queries too and boot does one settings read.
+            if (!$this->mediaOnObjectStorage()) {
+                $this->repairSeededMedia();
+            }
             return;
         }
+
+        $this->repairSeededMedia();
 
         foreach ($this->balancedQuestions($this->questions()) as $row) {
             $this->seedBalancedQuestion($row);
@@ -316,6 +321,13 @@ class RealContentSeeder extends Seeder
      * that still exist are repaired; a deleted row is never restored,
      * and a record whose file is still present is left alone.
      */
+    private function mediaOnObjectStorage(): bool
+    {
+        $mediaDisk = config('media-library.disk_name', 'public');
+        return config('filesystems.disks.protected-media.driver') === 's3'
+            && config("filesystems.disks.{$mediaDisk}.driver") === 's3';
+    }
+
     private function repairSeededMedia(): void
     {
         foreach (array_merge($this->signQuestions(), $this->nepaliSignQuestions()) as [$question, $options, $correct, $category, $difficulty, $explanation, $svg]) {

@@ -14,26 +14,25 @@ class SchoolMapController extends Controller
 {
     public function index(Request $request)
     {
-        $data = $request->validate([
-            'q' => 'nullable|string|max:100',
-            'sort' => 'nullable|in:asc,desc',
-            'school' => 'nullable|integer|min:1',
-        ]);
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $search = trim($data['q'] ?? '');
-        $sort = $data['sort'] ?? 'asc';
-        $schools = DrivingSchool::where('status', 'Approved')
-            ->when($data['school'] ?? null, fn ($query, $id) => $query->whereKey($id))
-            ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
-                ->where('name', 'like', '%'.$search.'%')->orWhere('address', 'like', '%'.$search.'%')))
-            ->with('media')
-            ->orderBy('name', $sort)->orderBy('id')->paginate(24, ['id', 'name', 'address', 'phone', 'email', 'latitude', 'longitude', 'booking_mode', 'enrollment_fee_paisa', 'status'])
-            ->withQueryString();
+        // Public directory + map data cached; membership/enrolment
+        // below are per-user and stay uncached.
+        $schools = \App\Support\PublicCache::remember('schools',
+            'list:'.md5($search.'|'.max(1, (int) $request->query('page', 1))),
+            \App\Support\PublicCache::TTL_SCHOOLS,
+            fn () => DrivingSchool::where('status', 'Approved')
+                ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
+                    ->where('name', 'like', '%'.$search.'%')->orWhere('address', 'like', '%'.$search.'%')))
+                ->with('media')
+                ->orderBy('name')->orderBy('id')->paginate(24, ['id', 'name', 'address', 'phone', 'email', 'latitude', 'longitude', 'booking_mode', 'enrollment_fee_paisa', 'status'])
+                ->withQueryString());
         $memberSchoolIds = $request->user()?->schoolMemberships()->pluck('driving_school_id')->all() ?? [];
         $enrollments = $request->user()
             ? $request->user()->schoolMemberships()->where('role', 'Student')->get()->keyBy('driving_school_id')
             : collect();
 
-        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'memberSchoolIds', 'enrollments'))
+        return response()->view('learner.schools', compact('schools', 'search', 'memberSchoolIds', 'enrollments'))
             ->header('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 
@@ -41,12 +40,18 @@ class SchoolMapController extends Controller
     // vehicles. The popup stays as the quick view from Find Schools.
     public function show(Request $request, int $school)
     {
-        $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
-            ->with('media')->firstOrFail();
+        // Public school parts cached; enrolment, packages, swaps and
+        // slot availability below are per-user/live and stay uncached.
+        [$school, $instructors, $vehicles] = \App\Support\PublicCache::remember('schools',
+            'detail:'.$school, \App\Support\PublicCache::TTL_SCHOOLS,
+            function () use ($school) {
+                $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
+                    ->with('media')->firstOrFail();
+                return [$school, $this->schoolInstructors($school),
+                    LessonVehicle::where('driving_school_id', $school->id)
+                        ->with('instructor:id,name')->orderBy('name')->get()];
+            });
         $this->expireStaleSwaps($school->id);
-        $instructors = $this->schoolInstructors($school);
-        $vehicles = LessonVehicle::where('driving_school_id', $school->id)
-            ->with('instructor:id,name')->orderBy('name')->get();
         $enrollment = $request->user()
             ? $request->user()->schoolMemberships()
                 ->where('driving_school_id', $school->id)->where('role', 'Student')->first()

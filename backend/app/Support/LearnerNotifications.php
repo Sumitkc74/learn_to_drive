@@ -15,8 +15,11 @@ class LearnerNotifications
     {
         $user = Auth::user();
         if (!$user) {
-            $notices = Notice::visibleToLearners()->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id')->take(20)->get()
-                ->filter(fn ($notice) => $notice->isRelevant())->take(self::PANEL_LIMIT);
+            // Guest bell is public data: cache it. Signed-in feed and
+            // unread count below stay per-user and uncached.
+            $notices = PublicCache::remember('notices', 'bell', PublicCache::TTL_NOTICES, fn () =>
+                Notice::visibleToLearners()->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id')->take(20)->get()
+                    ->filter(fn ($notice) => $notice->isRelevant())->take(self::PANEL_LIMIT)->values());
             return ['notifications' => collect(), 'unread' => null, 'notices' => $notices];
         }
         $notifications = DB::table('school_notifications')->where('user_id', $user->id)

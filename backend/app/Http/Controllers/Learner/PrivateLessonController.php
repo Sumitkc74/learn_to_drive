@@ -29,7 +29,7 @@ class PrivateLessonController extends Controller
         $instructor = isset($data['instructor']) ? $instructors->firstWhere('id', (int) $data['instructor']) : null;
         $vehicles = LessonVehicle::query()->when($school, fn ($q) => $q->where('driving_school_id', $school->id))
             ->when($instructor, fn ($q) => $q->where('instructor_id', $instructor->id))
-            ->with(['instructor:id,name', 'school:id,name'])->orderBy('name')->get();
+            ->with(['instructor:id,name', 'school:id,name'])->orderBy('name')->get(['id', 'name', 'transmission', 'driving_school_id', 'instructor_id']);
         $vehicle = isset($data['vehicle']) ? $vehicles->firstWhere('id', (int) $data['vehicle']) : null;
         $vehicle ??= $vehicles->first();
         // Tap-first picker data. Day chips cover the next 14 days (the
