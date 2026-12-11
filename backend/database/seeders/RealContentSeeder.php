@@ -31,7 +31,9 @@ use Illuminate\Support\Facades\Storage;
  * 5 = traffic-sign library records; 6 = tutorials and exam info no
  * longer seeded (Nov 29, 2026: admin panel only); 7 = correct-answer
  * positions shuffled deterministically (balanced A/B/C/D) in the
- * English and Nepali question sets; 8 = exam-information text/PDF refresh against DoTM 2082-83; 9 = official DoTM 2082-83 question pools (English, A/K + B)) or new rows will
+ * English and Nepali question sets; 8 = exam-information text/PDF refresh against DoTM 2082-83; 9 = official DoTM 2082-83 question pools (English, A/K + B);
+ * 10 = sign diagrams attached to 141 official sign questions (published),
+ * 29 without a confident diagram stay Draft) or new rows will
  * never seed.
  * A deleted row is likewise not restored until the version is bumped.
  *
@@ -60,7 +62,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 9;
+    public const VERSION = 10;
 
     public function run(): void
     {
@@ -156,8 +158,11 @@ class RealContentSeeder extends Seeder
      * re-seeding never duplicates them, and identical question texts
      * across categories (or the repeated sign questions) stay distinct.
      * Sign-image questions ("What does this traffic sign indicate?")
-     * seed as Draft: without the sign diagram they are unanswerable,
-     * so they are not served until an admin attaches the image.
+     * need the sign diagram or they are unanswerable. 141 of the 170
+     * are matched to a Nepal Department of Roads diagram (Wikimedia
+     * Commons, public domain) in official-sign-images.json and seed
+     * Published with the diagram attached; the 29 without a confident
+     * match stay Draft until an admin attaches an image.
      * Nepali pools are not seeded: DoTM publishes no 2082-83 Nepali
      * PDF, and the older Kalanki Nepali PDFs extract as garbled text.
      */
@@ -171,9 +176,13 @@ class RealContentSeeder extends Seeder
         if (!is_array($rows)) {
             return;
         }
+        $signImages = $this->officialSignImages();
         foreach ($rows as $row) {
             $signImage = stripos($row['question'], 'this traffic sign') !== false;
-            Question::firstOrCreate(
+            $svg = $signImages[$row['licence_category'].':'.$row['number']] ?? null;
+            $path = $svg ? database_path('seeders/data/traffic-signs/'.$svg) : null;
+            $matched = $signImage && $path && is_file($path);
+            $model = Question::firstOrCreate(
                 ['source' => 'dotm-2082-83', 'licence_category' => $row['licence_category'], 'source_number' => $row['number']],
                 [
                     'question' => $row['question'],
@@ -185,10 +194,38 @@ class RealContentSeeder extends Seeder
                     'category' => $row['subject'],
                     'difficulty' => 'Medium',
                     'explanation' => 'From the Department of Transport Management 2082-83 question collection for Category '.$row['licence_category'].'.',
-                    'status' => $signImage ? 'Draft' : 'Published',
+                    'status' => ($signImage && !$matched) ? 'Draft' : 'Published',
                 ]
             );
+            if ($matched) {
+                // Existing live rows seeded as Draft before the diagram
+                // was matched: attach it and publish. Idempotent: a
+                // question that already has its diagram is left alone.
+                if ($model->getMedia('question-images')->isEmpty()) {
+                    $model->addMedia($path)->preservingOriginal()->toMediaCollection('question-images');
+                }
+                if ($model->status === 'Draft') {
+                    $model->forceFill(['status' => 'Published'])->saveQuietly();
+                }
+            }
         }
+    }
+
+    /**
+     * licence_category:source_number => sign diagram SVG file for the
+     * official sign questions with a confident diagram match.
+     *
+     * @return array<string, string>
+     */
+    private function officialSignImages(): array
+    {
+        $path = database_path('seeders/data/official-sign-images.json');
+        if (!is_file($path)) {
+            return [];
+        }
+        $data = json_decode(file_get_contents($path), true);
+
+        return is_array($data['images'] ?? null) ? $data['images'] : [];
     }
 
     private function refreshExamInformation(): void
@@ -330,6 +367,16 @@ class RealContentSeeder extends Seeder
 
     private function repairSeededMedia(): void
     {
+        foreach ($this->officialSignImages() as $key => $svg) {
+            [$category, $number] = explode(':', $key);
+            $model = Question::where('source', 'dotm-2082-83')
+                ->where('licence_category', $category)
+                ->where('source_number', (int) $number)
+                ->first();
+            if ($model) {
+                $this->repairMedia($model, 'question-images', database_path('seeders/data/traffic-signs/'.$svg));
+            }
+        }
         foreach (array_merge($this->signQuestions(), $this->nepaliSignQuestions()) as [$question, $options, $correct, $category, $difficulty, $explanation, $svg]) {
             $model = Question::where('question', $question)->first();
             if ($model) {
