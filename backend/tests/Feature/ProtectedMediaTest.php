@@ -64,6 +64,22 @@ class ProtectedMediaTest extends TestCase {
         $this->assertContains('Missing file',array_column($report['issues'],'type'));
         Storage::disk('public')->assertExists('unused.pdf');
     }
+    public function test_audit_ignores_protected_media_prefix_and_chat_evaluation_reports(): void {
+        foreach (['public','protected-media','learning-content'] as $disk) Storage::fake($disk);
+        $question=Question::create(['question'=>'Sign?','option1'=>'A','option2'=>'B','option3'=>'C','option4'=>'D','correctOption'=>'A','category'=>'B','difficulty'=>'Easy','status'=>'Published']);
+        $media=$question->addMedia(UploadedFile::fake()->createWithContent('sign.svg','<svg/>'))->toMediaCollection('question-images');
+        // Production: protected-media is a prefix in the learning-content
+        // bucket, so the same file also lists on that disk.
+        Storage::disk('learning-content')->put('protected-media/'.$media->getPathRelativeToRoot(),'<svg/>');
+        Storage::disk('learning-content')->put('protected-media/999999/orphan.svg','<svg/>');
+        Storage::disk('learning-content')->put('chat-evaluation/report.json','{}');
+        Storage::disk('learning-content')->put('chat-evaluation/runs/abc.json','{}');
+        $paths=array_column(app(\App\Services\MediaStorageAudit::class)->scan()['issues'],'path');
+        $this->assertNotContains('protected-media/'.$media->getPathRelativeToRoot(),$paths);
+        $this->assertNotContains('chat-evaluation/report.json',$paths);
+        $this->assertNotContains('chat-evaluation/runs/abc.json',$paths);
+        $this->assertContains('protected-media/999999/orphan.svg',$paths);
+    }
     public function test_existing_public_image_moves_without_changing_id_or_bytes(): void {
         Storage::fake('public'); Storage::fake('protected-media');
         $question=Question::create(['question'=>'Test?','option1'=>'A','option2'=>'B','option3'=>'C','option4'=>'D','correctOption'=>'A','category'=>'B','difficulty'=>'Easy','status'=>'Draft']);

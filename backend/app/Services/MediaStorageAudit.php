@@ -35,8 +35,17 @@ class MediaStorageAudit {
             try {
                 foreach (Storage::disk($name)->allFiles() as $path) {
                     if (basename($path)==='.gitignore') continue;
-                    if ($name==='learning-content' && (str_starts_with($path,'pdf-previews/') || str_starts_with($path,'translation-builds/') || str_starts_with($path,'backups/'))) continue;
-                    $known=$name==='learning-content' ? isset($references[$path]) : isset($roots[$name][explode('/',$path)[0]]);
+                    if ($name==='learning-content' && (str_starts_with($path,'pdf-previews/') || str_starts_with($path,'translation-builds/') || str_starts_with($path,'backups/') || str_starts_with($path,'chat-evaluation/'))) continue;
+                    if ($name==='learning-content' && str_starts_with($path,'protected-media/')) {
+                        // protected-media is a prefix inside this same
+                        // private bucket, so its files also appear in
+                        // this listing; they are known when a media row
+                        // on the protected-media disk references them
+                        // (true orphans under the prefix still flag).
+                        $known=isset($roots['protected-media'][explode('/',substr($path,strlen('protected-media/')))[0]]);
+                    } else {
+                        $known=$name==='learning-content' ? isset($references[$path]) : isset($roots[$name][explode('/',$path)[0]]);
+                    }
                     if (!$known) $issues[]=['type'=>'Possibly unused upload','disk'=>$name,'path'=>$path,'record'=>'No matching database reference'];
                 }
             } catch (\Throwable $e) { $issues[]=['type'=>'Storage unavailable','disk'=>$name,'path'=>'','record'=>'File listing failed']; }
