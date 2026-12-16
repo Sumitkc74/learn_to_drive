@@ -170,9 +170,9 @@ class PrivateDrivingLessonTest extends TestCase
             ->assertSee('Request a private session')
             // The redundant top-level button is gone: no unfiltered
             // "View available courses" link on the page.
-            ->assertDontSee('<a class="button secondary" href="'.route('learn.lessons').'">View available courses</a>', false)
+            ->assertDontSee('<a class="button" href="'.route('learn.lessons').'">', false)
             // Each school's dialog links to its own filtered classes.
-            ->assertSee('<a class="button secondary" href="'.route('learn.lessons', ['school' => $school->id]).'">View available courses</a>', false);
+            ->assertSee('<a class="button" href="'.route('learn.lessons', ['school' => $school->id]).'">View available courses', false);
     }
 
     public function test_school_dialog_lists_no_lessons_only_links_to_the_classes_page(): void
@@ -181,7 +181,7 @@ class PrivateDrivingLessonTest extends TestCase
         $this->get(route('learn.schools'))->assertOk()
             // The dialog keeps both action links…
             ->assertSee('Request a private session')
-            ->assertSee('<a class="button secondary" href="'.route('learn.lessons', ['school' => $school->id]).'">View available courses</a>', false)
+            ->assertSee('<a class="button" href="'.route('learn.lessons', ['school' => $school->id]).'">View available courses', false)
             // …but no longer renders the school's lessons inline: the
             // lessons page is the one place that lists them.
             ->assertDontSee('Upcoming lessons')

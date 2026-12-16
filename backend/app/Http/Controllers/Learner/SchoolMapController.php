@@ -16,23 +16,28 @@ class SchoolMapController extends Controller
     {
         $data = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $search = trim($data['q'] ?? '');
+        // Only asc/desc are valid; anything else falls back to A-Z
+        // instead of failing validation on a hand-edited URL.
+        $sort = in_array($request->query('sort'), ['asc', 'desc'], true)
+            ? $request->query('sort') : 'asc';
         // Public directory + map data cached; membership/enrolment
-        // below are per-user and stay uncached.
+        // below are per-user and stay uncached. Sort is part of the
+        // cache key so A-Z and Z-A results stay distinct.
         $schools = \App\Support\PublicCache::remember('schools',
-            'list:'.md5($search.'|'.max(1, (int) $request->query('page', 1))),
+            'list:'.md5($search.'|'.$sort.'|'.max(1, (int) $request->query('page', 1))),
             \App\Support\PublicCache::TTL_SCHOOLS,
             fn () => DrivingSchool::where('status', 'Approved')
                 ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
                     ->where('name', 'like', '%'.$search.'%')->orWhere('address', 'like', '%'.$search.'%')))
                 ->with('media')
-                ->orderBy('name')->orderBy('id')->paginate(24, ['id', 'name', 'address', 'phone', 'email', 'latitude', 'longitude', 'booking_mode', 'enrollment_fee_paisa', 'status'])
+                ->orderBy('name', $sort)->orderBy('id', $sort)->paginate(24, ['id', 'name', 'address', 'phone', 'email', 'latitude', 'longitude', 'booking_mode', 'enrollment_fee_paisa', 'status'])
                 ->withQueryString());
         $memberSchoolIds = $request->user()?->schoolMemberships()->pluck('driving_school_id')->all() ?? [];
         $enrollments = $request->user()
             ? $request->user()->schoolMemberships()->where('role', 'Student')->get()->keyBy('driving_school_id')
             : collect();
 
-        return response()->view('learner.schools', compact('schools', 'search', 'memberSchoolIds', 'enrollments'))
+        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'memberSchoolIds', 'enrollments'))
             ->header('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 

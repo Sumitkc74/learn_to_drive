@@ -42,6 +42,23 @@ class SchoolMapTest extends TestCase
         $this->get(route('learn.schools', ['q' => 'Kathmandu']))->assertOk()->assertSee('Mapped Academy')->assertDontSee('Unmapped Academy');
     }
 
+    public function test_school_directory_sort_directions_and_default(): void
+    {
+        DrivingSchool::create(['name' => 'Alpha Academy', 'status' => 'Approved']);
+        DrivingSchool::create(['name' => 'Zeta Academy', 'status' => 'Approved']);
+        // Default page loads (regression: template needs $sort) A-Z.
+        $default = $this->get(route('learn.schools'))->assertOk()->getContent();
+        $this->assertLessThan(strpos($default, 'Zeta Academy'), strpos($default, 'Alpha Academy'));
+        $asc = $this->get(route('learn.schools', ['sort' => 'asc']))->assertOk()->getContent();
+        $this->assertLessThan(strpos($asc, 'Zeta Academy'), strpos($asc, 'Alpha Academy'));
+        // Z-A is a distinct cached result, not the A-Z page reused.
+        $desc = $this->get(route('learn.schools', ['sort' => 'desc']))->assertOk()->getContent();
+        $this->assertLessThan(strpos($desc, 'Alpha Academy'), strpos($desc, 'Zeta Academy'));
+        // Invalid sort falls back to A-Z instead of erroring.
+        $invalid = $this->get(route('learn.schools', ['sort' => 'sideways']))->assertOk()->getContent();
+        $this->assertLessThan(strpos($invalid, 'Zeta Academy'), strpos($invalid, 'Alpha Academy'));
+    }
+
     public function test_find_schools_renders_row_cards_with_logo_area_phone_and_actions(): void
     {
         $school = DrivingSchool::create(['name' => 'Row Card Academy', 'status' => 'Approved',

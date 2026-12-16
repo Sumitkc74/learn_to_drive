@@ -72,6 +72,10 @@ class ProtectedMediaTest extends TestCase {
         // bucket, so the same file also lists on that disk.
         Storage::disk('learning-content')->put('protected-media/'.$media->getPathRelativeToRoot(),'<svg/>');
         Storage::disk('learning-content')->put('protected-media/999999/orphan.svg','<svg/>');
+        // Extra unused file inside a valid media folder is reported,
+        // on both the protected-media disk and its bucket-prefix mirror.
+        Storage::disk('protected-media')->put($media->id.'/extra-unused.svg','<svg/>');
+        Storage::disk('learning-content')->put('protected-media/'.$media->id.'/extra-unused.svg','<svg/>');
         Storage::disk('learning-content')->put('chat-evaluation/report.json','{}');
         Storage::disk('learning-content')->put('chat-evaluation/runs/abc.json','{}');
         $paths=array_column(app(\App\Services\MediaStorageAudit::class)->scan()['issues'],'path');
@@ -79,6 +83,8 @@ class ProtectedMediaTest extends TestCase {
         $this->assertNotContains('chat-evaluation/report.json',$paths);
         $this->assertNotContains('chat-evaluation/runs/abc.json',$paths);
         $this->assertContains('protected-media/999999/orphan.svg',$paths);
+        $this->assertContains($media->id.'/extra-unused.svg',$paths);
+        $this->assertContains('protected-media/'.$media->id.'/extra-unused.svg',$paths);
     }
     public function test_existing_public_image_moves_without_changing_id_or_bytes(): void {
         Storage::fake('public'); Storage::fake('protected-media');

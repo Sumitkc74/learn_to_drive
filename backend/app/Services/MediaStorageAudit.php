@@ -4,11 +4,18 @@ use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 class MediaStorageAudit {
     public function scan(): array {
-        $issues=[]; $roots=[]; $references=[];
+        $issues=[]; $knownPaths=[]; $references=[];
         foreach (Media::cursor() as $media) {
             $path=$media->getPathRelativeToRoot();
-            $roots[$media->disk][explode('/',$path)[0]]=true;
-            $roots[$media->conversions_disk ?: $media->disk][explode('/',$path)[0]]=true;
+            // Exact referenced file only: an extra unused file inside
+            // a valid media folder must still be reported. Generated
+            // conversions/responsive images under the media folder are
+            // known by sub-directory, since their names are derived.
+            $knownPaths[$media->disk][$path]=true;
+            $conversionDisk=$media->conversions_disk ?: $media->disk;
+            $knownPaths[$conversionDisk][$path]=true;
+            $knownPaths[$conversionDisk][explode('/',$path)[0].'/conversions/']=true;
+            $knownPaths[$conversionDisk][explode('/',$path)[0].'/responsive-images/']=true;
             try {
                 if (!Storage::disk($media->disk)->exists($path)) $issues[]=['type'=>'Missing file','disk'=>$media->disk,'path'=>$path,'record'=>'Media #'.$media->id];
                 $owner=$media->model;
@@ -42,14 +49,22 @@ class MediaStorageAudit {
                         // this listing; they are known when a media row
                         // on the protected-media disk references them
                         // (true orphans under the prefix still flag).
-                        $known=isset($roots['protected-media'][explode('/',substr($path,strlen('protected-media/')))[0]]);
+                        $known=$this->isKnownMediaPath($knownPaths,'protected-media',substr($path,strlen('protected-media/')));
                     } else {
-                        $known=$name==='learning-content' ? isset($references[$path]) : isset($roots[$name][explode('/',$path)[0]]);
+                        $known=$name==='learning-content' ? isset($references[$path]) : $this->isKnownMediaPath($knownPaths,$name,$path);
                     }
                     if (!$known) $issues[]=['type'=>'Possibly unused upload','disk'=>$name,'path'=>$path,'record'=>'No matching database reference'];
                 }
             } catch (\Throwable $e) { $issues[]=['type'=>'Storage unavailable','disk'=>$name,'path'=>'','record'=>'File listing failed']; }
         }
         return ['checked_at'=>now()->toIso8601String(),'issues'=>$issues];
+    }
+    private function isKnownMediaPath(array $knownPaths,string $disk,string $path): bool {
+        if (isset($knownPaths[$disk][$path])) return true;
+        foreach (['conversions','responsive-images'] as $subdir) {
+            $prefix=explode('/',$path)[0].'/'.$subdir.'/';
+            if (str_starts_with($path,$prefix) && isset($knownPaths[$disk][$prefix])) return true;
+        }
+        return false;
     }
 }

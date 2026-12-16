@@ -153,10 +153,10 @@ class SchoolMediaTest extends TestCase
         $response->assertDontSee($pending->logoUrl(), false);
     }
 
-    public function test_public_list_shows_initial_fallback_without_logo(): void
+    public function test_public_list_shows_icon_fallback_without_logo(): void
     {
         [$owner, $school] = $this->member('Owner', 'Approved');
-        $this->get(route('learn.schools'))->assertOk()->assertSee('school-logo-fallback', false)->assertSee('>M<', false);
+        $this->get(route('learn.schools'))->assertOk()->assertSee('school-photo', false)->assertDontSee('school-logo-fallback', false);
     }
 
     public function test_owner_and_manager_can_manage_media_but_students_and_strangers_cannot(): void
