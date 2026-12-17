@@ -199,6 +199,11 @@ I used AI-assisted development tools to help draft and expand parts of Learn to 
 - Local disk on Render is ephemeral, so media and backups live on Cloudflare R2; seeded sign diagrams and library PDFs are re-attached on boot if their files are missing.
 - A daily scheduled backup creates and verifies an age-encrypted archive and uploads it to the private R2 bucket, keeping the most recent copies.
 - Free-tier services sleep when idle, so the first request after a quiet period can take longer while the service wakes.
+- After each Manual Deploy, run the post-deploy smoke test for the public school directory. It first waits for the app to respond (up to about 2 minutes, so the wake-up window does not cause a false failure; pass `--no-wait` to skip), then checks that `/learn/schools` returns HTTP 200, that A–Z and Z–A sorting return opposite orders, and that search handles both a match and an empty result:
+
+```powershell
+php scripts/smoke-school-directory.php
+```
 
 ## Documentation
 

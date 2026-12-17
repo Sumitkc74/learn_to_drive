@@ -2,8 +2,13 @@
 /**
  * Post-deploy smoke test for the public school directory.
  *
- * Usage: php scripts/smoke-school-directory.php [base-url]
+ * Usage: php scripts/smoke-school-directory.php [base-url] [--no-wait]
  * Default base URL: https://learn-to-drive.onrender.com
+ *
+ * Before the checks, polls the base URL for up to ~2 minutes (backoff)
+ * until the app responds, so Render's free-tier wake-up window after a
+ * Manual Deploy does not report a false failure. Pass --no-wait to skip
+ * the poll and check immediately.
  *
  * Checks (no secrets, read-only GETs):
  *   1. /learn/schools returns HTTP 200 with school names.
@@ -14,16 +19,19 @@
  * Exits non-zero with a clear message on the first failure.
  */
 
-$base = rtrim($argv[1] ?? 'https://learn-to-drive.onrender.com', '/');
+$args = array_slice($argv, 1);
+$noWait = in_array('--no-wait', $args, true);
+$positional = array_values(array_filter($args, fn ($a) => ! str_starts_with($a, '--')));
+$base = rtrim($positional[0] ?? 'https://learn-to-drive.onrender.com', '/');
 $failures = [];
 
-function fetchPage(string $url): array
+function fetchPage(string $url, int $timeout = 30): array
 {
     if (function_exists('curl_init')) {
         $curl = curl_init($url);
         curl_setopt_array($curl, [
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 30,
+            CURLOPT_TIMEOUT => $timeout,
             CURLOPT_USERAGENT => 'learn-to-drive-smoke-test',
             CURLOPT_HTTPHEADER => ['Accept: text/html'],
         ]);
@@ -34,7 +42,7 @@ function fetchPage(string $url): array
     }
     $context = stream_context_create(['http' => [
         'method' => 'GET',
-        'timeout' => 30,
+        'timeout' => $timeout,
         'ignore_errors' => true,
         'header' => "User-Agent: learn-to-drive-smoke-test\r\nAccept: text/html\r\n",
     ]]);
@@ -66,7 +74,38 @@ function check(bool $ok, string $label, string $detail = ''): void
     }
 }
 
+/**
+ * Poll until the app responds, up to ~2 minutes with backoff.
+ * No response or 502/503/504 means still waking or unreachable, so keep
+ * waiting; any other status (including a real 500) means the app is up,
+ * so proceed and let the checks judge it. Returns true once it responds.
+ */
+function waitForApp(string $base, int $deadlineSeconds = 120): bool
+{
+    $started = time();
+    $delay = 2;
+    while (true) {
+        [$status] = fetchPage($base.'/', 15);
+        if ($status > 0 && ! in_array($status, [502, 503, 504], true)) {
+            $waited = time() - $started;
+            echo "App responded (HTTP {$status})".($waited > 0 ? " after {$waited}s" : '').'.'.PHP_EOL;
+            return true;
+        }
+        $elapsed = time() - $started;
+        if ($elapsed >= $deadlineSeconds) {
+            echo "App did not respond within {$deadlineSeconds}s (last status {$status}); running checks anyway.".PHP_EOL;
+            return false;
+        }
+        echo "Waiting for app to respond (status {$status}, {$elapsed}s elapsed)...".PHP_EOL;
+        sleep(min($delay, $deadlineSeconds - $elapsed));
+        $delay = min($delay * 2, 15);
+    }
+}
+
 echo "Smoke test: {$base}/learn/schools".PHP_EOL;
+if (! $noWait) {
+    waitForApp($base);
+}
 
 // 1. Default page loads with schools.
 [$status, $html] = fetchPage("{$base}/learn/schools");
