@@ -32,12 +32,12 @@ class PrivateDrivingLessonTest extends TestCase
         // instructor's email stays private.
         $this->get(route('learn.lessons'))->assertOk()->assertSee('Training car')->assertSee('1,500')
             ->assertDontSee($car->registration)->assertDontSee($teacher->email);
-        $this->get(route('learn.lessons', ['transmission' => 'Automatic']))->assertOk()->assertDontSee('Training car');
+        $this->get(route('learn.lessons', ['transmission' => 'Automatic']))->assertOk()->assertDontSee('Training car · Manual');
         $school->update(['status' => 'Suspended']);
-        $this->get(route('learn.lessons'))->assertOk()->assertDontSee('Training car');
+        $this->get(route('learn.lessons'))->assertOk()->assertDontSee('Training car · Manual');
         $school->update(['status' => 'Approved']);
         $teacher->schoolMemberships()->delete();
-        $this->get(route('learn.lessons'))->assertOk()->assertDontSee('Training car');
+        $this->get(route('learn.lessons'))->assertOk()->assertDontSee('Training car · Manual');
     }
 
     public function test_bookings_page_links_to_browse_courses(): void
@@ -61,7 +61,7 @@ class PrivateDrivingLessonTest extends TestCase
         $booking = LessonBooking::firstOrFail();
         $this->get(route('learn.lessons.bookings'))->assertOk()->assertSee('Training car')->assertSee('Practice booking confirmed');
         $this->actingAs($other)->post(route('learn.lessons.book', $slot))->assertSessionHasErrors('lesson');
-        $this->get(route('learn.lessons.bookings'))->assertOk()->assertDontSee('Training car');
+        $this->get(route('learn.lessons.bookings'))->assertOk()->assertDontSee('Training car · Manual');
         $this->delete(route('learn.lessons.cancel', $booking))->assertNotFound();
         $this->actingAs($learner)->delete(route('learn.lessons.cancel', $booking))->assertSessionHasNoErrors();
         $this->assertSame('Cancelled', $booking->fresh()->status);
@@ -252,7 +252,7 @@ class PrivateDrivingLessonTest extends TestCase
         $car->update(['name' => 'Red Hatchback']);
         $otherCar->update(['name' => 'Blue Sedan']);
         $this->get(route('learn.lessons', ['car' => 'Hatchback']))->assertOk()
-            ->assertSee('Red Hatchback')->assertDontSee('Blue Sedan');
+            ->assertSee('Red Hatchback · Manual')->assertDontSee('Blue Sedan · Manual');
     }
 
     public function test_search_by_instructor_returns_only_matching_lessons(): void
@@ -262,7 +262,7 @@ class PrivateDrivingLessonTest extends TestCase
         $teacher->update(['name' => 'Asha Sharma']);
         $otherTeacher->update(['name' => 'Bikash Thapa']);
         $this->get(route('learn.lessons', ['instructor' => 'Asha']))->assertOk()
-            ->assertSee('Asha Sharma')->assertDontSee('Bikash Thapa');
+            ->assertSee('<span>Asha Sharma</span>', false)->assertDontSee('<span>Bikash Thapa</span>', false);
     }
 
     public function test_search_by_date_returns_only_that_days_lessons(): void
@@ -277,9 +277,9 @@ class PrivateDrivingLessonTest extends TestCase
         $day = $slot->starts_at->copy()->timezone('Asia/Kathmandu')->format('Y-m-d');
         $otherDay = $otherLesson->starts_at->copy()->timezone('Asia/Kathmandu')->format('Y-m-d');
         $this->get(route('learn.lessons', ['date' => $day]))->assertOk()
-            ->assertSee('Day car')->assertDontSee('Other day car');
+            ->assertSee('Day car · Manual')->assertDontSee('Other day car · Manual');
         $this->get(route('learn.lessons', ['date' => $otherDay]))->assertOk()
-            ->assertSee('Other day car')->assertDontSee('Day car');
+            ->assertSee('Other day car · Manual')->assertDontSee('>Day car · Manual');
     }
 
     public function test_upcoming_classes_filter_form_is_a_compact_bar(): void

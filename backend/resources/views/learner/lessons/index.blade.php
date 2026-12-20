@@ -8,8 +8,8 @@
 <form method="get" class="filters">
     <label>{{ __('Institute') }}<select name="school"><option value="">{{ __('All institutes') }}</option>@foreach($schools as $s)<option value="{{ $s->id }}" @selected(request('school') == $s->id)>{{ $s->name }}</option>@endforeach</select></label>
     <label>{{ __('Date (Nepal time, GMT+5:45)') }}<input type="date" name="date" value="{{ request('date') }}"></label>
-    <label>{{ __('Car') }}<input name="car" value="{{ request('car') }}" maxlength="100"></label>
-    <label>{{ __('Instructor') }}<input name="instructor" value="{{ request('instructor') }}" maxlength="100"></label>
+    <label>{{ __('Car') }}<select name="car"><option value="">{{ __('All cars') }}</option>@foreach($cars as $car)<option value="{{ $car->id }}" @selected((string) request('car') === (string) $car->id)>{{ $car->name }}{{ $school ? '' : ' — '.$car->school->name }}</option>@endforeach</select></label>
+    <label>{{ __('Instructor') }}<select name="instructor"><option value="">{{ __('All instructors') }}</option>@foreach($instructors as $instructor)<option value="{{ $instructor->id }}" @selected((string) request('instructor') === (string) $instructor->id)>{{ $instructor->name }}</option>@endforeach</select></label>
     <label>{{ __('Availability') }}<select name="availability"><option value="available">{{ __('Available') }}</option><option value="booked" @selected(request('availability')==='booked')>{{ __('Booked — join waitlist') }}</option></select></label>
     <label>{{ __('Transmission') }}<select name="transmission"><option value="">{{ __('All') }}</option>@foreach(['Manual','Automatic'] as $type)<option value="{{ $type }}" @selected(request('transmission') === $type)>{{ __($type) }}</option>@endforeach</select></label>
     <button class="button">{{ __('Search') }}</button> <a href="{{ route('learn.lessons', $school ? ['school' => $school->id] : []) }}">{{ __('Clear') }}</a>

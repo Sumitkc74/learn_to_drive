@@ -28,6 +28,18 @@ class DrivingLessonController extends Controller
             'school' => ['nullable', 'integer', 'min:1'], 'availability'=>['nullable','in:available,booked']]);
         $school = isset($data['school']) ? \App\Models\DrivingSchool::where('status', 'Approved')->findOrFail($data['school']) : null;
         $schools = \App\Models\DrivingSchool::where('status', 'Approved')->orderBy('name')->get(['id', 'name']);
+        // Dropdown options: cars/instructors with an upcoming course at
+        // the selected institute, or across all institutes when none is
+        // selected, so every option leads to at least one course.
+        $upcomingVehicles = \App\Models\LessonVehicle::whereHas('school', fn ($s) => $s->where('status', 'Approved'))
+            ->whereHas('instructor', fn ($u) => $u->where('is_active', true)
+                ->whereHas('schoolMemberships', fn ($m) => $m->where('role', 'Instructor')
+                    ->whereColumn('school_memberships.driving_school_id', 'lesson_vehicles.driving_school_id')))
+            ->whereHas('lessons', fn ($l) => $l->where('cancelled', false)->where('starts_at', '>', now()))
+            ->when($school, fn ($q) => $q->where('driving_school_id', $school->id));
+        $cars = (clone $upcomingVehicles)->with('school:id,name')->orderBy('name')->get(['id', 'name', 'driving_school_id']);
+        $instructors = User::whereIn('id', (clone $upcomingVehicles)->select('instructor_id'))
+            ->orderBy('name')->get(['id', 'name']);
         $viewerId = $request->user()?->id;
         $lessons = DrivingLesson::availableProvider()->where('cancelled', false)->where('starts_at', '>', now())
             ->when(($data['availability']??'available')==='booked',
@@ -47,8 +59,15 @@ class DrivingLessonController extends Controller
                     }))
             ->when($school, fn ($q) => $q->whereHas('vehicle', fn ($v) => $v->where('driving_school_id', $school->id)))
             ->when($data['transmission'] ?? null, fn ($q, $type) => $q->whereHas('vehicle', fn ($v) => $v->where('transmission', $type)))
-            ->when($data['car'] ?? null, fn ($q, $car) => $q->whereHas('vehicle', fn ($v) => $v->where('name', 'like', '%'.$car.'%')))
-            ->when($data['instructor'] ?? null, fn ($q, $name) => $q->whereHas('vehicle', fn ($v) => $v->whereHas('instructor', fn ($u) => $u->where('name', 'like', '%'.$name.'%'))))
+            // Dropdowns submit ids; a non-numeric value still works as
+            // the old free-text name search, so saved links keep working.
+            // An unknown id simply matches no course.
+            ->when($data['car'] ?? null, fn ($q, $car) => $q->whereHas('vehicle', fn ($v) => ctype_digit($car)
+                ? $v->whereKey((int) $car)
+                : $v->where('name', 'like', '%'.$car.'%')))
+            ->when($data['instructor'] ?? null, fn ($q, $name) => $q->whereHas('vehicle', fn ($v) => ctype_digit($name)
+                ? $v->where('instructor_id', (int) $name)
+                : $v->whereHas('instructor', fn ($u) => $u->where('name', 'like', '%'.$name.'%'))))
             ->when($data['date'] ?? null, function ($q, $date) {
                 $start = \Carbon\Carbon::parse($date, 'Asia/Kathmandu')->startOfDay()->utc();
                 $q->where('starts_at', '>=', $start)->where('starts_at', '<', $start->copy()->addDay());
@@ -78,7 +97,7 @@ class DrivingLessonController extends Controller
             ->where('status', 'Offered')->where('held_until', '>', now())->get()
             ->keyBy('driving_lesson_id');
         $openLessonId = $request->integer('lesson') ?: null;
-        return view('learner.lessons.index', compact('lessons', 'school', 'schools', 'waiting', 'heldOffers', 'openLessonId'));
+        return view('learner.lessons.index', compact('lessons', 'school', 'schools', 'cars', 'instructors', 'waiting', 'heldOffers', 'openLessonId'));
     }
 
     public function bookings(Request $request)
