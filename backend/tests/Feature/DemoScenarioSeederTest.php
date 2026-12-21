@@ -214,4 +214,32 @@ class DemoScenarioSeederTest extends TestCase
         $this->assertSame(1, SchoolMembership::where('driving_school_id', $staffed->id)->where('role', 'Instructor')->count());
         $this->assertSame(0, LessonVehicle::where('driving_school_id', $staffed->id)->count());
     }
+
+    public function test_schools_without_a_photo_get_one_and_keep_it(): void
+    {
+        config(['demo.scenarios_enabled' => true]);
+        $schools = collect([
+            'Kantipur Driving Centre', 'Himalayan Motor Driving School',
+            'Manandhar Driving Center', 'Valley Top Motor Driving Centre',
+            'Budhathoki Driving School',
+        ])->map(fn ($name) => DrivingSchool::create(['name' => $name, 'status' => 'Approved']));
+
+        $this->seed(DemoScenarioSeeder::class);
+        $this->seed(DemoScenarioSeeder::class);
+
+        foreach ($schools as $school) {
+            $school->refresh();
+            $this->assertNotNull($school->logoUrl(), $school->name.' should have a photo');
+            // Seeding twice must not stack copies or replace the photo.
+            $this->assertSame(1, $school->getMedia(\App\Support\SchoolMedia::LOGO_COLLECTION)->count());
+        }
+        // Distinct photo per school.
+        $this->assertSame(5, $schools->map(fn ($s) => $s->getFirstMedia(\App\Support\SchoolMedia::LOGO_COLLECTION)->file_name)->unique()->count());
+
+        // Cards show the photo (not the fallback icon) and the page
+        // says plainly that details and bookings are not real.
+        $this->get(route('learn.schools'))->assertOk()
+            ->assertSee('Practice demo — school details and bookings here are not real.')
+            ->assertSee('kantipur.jpg')->assertSee('budhathoki.jpg');
+    }
 }

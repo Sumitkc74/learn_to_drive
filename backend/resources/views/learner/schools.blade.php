@@ -3,7 +3,7 @@
 @section('content')
 <section class="directory school-directory" data-school-directory>
     <header class="page-heading directory-heading">
-        <h1>{{ __('Find your driving school.') }}</h1>
+        <div><h1>{{ __('Find your driving school.') }}</h1><p>{{ __('Practice demo — school details and bookings here are not real.') }}</p></div>
     </header>
     <form class="directory-search" method="get">
         <input type="search" name="q" value="{{ $search }}" placeholder="{{ __('Search school or location') }}" aria-label="{{ __('Search school or location') }}" maxlength="100">

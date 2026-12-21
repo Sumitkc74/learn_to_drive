@@ -3,7 +3,7 @@
 @section('content')
 <p><a href="{{ route('learn.schools') }}">← {{ __('Back to schools') }}</a></p>
 <div class="page-heading"><p class="eyebrow">Learn to Drive</p><h1>{{ $school->name }}</h1></div>
-<style>.school-logo{max-width:160px;max-height:120px;object-fit:contain;display:block;margin-bottom:12px}.school-logo-fallback{display:grid;place-items:center;width:64px;height:64px;border-radius:12px;background:#ffde17;color:#292929;font-size:28px;font-weight:800;margin-bottom:12px}.school-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.school-gallery img,.school-gallery video{width:100%;height:120px;object-fit:cover;border-radius:8px}</style>
+<style>.school-logo{width:min(420px,100%);aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block;margin-bottom:12px}.school-logo-fallback{display:grid;place-items:center;width:64px;height:64px;border-radius:12px;background:#ffde17;color:#292929;font-size:28px;font-weight:800;margin-bottom:12px}.school-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.school-gallery img,.school-gallery video{width:100%;height:120px;object-fit:cover;border-radius:8px}</style>
 <section class="card stack">
     @if($school->logoUrl())<img class="school-logo" src="{{ $school->logoUrl() }}" alt="{{ $school->name }} logo" loading="lazy">@else<span class="school-logo-fallback" aria-hidden="true">{{ mb_strtoupper(mb_substr($school->name, 0, 1)) }}</span>@endif
     @auth

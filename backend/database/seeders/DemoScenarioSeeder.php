@@ -98,6 +98,7 @@ class DemoScenarioSeeder extends Seeder
 
             $this->resetPrivateProposal($school, $vehicle, $accounts['instructor'], $accounts['proposal']);
             $this->ensureSchoolStaff();
+            $this->ensureSchoolImages();
         });
     }
 
@@ -188,6 +189,39 @@ class DemoScenarioSeeder extends Seeder
                     ]
                 );
             }
+        }
+    }
+
+    /**
+     * A photo for each named school that has no logo yet, so cards,
+     * the school dialog, and the detail page show a real image instead
+     * of the fallback car icon. AI-generated practice-yard scenes
+     * (data/school-images, see its README); they are illustrative, not
+     * photos of the schools. A school with any logo of its own is left
+     * alone, so re-running never replaces a real upload. The file is
+     * copied to the media disk (R2 in production) on first run.
+     */
+    private function ensureSchoolImages(): void
+    {
+        $images = [
+            'Kantipur Driving Centre' => 'kantipur.jpg',
+            'Himalayan Motor Driving School' => 'himalayan.jpg',
+            'Manandhar Driving Center' => 'manandhar.jpg',
+            'Valley Top Motor Driving Centre' => 'valley-top.jpg',
+            'Budhathoki Driving School' => 'budhathoki.jpg',
+        ];
+
+        foreach ($images as $schoolName => $file) {
+            $school = DrivingSchool::where('status', 'Approved')->where('name', $schoolName)->first();
+            $path = __DIR__.'/data/school-images/'.$file;
+            if (! $school || $school->logoUrl() || ! is_file($path)) {
+                continue;
+            }
+            $school->addMedia($path)
+                ->preservingOriginal()
+                ->withCustomProperties(['source' => 'ai-generated', 'illustrative' => true])
+                ->toMediaCollection(\App\Support\SchoolMedia::LOGO_COLLECTION);
+            $school->unsetRelation('media');
         }
     }
 
