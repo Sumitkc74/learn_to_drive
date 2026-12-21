@@ -12,7 +12,10 @@
     </form>
     <div class="directory-toolbar directory-count">
         <strong>{{ trans_choice(':count driving school|:count driving schools', $schools->total()) }}</strong>
-        <a href="{{ route('learn.schools', ['q' => $search, 'sort' => $sort === 'desc' ? 'asc' : 'desc']) }}">{{ $sort === 'desc' ? __('Name Z–A') : __('Name A–Z') }} &#8597;</a>
+        <span class="directory-toolbar-actions">
+            <a href="{{ route('learn.schools', ['q' => $search, 'sort' => $sort === 'desc' ? 'asc' : 'desc']) }}">{{ $sort === 'desc' ? __('Name Z–A') : __('Name A–Z') }} &#8597;</a>
+            <button class="directory-pill school-map-toggle" type="button" data-map-toggle data-show="{{ __('Show map') }}" data-hide="{{ __('Hide map') }}" aria-controls="school-map-panel" aria-expanded="true" hidden>{{ __('Hide map') }}</button>
+        </span>
     </div>
     @if($schools->count())
         <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
@@ -45,7 +48,6 @@
                 @include('learner.directory-pagination', ['page' => $schools, 'anchor' => 'school-results'])
             </div>
             <div class="school-map-wrap">
-                <button class="directory-pill school-map-toggle" type="button" data-map-toggle data-show="{{ __('Show map') }}" data-hide="{{ __('Hide map') }}" aria-controls="school-map-panel" aria-expanded="true" hidden>{{ __('Hide map') }}</button>
             <aside id="school-map-panel" class="school-map-panel">
                 <div id="school-map" role="region" aria-label="{{ __('Driving school map') }}"></div>
                 <p id="school-map-status" role="status" data-empty="{{ __('Map locations have not been added for these schools yet.') }}" data-ready="{{ __('Select a marker to view school details.') }}">{{ __('The school list is available if the map cannot load.') }}</p>

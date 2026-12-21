@@ -44,6 +44,23 @@ class SchoolMapTest extends TestCase
         $this->get(route('learn.schools', ['q' => 'Kathmandu']))->assertOk()->assertSee('Mapped Academy')->assertDontSee('Unmapped Academy');
     }
 
+    public function test_map_toggle_has_one_fixed_spot_in_the_toolbar(): void
+    {
+        DrivingSchool::create(['name' => 'Mapped Academy', 'status' => 'Approved', 'latitude' => 27.7, 'longitude' => 85.3]);
+        $content = $this->get(route('learn.schools'))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($content, 'data-map-toggle'));
+        $this->assertStringContainsString('data-show="Show map"', $content);
+        $this->assertStringContainsString('data-hide="Hide map"', $content);
+        // In the toolbar row, before (above) the list/map layout, so it
+        // stays visible in both states instead of disappearing with the
+        // map or landing below every school in grid view.
+        $this->assertLessThan(strpos($content, 'school-layout'), strpos($content, 'data-map-toggle'));
+        $this->assertLessThan(strpos($content, 'data-map-toggle'), strpos($content, 'directory-toolbar'));
+        $css = file_get_contents(public_path('css/learner.css'));
+        $this->assertMatchesRegularExpression('/\.directory-toolbar-actions \{[^}]*display: flex;/', $css);
+        $this->assertDoesNotMatchRegularExpression('/\.school-map-toggle \{[^}]*position: absolute;/', $css);
+    }
+
     public function test_school_directory_sort_directions_and_default(): void
     {
         DrivingSchool::create(['name' => 'Alpha Academy', 'status' => 'Approved']);

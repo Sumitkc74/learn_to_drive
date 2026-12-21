@@ -351,13 +351,15 @@ html[data-theme=dark] .directory { --directory-soft: #29323d; }
 .school-directory .school-marker span { width: 8px; height: 8px; border-radius: 50%; background: #292929; }
 
 /* Dec 2026 directory fixes: search button must not wrap, map toggle sits
-   with the map, school profile spans the directory width with pictures
+   in the toolbar, school profile spans the directory width with pictures
    left (sliding) and details right. */
 .directory-search input[type=search] { flex: 1 1 auto; min-width: 0; }
 .directory-search .directory-pill { flex: none; white-space: nowrap; }
 .school-map-wrap { position: relative; align-self: start; min-width: 0; }
-.school-map-toggle { position: absolute; top: 10px; right: 10px; z-index: 1000; background: var(--paper); white-space: nowrap; }
-.school-grid-view .school-map-wrap { justify-self: end; min-height: 40px; }
+/* One toggle, one fixed spot: right end of the toolbar row above the
+   list/map, visible whether the map is shown or hidden. */
+.directory-toolbar-actions { display: flex; gap: 10px; align-items: center; }
+.school-map-toggle { flex: none; white-space: nowrap; }
 .school-profile { width: min(1080px, calc(100% - 28px)); margin-inline: auto; }
 .school-profile-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px; align-items: start; }
 .school-profile-media { min-width: 0; }
