@@ -34,7 +34,12 @@
         @endforeach
     </div>
     @endif
+    @if(isset($upcomingCourseCount) && $upcomingCourseCount < 1)
+    <p class="muted" role="status">{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}.</p>
+    <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a> <a class="button secondary" href="{{ route('learn.schools') }}">{{ __('View other schools') }}</a></p>
+    @else
     <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a> <a class="button secondary" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('View available courses') }}</a></p>
+    @endif
 </section>
 <section class="card stack">
     <h2>{{ __('Class packages') }}</h2>
@@ -123,7 +128,7 @@
     <h3>{{ __('My packages at this school') }}</h3>
     <ul>
         @foreach($myPackages as $myPackage)
-        <li>{{ __(':days-day package', ['days' => $myPackage->days]) }}@if($myPackage->isPracticeBooking()) · {{ __('Practice package') }}@endif · {{ $myPackage->start_date->toDateString() }} · {{ $myPackage->daily_time }} {{ __('Nepal time (GMT+5:45)') }} · {{ $myPackage->session_minutes }} {{ __('minutes') }} · {{ __($myPackage->status) }}
+        <li>{{ __(':days-day package', ['days' => $myPackage->days]) }}@if($myPackage->isPracticeBooking()) · {{ __('Practice package') }}@endif · {{ $myPackage->start_date->toDateString() }} · {{ $myPackage->daily_time }} {{ __('Nepal time') }} · {{ $myPackage->session_minutes }} {{ __('minutes') }} · {{ __($myPackage->status) }}
         @php($nextAppt = $myPackage->appointments->first(fn ($a) => $a->status === 'Booked' && $a->starts_at->isFuture()))
         @if($nextAppt && $nextAppt->instructor) · {{ __('Instructor') }}: {{ $nextAppt->instructor->name }}@endif
         @if($nextAppt && $nextAppt->vehicle) · {{ __('Vehicle') }}: {{ $nextAppt->vehicle->name }}@endif

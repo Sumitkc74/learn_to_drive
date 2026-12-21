@@ -45,7 +45,7 @@ class AdminSupportContext
                 $request->merge(['message' => $original]);
                 return $result;
             }
-            return ['reply' => $total ? "I found {$total} complaints created today (Nepal time (GMT+5:45)). Which one should I use? Select a ticket below. Showing up to 10 newest complaints." : 'There are no complaints created today (Nepal time (GMT+5:45)). Give me a ticket number if you mean an older complaint.',
+            return ['reply' => $total ? "I found {$total} complaints created today (Nepal time). Which one should I use? Select a ticket below. Showing up to 10 newest complaints." : 'There are no complaints created today (Nepal time). Give me a ticket number if you mean an older complaint.',
                 'sources' => $tickets->map(fn ($ticket) => $this->source($ticket))->all()];
         }
         return ['sources' => []];

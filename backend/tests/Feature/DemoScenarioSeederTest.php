@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{DrivingLesson, DrivingSchool, LessonBooking, PrivateLessonRequest, User};
+use App\Models\{DrivingLesson, DrivingSchool, LessonBooking, LessonVehicle, PrivateLessonRequest, SchoolMembership, User};
 use Database\Seeders\DemoScenarioSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{DB, Hash};
@@ -184,5 +184,34 @@ class DemoScenarioSeederTest extends TestCase
         ]);
         $message = DB::table('school_notifications')->where('user_id', $waitlist->user_id)->value('message');
         $this->assertStringContainsString('A lesson on your waitlist is available.', (string) $message);
+    }
+
+    public function test_schools_without_instructors_get_staff_and_cars(): void
+    {
+        config(['demo.scenarios_enabled' => true]);
+        $empty = DrivingSchool::create(['name' => 'Manandhar Driving Center', 'status' => 'Approved']);
+        $staffed = DrivingSchool::create(['name' => 'Kantipur Driving Centre', 'status' => 'Approved']);
+        $own = User::create(['name' => 'Gita Basnet', 'email' => 'gita.basnet@example.com',
+            'password' => Hash::make('password123'), 'role' => 'User', 'is_active' => true, 'profileImage' => '']);
+        SchoolMembership::create(['driving_school_id' => $staffed->id, 'user_id' => $own->id,
+            'role' => 'Instructor', 'enrollment_status' => 'Active']);
+
+        $this->seed(DemoScenarioSeeder::class);
+        $this->seed(DemoScenarioSeeder::class);
+
+        // Empty school gains two instructors with a car each, shown on
+        // the request-session page and the school page.
+        $this->assertSame(2, User::whereIn('email', ['bikash.shrestha@manandhar-driving.example.test', 'anjana.poudel@manandhar-driving.example.test'])->count());
+        $this->assertSame(2, LessonVehicle::where('driving_school_id', $empty->id)->whereIn('name', ['Hyundai Grand i10', 'Tata Tiago'])->count());
+        $this->get(route('learn.private-lessons', ['school' => $empty->id]))->assertOk()
+            ->assertSee('Bikash Shrestha')->assertSee('Anjana Poudel')
+            ->assertSee('Hyundai Grand i10')->assertSee('Tata Tiago')
+            ->assertDontSee('No instructors at Manandhar Driving Center yet');
+        $this->get('/learn/schools/'.$empty->id)->assertOk()
+            ->assertSee('Bikash Shrestha')->assertSee('Hyundai Grand i10');
+
+        // A school with its own instructor is left alone.
+        $this->assertSame(1, SchoolMembership::where('driving_school_id', $staffed->id)->where('role', 'Instructor')->count());
+        $this->assertSame(0, LessonVehicle::where('driving_school_id', $staffed->id)->count());
     }
 }

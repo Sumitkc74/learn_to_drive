@@ -12,14 +12,16 @@
 <p>{{ __('You must be at least 16 years old to create an account. In Nepal, the minimum licence age is 16 for Category A (motorcycle) and Category K (scooter or moped), 18 for Category B (car, jeep, or van), and 21 for heavy vehicles.') }}</p>
 <h3>{{ __('4. Premium') }}</h3>
 <p>{{ __('Premium is a one-time payment of Rs 500 for lifetime access that unlocks the study chatbot and revision modules. Online checkout is not available yet, so no payment is taken right now. When checkout opens, you will pay through the checkout options shown on the Premium page. There is no automatic renewal. If something goes wrong with a payment, contact support and we will look into a refund.') }}</p>
-<h3>{{ __('5. School lessons') }}</h3>
+<h3>{{ __('5. Practice mode and payments') }}</h3>
+<p>{{ __('Some schools run in practice mode. Practice bookings and simulated payments do not reserve a real seat, contact a school, or move real money. Where manual payment is offered, follow the payment details shown at checkout and keep your receipt until the school or we confirm it. Online checkout through Khalti or eSewa is not available yet.') }}</p>
+<h3>{{ __('6. School lessons') }}</h3>
 <p>{{ __('Lesson times, prices and availability are set by the driving school, not by us. Booking a lesson is an arrangement between you and the school; we cannot guarantee a time slot or a vehicle.') }}</p>
-<h3>{{ __('6. Acceptable use') }}</h3>
+<h3>{{ __('7. Acceptable use') }}</h3>
 <p>{{ __('Use the app for learning. Do not abuse the service, copy or resell its content, misuse the AI chatbot, or interfere with other learners or schools.') }}</p>
-<h3>{{ __('7. Liability') }}</h3>
+<h3>{{ __('8. Liability') }}</h3>
 <p>{{ __('The service is provided as-is for study purposes. We do our best to keep it accurate and available, but we are not liable for exam results, lesson changes, or losses from using the app.') }}</p>
-<h3>{{ __('8. Changes to these terms') }}</h3>
+<h3>{{ __('9. Changes to these terms') }}</h3>
 <p>{{ __('We may update these terms when the service changes. The current version always applies; the date of the last update is shown below.') }}</p>
-<p class="muted">{{ __('Last updated: November 2026.') }}</p>
+<p class="muted">{{ __('Last updated: December 2026.') }}</p>
 </div></div>
 @endsection

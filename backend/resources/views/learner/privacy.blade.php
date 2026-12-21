@@ -12,11 +12,13 @@
 <p>{{ __('We use your account details to create and run your account and to sign you in. We use your learning activity to show your progress and to build revision from the topics you got wrong. We use your bookings to arrange lessons with driving schools. We use your support messages to answer you. We use your photo for your profile and, for schools, for their public page.') }}</p>
 <h3>{{ __('3. Who else sees your data') }}</h3>
 <p>{{ __('Google Sign-In, only if you use it: Google shares your name and verified email address with us so we can create your account.') }}</p>
-<p>{{ __('Cloudflare R2: profile and school photos are stored there.') }}</p>
-<p>{{ __('Gemini, Google’s AI service: your study-chat questions, and content we send for screening and translation.') }}</p>
+<p>{{ __('Cloudflare R2: profile and school photos and uploaded learning files are stored there.') }}</p>
+<p>{{ __('Hosting and database: the app is hosted on Northflank and its database is hosted by Aiven. They process your data only to run the service.') }}</p>
+<p>{{ __('Gemini, Google’s AI service: your study-chat questions, wrong-answer explanation requests, and content we send for screening and translation.') }}</p>
 <p>{{ __('YouTube: tutorial videos play through YouTube’s privacy-enhanced embed.') }}</p>
-<p>{{ __('Email: verification, password-recovery, and other account emails are sent through our email service.') }}</p>
-<p>{{ __('Khalti and eSewa: only if you pay for Premium once online checkout opens. No payment details are collected now.') }}</p>
+<p>{{ __('Resend: verification, password-recovery, and other account emails are sent through Resend.') }}</p>
+<p>{{ __('Payments: Premium and school payments are currently manual or simulated in practice mode, so no card or wallet details are collected. Khalti and eSewa would only see payment details if online checkout opens and you choose to pay through them.') }}</p>
+<p>{{ __('Practice mode: some schools run in practice mode. Practice bookings and simulated payments update your account and notifications only; they do not reserve a real seat, contact a school, or move real money.') }}</p>
 <h3>{{ __('4. Minimum age') }}</h3>
 <p>{{ __('You must be at least 16 years old to create an account. In Nepal, the minimum licence age is 16 for Category A (motorcycle) and Category K (scooter or moped), 18 for Category B (car, jeep, or van), and 21 for heavy vehicles.') }}</p>
 <h3>{{ __('5. Asking for your data to be corrected or deleted') }}</h3>
@@ -26,6 +28,6 @@
 <p>{{ __('We use a small number of cookies that are needed for the site to work, such as keeping you signed in and remembering your language. See our') }} <a href="{{ route('learn.cookies') }}">{{ __('Cookie Policy') }}</a>.</p>
 <h3>{{ __('7. Changes to this policy') }}</h3>
 <p>{{ __('We may update this policy when the service changes. The current version always applies; the date of the last update is shown below.') }}</p>
-<p class="muted">{{ __('Last updated: November 2026.') }}</p>
+<p class="muted">{{ __('Last updated: December 2026.') }}</p>
 </div></div>
 @endsection

@@ -297,4 +297,33 @@ class PrivateDrivingLessonTest extends TestCase
             // Other pages keep the " · Learn to Drive" tab suffix.
             ->assertSee('<title>Available courses · Learn to Drive</title>', false);
     }
+
+    public function test_request_session_scopes_instructors_and_vehicles_to_chosen_school(): void
+    {
+        [$teacher, $school, $car] = $this->offering();
+        $teacher->update(['name' => 'Bagmati Instructor']);
+        $car->update(['name' => 'Bagmati Car']);
+        // Another school with its own instructor and vehicle.
+        $otherTeacher = User::factory()->create(['is_active' => true, 'name' => 'Other Instructor']);
+        $otherSchool = DrivingSchool::create(['name' => 'Other Academy', 'status' => 'Approved']);
+        SchoolMembership::create(['driving_school_id' => $otherSchool->id, 'user_id' => $otherTeacher->id, 'role' => 'Instructor']);
+        LessonVehicle::create(['driving_school_id' => $otherSchool->id, 'instructor_id' => $otherTeacher->id,
+            'name' => 'Other Car', 'registration' => 'OTHER-'.$otherTeacher->id, 'transmission' => 'Automatic']);
+        // School chosen, instructor not yet: only this school's
+        // instructor is offered and its vehicle choice is already shown.
+        $this->get(route('learn.private-lessons', ['school' => $school->id]))->assertOk()
+            ->assertSee('Bagmati Instructor')->assertDontSee('Other Instructor')
+            ->assertSee('Bagmati Car')->assertDontSee('Other Car')
+            ->assertSee('Choose an instructor');
+        // Instructor chosen: vehicles narrow to that instructor's.
+        $this->get(route('learn.private-lessons', ['school' => $school->id, 'instructor' => $teacher->id]))->assertOk()
+            ->assertSee('Bagmati Car')->assertDontSee('Other Car');
+        // A school with nobody teaching there says so instead of
+        // showing an empty dropdown and no vehicle choice.
+        $empty = DrivingSchool::create(['name' => 'Manandhar Driving Center', 'status' => 'Approved']);
+        $this->get(route('learn.private-lessons', ['school' => $empty->id]))->assertOk()
+            ->assertSee('No instructors at Manandhar Driving Center yet. Choose another school.')
+            ->assertSee('No vehicles at Manandhar Driving Center yet.')
+            ->assertDontSee('Bagmati Instructor');
+    }
 }

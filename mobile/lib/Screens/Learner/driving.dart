@@ -6,7 +6,7 @@ import 'common.dart';
 
 // Native parity with the web driving flows: courses with held-seat
 // states, bookings, school detail with class packages and swaps, and
-// guest sample questions. All times Nepal time (GMT+5:45).
+// guest sample questions. All times Nepal time.
 
 const practiceNotice =
     'Practice mode. This action updates your account and notifications. Payments are simulated, and practice bookings do not reserve a real seat or contact a school.';
@@ -97,7 +97,7 @@ Widget coursesPage() => LearnerDataPage(
           demoNote(data),
           if ((data['courses'] as List).any((c) => c['practice'] == true))
             practiceNoticeCard(),
-          Text('All course times are shown in Nepal time (GMT+5:45).'.tr),
+          Text('All course times are shown in Nepal time.'.tr),
           if ((data['courses'] as List).isEmpty)
             Text('No upcoming courses are available right now'.tr),
           for (final course in data['courses'])
@@ -345,14 +345,14 @@ class _PackagePickerState extends State<_PackagePicker> {
         controller: start,
         enabled: !busy,
         decoration: InputDecoration(
-          labelText: 'Start date (Nepal time (GMT+5:45))'.tr,
+          labelText: 'Start date (Nepal time)'.tr,
           hintText: 'YYYY-MM-DD',
           border: const OutlineInputBorder(),
         ),
         onSubmitted: (_) => reload(),
       ),
       Text(
-          '${'Class hours'.tr}: ${school['class_start_time']}–${school['class_end_time']} Nepal time (GMT+5:45)'),
+          '${'Class hours'.tr}: ${school['class_start_time']}–${school['class_end_time']}'),
       Wrap(spacing: 8, children: [
         for (final slot in widget.data['slots'])
           ChoiceChip(
@@ -470,7 +470,7 @@ Widget schoolDetailPage(int id, {int days = 14, int minutes = 60, String? start}
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                          '${package['days']} ${'days'.tr} · ${package['daily_time']} Nepal time (GMT+5:45) · ${package['session_minutes']} ${'minutes'.tr} · ${package['status'].toString().tr}'),
+                          '${package['days']} ${'days'.tr} · ${package['daily_time']} · ${package['session_minutes']} ${'minutes'.tr} · ${package['status'].toString().tr}'),
                       for (final appointment in package['appointments'])
                         Text(
                             '${nepalTimeLabel(appointment['starts_at'])} · ${appointment['status'].toString().tr}'),

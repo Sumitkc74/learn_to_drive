@@ -3,7 +3,7 @@
 @section('content')
 <div class="ltd-page-header">
     <div><span class="ltd-page-header__eyebrow">Monitoring</span><h1>AI Usage</h1>
-    <p class="text-muted mb-0">Provider calls today ({{ $today }}, Nepal time (GMT+5:45)). Failed calls are logged but do not burn daily caps. No prompt or response text is stored.</p></div>
+    <p class="text-muted mb-0">Provider calls today ({{ $today }}, Nepal time). Failed calls are logged but do not burn daily caps. No prompt or response text is stored.</p></div>
 </div>
 
 @foreach($caps as $feature => $cap)
@@ -44,7 +44,7 @@
 </tbody></table>
 
 <h2>Recent calls</h2>
-<table class="table"><thead><tr><th>When (Nepal time (GMT+5:45))</th><th>Feature</th><th>User</th><th>Model</th><th>Status</th><th>Tokens</th><th>Error</th></tr></thead><tbody>
+<table class="table"><thead><tr><th>When</th><th>Feature</th><th>User</th><th>Model</th><th>Status</th><th>Tokens</th><th>Error</th></tr></thead><tbody>
 @forelse($recent as $log)
     <tr><td>{{ \App\Support\NepalTime::format($log->created_at, 'd M Y H:i') }}</td><td>{{ $log->feature }}</td>
     <td>{{ $log->user?->email ?? 'system' }}</td><td>{{ $log->model ?? $log->provider }}</td><td>{{ $log->status }}</td>

@@ -37,7 +37,7 @@ class TermsAgreementTest extends TestCase {
             ->assertSee('What this service is')
             ->assertSee('A study aid, not official material')
             ->assertSee('Premium')
-            ->assertSee('Last updated: November 2026.');
+            ->assertSee('Last updated: December 2026.');
     }
     public function test_register_form_has_terms_checkbox_and_link_but_sign_in_does_not(): void {
         $this->get(route('learn.register'))->assertOk()

@@ -1,13 +1,19 @@
 @extends('learner.layout')
 @section('title', __('Available courses'))
 @section('content')
-<div class="page-heading"><h1>{{ __('Available courses') }}</h1><p>{{ __('Book a course with a car and instructor together. Each course is one driving session: the time shown is when it starts and ends in Nepal time (GMT+5:45), and the price is for that one session.') }}</p></div>
+<div class="page-heading"><h1>{{ __('Available courses') }}</h1><p>{{ __('Book a course with a car and instructor together. Each course is one driving session: the time shown is when it starts and ends in Nepal time, and the price is for that one session.') }}</p></div>
 @if($lessons->contains(fn ($l) => ($l->vehicle->school->booking_mode ?? 'practice') !== 'live'))@include('learner.practice-notice')@endif
-@if($school)<h2>{{ $school->name }}</h2><p><a href="{{ route('learn.lessons') }}">{{ __('View courses from all schools') }}</a></p>@endif
 @auth<p><a href="{{ route('learn.lessons.bookings') }}">{{ __('My driving bookings') }}</a></p>@endauth
+@php($schoolHasNoCourses = $school && $lessons->isEmpty() && !collect(['transmission', 'date', 'car', 'instructor'])->contains(fn ($key) => request()->filled($key)) && request('availability') !== 'booked')
+@if($schoolHasNoCourses)
+<section class="card" role="status">
+    <p>{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}.</p>
+    <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a></p>
+</section>
+@endif
 <form method="get" class="filters">
     <label>{{ __('Institute') }}<select name="school"><option value="">{{ __('All institutes') }}</option>@foreach($schools as $s)<option value="{{ $s->id }}" @selected(request('school') == $s->id)>{{ $s->name }}</option>@endforeach</select></label>
-    <label>{{ __('Date (Nepal time, GMT+5:45)') }}<input type="date" name="date" value="{{ request('date') }}"></label>
+    <label>{{ __('Starting date (Nepal time)') }}<input type="date" name="date" value="{{ request('date') }}"></label>
     <label>{{ __('Car') }}<select name="car"><option value="">{{ __('All cars') }}</option>@foreach($cars as $car)<option value="{{ $car->id }}" @selected((string) request('car') === (string) $car->id)>{{ $car->name }}{{ $school ? '' : ' — '.$car->school->name }}</option>@endforeach</select></label>
     <label>{{ __('Instructor') }}<select name="instructor"><option value="">{{ __('All instructors') }}</option>@foreach($instructors as $instructor)<option value="{{ $instructor->id }}" @selected((string) request('instructor') === (string) $instructor->id)>{{ $instructor->name }}</option>@endforeach</select></label>
     <label>{{ __('Availability') }}<select name="availability"><option value="available">{{ __('Available') }}</option><option value="booked" @selected(request('availability')==='booked')>{{ __('Booked — join waitlist') }}</option></select></label>
@@ -33,9 +39,9 @@
     @else
     @php($heldForMe = isset($heldOffers[$lesson->id]) && (int) $heldOffers[$lesson->id]->user_id === auth()->id())
     @if($heldForMe)
-    <p>{{ __('This seat is held for you until :time Nepal time (GMT+5:45).', ['time' => \Carbon\Carbon::parse($heldOffers[$lesson->id]->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
+    <p>{{ __('This seat is held for you until :time Nepal time.', ['time' => \Carbon\Carbon::parse($heldOffers[$lesson->id]->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
     @elseif(isset($heldOffers[$lesson->id]))
-    <p role="alert">{{ __('This seat is held for the next learner in line until :time Nepal time (GMT+5:45).', ['time' => \Carbon\Carbon::parse($heldOffers[$lesson->id]->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
+    <p role="alert">{{ __('This seat is held for the next learner in line until :time Nepal time.', ['time' => \Carbon\Carbon::parse($heldOffers[$lesson->id]->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
     @endif
     @if(isset($heldOffers[$lesson->id]) && ! $heldForMe)
     <span class="button" aria-disabled="true">{{ __('Seat held') }}</span>
@@ -47,7 +53,7 @@
     @endif
     @else
     @if(isset($heldOffers[$lesson->id]) && request('availability') !== 'booked')
-    <p role="alert">{{ __('This seat is held for the next learner in line until :time Nepal time (GMT+5:45).', ['time' => \Carbon\Carbon::parse($heldOffers[$lesson->id]->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
+    <p role="alert">{{ __('This seat is held for the next learner in line until :time Nepal time.', ['time' => \Carbon\Carbon::parse($heldOffers[$lesson->id]->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')]) }}</p>
     <span class="button" aria-disabled="true">{{ __('Seat held') }}</span>
     @else
     <a class="button" href="{{ route('learn.login', ['redirect' => request()->fullUrlWithQuery(['lesson' => $lesson->id]).'#lesson-'.$lesson->id]) }}">{{ request('availability') === 'booked' ? __('Sign in to join the waitlist') : __('Sign in to book this course') }}</a>
@@ -56,6 +62,7 @@
     </div>
 </article>
 @empty
+@if(!($schoolHasNoCourses ?? false))
 @php($activeFilters = collect(['transmission','date','car','instructor'])->contains(fn ($key) => request()->filled($key)) || request('availability') === 'booked')
 @php($showClear = collect(['transmission','date','car','instructor','availability'])->contains(fn ($key) => request()->filled($key)))
 <section class="card">
@@ -75,8 +82,7 @@
         @if($showClear)
         <p><a href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('Clear filters') }}</a></p>
         @endif
-        <p><a href="{{ route('learn.lessons') }}">{{ __('View courses from all schools') }}</a></p>
-    @elseif(request('availability') === 'booked')
+        @elseif(request('availability') === 'booked')
         <p>{{ __('No booked courses are available to join the waitlist right now.') }}</p>
         <p><a href="{{ route('learn.lessons') }}">{{ __('Clear filters') }}</a></p>
     @elseif(collect(['school','transmission','date','car','instructor','availability'])->contains(fn ($key) => request()->filled($key)))
@@ -87,6 +93,7 @@
         <p><a class="button" href="{{ route('learn.private-lessons') }}">{{ __('Request a private session') }}</a></p>
     @endif
 </section>
+@endif
 @endforelse</div>
-{{ $lessons->links('pagination::simple-default') }}
+@include('learner.directory-pagination', ['page' => $lessons])
 @endsection

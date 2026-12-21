@@ -4,9 +4,6 @@
 <section class="directory school-directory" data-school-directory>
     <header class="page-heading directory-heading">
         <h1>{{ __('Find your driving school.') }}</h1>
-        @if($schools->count())
-            <button class="directory-pill" type="button" data-map-toggle data-show="{{ __('Show map') }}" data-hide="{{ __('Hide map') }}" aria-controls="school-map-panel" aria-expanded="true" hidden>{{ __('Hide map') }}</button>
-        @endif
     </header>
     <form class="directory-search" method="get">
         <input type="search" name="q" value="{{ $search }}" placeholder="{{ __('Search school or location') }}" aria-label="{{ __('Search school or location') }}" maxlength="100">
@@ -30,8 +27,15 @@
                                 <h2 data-school-name>{{ $school->name }}</h2>
                                 @if($school->address)<p class="directory-muted">{{ $school->address }}</p>@endif
                                 @if($school->phone)<p><a href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}">{{ $school->phone }}</a></p>@endif
+                                @if(isset($upcomingCourseCounts) && ($upcomingCourseCounts[$school->id] ?? 0) < 1)
+                                <p class="directory-muted" role="status">{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}.</p>
+                                @endif
                                 <div class="directory-actions">
+                                    @if(!isset($upcomingCourseCounts) || ($upcomingCourseCounts[$school->id] ?? 0) > 0)
                                     <a class="button" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('View available courses') }} &#8599;</a>
+                                    @else
+                                    <a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a>
+                                    @endif
                                     <button class="directory-pill" type="button" data-open-school-dialog="school-{{ $school->id }}">{{ __('View details') }} &rarr;</button>
                                 </div>
                             </div>
@@ -40,13 +44,16 @@
                 </div>
                 @include('learner.directory-pagination', ['page' => $schools])
             </div>
+            <div class="school-map-wrap">
+                <button class="directory-pill school-map-toggle" type="button" data-map-toggle data-show="{{ __('Show map') }}" data-hide="{{ __('Hide map') }}" aria-controls="school-map-panel" aria-expanded="true" hidden>{{ __('Hide map') }}</button>
             <aside id="school-map-panel" class="school-map-panel">
                 <div id="school-map" role="region" aria-label="{{ __('Driving school map') }}"></div>
                 <p id="school-map-status" role="status" data-empty="{{ __('Map locations have not been added for these schools yet.') }}" data-ready="{{ __('Select a marker to view school details.') }}">{{ __('The school list is available if the map cannot load.') }}</p>
             </aside>
+            </div>
         </div>
         @foreach($schools as $school)
-            @include('learner.school-profile', ['school' => $school])
+            @include('learner.school-profile', ['school' => $school, 'upcomingCourseCount' => $upcomingCourseCounts[$school->id] ?? 0])
         @endforeach
         <script src="{{ asset('vendor/leaflet/leaflet.js') }}" defer></script>
         <script src="{{ asset('js/school-dialog.js') }}" defer></script>

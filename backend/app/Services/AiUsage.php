@@ -35,12 +35,12 @@ class AiUsage
             $blocked = null;
             $global = $limits['global_daily'] ?? null;
             if ($global !== null && $counted()->count() >= max(0, (int) $global)) {
-                $blocked = 'Daily AI limit reached for this feature. Try again tomorrow (Nepal time (GMT+5:45)).';
+                $blocked = 'Daily AI limit reached for this feature. Try again tomorrow (Nepal time).';
             }
             $perUser = $limits['per_user_daily'] ?? null;
             if ($blocked === null && $perUser !== null && $userId !== null
                 && $counted()->where('user_id', $userId)->count() >= max(0, (int) $perUser)) {
-                $blocked = 'You have reached today’s AI limit. Try again tomorrow (Nepal time (GMT+5:45)).';
+                $blocked = 'You have reached today’s AI limit. Try again tomorrow (Nepal time).';
             }
             $log = AiUsageLog::create([
                 'day' => $day, 'feature' => $feature, 'user_id' => $userId,

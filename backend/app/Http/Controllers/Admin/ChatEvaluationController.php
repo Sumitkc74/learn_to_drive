@@ -53,7 +53,7 @@ class ChatEvaluationController extends Controller
         }
         $id = (string) Str::uuid();
         $state = ['id' => $id, 'mode' => $mode, 'offset' => 0, 'rows' => [],
-            'started_at_nepal' => now('Asia/Kathmandu')->format('d M Y H:i') . ' Nepal time (GMT+5:45)'];
+            'started_at_nepal' => now('Asia/Kathmandu')->format('d M Y H:i') . ' Nepal time'];
         $this->writeJson("chat-evaluation/runs/$id.json", $state);
         return response()->json(['run_id' => $id, 'total' => count($evaluator->dataset()), 'done' => 0]);
     }

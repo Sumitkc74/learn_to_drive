@@ -12,6 +12,13 @@ use Illuminate\Validation\ValidationException;
 
 class SchoolMapController extends Controller
 {
+    // Per-request memoisation: slot maths asks for the same school's
+    // instructors/vehicles hundreds of times (slots x days); without
+    // this each ask was 2 DB queries and the detail page timed out
+    // on small instances.
+    private array $instructorCache = [];
+    private array $packageVehicleCache = [];
+
     public function index(Request $request)
     {
         $data = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
@@ -32,13 +39,45 @@ class SchoolMapController extends Controller
                 ->with('media')
                 ->orderBy('name', $sort)->orderBy('id', $sort)->paginate(24, ['id', 'name', 'address', 'phone', 'email', 'latitude', 'longitude', 'booking_mode', 'enrollment_fee_paisa', 'status'])
                 ->withQueryString());
+        $upcomingCourseCounts = $this->upcomingCourseCounts(
+            $schools->pluck('id')->all(), $request->user()?->id);
         $memberSchoolIds = $request->user()?->schoolMemberships()->pluck('driving_school_id')->all() ?? [];
         $enrollments = $request->user()
             ? $request->user()->schoolMemberships()->where('role', 'Student')->get()->keyBy('driving_school_id')
             : collect();
 
-        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'memberSchoolIds', 'enrollments'))
+        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'memberSchoolIds', 'enrollments', 'upcomingCourseCounts'))
             ->header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    }
+
+    // Courses a visitor would actually see on the lessons page for
+    // each school (future, not cancelled, seat not booked or held for
+    // someone else), so cards/dialogs can say "no upcoming courses"
+    // up front instead of sending the user to an empty list.
+    private function upcomingCourseCounts(array $schoolIds, ?int $viewerId): array
+    {
+        if ($schoolIds === []) {
+            return [];
+        }
+
+        return DrivingLesson::availableProvider()
+            ->where('driving_lessons.cancelled', false)
+            ->where('driving_lessons.starts_at', '>', now())
+            ->whereDoesntHave('bookings', fn ($b) => $b->where('status', 'Booked'))
+            ->whereNotExists(function ($sub) use ($viewerId) {
+                $sub->select(DB::raw(1))->from('lesson_waitlist')
+                    ->whereColumn('lesson_waitlist.driving_lesson_id', 'driving_lessons.id')
+                    ->where('lesson_waitlist.status', 'Offered')
+                    ->where('lesson_waitlist.held_until', '>', now())
+                    ->when($viewerId, fn ($q) => $q->where('lesson_waitlist.user_id', '!=', $viewerId));
+            })
+            ->join('lesson_vehicles', 'lesson_vehicles.id', '=', 'driving_lessons.lesson_vehicle_id')
+            ->whereIn('lesson_vehicles.driving_school_id', $schoolIds)
+            ->groupBy('lesson_vehicles.driving_school_id')
+            ->selectRaw('lesson_vehicles.driving_school_id as school_id, count(*) as total')
+            ->pluck('total', 'school_id')
+            ->map(fn ($total) => (int) $total)
+            ->all();
     }
 
     // Full school page: everything the popup shows, plus instructors and
@@ -83,16 +122,21 @@ class SchoolMapController extends Controller
         // different learners can hold different times on the same day.
         // Seats left also reflects instructors/vehicles blocked by
         // lessons, private sessions, and class sessions.
+        $dates = [];
+        for ($i = 0; $i < $packageDays; $i++) {
+            $dates[] = Carbon::parse($packageStart, 'Asia/Kathmandu')->addDays($i)->toDateString();
+        }
         $slots = collect(self::packageSlots($school, $packageMinutes))->map(
-            function ($time) use ($school, $capacity, $packageStart, $packageDays, $packageMinutes, $intervals, $holds, $request) {
+            function ($time) use ($school, $capacity, $dates, $packageMinutes, $intervals, $holds, $request) {
                 $seatsLeft = $capacity;
-                for ($i = 0; $i < $packageDays; $i++) {
-                    $date = Carbon::parse($packageStart, 'Asia/Kathmandu')->addDays($i)->toDateString();
+                foreach ($dates as $date) {
+                    if ($seatsLeft < 1) break; // locked; later days cannot reopen it
                     $start = $this->utcStart($date, $time);
                     $end = $start->copy()->addMinutes($packageMinutes);
-                    $taken = $this->packageOverlapCount($intervals, $school->id, $start, $end);
-                    $freePairs = count($this->freePairs($school, $intervals, $start, $end));
-                    $left = min($capacity - $taken, $freePairs);
+                    $overlap = $this->overlappingIntervals($intervals, $start, $end);
+                    $taken = count(array_filter($overlap,
+                        fn ($x) => $x['kind'] === 'package' && $x['school_id'] === $school->id));
+                    $left = min($capacity - $taken, $this->freePairCount($school, $overlap));
                     if ($this->holdBlocks($holds, $request->user()?->id, $date, $time, $packageMinutes)) {
                         $left = min($left, max(0, ($capacity - 1) - $taken));
                     }
@@ -123,7 +167,9 @@ class SchoolMapController extends Controller
             $alternatives = null;
         }
 
-        return view('learner.school', compact('school', 'instructors', 'vehicles', 'enrollment', 'isMember',
+        $upcomingCourseCount = $this->upcomingCourseCounts([$school->id], $request->user()?->id)[$school->id] ?? 0;
+
+        return view('learner.school', compact('school', 'instructors', 'vehicles', 'enrollment', 'isMember', 'upcomingCourseCount',
             'packageDays', 'packageMinutes', 'packageStart', 'slots', 'myPackages', 'alternatives',
             'incomingSwapRequests', 'outgoingSwapRequests', 'effectiveSeats'));
     }
@@ -161,7 +207,7 @@ class SchoolMapController extends Controller
 
     private function schoolInstructors(DrivingSchool $school)
     {
-        return User::where('is_active', true)
+        return $this->instructorCache[$school->id] ??= User::where('is_active', true)
             ->whereHas('schoolMemberships', fn ($m) => $m
                 ->where('role', 'Instructor')->where('driving_school_id', $school->id))
             ->orderBy('name')->get(['id', 'name']);
@@ -172,9 +218,23 @@ class SchoolMapController extends Controller
     // always pairs a vehicle with its own instructor.
     private function packageVehicles(DrivingSchool $school)
     {
-        $instructorIds = $this->schoolInstructors($school)->pluck('id')->all();
-        return LessonVehicle::where('driving_school_id', $school->id)
-            ->whereIn('instructor_id', $instructorIds)->orderBy('name')->get();
+        if (!isset($this->packageVehicleCache[$school->id])) {
+            $instructorIds = $this->schoolInstructors($school)->pluck('id')->all();
+            $this->packageVehicleCache[$school->id] = LessonVehicle::where('driving_school_id', $school->id)
+                ->whereIn('instructor_id', $instructorIds)->orderBy('name')->get();
+        }
+        return $this->packageVehicleCache[$school->id];
+    }
+
+    // Count-only free pairs for the detail page: same result as
+    // count(freePairs(...)) without the least-loaded sort.
+    private function freePairCount(DrivingSchool $school, array $overlap): int
+    {
+        $busyInstructors = array_filter(array_column($overlap, 'instructor_id'));
+        $busyVehicles = array_filter(array_column($overlap, 'vehicle_id'));
+        return $this->packageVehicles($school)
+            ->reject(fn ($v) => in_array($v->id, $busyVehicles)
+                || in_array($v->instructor_id, $busyInstructors))->count();
     }
 
     // Effective seats per class time: the school's chosen seats, never
@@ -210,28 +270,36 @@ class SchoolMapController extends Controller
             $add($lesson->starts_at, $lesson->ends_at, $lesson->vehicle_instructor_id,
                 $lesson->lesson_vehicle_id, null, 'lesson');
         }
-        foreach (LessonBooking::where('status', 'Booked')
-            ->when($learnerId, fn ($q) => $q->where('learner_id', $learnerId))
+        // Booking intervals only ever matter for the signed-in learner;
+        // guests previously loaded every booking in the window.
+        foreach ($learnerId ? LessonBooking::where('status', 'Booked')
+            ->where('learner_id', $learnerId)
             ->whereHas('lesson', fn ($q) => $q->where('cancelled', false)->overlapping($from, $to))
-            ->with('lesson')->get() as $booking) {
+            ->with('lesson')->get() : [] as $booking) {
             $add($booking->lesson->starts_at, $booking->lesson->ends_at, null, null,
                 $booking->learner_id, 'booking');
         }
         foreach (PrivateLessonRequest::whereIn('status', ['Pending', 'PriceProposed'])
-            ->where('starts_at', '<', $to)->where('starts_at', '>', $from->copy()->subHours(4))->get() as $req) {
+            ->where('starts_at', '<', $to)->where('starts_at', '>', $from->copy()->subHours(4))
+            ->where(fn ($q) => $q->whereIn('instructor_id', $instructorIds)
+                ->orWhereIn('lesson_vehicle_id', $vehicleIds)
+                ->when($learnerId, fn ($q2) => $q2->orWhere('learner_id', $learnerId)))
+            ->get() as $req) {
             if ($req->endsAt() <= $from) continue;
             if (!in_array($req->instructor_id, $instructorIds) && !in_array($req->lesson_vehicle_id, $vehicleIds)
                 && $req->learner_id !== $learnerId) continue;
             $add($req->starts_at, $req->endsAt(), $req->instructor_id,
                 $req->lesson_vehicle_id, $req->learner_id, 'private');
         }
+        $memberBatchIds = $learnerId ? DB::table('school_batch_members')
+            ->where('user_id', $learnerId)->pluck('school_batch_id')->all() : [];
         foreach (DB::table('school_class_sessions as s')
             ->join('school_batches as b', 'b.id', '=', 's.school_batch_id')
             ->where('s.cancelled', false)->where('s.starts_at', '<', $to)->where('s.ends_at', '>', $from)
+            ->where(fn ($q) => $q->whereIn('b.instructor_id', $instructorIds)
+                ->when($memberBatchIds, fn ($q2) => $q2->orWhereIn('s.school_batch_id', $memberBatchIds)))
             ->select('s.starts_at', 's.ends_at', 'b.instructor_id', 's.school_batch_id')->get() as $session) {
-            $members = $learnerId ? DB::table('school_batch_members')
-                ->where('school_batch_id', $session->school_batch_id)
-                ->where('user_id', $learnerId)->exists() : false;
+            $members = in_array($session->school_batch_id, $memberBatchIds);
             if (!in_array((int) $session->instructor_id, $instructorIds) && !$members) continue;
             $add($session->starts_at, $session->ends_at, $session->instructor_id, null,
                 $members ? $learnerId : null, 'class');
@@ -239,6 +307,10 @@ class SchoolMapController extends Controller
         foreach (PackageAppointment::where('status', 'Booked')
             ->where('starts_at', '<', $to)->where('ends_at', '>', $from)
             ->when($excludePackageId, fn ($q) => $q->where('class_package_id', '!=', $excludePackageId))
+            ->where(fn ($q) => $q->whereIn('instructor_id', $instructorIds)
+                ->orWhereIn('lesson_vehicle_id', $vehicleIds)
+                ->orWhereHas('package', fn ($p) => $p->where('driving_school_id', $school->id)
+                    ->when($learnerId, fn ($p2) => $p2->orWhere('user_id', $learnerId))))
             ->with('package:id,user_id,driving_school_id')->get() as $appt) {
             if (!in_array($appt->instructor_id, $instructorIds)
                 && !in_array($appt->lesson_vehicle_id, $vehicleIds)
@@ -298,6 +370,7 @@ class SchoolMapController extends Controller
     // taking the last seat at that daily time.
     private function holdBlocks($holds, ?int $userId, string $date, string $time, int $minutes): bool
     {
+        if (!$holds || (is_countable($holds) && count($holds) === 0)) return false;
         $start = Carbon::parse($date.' '.$time, 'Asia/Kathmandu');
         $end = $start->copy()->addMinutes($minutes);
         foreach ($holds as $hold) {

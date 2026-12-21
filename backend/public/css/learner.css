@@ -348,3 +348,34 @@ html[data-theme=dark] .directory { --directory-soft: #29323d; }
 .school-profile .school-gallery img, .school-profile .school-gallery video { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; }
 .school-directory .school-marker { display: grid; place-items: center; border-radius: 50%; background: var(--accent); border: 2px solid #292929; }
 .school-directory .school-marker span { width: 8px; height: 8px; border-radius: 50%; background: #292929; }
+
+/* Dec 2026 directory fixes: search button must not wrap, map toggle sits
+   with the map, school profile spans the directory width with pictures
+   left (sliding) and details right. */
+.directory-search input[type=search] { flex: 1 1 auto; min-width: 0; }
+.directory-search .directory-pill { flex: none; white-space: nowrap; }
+.school-map-wrap { position: relative; align-self: start; min-width: 0; }
+.school-map-toggle { position: absolute; top: 10px; right: 10px; z-index: 1000; background: var(--paper); white-space: nowrap; }
+.school-grid-view .school-map-wrap { justify-self: end; min-height: 40px; }
+.school-profile { width: min(1080px, calc(100% - 28px)); margin-inline: auto; }
+.school-profile-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px; align-items: start; }
+.school-profile-media { min-width: 0; }
+.school-profile-details { min-width: 0; max-height: calc(90dvh - 110px); overflow: auto; padding-right: 4px; }
+.school-profile .school-gallery { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+.school-profile .school-gallery img, .school-profile .school-gallery video { flex: 0 0 82%; height: 220px; scroll-snap-align: start; }
+@media(max-width: 700px) {
+    .school-profile-body { grid-template-columns: minmax(0, 1fr); }
+    .school-profile-details { max-height: none; overflow: visible; }
+}
+/* Optional flippable sign / vision cards: front is the image to guess,
+   back is the answer. Same card colours and radius as .card. */
+.flip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.flip-card { perspective: 900px; min-height: 320px; }
+.flip-card-inner { position: relative; width: 100%; height: 100%; min-height: 320px; transition: transform .45s; transform-style: preserve-3d; }
+.flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+.flip-face { position: absolute; inset: 0; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.flip-back { transform: rotateY(180deg); }
+.flip-face img { max-width: 100%; max-height: 200px; object-fit: contain; }
+.flip-face p { color: var(--muted); margin: 0; overflow-wrap: anywhere; }
+@media(max-width: 900px) { .flip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media(max-width: 600px) { .flip-grid { grid-template-columns: minmax(0, 1fr); } }

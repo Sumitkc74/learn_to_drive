@@ -43,7 +43,7 @@ class ChatEvaluator {
             'grounded_correct_percent'=>count($rows) ? round($passed/count($rows)*100,1) : 0,
             'refusals_correct'=>collect($rows)->whereIn('type',['refusal','admin-refusal'])->where('pass',true)->count(),
             'refusals_total'=>collect($rows)->whereIn('type',['refusal','admin-refusal'])->count(),
-            'finished_at_nepal'=>now('Asia/Kathmandu')->format('d M Y H:i').' Nepal time (GMT+5:45)',
+            'finished_at_nepal'=>now('Asia/Kathmandu')->format('d M Y H:i').' Nepal time',
             'hallucination_flags'=>collect($rows)->where('hallucination',true)->count(),
             'rows'=>$rows,
         ];

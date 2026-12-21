@@ -47,7 +47,7 @@ class NoticeController extends Controller
                     'source_name' => $notice->source_name,
                     'source_url' => $notice->source_url,
                     'updated_at' => Carbon::parse($notice->updated_at)->setTimezone('Asia/Kathmandu')->toIso8601String(),
-                    'timezone' => 'Asia/Kathmandu (GMT+5:45)'
+                    'timezone' => 'Asia/Kathmandu'
                 ];
             });
 

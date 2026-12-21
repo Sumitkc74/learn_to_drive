@@ -31,10 +31,12 @@ class SchoolMapTest extends TestCase
         $this->assertStringNotContainsString('Location not added yet', $list);
         $this->assertStringNotContainsString('Pending Academy', $content);
         $this->assertStringNotContainsString('Suspended Academy', $content);
-        // Each card links to its dialog and to its filtered classes page.
+        // Each card links to its dialog; with no upcoming courses it
+        // says so and offers a private session instead of an empty list.
         $this->assertStringContainsString('View details', $list);
         $this->assertStringContainsString('data-open-school-dialog="school-'.$mapped->id.'"', $list);
-        $this->assertStringContainsString(route('learn.lessons', ['school' => $mapped->id]), $list);
+        $this->assertStringContainsString('No upcoming courses at Mapped Academy right now', $list);
+        $this->assertStringContainsString(route('learn.private-lessons', ['school' => $mapped->id]), $list);
         // The details live inside the dialog, not in the list.
         $this->assertStringContainsString('Kathmandu', $dialogs);
         $this->assertStringContainsString('private@example.com', $dialogs);
@@ -76,8 +78,8 @@ class SchoolMapTest extends TestCase
         $this->assertStringNotContainsString('row@example.com', $list);
         $this->assertStringContainsString('View details', $list);
         $this->assertStringContainsString('data-open-school-dialog="school-'.$school->id.'"', $list);
-        $this->assertStringContainsString('View available courses', $list);
-        $this->assertStringContainsString(route('learn.lessons', ['school' => $school->id]), $list);
+        $this->assertStringContainsString('No upcoming courses at Row Card Academy right now', $list);
+        $this->assertStringContainsString(route('learn.private-lessons', ['school' => $school->id]), $list);
         // Map hooks ride on the card itself.
         $this->assertStringContainsString('data-school-marker', $list);
         $this->assertStringContainsString('data-school-id="'.$school->id.'"', $list);

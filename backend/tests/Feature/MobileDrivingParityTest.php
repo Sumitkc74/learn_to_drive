@@ -34,7 +34,7 @@ class MobileDrivingParityTest extends TestCase
                 'option4' => 'd', 'correctOption' => 'A', 'status' => 'Published', 'language' => 'en']);
         }
         $this->getJson('/api/learner/courses')->assertOk()
-            ->assertJsonPath('data.timezone', 'Asia/Kathmandu (GMT+5:45)')
+            ->assertJsonPath('data.timezone', 'Asia/Kathmandu')
             ->assertJsonPath('data.courses.0.id', $lesson->id)
             ->assertJsonPath('data.courses.0.meeting_point', 'Academy reception')
             ->assertJsonPath('data.courses.0.seat_held', false);
@@ -47,7 +47,7 @@ class MobileDrivingParityTest extends TestCase
         $this->getJson('/api/learner/sample-questions?language=en')->assertOk()
             ->assertJsonCount(5, 'data.questions');
         $this->getJson('/api/configuration')->assertOk()
-            ->assertJsonPath('data.timezone', 'Asia/Kathmandu (GMT+5:45)');
+            ->assertJsonPath('data.timezone', 'Asia/Kathmandu');
     }
 
     public function test_booking_is_idempotent_and_held_seat_state_is_personal(): void

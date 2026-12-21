@@ -20,7 +20,7 @@ class MobileDrivingController extends Controller
     private function meta(): array
     {
         return [
-            'timezone' => 'Asia/Kathmandu (GMT+5:45)',
+            'timezone' => 'Asia/Kathmandu',
             'practice_notice' => __(self::PRACTICE_NOTICE),
             'demo_scenarios_enabled' => (bool) config('demo.scenarios_enabled'),
         ];

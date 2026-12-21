@@ -68,6 +68,7 @@ class DrivingLessonController extends Controller
             ->when($data['instructor'] ?? null, fn ($q, $name) => $q->whereHas('vehicle', fn ($v) => ctype_digit($name)
                 ? $v->where('instructor_id', (int) $name)
                 : $v->whereHas('instructor', fn ($u) => $u->where('name', 'like', '%'.$name.'%'))))
+            // "Starting date": the Nepal date the course starts.
             ->when($data['date'] ?? null, function ($q, $date) {
                 $start = \Carbon\Carbon::parse($date, 'Asia/Kathmandu')->startOfDay()->utc();
                 $q->where('starts_at', '>=', $start)->where('starts_at', '<', $start->copy()->addDay());
@@ -145,7 +146,7 @@ class DrivingLessonController extends Controller
             // until the hold ends; anyone else is turned away with the
             // deadline instead of racing them for it.
             if ($held = \App\Services\LessonWaitlist::heldByOther($slot->id, $request->user()->id)) {
-                throw ValidationException::withMessages(['lesson' => __('This seat is held for the next learner in line until :time Nepal time (GMT+5:45).', ['time' => \Carbon\Carbon::parse($held->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')])]);
+                throw ValidationException::withMessages(['lesson' => __('This seat is held for the next learner in line until :time Nepal time.', ['time' => \Carbon\Carbon::parse($held->held_until)->timezone('Asia/Kathmandu')->format('d M Y H:i')])]);
             }
             // Class packages block the learner, instructor, and vehicle too.
             if (\App\Services\Availability::learnerBusy($request->user()->id, $slot->starts_at, $slot->ends_at, ['excludeLessonId' => $slot->id])
@@ -170,7 +171,7 @@ class DrivingLessonController extends Controller
             \App\Services\SchoolNotifications::send($request->user()->id,
                 ($practice ? 'Practice booking confirmed at ' : 'Booking confirmed at ')
                 .$slot->vehicle->school->name.' with '.$slot->vehicle->instructor->name.' on '
-                .$slot->starts_at->copy()->timezone('Asia/Kathmandu')->format('d M Y, H:i').' Nepal time (GMT+5:45). Status: '
+                .$slot->starts_at->copy()->timezone('Asia/Kathmandu')->format('d M Y, H:i').' Nepal time. Status: '
                 .($practice ? 'Practice booking confirmed. Payments are simulated, and this practice booking does not reserve a real seat or contact a school.' : 'Confirmed.'),
                 'booking', route('learn.lessons.bookings').'#booking-'.$booking->id);
             return ['practice' => $practice, 'existing' => false];

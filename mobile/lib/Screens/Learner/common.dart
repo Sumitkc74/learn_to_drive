@@ -336,7 +336,7 @@ Future<void> website(String destination, {int? attemptId}) => learnerAction(
 );
 
 /// Formats an API timestamp (ISO-8601, usually UTC) in Nepal time
-/// (GMT+5:45, fixed offset, no DST) with the label.
+/// (fixed offset, no DST) with the label.
 String nepalTimeLabel(dynamic value) {
   if (value == null) return '';
   var text = '$value'.trim();
@@ -350,5 +350,5 @@ String nepalTimeLabel(dynamic value) {
   final nepal = parsed.toUtc().add(const Duration(hours: 5, minutes: 45));
   String two(int n) => n.toString().padLeft(2, '0');
   return '${nepal.year}-${two(nepal.month)}-${two(nepal.day)} '
-      '${two(nepal.hour)}:${two(nepal.minute)} Nepal time (GMT+5:45)';
+      '${two(nepal.hour)}:${two(nepal.minute)} Nepal time';
 }

@@ -13,7 +13,7 @@
 <a href="{{ route('learn.practice') }}" @if(request()->routeIs('learn.practice','learn.practice.*','learn.flashcards')) aria-current="page" @endif>{{ __('Practice') }}</a>
 <a href="{{ route('learn.library','notice') }}" @if(request()->route('type')==='notice') aria-current="page" @endif>{{ __('Notices') }}</a>
 @guest
-<a href="{{ route('learn.premium') }}">{{ __('Plans') }}</a>
+<a href="{{ route('learn.premium') }}" @if(request()->routeIs('learn.premium','learn.premium.*')) aria-current="page" @endif>{{ __('Plans') }}</a>
 @endguest
 @auth
 @if(auth()->user()->role==='Admin')<a href="{{ route('adminDashboard') }}">{{ __('Admin dashboard') }}</a>@endif

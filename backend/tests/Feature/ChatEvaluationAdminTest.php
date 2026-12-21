@@ -50,7 +50,7 @@ class ChatEvaluationAdminTest extends TestCase
         Storage::disk('local')->assertExists('chat-evaluation/report.json');
         $saved = json_decode(Storage::disk('local')->get('chat-evaluation/report.json'), true);
         $this->assertSame(40, $saved['passed']);
-        $this->assertStringContainsString('Nepal time (GMT+5:45)', $saved['finished_at_nepal']);
+        $this->assertStringContainsString('Nepal time', $saved['finished_at_nepal']);
         // Latest report shows on page load.
         $this->get(route('admin.chat-evaluation'))->assertOk()
             ->assertSee('40/40 grounded-correct')->assertSee('Latest report');

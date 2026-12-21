@@ -20,9 +20,13 @@ class SchoolCourseEmptyStateTest extends TestCase
         $this->get(route('learn.lessons', ['school' => $school->id]))->assertOk()
             ->assertSee('No upcoming courses at Bagmati Driving Center right now')
             ->assertSee(route('learn.private-lessons', ['school' => $school->id]))
-            ->assertSee('View courses from all schools')
+            ->assertDontSee('View courses from all schools')
             ->assertDontSee('Try another date or transmission')
-            ->assertDontSee('Clear filters');
+            ->assertDontSee('Clear filters')
+            ->assertDontSee('<h2>Bagmati Driving Center</h2>', false)
+            ->assertSee('<option value="'.$school->id.'" selected>Bagmati Driving Center</option>', false)
+            ->assertSee('Starting date (Nepal time)')
+            ->assertDontSee('Date (Nepal time)');
     }
 
     public function test_school_page_with_other_filters_keeps_private_session_and_offers_clear_filters(): void
@@ -33,7 +37,7 @@ class SchoolCourseEmptyStateTest extends TestCase
             ->assertDontSee('No upcoming courses at Bagmati Driving Center right now')
             ->assertSee(route('learn.private-lessons', ['school' => $school->id]))
             ->assertSee('Clear filters')
-            ->assertSee('View courses from all schools')
+            ->assertDontSee('View courses from all schools')
             ->assertDontSee('Try another date or transmission');
     }
 
@@ -109,5 +113,61 @@ class SchoolCourseEmptyStateTest extends TestCase
         $learner = User::factory()->create(['is_active' => true]);
         $this->actingAs($learner)->get(route('learn.lessons', ['lesson' => $lesson->id]))->assertOk()
             ->assertSee('<details open>', false);
+    }
+
+    private function addCourse(DrivingSchool $school): void
+    {
+        $teacher = User::factory()->create(['is_active' => true]);
+        SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $teacher->id, 'role' => 'Instructor']);
+        $car = LessonVehicle::create(['driving_school_id' => $school->id, 'instructor_id' => $teacher->id,
+            'name' => 'Swift', 'registration' => 'TEST-'.$teacher->id, 'transmission' => 'Automatic']);
+        DrivingLesson::create(['lesson_vehicle_id' => $car->id,
+            'starts_at' => now()->addDays(2)->setTime(9, 0), 'ends_at' => now()->addDays(2)->setTime(10, 0),
+            'price_npr' => 1000, 'meeting_point' => 'Bagmati Driving Center, Kathmandu', 'cancelled' => false]);
+    }
+
+    public function test_school_card_and_dialog_say_no_courses_instead_of_linking_to_empty_list(): void
+    {
+        $school = $this->school();
+        $this->get(route('learn.schools'))->assertOk()
+            ->assertSee('No upcoming courses at Bagmati Driving Center right now')
+            ->assertSee(route('learn.private-lessons', ['school' => $school->id]))
+            ->assertSee('View other schools')
+            ->assertDontSee('View available courses');
+    }
+
+    public function test_school_card_with_course_still_links_to_courses(): void
+    {
+        $school = $this->school();
+        $this->addCourse($school);
+        $this->get(route('learn.schools'))->assertOk()
+            ->assertSee('View available courses')
+            ->assertDontSee('No upcoming courses at Bagmati Driving Center right now');
+    }
+
+    public function test_school_detail_says_no_courses_with_next_actions(): void
+    {
+        $school = $this->school();
+        $this->get(route('learn.schools.show', $school->id))->assertOk()
+            ->assertSee('No upcoming courses at Bagmati Driving Center right now')
+            ->assertSee(route('learn.private-lessons', ['school' => $school->id]))
+            ->assertSee('View other schools')
+            ->assertDontSee('View available courses');
+    }
+
+    public function test_school_detail_with_course_still_links_to_courses(): void
+    {
+        $school = $this->school();
+        $this->addCourse($school);
+        $this->get(route('learn.schools.show', $school->id))->assertOk()
+            ->assertSee('View available courses')
+            ->assertDontSee('No upcoming courses at Bagmati Driving Center right now');
+    }
+
+    public function test_lessons_empty_message_is_above_the_filters(): void
+    {
+        $school = $this->school();
+        $this->get(route('learn.lessons', ['school' => $school->id]))->assertOk()
+            ->assertSeeInOrder(['No upcoming courses at Bagmati Driving Center right now', 'Institute']);
     }
 }

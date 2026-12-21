@@ -97,9 +97,99 @@ class DemoScenarioSeeder extends Seeder
             $this->resetFull($full, $accounts['booked'], $accounts['waitlist']);
 
             $this->resetPrivateProposal($school, $vehicle, $accounts['instructor'], $accounts['proposal']);
+            $this->ensureSchoolStaff();
         });
     }
 
+
+
+    /**
+     * Instructors and cars for approved schools that have none, so the
+     * request-session picker and school pages are not empty in practice
+     * mode. Only the named schools are touched, and a school that
+     * already has instructors of its own is left alone. Idempotent:
+     * accounts are matched by email, cars by registration.
+     */
+    private function ensureSchoolStaff(): void
+    {
+        // school name => [instructor name, email slug, phone, car, registration, transmission]
+        $staff = [
+            'Kantipur Driving Centre' => [
+                ['Prakash Adhikari', 'prakash.adhikari@kantipur-driving.example.test', '9800000201', 'Suzuki Alto', 'BA-12-CHA-4101', 'Manual'],
+                ['Sunita Karki', 'sunita.karki@kantipur-driving.example.test', '9800000202', 'Hyundai i10', 'BA-12-CHA-4102', 'Automatic'],
+            ],
+            'Himalayan Motor Driving School' => [
+                ['Deepak Tamang', 'deepak.tamang@himalayan-driving.example.test', '9800000203', 'Maruti Swift', 'BA-13-CHA-4201', 'Manual'],
+                ['Mina Shrestha', 'mina.shrestha@himalayan-driving.example.test', '9800000204', 'Suzuki Wagon R', 'BA-13-CHA-4202', 'Automatic'],
+            ],
+            'Manandhar Driving Center' => [
+                ['Bikash Shrestha', 'bikash.shrestha@manandhar-driving.example.test', '9800000205', 'Hyundai Grand i10', 'BA-14-CHA-4301', 'Manual'],
+                ['Anjana Poudel', 'anjana.poudel@manandhar-driving.example.test', '9800000206', 'Tata Tiago', 'BA-14-CHA-4302', 'Automatic'],
+            ],
+            'Valley Top Motor Driving Centre' => [
+                ['Suresh Gurung', 'suresh.gurung@valley-top-driving.example.test', '9800000207', 'Suzuki Celerio', 'BA-15-CHA-4401', 'Manual'],
+                ['Kabita Rai', 'kabita.rai@valley-top-driving.example.test', '9800000208', 'Hyundai Santro', 'BA-15-CHA-4402', 'Automatic'],
+            ],
+            'Budhathoki Driving School' => [
+                ['Hemanta Karki', 'hemanta.karki@budhathoki-driving.example.test', '9800000209', 'Maruti Baleno', 'BA-16-CHA-4501', 'Manual'],
+                ['Sarita Thapa', 'sarita.thapa@budhathoki-driving.example.test', '9800000210', 'Kia Picanto', 'BA-16-CHA-4502', 'Automatic'],
+            ],
+        ];
+        $configuredPassword = config('demo.scenarios_password');
+
+        foreach ($staff as $schoolName => $people) {
+            $school = DrivingSchool::where('status', 'Approved')->where('name', $schoolName)->first();
+            if (! $school) {
+                continue;
+            }
+            $emails = array_column($people, 1);
+            $hasOwnInstructors = SchoolMembership::where('driving_school_id', $school->id)
+                ->where('role', 'Instructor')
+                ->whereHas('user', fn ($u) => $u->whereNotIn('email', [...$emails, 'demo.scenario.instructor@example.test']))
+                ->exists();
+            if ($hasOwnInstructors) {
+                continue;
+            }
+            foreach ($people as [$name, $email, $phone, $car, $registration, $transmission]) {
+                $instructor = User::firstOrCreate(['email' => $email], [
+                    'name' => $name,
+                    'phoneNumber' => $phone,
+                    'password' => Hash::make($configuredPassword ?: Str::random(32)),
+                    'role' => 'User',
+                    'is_active' => true,
+                    'profileImage' => '',
+                ]);
+                if ($instructor->name !== $name) {
+                    throw new \RuntimeException('School staff email is already used by another account.');
+                }
+                $instructor->forceFill([
+                    'phoneNumber' => $phone,
+                    'role' => 'User',
+                    'is_active' => true,
+                    'profileImage' => $instructor->profileImage ?: '',
+                    'email_verified_at' => $instructor->email_verified_at ?: now(),
+                ]);
+                if ($configuredPassword) {
+                    $instructor->password = Hash::make($configuredPassword);
+                }
+                $instructor->save();
+
+                SchoolMembership::updateOrCreate(
+                    ['driving_school_id' => $school->id, 'user_id' => $instructor->id],
+                    ['role' => 'Instructor', 'enrollment_status' => 'Active']
+                );
+                LessonVehicle::updateOrCreate(
+                    ['registration' => $registration],
+                    [
+                        'driving_school_id' => $school->id,
+                        'instructor_id' => $instructor->id,
+                        'name' => $car,
+                        'transmission' => $transmission,
+                    ]
+                );
+            }
+        }
+    }
 
     // Scenarios use real school information: the first approved school
     // (Nepal Driving Center when present). Only a deployment with no

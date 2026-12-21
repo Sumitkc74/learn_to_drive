@@ -42,7 +42,7 @@ class LegalPagesTest extends TestCase
             ->assertSee('Open a support ticket')
             ->assertSee('href="' . route('learn.support') . '"', false)
             ->assertSee('href="' . route('learn.cookies') . '"', false)
-            ->assertSee('Last updated: November 2026.');
+            ->assertSee('Last updated: December 2026.');
     }
 
     public function test_cookies_page_loads_for_a_guest_and_lists_only_essential_cookies(): void
@@ -56,7 +56,7 @@ class LegalPagesTest extends TestCase
             ->assertSee('We do not use analytics or advertising trackers')
             ->assertSee('we do not show a cookie consent banner')
             ->assertSee('href="' . route('learn.privacy') . '"', false)
-            ->assertSee('Last updated: November 2026.');
+            ->assertSee('Last updated: December 2026.');
     }
 
     public function test_terms_page_links_the_privacy_policy_and_states_the_minimum_age(): void

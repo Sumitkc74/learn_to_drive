@@ -40,7 +40,7 @@ class TranslatePdfPage implements ShouldQueue {
                     'status' => $this->page >= $result['pages'] ? 'Review' : 'Running']);
                 if ($locked->status === 'Running') self::dispatch($locked->id, $this->page + 1)->afterCommit();
             });
-        } catch (\App\Services\AiUsageLimitException $e) { $run->update(['status' => 'Failed', 'error' => $e->getMessage().' Retry tomorrow (Nepal time (GMT+5:45)).']); }
+        } catch (\App\Services\AiUsageLimitException $e) { $run->update(['status' => 'Failed', 'error' => $e->getMessage().' Retry tomorrow (Nepal time).']); }
         catch (\Throwable $e) { $run->update(['status' => 'Failed', 'error' => $failure]); }
     }
     public function failed(?\Throwable $e): void { PdfTranslation::whereKey($this->translationId)->whereIn('status', ['Queued','Running'])->update(['status' => 'Failed', 'error' => 'The worker stopped or timed out. Check the PDF worker and retry the unfinished page.']); }

@@ -55,7 +55,7 @@ Captured from the live demo at full desktop size (1920 × 1000).
 - School enrollment, invitations, and Premium access for active students of approved schools.
 - Premium (Rs 500, one-time, lifetime in the demo configuration) with an AI study chat, revision sets built from missed questions, and progress tracking.
 - Account settings, Google sign-in, password reset by email, notifications, support tickets, and a public data-deletion request page that works without signing in.
-- All displayed times are Nepal time (GMT+5:45); storage is UTC.
+- All displayed times are Nepal time; storage is UTC.
 - Light/dark mode and English/Nepali interface.
 
 ### Schools and instructors

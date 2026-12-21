@@ -26,6 +26,14 @@
             openDialog(document.getElementById(opener.dataset.openSchoolDialog), opener);
             return;
         }
+        // Section chips (Lessons / Contact) must scroll inside the
+        // dialog, not navigate the page behind it.
+        const chip = event.target.closest('.school-dialog a[href^="#school-"]');
+        if (chip) {
+            event.preventDefault();
+            document.getElementById(chip.getAttribute('href').slice(1))?.scrollIntoView({behavior: 'smooth', block: 'start'});
+            return;
+        }
         const close = event.target.closest('[data-school-close]');
         if (close) {
             close.closest('dialog').close();
