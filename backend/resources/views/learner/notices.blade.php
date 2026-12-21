@@ -43,7 +43,7 @@
             <footer class="directory-toolbar"><a href="{{ route('learn.library', 'notice') }}">{{ __('Clear all') }}</a><button class="button" type="submit">{{ __('Show notices') }}</button></footer>
         </form>
     </dialog>
-    <div class="directory-toolbar directory-count">
+    <div class="directory-toolbar directory-count" id="notice-results">
         <span>{{ trans_choice(':count notice|:count notices', $items->total()) }}@if(filled($filters['location'] ?? null)) &middot; {{ $filters['location'] }}@endif</span>
         <a href="{{ route('learn.library', ['type' => 'notice'] + array_replace($filters, ['sort' => ($filters['sort'] ?? '') === 'oldest' ? 'newest' : 'oldest'])) }}">{{ ($filters['sort'] ?? '') === 'oldest' ? __('Oldest first') : __('Newest first') }} &#8597;</a>
     </div>
@@ -65,7 +65,7 @@
     @empty
         <p class="directory-empty">{{ $items->total() || array_filter($filters) ? __('No notices match your filters.') : __('No resources found. Try another search or visit again soon.') }}</p>
     @endforelse
-    @include('learner.directory-pagination', ['page' => $items])
+    @include('learner.directory-pagination', ['page' => $items, 'anchor' => 'notice-results'])
     <p class="directory-footnote">{{ __('Learn to Drive is an independent learning platform. Check the official source for current information.') }}</p>
 </section>
 <script src="{{ asset('js/learner-directory.js') }}" defer></script>

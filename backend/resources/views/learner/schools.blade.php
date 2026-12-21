@@ -18,7 +18,7 @@
         <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
         <div class="school-layout">
             <div class="school-results">
-                <div class="school-list" tabindex="0" role="region" aria-label="{{ __('School results') }}">
+                <div class="school-list" id="school-results" tabindex="0" role="region" aria-label="{{ __('School results') }}">
                     @foreach($schools as $school)
                         @php($mapped = $school->latitude !== null && $school->longitude !== null)
                         <article class="school-result" data-school-marker data-school-id="{{ $school->id }}" @if($mapped) data-lat="{{ $school->latitude }}" data-lng="{{ $school->longitude }}" @endif>
@@ -42,7 +42,7 @@
                         </article>
                     @endforeach
                 </div>
-                @include('learner.directory-pagination', ['page' => $schools])
+                @include('learner.directory-pagination', ['page' => $schools, 'anchor' => 'school-results'])
             </div>
             <div class="school-map-wrap">
                 <button class="directory-pill school-map-toggle" type="button" data-map-toggle data-show="{{ __('Show map') }}" data-hide="{{ __('Hide map') }}" aria-controls="school-map-panel" aria-expanded="true" hidden>{{ __('Hide map') }}</button>

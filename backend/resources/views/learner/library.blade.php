@@ -30,7 +30,7 @@
 @endif
 
 @if($type==='notice')
-    <div class="notice-list">
+    <div class="notice-list" id="library-results">
         @php($prevDate=null)
         @forelse($items as $item)
             @php($date=($item->publish_at ?? $item->created_at)->copy()->timezone('Asia/Kathmandu')->format('d M Y'))
@@ -44,9 +44,9 @@
         @endforelse
     </div>
 @elseif(in_array($type,['traffic-sign','vision-test']) && request('mode')==='flip')
-    <div class="flip-grid">
+    <div class="flip-grid" id="library-results">
         @forelse($items as $item)
-            <article class="flip-card"><div class="flip-card-inner">
+            <article class="flip-card" tabindex="0"><div class="flip-card-inner">
                 <div class="card flip-face flip-front">
                     @if($media=$item->getFirstMedia())
                         <img src="{{ $media->getUrl() }}" alt="{{ $type==='vision-test'?__('Vision practice plate'):__('Traffic sign to identify') }}" loading="lazy">
@@ -69,7 +69,7 @@
     </div>
     <script src="{{ asset('js/flip-cards.js') }}" defer></script>
 @else
-    <div class="grid">
+    <div class="grid" id="library-results">
         @forelse($items as $item)
             @if($type==='vision-test')
                 <article class="card">
@@ -108,5 +108,5 @@
     </div>
 @endif
 
-@include('learner.directory-pagination', ['page' => $items])
+@include('learner.directory-pagination', ['page' => $items, 'anchor' => 'library-results'])
 @endsection

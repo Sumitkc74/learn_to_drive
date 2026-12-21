@@ -20,7 +20,7 @@
     <label>{{ __('Transmission') }}<select name="transmission"><option value="">{{ __('All') }}</option>@foreach(['Manual','Automatic'] as $type)<option value="{{ $type }}" @selected(request('transmission') === $type)>{{ __($type) }}</option>@endforeach</select></label>
     <button class="button">{{ __('Search') }}</button> <a href="{{ route('learn.lessons', $school ? ['school' => $school->id] : []) }}">{{ __('Clear') }}</a>
 </form>
-<div class="lesson-list">@forelse($lessons as $lesson)
+<div class="lesson-list" id="lesson-results">@forelse($lessons as $lesson)
 <article class="card lesson-row" id="lesson-{{ $lesson->id }}">{{-- The public listing shows the car, not its plate: test-looking registrations read as fake data to visitors. --}}@include('learner.lessons.details', ['hideVehicleRegistration' => true])
     <div class="lesson-action">
     @auth
@@ -95,5 +95,5 @@
 </section>
 @endif
 @endforelse</div>
-@include('learner.directory-pagination', ['page' => $lessons])
+@include('learner.directory-pagination', ['page' => $lessons, 'anchor' => 'lesson-results'])
 @endsection

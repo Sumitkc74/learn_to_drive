@@ -26,4 +26,20 @@ class DirectoryFlipVisionTest extends TestCase
         $this->get(route('learn.terms'))->assertOk()->assertSee('Practice mode and payments');
         $this->get(route('learn.cookies'))->assertOk()->assertSee('local storage');
     }
+
+    public function test_flip_card_clickable_and_pagination_centered_single_with_list_anchor(): void
+    {
+        for ($i = 1; $i <= 13; $i++) {
+            TrafficSign::create(['name' => "Sign $i", 'nepaliSignName' => "चिन्ह $i", 'description' => 'Desc.', 'image' => 'demo']);
+        }
+        $this->get(route('learn.library', ['type' => 'traffic-sign', 'mode' => 'flip']))
+            ->assertOk()
+            ->assertSee('class="flip-card" tabindex="0"', false)
+            ->assertSee('id="library-results"', false)
+            ->assertSee('mode=flip&amp;page=2#library-results', false)
+            ->assertDontSee('Page 1 of 2');
+        $js = file_get_contents(public_path('js/flip-cards.js'));
+        $this->assertStringContainsString("closest('.flip-card')", $js);
+        $this->assertStringContainsString('keydown', $js);
+    }
 }
