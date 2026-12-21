@@ -40,7 +40,7 @@ class SchoolMapTest extends TestCase
         // The details live inside the dialog, not in the list.
         $this->assertStringContainsString('Kathmandu', $dialogs);
         $this->assertStringContainsString('private@example.com', $dialogs);
-        $this->assertStringContainsString('Location not added yet', $dialogs);
+        $this->assertStringNotContainsString('Location not added yet', $content);
         $this->get(route('learn.schools', ['q' => 'Kathmandu']))->assertOk()->assertSee('Mapped Academy')->assertDontSee('Unmapped Academy');
     }
 

@@ -99,6 +99,8 @@ class DemoScenarioSeeder extends Seeder
             $this->resetPrivateProposal($school, $vehicle, $accounts['instructor'], $accounts['proposal']);
             $this->ensureSchoolStaff();
             $this->ensureSchoolImages();
+            $this->ensureSchoolLocations();
+            $this->ensureSchoolGallery();
         });
     }
 
@@ -221,6 +223,81 @@ class DemoScenarioSeeder extends Seeder
                 ->preservingOriginal()
                 ->withCustomProperties(['source' => 'ai-generated', 'illustrative' => true])
                 ->toMediaCollection(\App\Support\SchoolMedia::LOGO_COLLECTION);
+            $school->unsetRelation('media');
+        }
+    }
+
+
+    /**
+     * Map coordinates for approved schools that have none, from the
+     * area in their address (area centre, illustrative in practice
+     * mode), so every school shows on the map and offers directions
+     * instead of "Location not added yet". A school's own coordinates
+     * are never overwritten.
+     */
+    private function ensureSchoolLocations(): void
+    {
+        $byName = [
+            'Bagmati Driving Center' => [27.7215, 85.3126],       // Dyabu Marg
+            'Nepal Driving Center' => [27.7211, 85.3421],         // Chabahil
+            'Budhathoki Driving School' => [27.6936, 85.3426],    // Mid-Baneshwor
+            'Himalayan Motor Driving School' => [27.6779, 85.3496], // Koteshwor
+            'Kantipur Driving Centre' => [27.7053, 85.3222],      // Putalisadak
+            'Manandhar Driving Center' => [27.6989, 85.2989],     // Kalimati
+            'Valley Top Motor Driving Centre' => [27.7233, 85.3576], // Chuchepati
+        ];
+        $byArea = [
+            'koteshwor' => [27.6779, 85.3496], 'putalisadak' => [27.7053, 85.3222],
+            'kalimati' => [27.6989, 85.2989], 'baneshwor' => [27.6936, 85.3426],
+            'chabahil' => [27.7211, 85.3421], 'chuchepati' => [27.7233, 85.3576],
+            'kathmandu' => [27.7172, 85.3240],
+        ];
+        foreach (DrivingSchool::where('status', 'Approved')->where(fn ($q) => $q->whereNull('latitude')->orWhereNull('longitude'))->get() as $school) {
+            $coords = $byName[$school->name] ?? null;
+            if (! $coords && $school->address) {
+                foreach ($byArea as $area => $areaCoords) {
+                    if (str_contains(strtolower($school->address), $area)) { $coords = $areaCoords; break; }
+                }
+            }
+            if ($coords) {
+                $school->forceFill(['latitude' => $coords[0], 'longitude' => $coords[1]])->save();
+            }
+        }
+    }
+
+    /**
+     * Three gallery photos per named school (AI-generated scenes in
+     * data/school-images, rotated so each school's set differs), so
+     * the sideways-scrolling gallery can be seen and tested. Only
+     * fills an empty gallery; a school's own uploads always win and
+     * re-running never stacks copies. Copied to R2 on first run.
+     */
+    private function ensureSchoolGallery(): void
+    {
+        $gallery = [
+            'Kantipur Driving Centre' => ['gallery-yard.jpg', 'gallery-cabin.jpg', 'gallery-row.jpg'],
+            'Himalayan Motor Driving School' => ['gallery-cabin.jpg', 'gallery-row.jpg', 'gallery-parking.jpg'],
+            'Manandhar Driving Center' => ['gallery-row.jpg', 'gallery-parking.jpg', 'gallery-yard.jpg'],
+            'Valley Top Motor Driving Centre' => ['gallery-parking.jpg', 'gallery-yard.jpg', 'gallery-cabin.jpg'],
+            'Budhathoki Driving School' => ['gallery-yard.jpg', 'gallery-row.jpg', 'gallery-parking.jpg'],
+            'Bagmati Driving Center' => ['gallery-cabin.jpg', 'gallery-yard.jpg', 'gallery-row.jpg'],
+            'Nepal Driving Center' => ['gallery-row.jpg', 'gallery-cabin.jpg', 'gallery-parking.jpg'],
+        ];
+        foreach ($gallery as $schoolName => $files) {
+            $school = DrivingSchool::where('status', 'Approved')->where('name', $schoolName)->first();
+            if (! $school || $school->getMedia(\App\Support\SchoolMedia::GALLERY_COLLECTION)->isNotEmpty()) {
+                continue;
+            }
+            foreach ($files as $file) {
+                $path = __DIR__.'/data/school-images/'.$file;
+                if (! is_file($path)) {
+                    continue;
+                }
+                $school->addMedia($path)
+                    ->preservingOriginal()
+                    ->withCustomProperties(['source' => 'ai-generated', 'illustrative' => true])
+                    ->toMediaCollection(\App\Support\SchoolMedia::GALLERY_COLLECTION);
+            }
             $school->unsetRelation('media');
         }
     }

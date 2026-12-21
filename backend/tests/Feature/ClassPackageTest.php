@@ -147,7 +147,7 @@ class ClassPackageTest extends TestCase
         // single instructor/vehicle still caps the class at one.
         $this->actingAs($second)->post('/learn/schools/'.$school->id.'/packages', $payload)
             ->assertSessionHasErrors('daily_time');
-        $this->get('/learn/schools/'.$school->id)->assertOk()->assertSee('Seats per class');
+        $this->get('/learn/schools/'.$school->id)->assertOk()->assertSee('seat per class');
     }
 
     public function test_school_page_shows_packages_and_locked_time(): void
@@ -178,7 +178,7 @@ class ClassPackageTest extends TestCase
         // 10:30 and 11:00 fit; nothing before 09:00 is offered.
         $this->get('/learn/schools/'.$school->id.'?package_minutes=60&package_start='.$this->startDate())
             ->assertOk()
-            ->assertSee('Class hours')
+            ->assertSee('09:00–12:00')
             ->assertSee('09:00')
             ->assertDontSee('09:30')
             ->assertSee('10:30')
@@ -703,7 +703,7 @@ class ClassPackageTest extends TestCase
         SchoolMembership::create(['driving_school_id' => $school->id,
             'user_id' => $instructor2->id, 'role' => 'Instructor']);
         $this->get('/learn/schools/'.$school->id)->assertOk()
-            ->assertSee('Seats per class: 1');
+            ->assertSee('1 seat per class');
         $first = $this->learner($school);
         $second = $this->learner($school);
         $this->bookPackage($first, $school)->assertSessionHas('success');

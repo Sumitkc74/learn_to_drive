@@ -12,3 +12,12 @@ the seeder only fills an empty logo collection.
 - `manandhar.jpg` — Manandhar Driving Center: red training car reversing around cones
 - `valley-top.jpg` — Valley Top Motor Driving Centre: row of training cars
 - `budhathoki.jpg` — Budhathoki Driving School: blue training car on a cone course
+
+Gallery scenes (seeded by `ensureSchoolGallery()` as three rotated
+photos per school, only into an empty gallery, to exercise the
+sideways scroll):
+
+- `gallery-yard.jpg` — training car doing a figure-eight around cones
+- `gallery-cabin.jpg` — learner and instructor inside a training car
+- `gallery-row.jpg` — three training cars parked in a row
+- `gallery-parking.jpg` — reversing into a marked parking bay

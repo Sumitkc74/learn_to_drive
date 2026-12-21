@@ -2,8 +2,8 @@
 @section('title', $school->name)
 @section('content')
 <p><a href="{{ route('learn.schools') }}">← {{ __('Back to schools') }}</a></p>
-<div class="page-heading"><p class="eyebrow">Learn to Drive</p><h1>{{ $school->name }}</h1></div>
-<style>.school-logo{width:min(420px,100%);aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block;margin-bottom:12px}.school-logo-fallback{display:grid;place-items:center;width:64px;height:64px;border-radius:12px;background:#ffde17;color:#292929;font-size:28px;font-weight:800;margin-bottom:12px}.school-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.school-gallery img,.school-gallery video{width:100%;height:120px;object-fit:cover;border-radius:8px}</style>
+<div class="page-heading"><h1>{{ $school->name }}</h1>@if($school->address)<p class="muted">{{ $school->address }}</p>@endif</div>
+<style>.school-logo{width:min(640px,100%);aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block;margin-bottom:12px}.school-logo-fallback{display:grid;place-items:center;width:64px;height:64px;border-radius:12px;background:#ffde17;color:#292929;font-size:28px;font-weight:800;margin-bottom:12px}.school-gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin-top:16px;padding-bottom:8px}.school-gallery img,.school-gallery video{flex:0 0 min(82%,520px);height:300px;object-fit:cover;border-radius:12px;scroll-snap-align:start}.school-phone{display:flex;align-items:center;gap:10px}.school-call{display:inline-grid;place-items:center;width:38px;height:38px;border:1px solid var(--line,#ddd);border-radius:50%;color:inherit}.school-call svg{width:18px;height:18px}</style>
 <section class="card stack">
     @if($school->logoUrl())<img class="school-logo" src="{{ $school->logoUrl() }}" alt="{{ $school->name }} logo" loading="lazy">@else<span class="school-logo-fallback" aria-hidden="true">{{ mb_strtoupper(mb_substr($school->name, 0, 1)) }}</span>@endif
     @auth
@@ -12,17 +12,16 @@
     @elseif(!$isMember)
     <form method="post" data-submit-once action="{{ route('learn.schools.enroll', $school->id) }}" class="stack">@csrf
         @include('learner.practice-notice', ['school' => $school])
-        <p>{{ __('Enrollment fee') }}: {{ __('NPR') }} {{ number_format($school->effectiveEnrollmentFeePaisa() / 100, 2) }}. {{ __('Premium access is included while your enrollment is active.') }}</p>
+        <p>{{ __('Enrollment') }}: Rs {{ rtrim(rtrim(number_format($school->effectiveEnrollmentFeePaisa() / 100, 2), '0'), '.') }} · {{ __('Premium access is included while your enrollment is active.') }}</p>
         <div><button class="button small">{{ __($school->isPracticeBooking() ? 'Enroll and simulate payment' : 'Enroll') }}</button></div>
     </form>
     @endif
     @endauth
-    @if($school->address)<p>{{ $school->address }}</p>@endif
-    @if($school->phone)<p>{{ __('Phone') }}: {{ $school->phone }}</p>@endif
-    @if($school->email)<p>{{ __('Email') }}: {{ $school->email }}</p>@endif
+    @if($school->phone)<p class="school-phone"><a href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}">{{ $school->phone }}</a> <a class="school-call" href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}" aria-label="{{ __('Call school') }}" title="{{ __('Call school') }}">@include('learner.icon', ['icon' => 'phone'])</a></p>@endif
+    @if($school->email)<p><a href="mailto:{{ $school->email }}">{{ $school->email }}</a></p>@endif
     @if($school->latitude !== null && $school->longitude !== null)
-        <p><a href="https://www.openstreetmap.org/directions?to={{ rawurlencode($school->latitude.','.$school->longitude) }}" target="_blank" rel="noopener noreferrer">{{ __('Get directions') }}</a></p>
-    @else<p class="muted">{{ __('Location not added yet') }}</p>@endif
+        <p><a href="https://www.openstreetmap.org/directions?to={{ rawurlencode($school->latitude.','.$school->longitude) }}" target="_blank" rel="noopener noreferrer">{{ __('Get directions') }} &#8599;</a></p>
+    @endif
     @if($school->getMedia(\App\Support\SchoolMedia::GALLERY_COLLECTION)->isNotEmpty())
     <div class="school-gallery">
         @foreach($school->getMedia(\App\Support\SchoolMedia::GALLERY_COLLECTION) as $media)
@@ -36,17 +35,16 @@
     @endif
     @if(isset($upcomingCourseCount) && $upcomingCourseCount < 1)
     <p class="muted" role="status">{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}.</p>
-    <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a> <a class="button secondary" href="{{ route('learn.schools') }}">{{ __('View other schools') }}</a></p>
+    <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a></p>
     @else
     <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a> <a class="button secondary" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('View available courses') }}</a></p>
     @endif
 </section>
 <section class="card stack">
     <h2>{{ __('Class packages') }}</h2>
-    <p>{{ __('14-day package') }}: @if($school->packagePricePaisa(14) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(14) === 0){{ __('Free') }}@else{{ __('NPR') }} {{ number_format($school->packagePricePaisa(14) / 100, 2) }}@endif
-    · {{ __('30-day package') }}: @if($school->packagePricePaisa(30) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(30) === 0){{ __('Free') }}@else{{ __('NPR') }} {{ number_format($school->packagePricePaisa(30) / 100, 2) }}@endif</p>
-    <p>{{ __('Seats per class') }}: {{ $effectiveSeats }}</p>
-    <p>{{ __('Class hours') }}: {{ $school->classWindowStart() }}–{{ $school->classWindowEnd() }}@foreach($school->classBreaksList() as $break) · {{ __('Break') }} {{ $break['start'] }}–{{ $break['end'] }}@endforeach</p>
+    <p>{{ __('14 days') }} — @if($school->packagePricePaisa(14) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(14) === 0){{ __('Free') }}@else Rs {{ rtrim(rtrim(number_format($school->packagePricePaisa(14) / 100, 2), '0'), '.') }}@endif
+    · {{ __('30 days') }} — @if($school->packagePricePaisa(30) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(30) === 0){{ __('Free') }}@else Rs {{ rtrim(rtrim(number_format($school->packagePricePaisa(30) / 100, 2), '0'), '.') }}@endif</p>
+    <p>{{ trans_choice(':count seat per class|:count seats per class', $effectiveSeats, ['count' => $effectiveSeats]) }} · {{ $school->classWindowStart() }}–{{ $school->classWindowEnd() }}@foreach($school->classBreaksList() as $break) · {{ __('Break') }} {{ $break['start'] }}–{{ $break['end'] }}@endforeach</p>
     <p class="muted">{{ __('Pick a daily time and it is locked in as your appointment every day of the package. Book at least 24 hours before your first session. Your instructor may vary by availability.') }}</p>
     <form method="get" action="{{ route('learn.schools.show', $school->id) }}" class="stack">
         <label>{{ __('Package') }}
@@ -130,8 +128,8 @@
         @foreach($myPackages as $myPackage)
         <li>{{ __(':days-day package', ['days' => $myPackage->days]) }}@if($myPackage->isPracticeBooking()) · {{ __('Practice package') }}@endif · {{ $myPackage->start_date->toDateString() }} · {{ $myPackage->daily_time }} {{ __('Nepal time') }} · {{ $myPackage->session_minutes }} {{ __('minutes') }} · {{ __($myPackage->status) }}
         @php($nextAppt = $myPackage->appointments->first(fn ($a) => $a->status === 'Booked' && $a->starts_at->isFuture()))
-        @if($nextAppt && $nextAppt->instructor) · {{ __('Instructor') }}: {{ $nextAppt->instructor->name }}@endif
-        @if($nextAppt && $nextAppt->vehicle) · {{ __('Vehicle') }}: {{ $nextAppt->vehicle->name }}@endif
+        @if($nextAppt && $nextAppt->instructor) · {{ $nextAppt->instructor->name }}@endif
+        @if($nextAppt && $nextAppt->vehicle) · {{ $nextAppt->vehicle->name }}@endif
         @if($myPackage->status === 'Active')
         <form method="post" action="{{ route('learn.schools.packages.cancel', [$school->id, $myPackage->id]) }}" style="display:inline">@csrf
             <button class="button small secondary">{{ __('Cancel package') }}</button>
@@ -198,7 +196,7 @@
     @if($vehicles->isNotEmpty())
     <ul>
         @foreach($vehicles as $vehicle)
-        <li>{{ $vehicle->name }}@if($vehicle->registration) · {{ $vehicle->registration }}@endif @if($vehicle->transmission) · {{ $vehicle->transmission }}@endif @if($vehicle->instructor) — {{ __('Instructor') }}: {{ $vehicle->instructor->name }}@endif</li>
+        <li>{{ $vehicle->name }}@if($vehicle->registration) · {{ $vehicle->registration }}@endif @if($vehicle->transmission) · {{ $vehicle->transmission }}@endif @if($vehicle->instructor) · {{ $vehicle->instructor->name }}@endif</li>
         @endforeach
     </ul>
     @else

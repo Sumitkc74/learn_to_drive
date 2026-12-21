@@ -242,4 +242,40 @@ class DemoScenarioSeederTest extends TestCase
             ->assertSee('Practice demo — school details and bookings here are not real.')
             ->assertSee('kantipur.jpg')->assertSee('budhathoki.jpg');
     }
+
+    public function test_schools_get_locations_and_gallery_photos(): void
+    {
+        config(['demo.scenarios_enabled' => true]);
+        $himalayan = DrivingSchool::create(['name' => 'Himalayan Motor Driving School', 'status' => 'Approved', 'address' => 'Koteshwor, Kathmandu', 'phone' => '01-4476897', 'package_14_price_paisa' => 800000, 'package_30_price_paisa' => 1500000]);
+        $own = DrivingSchool::create(['name' => 'Kantipur Driving Centre', 'status' => 'Approved', 'address' => 'Putalisadak, Kathmandu', 'latitude' => 27.7, 'longitude' => 85.32]);
+
+        $this->seed(DemoScenarioSeeder::class);
+        $this->seed(DemoScenarioSeeder::class);
+
+        // Location filled from the address area; own coordinates kept.
+        $this->assertEqualsWithDelta(27.6779, (float) $himalayan->refresh()->latitude, 0.0001);
+        $this->assertEqualsWithDelta(85.3496, (float) $himalayan->longitude, 0.0001);
+        $this->assertEqualsWithDelta(27.7, (float) $own->refresh()->latitude, 0.0001);
+        // Three gallery photos each, seeding twice does not stack.
+        foreach ([$himalayan, $own] as $school) {
+            $this->assertSame(3, $school->getMedia(\App\Support\SchoolMedia::GALLERY_COLLECTION)->count(), $school->name);
+        }
+        // Dialog: address once, call icon beside the number, no
+        // Contact/View-other-schools buttons, no location warning.
+        $content = $this->get(route('learn.schools'))->assertOk()->getContent();
+        $dialog = substr($content, strpos($content, 'id="school-'.$himalayan->id.'"'));
+        $dialog = substr($dialog, 0, strpos($dialog, '</dialog>'));
+        $this->assertSame(1, substr_count($dialog, 'Koteshwor, Kathmandu'));
+        $this->assertStringContainsString('school-call', $dialog);
+        $this->assertStringContainsString('directory-close', $dialog);
+        $this->assertStringNotContainsString('View other schools', $dialog);
+        $this->assertStringNotContainsString('Location not added yet', $dialog);
+        $this->assertStringNotContainsString('>Contact<', $dialog);
+        // Name sits above the picture in the left column.
+        $this->assertLessThan(strpos($dialog, 'school-photo'), strpos($dialog, 'Himalayan Motor Driving School'));
+        // Detail page: Rs price, no redundant labels.
+        $this->get(route('learn.schools.show', $himalayan->id))->assertOk()
+            ->assertSee('Rs 8,000')->assertDontSee('View other schools')
+            ->assertDontSee('Location not added yet');
+    }
 }

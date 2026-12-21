@@ -383,3 +383,19 @@ html[data-theme=dark] .directory { --directory-soft: #29323d; }
 .flip-face p { color: var(--muted); margin: 0; overflow-wrap: anywhere; }
 @media(max-width: 900px) { .flip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media(max-width: 600px) { .flip-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* School profile: name/address top-left, big filled picture below it,
+   gallery slides sideways, details right. No letterbox space. */
+.school-profile-media h2 { margin: 0 0 4px; }
+.school-profile-media > p { margin: 0 0 12px; }
+.school-profile .school-photo { aspect-ratio: 4/3; min-height: 0; margin: 0; overflow: hidden; padding: 0; }
+.school-profile .school-photo img { width: 100%; height: 100%; max-height: none; object-fit: cover; }
+.school-profile .school-gallery { margin-top: 10px; }
+.school-profile .school-gallery img, .school-profile .school-gallery video { height: 260px; object-fit: cover; }
+.school-phone { display: flex; align-items: center; gap: 10px; }
+.school-call { display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 50%; }
+.school-call svg { width: 18px; height: 18px; }
+
+/* Dialog close: one smaller square, bigger X, every dialog. */
+.directory-close, .dialog-close, .study-chat-panel header #study-chat-close { width: 38px; height: 38px; min-width: 38px; min-height: 38px; padding: 0; border-radius: 9px; display: inline-grid; place-items: center; flex: none; }
+.directory-close svg, .dialog-close svg, #study-chat-close svg { width: 22px; height: 22px; }

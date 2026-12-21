@@ -132,7 +132,7 @@ class SchoolCourseEmptyStateTest extends TestCase
         $this->get(route('learn.schools'))->assertOk()
             ->assertSee('No upcoming courses at Bagmati Driving Center right now')
             ->assertSee(route('learn.private-lessons', ['school' => $school->id]))
-            ->assertSee('View other schools')
+            ->assertDontSee('View other schools')
             ->assertDontSee('View available courses');
     }
 
@@ -151,7 +151,7 @@ class SchoolCourseEmptyStateTest extends TestCase
         $this->get(route('learn.schools.show', $school->id))->assertOk()
             ->assertSee('No upcoming courses at Bagmati Driving Center right now')
             ->assertSee(route('learn.private-lessons', ['school' => $school->id]))
-            ->assertSee('View other schools')
+            ->assertDontSee('View other schools')
             ->assertDontSee('View available courses');
     }
 

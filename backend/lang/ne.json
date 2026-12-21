@@ -1621,5 +1621,8 @@
   "No instructors at :school yet. Choose another school.": "अहिले :school मा कुनै प्रशिक्षक छैनन्। अर्को विद्यालय छान्नुहोस्।",
   "No vehicles at :school yet.": "अहिले :school मा कुनै सवारी साधन छैनन्।",
   "Book a course with a car and instructor together. Each course is one driving session: the time shown is when it starts and ends in Nepal time, and the price is for that one session.": "कार र प्रशिक्षक सँगै कोर्स बुक गर्नुहोस्। प्रत्येक कोर्स एउटा ड्राइभिङ सत्र हो: देखाइएको समय सत्र सुरु र समाप्त हुने समय हो (नेपाल समय), र शुल्क त्यो एउटा सत्रका लागि हो।",
-  "Starting date (Nepal time)": "सुरु हुने मिति (नेपाल समय)"
+  "Starting date (Nepal time)": "सुरु हुने मिति (नेपाल समय)",
+  "14 days": "१४ दिन",
+  "30 days": "३० दिन",
+  ":count seat per class|:count seats per class": "प्रति कक्षा :count सिट|प्रति कक्षा :count सिट"
 }

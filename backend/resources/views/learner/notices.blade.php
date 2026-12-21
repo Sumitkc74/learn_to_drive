@@ -23,7 +23,7 @@
         <button class="directory-pill" type="button" data-open-dialog="notice-filters">{{ __('Filters') }}</button>
     </div>
     <dialog class="directory-dialog" id="notice-filters" aria-labelledby="notice-filter-title">
-        <header class="directory-toolbar"><h2 id="notice-filter-title">{{ __('Filters') }}</h2><button type="button" class="directory-pill" data-close-dialog aria-label="{{ __('Close filters') }}">&times;</button></header>
+        <header class="directory-toolbar"><h2 id="notice-filter-title">{{ __('Filters') }}</h2><button type="button" class="directory-pill directory-close" data-close-dialog aria-label="{{ __('Close filters') }}">@include('learner.icon', ['icon' => 'close'])</button></header>
         <form method="get">
             <input type="hidden" name="q" value="{{ $filters['q'] ?? '' }}">
             <fieldset><legend>{{ __('Notice category') }}</legend>
