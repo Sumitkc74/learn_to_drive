@@ -55,7 +55,7 @@
             </div>
         </div>
         @foreach($schools as $school)
-            @include('learner.school-profile', ['school' => $school, 'upcomingCourseCount' => $upcomingCourseCounts[$school->id] ?? 0])
+            @include('learner.school-profile', ['school' => $school, 'upcomingCourseCount' => $upcomingCourseCounts[$school->id] ?? 0, 'staff' => $schoolStaff[$school->id] ?? null])
         @endforeach
         <script src="{{ asset('vendor/leaflet/leaflet.js') }}" defer></script>
         <script src="{{ asset('js/school-dialog.js') }}" defer></script>

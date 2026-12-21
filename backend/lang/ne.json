@@ -1624,5 +1624,9 @@
   "Starting date (Nepal time)": "सुरु हुने मिति (नेपाल समय)",
   "14 days": "१४ दिन",
   "30 days": "३० दिन",
-  ":count seat per class|:count seats per class": "प्रति कक्षा :count सिट|प्रति कक्षा :count सिट"
+  ":count seat per class|:count seats per class": "प्रति कक्षा :count सिट|प्रति कक्षा :count सिट",
+  "Previous photo": "अघिल्लो फोटो",
+  "Next photo": "अर्को फोटो",
+  "Photo :number": "फोटो :number",
+  ":school photos": ":school का फोटोहरू"
 }

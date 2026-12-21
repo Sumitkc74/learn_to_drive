@@ -7,18 +7,43 @@
         <div class="school-profile-media">
             <h2 id="school-title-{{ $school->id }}">{{ $school->name }}</h2>
             @if($school->address)<p class="directory-muted">{{ $school->address }}</p>@endif
-            <div class="school-photo" aria-hidden="true">@if($logo = $school->logoUrl())<img src="{{ $logo }}" alt="" loading="lazy">@else @include('learner.icon', ['icon' => 'car']) @endif</div>
-            @if($school->getMedia(\App\Support\SchoolMedia::GALLERY_COLLECTION)->isNotEmpty())
-            <div class="school-gallery">
-                @foreach($school->getMedia(\App\Support\SchoolMedia::GALLERY_COLLECTION) as $media)
-                    @if(\App\Support\SchoolMedia::isVideo($media))
-                        <video src="{{ $media->getUrl() }}" controls preload="none"></video>
-                    @else
-                        <img src="{{ $media->getUrl() }}" alt="" loading="lazy">
+            @php
+                $slides = collect();
+                if ($logo = $school->logoUrl()) {
+                    $slides->push(['url' => $logo, 'video' => false]);
+                }
+                foreach ($school->getMedia(\App\Support\SchoolMedia::GALLERY_COLLECTION) as $media) {
+                    $slides->push(['url' => $media->getUrl(), 'video' => \App\Support\SchoolMedia::isVideo($media)]);
+                }
+            @endphp
+            <div class="school-carousel" data-school-carousel>
+                <div class="school-carousel-viewport" @if($slides->count() > 1) tabindex="0" role="group" aria-roledescription="carousel" aria-label="{{ __(':school photos', ['school' => $school->name]) }}" @endif>
+                    <div class="school-carousel-track">
+                        @forelse($slides as $slide)
+                        <div class="school-carousel-slide">
+                            @if($slide['video'])
+                            <video src="{{ $slide['url'] }}" controls preload="none"></video>
+                            @else
+                            <img src="{{ $slide['url'] }}" alt="" loading="lazy">
+                            @endif
+                        </div>
+                        @empty
+                        <div class="school-carousel-slide school-carousel-empty" aria-hidden="true">@include('learner.icon', ['icon' => 'car'])</div>
+                        @endforelse
+                    </div>
+                    @if($slides->count() > 1)
+                    <button type="button" class="school-carousel-arrow school-carousel-prev" data-carousel-prev aria-label="{{ __('Previous photo') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
+                    <button type="button" class="school-carousel-arrow school-carousel-next" data-carousel-next aria-label="{{ __('Next photo') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6 6.5-6 6.5"/></svg></button>
                     @endif
-                @endforeach
+                </div>
+                @if($slides->count() > 1)
+                <div class="school-carousel-dots">
+                    @foreach($slides as $i => $slide)
+                    <button type="button" class="school-carousel-dot{{ $i === 0 ? ' is-active' : '' }}" data-carousel-dot="{{ $i }}" aria-label="{{ __('Photo :number', ['number' => $i + 1]) }}" @if($i === 0) aria-current="true" @endif></button>
+                    @endforeach
+                </div>
+                @endif
             </div>
-            @endif
         </div>
         <div class="school-profile-details">
             <div class="directory-actions">
@@ -43,6 +68,19 @@
                 @if($school->phone)<p class="school-phone"><a href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}">{{ $school->phone }}</a> <a class="directory-pill school-call" href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}" aria-label="{{ __('Call school') }}" title="{{ __('Call school') }}">@include('learner.icon', ['icon' => 'phone'])</a></p>@endif
                 @if($school->email)<p><a href="mailto:{{ $school->email }}">{{ $school->email }}</a></p>@endif
                 @if(!$school->phone && !$school->email)<p class="directory-muted">{{ __('Contact information is unavailable.') }}</p>@endif
+            </section>
+            <section class="school-profile-section">
+                <h3>{{ __('Instructors') }}</h3>
+                @if(!empty($staff) && $staff['instructors']->isNotEmpty())
+                <ul class="school-staff-list">
+                    @foreach($staff['instructors'] as $instructor)
+                    @php $car = $staff['vehicles']->firstWhere('instructor_id', $instructor->id); @endphp
+                    <li><strong>{{ $instructor->name }}</strong>@if($car) <span class="directory-muted">· {{ $car->name }}@if($car->transmission) · {{ __($car->transmission) }} @endif</span>@endif</li>
+                    @endforeach
+                </ul>
+                @else
+                <p class="directory-muted">{{ __('No instructors listed yet.') }}</p>
+                @endif
             </section>
             <section id="school-lessons-{{ $school->id }}" class="school-profile-section">
                 @if(isset($upcomingCourseCount) && $upcomingCourseCount < 1)

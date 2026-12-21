@@ -41,13 +41,44 @@ class SchoolMapController extends Controller
                 ->withQueryString());
         $upcomingCourseCounts = $this->upcomingCourseCounts(
             $schools->pluck('id')->all(), $request->user()?->id);
+        $schoolStaff = $this->schoolStaff($schools->pluck('id')->all());
         $memberSchoolIds = $request->user()?->schoolMemberships()->pluck('driving_school_id')->all() ?? [];
         $enrollments = $request->user()
             ? $request->user()->schoolMemberships()->where('role', 'Student')->get()->keyBy('driving_school_id')
             : collect();
 
-        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'memberSchoolIds', 'enrollments', 'upcomingCourseCounts'))
+        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'memberSchoolIds', 'enrollments', 'upcomingCourseCounts', 'schoolStaff'))
             ->header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    }
+
+    // Instructors and their cars for every school on the page, in two
+    // queries total (the profile dialog shows them on the right).
+    // Same rule as the detail page: active instructors of the school,
+    // cars registered at the school and owned by one of them.
+    private function schoolStaff(array $schoolIds): array
+    {
+        if ($schoolIds === []) {
+            return [];
+        }
+        $instructors = SchoolMembership::where('role', 'Instructor')
+            ->whereIn('driving_school_id', $schoolIds)
+            ->whereHas('user', fn ($u) => $u->where('is_active', true))
+            ->with('user:id,name')->get()
+            ->groupBy('driving_school_id')
+            ->map(fn ($rows) => $rows->map->user->sortBy('name')->values());
+        $vehicles = LessonVehicle::whereIn('driving_school_id', $schoolIds)
+            ->orderBy('name')->get()->groupBy('driving_school_id');
+        $staff = [];
+        foreach ($schoolIds as $id) {
+            $schoolInstructors = $instructors[$id] ?? collect();
+            $ids = $schoolInstructors->pluck('id')->all();
+            $staff[$id] = [
+                'instructors' => $schoolInstructors,
+                'vehicles' => ($vehicles[$id] ?? collect())
+                    ->filter(fn ($v) => in_array($v->instructor_id, $ids))->values(),
+            ];
+        }
+        return $staff;
     }
 
     // Courses a visitor would actually see on the lessons page for

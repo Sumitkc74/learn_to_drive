@@ -272,7 +272,7 @@ class DemoScenarioSeederTest extends TestCase
         $this->assertStringNotContainsString('Location not added yet', $dialog);
         $this->assertStringNotContainsString('>Contact<', $dialog);
         // Name sits above the picture in the left column.
-        $this->assertLessThan(strpos($dialog, 'school-photo'), strpos($dialog, 'Himalayan Motor Driving School'));
+        $this->assertLessThan(strpos($dialog, 'school-carousel'), strpos($dialog, 'Himalayan Motor Driving School'));
         // Detail page: Rs price, no redundant labels.
         $this->get(route('learn.schools.show', $himalayan->id))->assertOk()
             ->assertSee('Rs 8,000')->assertDontSee('View other schools')

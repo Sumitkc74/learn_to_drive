@@ -52,4 +52,40 @@
             lastOpener = null;
         }
     }, true);
+
+    // School photo carousel: one picture at a time, arrows + dots
+    // (chosen dot stretched), keyboard and swipe. Main photo first.
+    document.querySelectorAll('[data-school-carousel]').forEach((carousel) => {
+        const track = carousel.querySelector('.school-carousel-track');
+        const slides = carousel.querySelectorAll('.school-carousel-slide');
+        const dots = carousel.querySelectorAll('[data-carousel-dot]');
+        if (!track || slides.length < 2) return;
+        let index = 0;
+        const go = (next) => {
+            slides[index].querySelector('video')?.pause();
+            index = (next + slides.length) % slides.length;
+            track.style.transform = 'translateX(-' + (index * 100) + '%)';
+            dots.forEach((dot, i) => {
+                dot.classList.toggle('is-active', i === index);
+                if (i === index) dot.setAttribute('aria-current', 'true');
+                else dot.removeAttribute('aria-current');
+            });
+        };
+        carousel.querySelector('[data-carousel-prev]')?.addEventListener('click', () => go(index - 1));
+        carousel.querySelector('[data-carousel-next]')?.addEventListener('click', () => go(index + 1));
+        dots.forEach((dot) => dot.addEventListener('click', () => go(Number(dot.dataset.carouselDot))));
+        const viewport = carousel.querySelector('.school-carousel-viewport');
+        viewport?.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowLeft') { event.preventDefault(); go(index - 1); }
+            if (event.key === 'ArrowRight') { event.preventDefault(); go(index + 1); }
+        });
+        let startX = null;
+        viewport?.addEventListener('pointerdown', (event) => { startX = event.clientX; });
+        viewport?.addEventListener('pointerup', (event) => {
+            if (startX === null) return;
+            const dx = event.clientX - startX;
+            startX = null;
+            if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+        });
+    });
 })();

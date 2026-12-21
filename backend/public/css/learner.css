@@ -399,3 +399,24 @@ html[data-theme=dark] .directory { --directory-soft: #29323d; }
 /* Dialog close: one smaller square, bigger X, every dialog. */
 .directory-close, .dialog-close, .study-chat-panel header #study-chat-close { width: 38px; height: 38px; min-width: 38px; min-height: 38px; padding: 0; border-radius: 9px; display: inline-grid; place-items: center; flex: none; }
 .directory-close svg, .dialog-close svg, #study-chat-close svg { width: 22px; height: 22px; }
+
+/* School profile carousel: one picture at a time (main first, then
+   gallery), side arrows, small dots below with the chosen dot
+   stretched into a pill — same idea as the portfolio carousel,
+   in this app's colours. */
+.school-carousel-viewport { position: relative; aspect-ratio: 4/3; border-radius: 12px; overflow: hidden; background: var(--directory-soft); }
+.school-carousel-track { display: flex; height: 100%; transition: transform .35s ease; }
+.school-carousel-slide { flex: 0 0 100%; height: 100%; }
+.school-carousel-slide img, .school-carousel-slide video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.school-carousel-empty { display: grid; place-items: center; color: var(--muted); }
+.school-carousel-empty svg { width: 40px; height: 40px; }
+.school-carousel-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.school-carousel-arrow:hover { background: var(--directory-soft); }
+.school-carousel-arrow svg { width: 18px; height: 18px; }
+.school-carousel-prev { left: 10px; }
+.school-carousel-next { right: 10px; }
+.school-carousel-dots { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+.school-carousel-dot { width: 8px; height: 8px; border-radius: 5px; border: 0; padding: 0; background: var(--muted); opacity: .45; cursor: pointer; transition: width .25s ease, opacity .25s ease, background .25s ease; }
+.school-carousel-dot.is-active { width: 26px; background: var(--accent); opacity: 1; box-shadow: inset 0 0 0 1px #b8a20e; }
+.school-staff-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.school-staff-list li { margin: 0; }

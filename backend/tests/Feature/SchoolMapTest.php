@@ -133,12 +133,48 @@ class SchoolMapTest extends TestCase
         $this->assertStringContainsString('Lakeside', $dialogs);
         $this->assertStringContainsString('9800000001', $dialogs);
         $this->assertStringContainsString('dialog@example.com', $dialogs);
-        $this->assertStringNotContainsString('Dialog Instructor', $dialogs);
-        $this->assertStringNotContainsString('Dialog car', $dialogs);
+        // Instructors and their cars fill the right side of the dialog.
+        $this->assertStringContainsString('Dialog Instructor', $dialogs);
+        $this->assertStringContainsString('Dialog car', $dialogs);
         $this->assertStringNotContainsString('DIALOG-1', $dialogs);
         $this->assertStringNotContainsString('1,500', $dialogs);
         $this->assertStringNotContainsString('School gate', $dialogs);
         $this->assertStringNotContainsString(route('learn.lessons.book', $slot), $dialogs);
+    }
+
+public function test_school_dialog_carousel_starts_with_main_photo_and_has_dots(): void
+    {
+        $school = DrivingSchool::create(['name' => 'Carousel Academy', 'status' => 'Approved']);
+        $school->addMedia(UploadedFile::fake()->image('main.png'))->toMediaCollection(SchoolMedia::LOGO_COLLECTION);
+        $school->addMedia(UploadedFile::fake()->image('yard.png'))->toMediaCollection(SchoolMedia::GALLERY_COLLECTION);
+        $school->addMedia(UploadedFile::fake()->image('cabin.png'))->toMediaCollection(SchoolMedia::GALLERY_COLLECTION);
+        $content = $this->get(route('learn.schools'))->assertOk()->getContent();
+        $dialogs = array_pad(explode('<dialog', $content, 2), 2, '')[1];
+        // One carousel: main photo first, then gallery, arrows + dots.
+        $this->assertStringContainsString('data-school-carousel', $dialogs);
+        $this->assertLessThan(strpos($dialogs, 'yard.png'), strpos($dialogs, 'main.png'));
+        $this->assertLessThan(strpos($dialogs, 'cabin.png'), strpos($dialogs, 'yard.png'));
+        $this->assertSame(3, substr_count($dialogs, 'school-carousel-slide'));
+        $this->assertSame(3, substr_count($dialogs, 'data-carousel-dot='));
+        $this->assertStringContainsString('data-carousel-prev', $dialogs);
+        $this->assertStringContainsString('data-carousel-next', $dialogs);
+        $this->assertStringNotContainsString('school-gallery', $dialogs);
+        // Chosen dot stretches into a pill (portfolio-style).
+        $css = file_get_contents(public_path('css/learner.css'));
+        $this->assertMatchesRegularExpression('/\.school-carousel-dot\.is-active \{[^}]*width: 26px;/', $css);
+        $js = file_get_contents(public_path('js/school-dialog.js'));
+        $this->assertStringContainsString('data-carousel-dot', $js);
+    }
+
+    public function test_school_dialog_single_photo_has_no_carousel_controls(): void
+    {
+        $school = DrivingSchool::create(['name' => 'One Photo Academy', 'status' => 'Approved']);
+        $school->addMedia(UploadedFile::fake()->image('only.png'))->toMediaCollection(SchoolMedia::LOGO_COLLECTION);
+        $dialogs = array_pad(explode('<dialog', $this->get(route('learn.schools'))->assertOk()->getContent(), 2), 2, '')[1];
+        $this->assertStringContainsString('only.png', $dialogs);
+        $this->assertStringNotContainsString('data-carousel-prev', $dialogs);
+        $this->assertStringNotContainsString('data-carousel-dot=', $dialogs);
+        $this->assertStringContainsString('No instructors listed yet.', $dialogs);
     }
 
     public function test_school_dialog_shows_no_lesson_or_sign_in_prompt_to_guests(): void
@@ -154,7 +190,7 @@ class SchoolMapTest extends TestCase
         // Guests see the link to the classes page instead of the lesson
         // itself; booking (and its sign-in prompt) lives on that page.
         $this->assertStringContainsString('View available courses', $dialogs);
-        $this->assertStringNotContainsString('Guest car', $dialogs);
+        $this->assertStringContainsString('Guest car', $dialogs);
         $this->assertStringNotContainsString('Sign in to book', $dialogs);
         $this->assertStringNotContainsString(route('learn.lessons.book', $slot), $dialogs);
     }
