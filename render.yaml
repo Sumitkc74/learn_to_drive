@@ -21,7 +21,7 @@ services:
       - key: APP_DEBUG
         value: "false"
       - key: APP_URL
-        value: https://learn-to-drive.onrender.com
+        value: https://learn-to-drive.sumitkc74.com.np
       - key: APP_KEY
         sync: false
       - key: DB_CONNECTION
