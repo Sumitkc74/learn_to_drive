@@ -3,9 +3,12 @@
 @section('content')
 <p><a href="{{ route('learn.schools') }}">← {{ __('Back to schools') }}</a></p>
 <div class="page-heading"><h1>{{ $school->name }}</h1>@if($school->address)<p class="muted">{{ $school->address }}</p>@endif</div>
-<style>.school-logo{width:min(640px,100%);aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block;margin-bottom:12px}.school-logo-fallback{display:grid;place-items:center;width:64px;height:64px;border-radius:12px;background:#ffde17;color:#292929;font-size:28px;font-weight:800;margin-bottom:12px}.school-gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin-top:16px;padding-bottom:8px}.school-gallery img,.school-gallery video{flex:0 0 min(82%,520px);height:300px;object-fit:cover;border-radius:12px;scroll-snap-align:start}.school-phone{display:flex;align-items:center;gap:10px}.school-call{display:inline-grid;place-items:center;width:38px;height:38px;border:1px solid var(--line,#ddd);border-radius:50%;color:inherit}.school-call svg{width:18px;height:18px}</style>
-<section class="card stack">
-    @if($school->logoUrl())<img class="school-logo" src="{{ $school->logoUrl() }}" alt="{{ $school->name }} logo" loading="lazy">@else<span class="school-logo-fallback" aria-hidden="true">{{ mb_strtoupper(mb_substr($school->name, 0, 1)) }}</span>@endif
+<section class="card">
+    <div class="school-detail-top">
+    <div class="school-detail-media">
+        @include('learner.school-carousel', ['school' => $school])
+    </div>
+    <div class="school-detail-side stack">
     @auth
     @if($enrollment && $enrollment->isEnrollmentActive())
     <p><strong>{{ __('Enrolled') }} · {{ __('Active') }}</strong>@if($enrollment->isPracticeBooking()) · {{ __('Practice enrollment') }}@endif — {{ __('Premium access is included while your enrollment is active.') }}</p>
@@ -22,23 +25,38 @@
     @if($school->latitude !== null && $school->longitude !== null)
         <p><a href="https://www.openstreetmap.org/directions?to={{ rawurlencode($school->latitude.','.$school->longitude) }}" target="_blank" rel="noopener noreferrer">{{ __('Get directions') }} &#8599;</a></p>
     @endif
-    @if($school->getMedia(\App\Support\SchoolMedia::GALLERY_COLLECTION)->isNotEmpty())
-    <div class="school-gallery">
-        @foreach($school->getMedia(\App\Support\SchoolMedia::GALLERY_COLLECTION) as $media)
-            @if(\App\Support\SchoolMedia::isVideo($media))
-                <video src="{{ $media->getUrl() }}" controls preload="none"></video>
-            @else
-                <img src="{{ $media->getUrl() }}" alt="" loading="lazy">
-            @endif
-        @endforeach
-    </div>
-    @endif
     @if(isset($upcomingCourseCount) && $upcomingCourseCount < 1)
     <p class="muted" role="status">{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}.</p>
     <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a></p>
     @else
     <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a> <a class="button secondary" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('View available courses') }}</a></p>
     @endif
+<section>
+    <h2>{{ __('Instructors') }}</h2>
+    @if($instructors->isNotEmpty())
+    <ul>
+        @foreach($instructors as $instructor)
+        <li>{{ $instructor->name }}</li>
+        @endforeach
+    </ul>
+    @else
+    <p class="muted">{{ __('No instructors listed yet.') }}</p>
+    @endif
+</section>
+<section>
+    <h2>{{ __('Vehicles') }}</h2>
+    @if($vehicles->isNotEmpty())
+    <ul>
+        @foreach($vehicles as $vehicle)
+        <li>{{ $vehicle->name }}@if($vehicle->registration) · {{ $vehicle->registration }}@endif @if($vehicle->transmission) · {{ $vehicle->transmission }}@endif @if($vehicle->instructor) · {{ $vehicle->instructor->name }}@endif</li>
+        @endforeach
+    </ul>
+    @else
+    <p class="muted">{{ __('No vehicles listed yet.') }}</p>
+    @endif
+</section>
+    </div>
+    </div>
 </section>
 <section class="card stack">
     <h2>{{ __('Class packages') }}</h2>
@@ -179,28 +197,5 @@
     <p><a href="{{ route('learn.login') }}">{{ __('Sign in to book a package') }}</a></p>
     @endauth
 </section>
-<section class="card stack">
-    <h2>{{ __('Instructors') }}</h2>
-    @if($instructors->isNotEmpty())
-    <ul>
-        @foreach($instructors as $instructor)
-        <li>{{ $instructor->name }}</li>
-        @endforeach
-    </ul>
-    @else
-    <p class="muted">{{ __('No instructors listed yet.') }}</p>
-    @endif
-</section>
-<section class="card stack">
-    <h2>{{ __('Vehicles') }}</h2>
-    @if($vehicles->isNotEmpty())
-    <ul>
-        @foreach($vehicles as $vehicle)
-        <li>{{ $vehicle->name }}@if($vehicle->registration) · {{ $vehicle->registration }}@endif @if($vehicle->transmission) · {{ $vehicle->transmission }}@endif @if($vehicle->instructor) · {{ $vehicle->instructor->name }}@endif</li>
-        @endforeach
-    </ul>
-    @else
-    <p class="muted">{{ __('No vehicles listed yet.') }}</p>
-    @endif
-</section>
+<script src="{{ asset('js/school-dialog.js') }}" defer></script>
 @endsection

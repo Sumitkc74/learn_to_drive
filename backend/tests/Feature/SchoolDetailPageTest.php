@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\{DrivingSchool, LessonVehicle, SchoolMembership, User};
+use App\Support\SchoolMedia;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -61,6 +63,29 @@ class SchoolDetailPageTest extends TestCase
         $queries = count(DB::getQueryLog());
         DB::disableQueryLog();
         $this->assertLessThan(40, $queries, "School detail ran {$queries} queries");
+    }
+
+    // Same one-picture carousel as the dialog: main photo first,
+    // then gallery, arrows + dots, no gallery strip below.
+    public function test_school_page_carousel_starts_with_main_photo_and_has_dots(): void
+    {
+        $school = DrivingSchool::create(['name' => 'Carousel Academy', 'status' => 'Approved']);
+        $school->addMedia(UploadedFile::fake()->image('main.png'))->toMediaCollection(SchoolMedia::LOGO_COLLECTION);
+        $school->addMedia(UploadedFile::fake()->image('yard.png'))->toMediaCollection(SchoolMedia::GALLERY_COLLECTION);
+        $school->addMedia(UploadedFile::fake()->image('cabin.png'))->toMediaCollection(SchoolMedia::GALLERY_COLLECTION);
+
+        $content = $this->get('/learn/schools/'.$school->id)->assertOk()->getContent();
+        $this->assertStringContainsString('data-school-carousel', $content);
+        $this->assertLessThan(strpos($content, 'yard.png'), strpos($content, 'main.png'));
+        $this->assertLessThan(strpos($content, 'cabin.png'), strpos($content, 'yard.png'));
+        $this->assertSame(3, substr_count($content, 'school-carousel-slide'));
+        $this->assertSame(3, substr_count($content, 'data-carousel-dot='));
+        $this->assertStringContainsString('data-carousel-prev', $content);
+        $this->assertStringContainsString('data-carousel-next', $content);
+        $this->assertStringNotContainsString('school-gallery', $content);
+        $this->assertStringContainsString('js/school-dialog.js', $content);
+        // Instructors/cars sit beside the carousel, not below packages.
+        $this->assertLessThan(strpos($content, 'Class packages'), strpos($content, 'Instructors'));
     }
 
     public function test_unapproved_school_page_is_not_found(): void
