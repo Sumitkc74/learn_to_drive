@@ -1,5 +1,6 @@
 @extends('learner.layout')
 @section('title',__('Premium'))
+@section('description', __('See what Learn to Drive Premium includes and choose a plan.'))
 @section('content')
 @php($premium=auth()->check() && auth()->user()->hasPremium())
 @guest

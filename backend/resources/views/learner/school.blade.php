@@ -1,12 +1,13 @@
 @extends('learner.layout')
 @section('title', $school->name)
+@section('description', __(':school in :address. See instructors, cars, class packages, and available courses.', ['school' => $school->name, 'address' => $school->address ?: 'Nepal']))
 @section('content')
 <p><a href="{{ route('learn.schools') }}">← {{ __('Back to schools') }}</a></p>
 <div class="page-heading"><h1>{{ $school->name }}</h1>@if($school->address)<p class="muted">{{ $school->address }}</p>@endif</div>
 <section class="card">
     <div class="school-detail-top">
     <div class="school-detail-media">
-        @include('learner.school-carousel', ['school' => $school])
+        @include('learner.school-carousel', ['school' => $school, 'eagerCarousel' => true])
     </div>
     <div class="school-detail-side stack">
     @auth

@@ -1,5 +1,6 @@
 @extends('learner.layout')
 @section('title',__($title))
+@section('description',__($intro))
 @section('content')
 <div class="page-heading">
     @if($type!=='notice')<a href="{{ route('learn.library.home') }}">{{ __('← Learning library') }}</a>@endif
@@ -56,7 +57,7 @@
                     <button type="button" class="button small" data-flip-card aria-pressed="false">{{ __('Flip to see the answer') }}</button>
                 </div>
                 <div class="card flip-face flip-back">
-                    <h3>{{ $type==='vision-test' ? $item->testNumber : \App\Support\LearnerContent::text($item,$field) }}</h3>
+                    <h2 class="card-title">{{ $type==='vision-test' ? $item->testNumber : \App\Support\LearnerContent::text($item,$field) }}</h2>
                     @if($type!=='vision-test')
                         <p>{{ \Illuminate\Support\Str::limit(strip_tags(\App\Support\LearnerContent::text($item,'description')),220) }}</p>
                     @endif
@@ -92,7 +93,7 @@
                 </div>
             @endif
             <span class="badge">{{ __($item->language ?? $title) }}</span>
-            <h3>{{ $type==='vision-test' ? __('Vision exercise :number',['number'=>$loop->iteration]) : \App\Support\LearnerContent::text($item,$field) }}</h3>
+            <h2 class="card-title">{{ $type==='vision-test' ? __('Vision exercise :number',['number'=>$loop->iteration]) : \App\Support\LearnerContent::text($item,$field) }}</h2>
             @if($type==='vision-test')
                 <details><summary>{{ __('Reveal the number') }}</summary><p class="answer-number">{{ $item->testNumber }}</p></details>
                 <p class="muted">{{ __('This is a learning exercise, not a medical assessment.') }}</p>

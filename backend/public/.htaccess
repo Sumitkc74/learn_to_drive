@@ -25,7 +25,7 @@
 # same filename); images and fonts get thirty days.
 <IfModule mod_headers.c>
     <FilesMatch "\.(css|js)$">
-        Header set Cache-Control "public, max-age=86400"
+        Header set Cache-Control "public, max-age=2592000"
     </FilesMatch>
     <FilesMatch "\.(png|jpe?g|gif|webp|svg|ico|woff2?|ttf)$">
         Header set Cache-Control "public, max-age=2592000"

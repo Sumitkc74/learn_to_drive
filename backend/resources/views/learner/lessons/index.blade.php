@@ -1,5 +1,6 @@
 @extends('learner.layout')
 @section('title', __('Available courses'))
+@section('description', __('Browse available driving courses and book a lesson with a driving school in Nepal.'))
 @section('content')
 <div class="page-heading"><h1>{{ __('Available courses') }}</h1><p>{{ __('Book a course with a car and instructor together. Each course is one driving session: the time shown is when it starts and ends in Nepal time, and the price is for that one session.') }}</p></div>
 @if($lessons->contains(fn ($l) => ($l->vehicle->school->booking_mode ?? 'practice') !== 'live'))@include('learner.practice-notice')@endif

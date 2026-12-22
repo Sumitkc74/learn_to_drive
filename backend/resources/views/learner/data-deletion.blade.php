@@ -1,5 +1,6 @@
 @extends('learner.layout')
 @section('title',__('Request data deletion'))
+@section('description', __('Request deletion of your Learn to Drive account data.'))
 @section('content')
 <div class="page-heading"><p class="eyebrow">{{ __('YOUR DATA, IN PLAIN WORDS') }}</p><h1>{{ __('Request data deletion') }}</h1><p class="lead">{{ __('Use this form if you cannot sign in. Tell us the email on your account and what you want deleted. We will contact you at that email to verify the request before deleting anything.') }}</p></div>
 <section class="card"><form method="post" class="stack" action="{{ route('learn.data-deletion.store') }}">@csrf

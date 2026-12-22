@@ -2,6 +2,21 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Learner\{LibraryController,AuthController,PracticeController,SupportController};
 Route::get('/', [LibraryController::class,'home'])->name('learn.home');
+Route::get('sitemap.xml', function () {
+    $urls = ['/', '/learn/schools', '/learn/driving-lessons', '/learn/practice', '/learn/library',
+        '/learn/library/traffic-sign', '/learn/library/question-bank', '/learn/library/exam-information',
+        '/learn/library/tutorial', '/learn/library/vision-test', '/learn/library/notice',
+        '/learn/sign-flashcards', '/learn/premium', '/learn/private-lessons',
+        '/learn/privacy', '/learn/terms', '/learn/cookies', '/learn/data-deletion'];
+    foreach (\App\Models\DrivingSchool::where('status', 'Approved')->pluck('id') as $id) {
+        $urls[] = '/learn/schools/'.$id;
+    }
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+    foreach ($urls as $url) {
+        $xml .= '<url><loc>'.e(url($url)).'</loc></url>';
+    }
+    return response($xml.'</urlset>', 200, ['Content-Type' => 'application/xml']);
+})->name('sitemap');
 Route::prefix('learn')->name('learn.')->group(function () {
     Route::get('driving-lessons', [\App\Http\Controllers\Learner\DrivingLessonController::class, 'index'])->name('lessons');
     Route::get('schools', [\App\Http\Controllers\Learner\SchoolMapController::class, 'index'])->name('schools');

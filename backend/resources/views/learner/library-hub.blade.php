@@ -1,5 +1,6 @@
 @extends('learner.layout')
 @section('title',__('Learning library'))
+@section('description', __('Traffic signs, question banks, tutorials, vision practice, and notices for Nepal’s driving licence exam.'))
 @section('content')
 <div class="page-heading"><p class="eyebrow">{{ __('LEARN AT YOUR OWN PACE') }}</p><h1>{{ __('Learning library') }}</h1><p class="lead">{{ __('Choose what you want to learn. Each collection brings its resources together in one place.') }}</p></div>
 <div class="grid">@foreach(\App\Http\Controllers\Learner\LibraryController::TYPES as $type=>$info)

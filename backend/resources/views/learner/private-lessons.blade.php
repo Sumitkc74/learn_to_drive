@@ -1,5 +1,6 @@
 @extends('learner.layout')
 @section('title', __('Request a private session'))
+@section('description', __('Request a private driving session with an instructor and car at a driving school.'))
 @section('content')
 <div class="page-heading"><h1>{{ __('Request a private session') }}</h1></div>
 <p>{{ __('Choose an instructor and vehicle, then request a time. The instructor proposes a price, and you accept or decline it before anything is booked.') }} {{ __('All times are Nepal time.') }}</p>
