@@ -18,6 +18,7 @@ class SchoolMapController extends Controller
     // on small instances.
     private array $instructorCache = [];
     private array $packageVehicleCache = [];
+    private array $vehicleIdCache = [];
 
     public function index(Request $request)
     {
@@ -158,14 +159,29 @@ class SchoolMapController extends Controller
                         ->with('instructor:id,name')->orderBy('name')->get()];
             });
         $school->primeMediaUrlParents();
-        $this->expireStaleSwaps($school->id);
-        $enrollment = $request->user()
+        // Prime the slot-maths caches from the cached detail data:
+        // instructors/vehicles were already loaded above, so
+        // packageCapacity/busyIntervals must not re-query them
+        // (3 remote round-trips on every detail load).
+        $this->instructorCache[$school->id] = $instructors;
+        $instructorIds = $instructors->pluck('id')->all();
+        $this->packageVehicleCache[$school->id] = $vehicles
+            ->filter(fn ($v) => in_array($v->instructor_id, $instructorIds))->values();
+        $this->vehicleIdCache[$school->id] = $vehicles->pluck('id')->all();
+        // Guests never see slots or swaps (the booking form is
+        // signed-in only), so skip the swap-expiry write and all
+        // slot computation for them — that was ~9 live queries
+        // (~1.5s against the remote DB) for data never rendered.
+        if ($request->user()) {
+            $this->expireStaleSwapsThrottled($school->id);
+        }
+        // One membership query serves enrolment + member state.
+        $membership = $request->user()
             ? $request->user()->schoolMemberships()
-                ->where('driving_school_id', $school->id)->where('role', 'Student')->first()
+                ->where('driving_school_id', $school->id)->first()
             : null;
-        $isMember = $request->user()
-            ? $request->user()->schoolMemberships()->where('driving_school_id', $school->id)->exists()
-            : false;
+        $enrollment = $membership?->role === 'Student' ? $membership : null;
+        $isMember = $membership !== null;
 
         $packageDays = in_array((int) $request->query('package_days', 14), [14, 30], true)
             ? (int) $request->query('package_days', 14) : 14;
@@ -177,9 +193,13 @@ class SchoolMapController extends Controller
         }
         $capacity = $this->packageCapacity($school);
         $effectiveSeats = $capacity;
+        // Slot seats render only inside the signed-in booking form;
+        // guests get an empty list and none of the live queries.
+        $slots = collect();
+        if ($request->user()) {
         $rangeStart = Carbon::parse($packageStart.' 00:00', 'Asia/Kathmandu')->utc();
         $intervals = $this->busyIntervals($school, $rangeStart,
-            $rangeStart->copy()->addDays($packageDays + 1), $request->user()?->id);
+            $rangeStart->copy()->addDays($packageDays + 1), $request->user()->id);
         $holds = $this->activeHolds($school);
         // Each daily time is its own class: seats are per time slot, so
         // different learners can hold different times on the same day.
@@ -207,6 +227,7 @@ class SchoolMapController extends Controller
                 }
                 return ['time' => $time, 'seats_left' => $seatsLeft, 'locked' => $seatsLeft < 1];
             });
+        }
         $myPackages = $request->user()
             ? ClassPackage::where('user_id', $request->user()->id)
                 ->where('driving_school_id', $school->id)
@@ -215,15 +236,24 @@ class SchoolMapController extends Controller
             : collect();
         $myPackages->each(fn ($package) => $package->refreshCompletion());
 
-        $incomingSwapRequests = $request->user()
-            ? PackageSwapRequest::where('target_user_id', $request->user()->id)
-                ->where('driving_school_id', $school->id)->where('status', 'Pending')
-                ->with(['requester:id,name', 'conflictingPackage'])->latest('id')->get()
+        // One swap query split in PHP (incoming pending for me +
+        // outgoing mine); relations load only for the incoming set.
+        $swapRequests = $request->user()
+            ? PackageSwapRequest::where('driving_school_id', $school->id)
+                ->where(fn ($q) => $q
+                    ->where(fn ($q2) => $q2->where('target_user_id', $request->user()->id)
+                        ->where('status', 'Pending'))
+                    ->orWhere('requester_id', $request->user()->id))
+                ->latest('id')->get()
             : collect();
-        $outgoingSwapRequests = $request->user()
-            ? PackageSwapRequest::where('requester_id', $request->user()->id)
-                ->where('driving_school_id', $school->id)->latest('id')->get()
-            : collect();
+        $incomingSwapRequests = $swapRequests
+            ->filter(fn ($s) => $s->target_user_id === $request->user()?->id
+                && $s->status === 'Pending')->values();
+        if ($incomingSwapRequests->isNotEmpty()) {
+            $incomingSwapRequests->load(['requester:id,name', 'conflictingPackage']);
+        }
+        $outgoingSwapRequests = $swapRequests
+            ->filter(fn ($s) => $s->requester_id === $request->user()?->id)->values();
 
         $alternatives = session('package_alternatives');
         if (!is_array($alternatives) || ($alternatives['school_id'] ?? null) !== $school->id) {
@@ -315,7 +345,8 @@ class SchoolMapController extends Controller
     private function busyIntervals(DrivingSchool $school, Carbon $from, Carbon $to, ?int $learnerId = null, ?int $excludePackageId = null): array
     {
         $instructorIds = $this->schoolInstructors($school)->pluck('id')->all();
-        $vehicleIds = LessonVehicle::where('driving_school_id', $school->id)->pluck('id')->all();
+        $vehicleIds = $this->vehicleIdCache[$school->id]
+            ??= LessonVehicle::where('driving_school_id', $school->id)->pluck('id')->all();
         $intervals = [];
         $add = function ($start, $end, $instructorId, $vehicleId, $learner, $kind, $packageId = null, $schoolId = null) use (&$intervals) {
             $intervals[] = ['start' => Carbon::parse($start)->timestamp,
@@ -354,15 +385,23 @@ class SchoolMapController extends Controller
             $add($req->starts_at, $req->endsAt(), $req->instructor_id,
                 $req->lesson_vehicle_id, $req->learner_id, 'private');
         }
-        $memberBatchIds = $learnerId ? DB::table('school_batch_members')
-            ->where('user_id', $learnerId)->pluck('school_batch_id')->all() : [];
+        // Batch membership rides the sessions query as an exists
+        // flag + subquery instead of a separate round-trip.
         foreach (DB::table('school_class_sessions as s')
             ->join('school_batches as b', 'b.id', '=', 's.school_batch_id')
             ->where('s.cancelled', false)->where('s.starts_at', '<', $to)->where('s.ends_at', '>', $from)
             ->where(fn ($q) => $q->whereIn('b.instructor_id', $instructorIds)
-                ->when($memberBatchIds, fn ($q2) => $q2->orWhereIn('s.school_batch_id', $memberBatchIds)))
-            ->select('s.starts_at', 's.ends_at', 'b.instructor_id', 's.school_batch_id')->get() as $session) {
-            $members = in_array($session->school_batch_id, $memberBatchIds);
+                ->when($learnerId, fn ($q2) => $q2->orWhereExists(fn ($sub) => $sub
+                    ->select(DB::raw(1))->from('school_batch_members as m')
+                    ->whereColumn('m.school_batch_id', 's.school_batch_id')
+                    ->where('m.user_id', $learnerId))))
+            ->select('s.starts_at', 's.ends_at', 'b.instructor_id', 's.school_batch_id')
+            ->when($learnerId, fn ($q) => $q->selectSub(fn ($sub) => $sub
+                ->select(DB::raw(1))->from('school_batch_members as m')
+                ->whereColumn('m.school_batch_id', 's.school_batch_id')
+                ->where('m.user_id', $learnerId)->limit(1), 'is_member'))
+            ->get() as $session) {
+            $members = $learnerId && !empty($session->is_member);
             if (!in_array((int) $session->instructor_id, $instructorIds) && !$members) continue;
             $add($session->starts_at, $session->ends_at, $session->instructor_id, null,
                 $members ? $learnerId : null, 'class');
@@ -449,6 +488,19 @@ class SchoolMapController extends Controller
             }
         }
         return false;
+    }
+
+    // Detail page: the expiry UPDATE ran on every signed-in load.
+    // Stale-pending only matters at the date boundary, so run it at
+    // most once per 5 minutes per school (local file cache via
+    // PublicCache; group invalidation may reset it sooner).
+    private function expireStaleSwapsThrottled(int $schoolId): void
+    {
+        \App\Support\PublicCache::remember('schools', 'swap-expiry:'.$schoolId, 300,
+            function () use ($schoolId) {
+                $this->expireStaleSwaps($schoolId);
+                return true;
+            });
     }
 
     private function expireStaleSwaps(?int $schoolId = null): void

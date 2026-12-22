@@ -43,7 +43,10 @@ class ClassPackage extends Model
     public function refreshCompletion(): void
     {
         if ($this->status !== 'Active') return;
-        $lastEnd = $this->appointments()->where('status', 'Booked')->max('ends_at');
+        // Detail page eager-loads appointments; don't re-query max().
+        $lastEnd = $this->relationLoaded('appointments')
+            ? $this->appointments->where('status', 'Booked')->max('ends_at')
+            : $this->appointments()->where('status', 'Booked')->max('ends_at');
         if ($lastEnd && \Carbon\Carbon::parse($lastEnd)->lte(now())) {
             // Conditional update: only complete a package that is still
             // Active in the database, so a concurrent cancellation is
