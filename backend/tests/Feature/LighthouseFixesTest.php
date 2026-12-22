@@ -45,4 +45,34 @@ class LighthouseFixesTest extends TestCase
         $this->assertStringContainsString('.school-carousel-dot{width:26px;height:24px', $css);
         $this->assertStringContainsString('color:#7c6600', $css);
     }
+
+    public function test_schools_first_paint_matches_map_js_state(): void
+    {
+        DrivingSchool::create([
+            'name' => 'Nepal Driving Center', 'address' => 'Chabahil', 'status' => 'Approved',
+            'latitude' => 27.7, 'longitude' => 85.3,
+        ]);
+        $content = $this->get('/learn/schools')->assertOk()->getContent();
+        // Leaflet CSS loads in <head>, not mid-body after the toolbar.
+        $this->assertLessThan(
+            strpos($content, 'school-layout'),
+            strpos($content, 'vendor/leaflet/leaflet.css'));
+        $this->assertLessThan(
+            strpos($content, '</head>'),
+            strpos($content, 'vendor/leaflet/leaflet.css'));
+        $css = file_get_contents(public_path('css/learner.css'));
+        // Mobile starts map-hidden + grid (the JS end state), so the
+        // list does not flip layout after load.
+        $this->assertStringContainsString(
+            '.school-directory:not(.school-map-open) .school-map-wrap { display: none; }', $css);
+        $this->assertStringContainsString(
+            '.school-directory:not(.school-map-open) .school-list { display: grid;', $css);
+        // Reserved space: toolbar (toggle appears), card photo, map.
+        $this->assertStringContainsString('.directory-toolbar { min-height: 68px; }', $css);
+        $this->assertStringContainsString(
+            '.school-result .school-photo { aspect-ratio: 4/3;', $css);
+        $this->assertStringContainsString('.school-map-panel { min-height:', $css);
+        $js = file_get_contents(public_path('js/school-map.js'));
+        $this->assertStringContainsString("classList.toggle('school-map-open', visible)", $js);
+    }
 }

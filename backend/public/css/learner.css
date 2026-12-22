@@ -439,3 +439,22 @@ html[data-theme=dark] .directory { --directory-soft: #29323d; }
 .school-carousel-dot::before{content:"";position:absolute;top:50%;left:50%;width:8px;height:8px;border-radius:5px;background:var(--muted);opacity:.45;transform:translate(-50%,-50%);transition:width .25s ease,opacity .25s ease,background .25s ease}
 .school-carousel-dot.is-active{width:26px;background:transparent;box-shadow:none}
 .school-carousel-dot.is-active::before{width:26px;background:var(--accent);opacity:1;box-shadow:inset 0 0 0 1px #b8a20e}
+
+/* Schools CLS fix: first paint must already match the state
+   school-map.js settles into, or the list flips layout after load
+   (mobile CLS 0.939). On small screens the map starts hidden and
+   the list starts as a grid; JS only adds .school-map-open when
+   the visitor taps Show map. */
+.directory-toolbar { min-height: 68px; }
+.school-result .school-photo { aspect-ratio: 4/3; align-self: start; overflow: hidden; }
+.school-map-panel { min-height: calc(min(560px, 65vh) + 43px); }
+#school-map-status { min-height: calc(1.65em + 16px); }
+@media(max-width: 700px) {
+    .school-directory:not(.school-map-open) .school-map-wrap { display: none; }
+    .school-directory:not(.school-map-open) .school-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-height: none; overflow: visible; }
+    .school-directory:not(.school-map-open) .school-result { display: block; padding: 0 0 12px; }
+    .school-directory:not(.school-map-open) .school-photo { margin-bottom: 9px; }
+}
+@media(max-width: 420px) {
+    .school-directory:not(.school-map-open) .school-list { grid-template-columns: minmax(0, 1fr); }
+}

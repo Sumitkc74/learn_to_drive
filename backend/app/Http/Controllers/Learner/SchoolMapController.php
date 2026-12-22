@@ -39,9 +39,17 @@ class SchoolMapController extends Controller
                 ->with('media')
                 ->orderBy('name', $sort)->orderBy('id', $sort)->paginate(24, ['id', 'name', 'address', 'phone', 'email', 'latitude', 'longitude', 'booking_mode', 'enrollment_fee_paisa', 'status'])
                 ->withQueryString());
+        // Staff is public data, so it rides the same 10-minute
+        // public cache as the list instead of two fresh DB queries
+        // on every visit. Course counts stay live: seats fill and
+        // courses are added, and the cards must not lie about that.
+        $schoolIds = $schools->pluck('id')->all();
+        $schoolStaff = \App\Support\PublicCache::remember('schools',
+            'staff:'.md5(implode(',', $schoolIds)),
+            \App\Support\PublicCache::TTL_SCHOOLS,
+            fn () => $this->schoolStaff($schoolIds));
         $upcomingCourseCounts = $this->upcomingCourseCounts(
-            $schools->pluck('id')->all(), $request->user()?->id);
-        $schoolStaff = $this->schoolStaff($schools->pluck('id')->all());
+            $schoolIds, $request->user()?->id);
         $memberSchoolIds = $request->user()?->schoolMemberships()->pluck('driving_school_id')->all() ?? [];
         $enrollments = $request->user()
             ? $request->user()->schoolMemberships()->where('role', 'Student')->get()->keyBy('driving_school_id')

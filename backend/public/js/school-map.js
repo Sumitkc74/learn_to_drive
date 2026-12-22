@@ -10,6 +10,7 @@
     const showMap = visible => {
         panel.hidden = !visible;
         directory.classList.toggle('school-grid-view', !visible);
+        directory.classList.toggle('school-map-open', visible);
         toggle.textContent = visible ? toggle.dataset.hide : toggle.dataset.show;
         toggle.setAttribute('aria-expanded', String(visible));
         if (visible && map) map.invalidateSize();
