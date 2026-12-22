@@ -62,7 +62,8 @@
     @if($vehicles->isNotEmpty())
     <ul class="school-staff-list">
         @foreach($vehicles as $vehicle)
-        <li><span class="school-staff-name">{{ $vehicle->name }}</span>@if($vehicle->registration || $vehicle->transmission || $vehicle->instructor)<span class="school-staff-detail">{{ collect([$vehicle->registration, $vehicle->transmission ? __($vehicle->transmission) : null, $vehicle->instructor?->name])->filter()->implode(' · ') }}</span>@endif</li>
+        {{-- Public profile shows the car, not its plate, like the booking pages. --}}
+        <li><span class="school-staff-name">{{ $vehicle->name }}</span>@if($vehicle->transmission || $vehicle->instructor)<span class="school-staff-detail">{{ collect([$vehicle->transmission ? __($vehicle->transmission) : null, $vehicle->instructor?->name])->filter()->implode(' · ') }}</span>@endif</li>
         @endforeach
     </ul>
     @else

@@ -35,13 +35,14 @@ class SchoolDetailPageTest extends TestCase
             ->assertSee('Instructors')
             ->assertSee('Sita Tamang')
             ->assertSee('Maruti Suzuki Alto')
-            ->assertSee('Ba 1 Cha 1234')
+            // Public profile hides the plate, like the booking pages.
+            ->assertDontSee('Ba 1 Cha 1234')
             // Readable rows: eyebrow headings, name line, muted detail line.
             ->assertSee('school-staff-heading', false)
             ->assertSee('<span class="school-staff-name">Sita Tamang</span>', false)
             ->assertSee('<span class="school-staff-detail">Maruti Suzuki Alto · Manual</span>', false)
             ->assertSee('<span class="school-staff-name">Maruti Suzuki Alto</span>', false)
-            ->assertSee('<span class="school-staff-detail">Ba 1 Cha 1234 · Manual · Sita Tamang</span>', false);
+            ->assertSee('<span class="school-staff-detail">Manual · Sita Tamang</span>', false);
     }
 
     // Regression: slot maths (slots x days) must not re-query
