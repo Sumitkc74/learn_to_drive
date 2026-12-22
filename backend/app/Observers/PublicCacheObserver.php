@@ -1,7 +1,7 @@
 <?php
 namespace App\Observers;
 
-use App\Models\{DrivingSchool, ExamPaper, LessonVehicle, Notice, Question, SchoolMembership, TrafficSign, User};
+use App\Models\{DrivingLesson, DrivingSchool, ExamPaper, LessonBooking, LessonVehicle, Notice, Question, SchoolMembership, TrafficSign, User};
 use App\Support\PublicCache;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -21,6 +21,10 @@ class PublicCacheObserver
         match (true) {
             $model instanceof Notice => PublicCache::invalidate('notices'),
             $model instanceof DrivingSchool,
+            // Guest course counts ride the schools cache, so a new,
+            // cancelled or booked lesson must drop it too.
+            $model instanceof DrivingLesson,
+            $model instanceof LessonBooking,
             $model instanceof LessonVehicle,
             $model instanceof SchoolMembership => PublicCache::invalidate('schools'),
             // Instructor name/active state shows on the school page;

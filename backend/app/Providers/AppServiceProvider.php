@@ -73,7 +73,8 @@ class AppServiceProvider extends ServiceProvider
         AppSetting::observe(AdminAuditObserver::class);
         Notice::observe(AdminAuditObserver::class);
         Notice::observe(\App\Observers\NoticeNotificationObserver::class);
-        foreach ([Notice::class, \App\Models\DrivingSchool::class, \App\Models\LessonVehicle::class,
+        foreach ([Notice::class, \App\Models\DrivingSchool::class, \App\Models\DrivingLesson::class,
+                  \App\Models\LessonBooking::class, \App\Models\LessonVehicle::class,
                   \App\Models\SchoolMembership::class, User::class, Media::class,
                   Question::class, \App\Models\TrafficSign::class, \App\Models\ExamPaper::class] as $publicClass) {
             $publicClass::observe(\App\Observers\PublicCacheObserver::class);

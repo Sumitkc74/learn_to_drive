@@ -98,7 +98,25 @@ class SchoolMapController extends Controller
         if ($schoolIds === []) {
             return [];
         }
+        // Guests all see the same counts, so cache them briefly:
+        // this was the one uncached query left on the schools page
+        // (nested provider/bookings/waitlist checks against a remote
+        // database). Signed-in counts stay live because a waitlist
+        // hold for the viewer changes what they see. Lesson and
+        // booking saves invalidate the schools group, and the short
+        // TTL bounds staleness from waitlist changes.
+        if ($viewerId === null) {
+            return \App\Support\PublicCache::remember('schools',
+                'course-counts:'.md5(implode(',', $schoolIds)),
+                \App\Support\PublicCache::TTL_COURSE_COUNTS,
+                fn () => $this->upcomingCourseCountsLive($schoolIds, null));
+        }
 
+        return $this->upcomingCourseCountsLive($schoolIds, $viewerId);
+    }
+
+    private function upcomingCourseCountsLive(array $schoolIds, ?int $viewerId): array
+    {
         return DrivingLesson::availableProvider()
             ->where('driving_lessons.cancelled', false)
             ->where('driving_lessons.starts_at', '>', now())

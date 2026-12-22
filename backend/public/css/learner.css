@@ -505,3 +505,25 @@ html[data-theme=dark] .school-detail-note{background:#29323d}
     .school-heading{padding-top:18px}
     .school-detail-section{padding:16px 0}
 }
+
+/* Skeleton loading: same layout, colours and radii as the real
+   schools list/detail, shown while the next page loads so a slow
+   response never looks stuck. Shimmer only; no layout shift. */
+@keyframes skeleton-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skeleton-bar,.skeleton-photo,.skeleton-search{display:block;border-radius:12px;background:linear-gradient(90deg,var(--directory-soft,#f5f5f5) 25%,var(--line) 50%,var(--directory-soft,#f5f5f5) 75%);background-size:200% 100%;animation:skeleton-shimmer 1.4s ease-in-out infinite}
+html[data-theme=dark] .skeleton-bar,html[data-theme=dark] .skeleton-photo,html[data-theme=dark] .skeleton-search{background:linear-gradient(90deg,#29323d 25%,#37424f 50%,#29323d 75%);background-size:200% 100%}
+.skeleton-page{padding-top:34px}
+.skeleton-title{width:min(420px,80%);height:44px;border-radius:10px;margin-bottom:14px}
+.skeleton-subtitle{width:min(300px,60%);height:18px;border-radius:8px;margin-bottom:28px}
+.skeleton-search{height:52px;border-radius:12px;margin-bottom:22px}
+.skeleton-card{display:grid;grid-template-columns:minmax(100px,34%) minmax(0,1fr);gap:14px;padding:12px 8px 17px 0;border-bottom:1px solid var(--line)}
+.skeleton-card .skeleton-photo{aspect-ratio:4/3;min-height:120px}
+.skeleton-lines{display:grid;align-content:start;gap:12px;padding-top:6px}
+.skeleton-lines .skeleton-bar{height:16px;border-radius:8px}
+.skeleton-bar.w-40{width:40%}.skeleton-bar.w-60{width:60%}.skeleton-bar.w-80{width:80%}
+.skeleton-detail{display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);gap:28px}
+.skeleton-photo-large{aspect-ratio:4/3;width:100%}
+.school-photo img.skeleton-img,.school-carousel-slide img.skeleton-img{opacity:0}
+.school-photo:has(img.skeleton-img),.school-carousel-slide:has(img.skeleton-img){background:linear-gradient(90deg,var(--directory-soft,#f5f5f5) 25%,var(--line) 50%,var(--directory-soft,#f5f5f5) 75%);background-size:200% 100%;animation:skeleton-shimmer 1.4s ease-in-out infinite}
+@media (max-width:860px){.skeleton-detail{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.skeleton-bar,.skeleton-photo,.skeleton-search,.school-photo:has(img.skeleton-img),.school-carousel-slide:has(img.skeleton-img){animation:none}}
