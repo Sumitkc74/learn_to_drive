@@ -26,7 +26,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libtesseract-dev libleptonica-dev tesseract-ocr tesseract-ocr-eng tesseract-ocr-nep \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" \
-        pdo_mysql pdo_pgsql mbstring zip gd exif bcmath intl xml curl fileinfo \
+        pdo_mysql pdo_pgsql mbstring zip gd exif bcmath intl xml curl fileinfo opcache \
     && a2enmod rewrite headers expires \
     && rm -rf /var/lib/apt/lists/*
 
@@ -124,6 +124,7 @@ RUN sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|' \
     && sed -i 's|<Directory /var/www/html>|<Directory /var/www/html/public>|' \
         /etc/apache2/apache2.conf
 
+COPY docker/php-opcache.ini /usr/local/etc/php/conf.d/php-opcache.ini
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 

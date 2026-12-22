@@ -28,6 +28,21 @@ class DrivingSchool extends Model implements HasMedia
         return $this->getFirstMediaUrl(\App\Support\SchoolMedia::LOGO_COLLECTION) ?: null;
     }
 
+    // Spatie builds a media URL from $media->model, and eager-loaded
+    // media does not carry that inverse relation — so every logo and
+    // gallery image on the schools page lazy-loaded its school again
+    // (28 queries for 7 schools, every request, because the cached
+    // page data is unserialized fresh). Point each loaded media item
+    // back at this school so URL generation runs no queries.
+    public function primeMediaUrlParents(): void
+    {
+        if ($this->relationLoaded('media')) {
+            foreach ($this->media as $media) {
+                $media->setRelation('model', $this);
+            }
+        }
+    }
+
     protected $fillable = ['name', 'address', 'phone', 'email', 'status', 'latitude', 'longitude',
         'commission_percent', 'enrollment_fee_paisa', 'proposed_commission_percent', 'proposed_enrollment_fee_paisa',
         'rates_declined_at', 'rates_declined_reason', 'rates_declined_by', 'booking_mode',

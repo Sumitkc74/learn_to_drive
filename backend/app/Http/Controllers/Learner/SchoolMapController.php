@@ -50,10 +50,15 @@ class SchoolMapController extends Controller
             fn () => $this->schoolStaff($schoolIds));
         $upcomingCourseCounts = $this->upcomingCourseCounts(
             $schoolIds, $request->user()?->id);
-        $memberSchoolIds = $request->user()?->schoolMemberships()->pluck('driving_school_id')->all() ?? [];
-        $enrollments = $request->user()
-            ? $request->user()->schoolMemberships()->where('role', 'Student')->get()->keyBy('driving_school_id')
-            : collect();
+        foreach ($schools as $school) {
+            $school->primeMediaUrlParents();
+        }
+        // One membership query serves both the member list and the
+        // enrolment state (was two round-trips to the remote DB).
+        $memberships = $request->user()
+            ? $request->user()->schoolMemberships()->get() : collect();
+        $memberSchoolIds = $memberships->pluck('driving_school_id')->all();
+        $enrollments = $memberships->where('role', 'Student')->keyBy('driving_school_id');
 
         return response()->view('learner.schools', compact('schools', 'search', 'sort', 'memberSchoolIds', 'enrollments', 'upcomingCourseCounts', 'schoolStaff'))
             ->header('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -152,6 +157,7 @@ class SchoolMapController extends Controller
                     LessonVehicle::where('driving_school_id', $school->id)
                         ->with('instructor:id,name')->orderBy('name')->get()];
             });
+        $school->primeMediaUrlParents();
         $this->expireStaleSwaps($school->id);
         $enrollment = $request->user()
             ? $request->user()->schoolMemberships()

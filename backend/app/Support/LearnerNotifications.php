@@ -22,10 +22,16 @@ class LearnerNotifications
                     ->filter(fn ($notice) => $notice->isRelevant())->take(self::PANEL_LIMIT)->values());
             return ['notifications' => collect(), 'unread' => null, 'notices' => $notices];
         }
+        // One query: the unread total rides along as a subquery
+        // instead of a second round-trip on every signed-in page.
         $notifications = DB::table('school_notifications')->where('user_id', $user->id)
+            ->select('school_notifications.*')
+            ->selectSub(fn ($q) => $q->from('school_notifications')
+                ->where('user_id', $user->id)->whereNull('read_at')
+                ->selectRaw('count(*)'), 'unread_total')
             ->orderByRaw('CASE WHEN read_at IS NULL THEN 0 ELSE 1 END')->latest('id')
             ->take(self::PANEL_LIMIT)->get();
-        $unread = DB::table('school_notifications')->where('user_id', $user->id)->whereNull('read_at')->count();
+        $unread = (int) ($notifications->first()->unread_total ?? 0);
         return ['notifications' => $notifications, 'unread' => $unread, 'notices' => collect()];
     }
 }

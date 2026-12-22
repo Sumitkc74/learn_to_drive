@@ -100,6 +100,7 @@ class MobileDrivingController extends Controller
             ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
                 ->where('name', 'like', '%'.$search.'%')->orWhere('address', 'like', '%'.$search.'%')))
             ->with('media')->orderBy('name')->orderBy('id')->paginate(24);
+        foreach ($schools as $s) $s->primeMediaUrlParents();
         $user = $request->user('sanctum');
         $memberSchoolIds = $user?->schoolMemberships()->pluck('driving_school_id')->all() ?? [];
         $enrollments = $user

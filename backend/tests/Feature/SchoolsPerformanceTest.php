@@ -41,6 +41,38 @@ class SchoolsPerformanceTest extends TestCase
             'Warm schools page queried directory data: '.json_encode(array_column($dataQueries, 'query')));
     }
 
+    // Production cache is serialized (file store), unlike the array
+    // store in tests: unserialized media lost its parent relation and
+    // every logo/gallery URL lazy-loaded its school — 28 queries on
+    // every warm schools page (~3.5s against the remote database).
+    public function test_warm_schools_page_with_media_runs_no_queries_under_serialized_cache(): void
+    {
+        config(['cache.default' => 'database',
+            'cache.stores.file.path' => storage_path('framework/cache/profile-test')]);
+        \Illuminate\Support\Facades\Cache::store('file')->clear();
+
+        for ($i = 1; $i <= 3; $i++) {
+            $school = DrivingSchool::create(['name' => "School $i", 'status' => 'Approved']);
+            foreach (['school-logo', 'school-gallery', 'school-gallery'] as $j => $collection) {
+                \Spatie\MediaLibrary\MediaCollections\Models\Media::create([
+                    'model_type' => DrivingSchool::class, 'model_id' => $school->id,
+                    'uuid' => \Illuminate\Support\Str::uuid(), 'collection_name' => $collection,
+                    'name' => "img$j", 'file_name' => "img$j.jpg", 'mime_type' => 'image/jpeg',
+                    'disk' => 'public', 'conversions_disk' => 'public', 'size' => 1000,
+                    'manipulations' => [], 'custom_properties' => [],
+                    'generated_conversions' => [], 'responsive_images' => []]);
+            }
+        }
+
+        $this->get(route('learn.schools'))->assertOk();
+        DB::enableQueryLog();
+        $this->get(route('learn.schools'))->assertOk()->assertSee('School 1');
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+        $this->assertSame([], array_column($queries, 'query'),
+            'Warm schools page queried: '.json_encode(array_column($queries, 'query')));
+    }
+
     public function test_skeleton_loading_assets_ship_with_learner_pages(): void
     {
         DrivingSchool::create(['name' => 'Alpha Academy', 'status' => 'Approved']);
