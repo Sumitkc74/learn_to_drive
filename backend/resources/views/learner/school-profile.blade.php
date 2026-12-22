@@ -34,12 +34,12 @@
                 @if(!$school->phone && !$school->email)<p class="directory-muted">{{ __('Contact information is unavailable.') }}</p>@endif
             </section>
             <section class="school-profile-section">
-                <h3>{{ __('Instructors') }}</h3>
+                <h3 class="school-staff-heading">{{ __('Instructors') }}</h3>
                 @if(!empty($staff) && $staff['instructors']->isNotEmpty())
                 <ul class="school-staff-list">
                     @foreach($staff['instructors'] as $instructor)
                     @php $car = $staff['vehicles']->firstWhere('instructor_id', $instructor->id); @endphp
-                    <li><strong>{{ $instructor->name }}</strong>@if($car) <span class="directory-muted">· {{ $car->name }}@if($car->transmission) · {{ __($car->transmission) }} @endif</span>@endif</li>
+                    <li><span class="school-staff-name">{{ $instructor->name }}</span>@if($car)<span class="school-staff-detail">{{ $car->name }}@if($car->transmission) · {{ __($car->transmission) }}@endif</span>@endif</li>
                     @endforeach
                 </ul>
                 @else

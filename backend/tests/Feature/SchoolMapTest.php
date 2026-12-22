@@ -136,6 +136,10 @@ class SchoolMapTest extends TestCase
         // Instructors and their cars fill the right side of the dialog.
         $this->assertStringContainsString('Dialog Instructor', $dialogs);
         $this->assertStringContainsString('Dialog car', $dialogs);
+        // Readable rows: eyebrow heading, name line, muted car line.
+        $this->assertStringContainsString('school-staff-heading', $dialogs);
+        $this->assertStringContainsString('<span class="school-staff-name">Dialog Instructor</span>', $dialogs);
+        $this->assertStringContainsString('<span class="school-staff-detail">Dialog car', $dialogs);
         $this->assertStringNotContainsString('DIALOG-1', $dialogs);
         $this->assertStringNotContainsString('1,500', $dialogs);
         $this->assertStringNotContainsString('School gate', $dialogs);

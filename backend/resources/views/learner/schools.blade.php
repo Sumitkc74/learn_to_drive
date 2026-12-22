@@ -1,7 +1,7 @@
 @extends('learner.layout')
 @section('title', __('Find driving schools'))
 @section('description', __('Find driving schools in Nepal, see their instructors and cars, and view available courses.'))
-@section('head')<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">@endsection
+@section('head')<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css').'?v='.filemtime(public_path('vendor/leaflet/leaflet.css')) }}">@endsection
 @section('content')
 <section class="directory school-directory" data-school-directory>
     <header class="page-heading directory-heading">
@@ -58,12 +58,12 @@
         @foreach($schools as $school)
             @include('learner.school-profile', ['school' => $school, 'upcomingCourseCount' => $upcomingCourseCounts[$school->id] ?? 0, 'staff' => $schoolStaff[$school->id] ?? null])
         @endforeach
-        <script src="{{ asset('vendor/leaflet/leaflet.js') }}" defer></script>
-        <script src="{{ asset('js/school-dialog.js') }}" defer></script>
-        <script src="{{ asset('js/school-map.js') }}" defer></script>
+        <script src="{{ asset('vendor/leaflet/leaflet.js').'?v='.filemtime(public_path('vendor/leaflet/leaflet.js')) }}" defer></script>
+        <script src="{{ asset('js/school-dialog.js').'?v='.filemtime(public_path('js/school-dialog.js')) }}" defer></script>
+        <script src="{{ asset('js/school-map.js').'?v='.filemtime(public_path('js/school-map.js')) }}" defer></script>
     @else
         <p class="directory-empty">{{ __('No approved schools match your search. Try another name or area.') }}</p>
     @endif
 </section>
-<script src="{{ asset('js/learner-directory.js') }}" defer></script>
+<script src="{{ asset('js/learner-directory.js').'?v='.filemtime(public_path('js/learner-directory.js')) }}" defer></script>
 @endsection

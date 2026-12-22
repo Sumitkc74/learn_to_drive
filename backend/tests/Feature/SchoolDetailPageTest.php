@@ -35,7 +35,13 @@ class SchoolDetailPageTest extends TestCase
             ->assertSee('Instructors')
             ->assertSee('Sita Tamang')
             ->assertSee('Maruti Suzuki Alto')
-            ->assertSee('Ba 1 Cha 1234');
+            ->assertSee('Ba 1 Cha 1234')
+            // Readable rows: eyebrow headings, name line, muted detail line.
+            ->assertSee('school-staff-heading', false)
+            ->assertSee('<span class="school-staff-name">Sita Tamang</span>', false)
+            ->assertSee('<span class="school-staff-detail">Maruti Suzuki Alto · Manual</span>', false)
+            ->assertSee('<span class="school-staff-name">Maruti Suzuki Alto</span>', false)
+            ->assertSee('<span class="school-staff-detail">Ba 1 Cha 1234 · Manual · Sita Tamang</span>', false);
     }
 
     // Regression: slot maths (slots x days) must not re-query
@@ -83,7 +89,10 @@ class SchoolDetailPageTest extends TestCase
         $this->assertStringContainsString('data-carousel-prev', $content);
         $this->assertStringContainsString('data-carousel-next', $content);
         $this->assertStringNotContainsString('school-gallery', $content);
-        $this->assertStringContainsString('js/school-dialog.js', $content);
+        // Versioned URL: unversioned JS was served from the 30-day
+        // browser cache after deploys, leaving carousel arrows dead.
+        $this->assertMatchesRegularExpression('/js\/school-dialog\.js\?v=\d+/', $content);
+        $this->assertStringContainsString('school-detail-section', $content);
         // Instructors/cars sit beside the carousel, not below packages.
         $this->assertLessThan(strpos($content, 'Class packages'), strpos($content, 'Instructors'));
     }

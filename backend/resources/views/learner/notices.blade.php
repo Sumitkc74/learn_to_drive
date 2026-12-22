@@ -68,5 +68,5 @@
     @include('learner.directory-pagination', ['page' => $items, 'anchor' => 'notice-results'])
     <p class="directory-footnote">{{ __('Learn to Drive is an independent learning platform. Check the official source for current information.') }}</p>
 </section>
-<script src="{{ asset('js/learner-directory.js') }}" defer></script>
+<script src="{{ asset('js/learner-directory.js').'?v='.filemtime(public_path('js/learner-directory.js')) }}" defer></script>
 @endsection

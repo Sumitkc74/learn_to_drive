@@ -53,5 +53,5 @@
         </section>
     @endif
 </section>
-<script src="{{ asset('js/learner-directory.js') }}" defer></script>
+<script src="{{ asset('js/learner-directory.js').'?v='.filemtime(public_path('js/learner-directory.js')) }}" defer></script>
 @endsection

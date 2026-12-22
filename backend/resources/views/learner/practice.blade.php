@@ -17,7 +17,7 @@
 @if($attempt->completed_at && auth()->user()->hasPremium())
 <div class="actions"><a class="button" href="{{ route('learn.premium.modules') }}">{{ __('Build practice from my mistakes →') }}</a><a href="{{ route('learn.premium.chat') }}">{{ __('Ask the Gemini study coach') }}</a></div>
 @endif
-@unless($attempt->completed_at)<script src="{{ asset('js/learner-practice.js') }}" defer></script>@endunless
-<script src="{{ asset('js/learner-countdown.js') }}" defer></script>
+@unless($attempt->completed_at)<script src="{{ asset('js/learner-practice.js').'?v='.filemtime(public_path('js/learner-practice.js')) }}" defer></script>@endunless
+<script src="{{ asset('js/learner-countdown.js').'?v='.filemtime(public_path('js/learner-countdown.js')) }}" defer></script>
 @endsection
 

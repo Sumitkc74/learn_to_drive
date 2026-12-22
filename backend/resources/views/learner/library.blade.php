@@ -68,7 +68,7 @@
             <div class="empty">{{ __('No resources found. Try another search or visit again soon.') }}</div>
         @endforelse
     </div>
-    <script src="{{ asset('js/flip-cards.js') }}" defer></script>
+    <script src="{{ asset('js/flip-cards.js').'?v='.filemtime(public_path('js/flip-cards.js')) }}" defer></script>
 @else
     <div class="grid" id="library-results">
         @forelse($items as $item)

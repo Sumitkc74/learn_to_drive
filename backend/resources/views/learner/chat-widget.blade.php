@@ -10,4 +10,4 @@
     data-send-error="{{ __('Unable to send. Try again later.') }}"
     data-connection-error="{{ __('Connection failed. Please try again.') }}">@csrf<label for="study-chat-input">{{ __('Your question') }}</label><textarea id="study-chat-input" name="message" rows="2" maxlength="2000" required placeholder="{{ __('Ask about driving or the app…') }}"></textarea><div><a href="{{ route('learn.premium.chat') }}">{{ __('Full chat & history') }}</a><button class="button small" type="submit">{{ __('Send') }}</button></div></form>
 </section>
-<script src="{{ asset('js/learner-chat.js') }}" defer></script>
+<script src="{{ asset('js/learner-chat.js').'?v='.filemtime(public_path('js/learner-chat.js')) }}" defer></script>

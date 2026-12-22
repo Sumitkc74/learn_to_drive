@@ -46,6 +46,23 @@ class LighthouseFixesTest extends TestCase
         $this->assertStringContainsString('color:#7c6600', $css);
     }
 
+    public function test_one_system_font_stack_everywhere(): void
+    {
+        $stack = 'system-ui';
+        foreach (['css/learner.css', 'dist/css/admin-theme.css'] as $file) {
+            $css = file_get_contents(public_path($file));
+            $this->assertStringContainsString($stack, $css, $file);
+            $this->assertStringNotContainsString('Nunito', $css, $file);
+            $this->assertStringNotContainsString('Source Sans', $css, $file);
+        }
+        // No webfont downloads left in the layouts.
+        foreach (['layouts/app.blade.php', 'admin/layout/css.blade.php'] as $view) {
+            $blade = file_get_contents(resource_path('views/'.$view));
+            $this->assertStringNotContainsString('fonts.googleapis', $blade, $view);
+            $this->assertStringNotContainsString('fonts.bunny', $blade, $view);
+        }
+    }
+
     public function test_schools_first_paint_matches_map_js_state(): void
     {
         DrivingSchool::create([

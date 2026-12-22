@@ -2,54 +2,67 @@
 @section('title', $school->name)
 @section('description', __(':school in :address. See instructors, cars, class packages, and available courses.', ['school' => $school->name, 'address' => $school->address ?: 'Nepal']))
 @section('content')
-<p><a href="{{ route('learn.schools') }}">← {{ __('Back to schools') }}</a></p>
-<div class="page-heading"><h1>{{ $school->name }}</h1>@if($school->address)<p class="muted">{{ $school->address }}</p>@endif</div>
+<div class="page-heading school-heading"><a class="school-back" href="{{ route('learn.schools') }}">← {{ __('Back to schools') }}</a><h1>{{ $school->name }}</h1>@if($school->address)<p class="muted">{{ $school->address }}</p>@endif</div>
 <section class="card">
     <div class="school-detail-top">
     <div class="school-detail-media">
         @include('learner.school-carousel', ['school' => $school, 'eagerCarousel' => true])
     </div>
-    <div class="school-detail-side stack">
+    <div class="school-detail-side">
     @auth
     @if($enrollment && $enrollment->isEnrollmentActive())
-    <p><strong>{{ __('Enrolled') }} · {{ __('Active') }}</strong>@if($enrollment->isPracticeBooking()) · {{ __('Practice enrollment') }}@endif — {{ __('Premium access is included while your enrollment is active.') }}</p>
+    <section class="school-detail-section">
+    <p class="school-detail-note"><strong>{{ __('Enrolled') }} · {{ __('Active') }}</strong>@if($enrollment->isPracticeBooking()) · {{ __('Practice enrollment') }}@endif — {{ __('Premium access is included while your enrollment is active.') }}</p>
+    </section>
     @elseif(!$isMember)
+    <section class="school-detail-section">
     <form method="post" data-submit-once action="{{ route('learn.schools.enroll', $school->id) }}" class="stack">@csrf
         @include('learner.practice-notice', ['school' => $school])
         <p>{{ __('Enrollment') }}: Rs {{ rtrim(rtrim(number_format($school->effectiveEnrollmentFeePaisa() / 100, 2), '0'), '.') }} · {{ __('Premium access is included while your enrollment is active.') }}</p>
         <div><button class="button small">{{ __($school->isPracticeBooking() ? 'Enroll and simulate payment' : 'Enroll') }}</button></div>
     </form>
+    </section>
     @endif
     @endauth
-    @if($school->phone)<p class="school-phone"><a href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}">{{ $school->phone }}</a> <a class="school-call" href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}" aria-label="{{ __('Call school') }}" title="{{ __('Call school') }}">@include('learner.icon', ['icon' => 'phone'])</a></p>@endif
-    @if($school->email)<p><a href="mailto:{{ $school->email }}">{{ $school->email }}</a></p>@endif
-    @if($school->latitude !== null && $school->longitude !== null)
-        <p><a href="https://www.openstreetmap.org/directions?to={{ rawurlencode($school->latitude.','.$school->longitude) }}" target="_blank" rel="noopener noreferrer">{{ __('Get directions') }} &#8599;</a></p>
+    @if($school->phone || $school->email || ($school->latitude !== null && $school->longitude !== null))
+    <section class="school-detail-section">
+        <h2 class="school-staff-heading">{{ __('Contact') }}</h2>
+        <ul class="school-contact-list">
+        @if($school->phone)<li class="school-phone"><a href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}">{{ $school->phone }}</a> <a class="directory-pill school-call" href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}" aria-label="{{ __('Call school') }}" title="{{ __('Call school') }}">@include('learner.icon', ['icon' => 'phone'])</a></li>@endif
+        @if($school->email)<li><a href="mailto:{{ $school->email }}">{{ $school->email }}</a></li>@endif
+        @if($school->latitude !== null && $school->longitude !== null)
+        <li><a href="https://www.openstreetmap.org/directions?to={{ rawurlencode($school->latitude.','.$school->longitude) }}" target="_blank" rel="noopener noreferrer">{{ __('Get directions') }} &#8599;</a></li>
+        @endif
+        </ul>
+    </section>
     @endif
+    <section class="school-detail-section">
     @if(isset($upcomingCourseCount) && $upcomingCourseCount < 1)
-    <p class="muted" role="status">{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}.</p>
-    <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a></p>
+    <p class="school-detail-note" role="status">{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}.</p>
+    <div class="school-detail-actions"><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a></div>
     @else
-    <p><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a> <a class="button secondary" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('View available courses') }}</a></p>
+    <div class="school-detail-actions"><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a><a class="button secondary" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('View available courses') }}</a></div>
     @endif
-<section>
-    <h2>{{ __('Instructors') }}</h2>
+    </section>
+<section class="school-detail-section">
+    <h2 class="school-staff-heading">{{ __('Instructors') }}</h2>
     @if($instructors->isNotEmpty())
-    <ul>
+    <ul class="school-staff-list">
         @foreach($instructors as $instructor)
-        <li>{{ $instructor->name }}</li>
+        @php $car = $vehicles->firstWhere('instructor_id', $instructor->id); @endphp
+        <li><span class="school-staff-name">{{ $instructor->name }}</span>@if($car)<span class="school-staff-detail">{{ $car->name }}@if($car->transmission) · {{ __($car->transmission) }}@endif</span>@endif</li>
         @endforeach
     </ul>
     @else
     <p class="muted">{{ __('No instructors listed yet.') }}</p>
     @endif
 </section>
-<section>
-    <h2>{{ __('Vehicles') }}</h2>
+<section class="school-detail-section">
+    <h2 class="school-staff-heading">{{ __('Vehicles') }}</h2>
     @if($vehicles->isNotEmpty())
-    <ul>
+    <ul class="school-staff-list">
         @foreach($vehicles as $vehicle)
-        <li>{{ $vehicle->name }}@if($vehicle->registration) · {{ $vehicle->registration }}@endif @if($vehicle->transmission) · {{ $vehicle->transmission }}@endif @if($vehicle->instructor) · {{ $vehicle->instructor->name }}@endif</li>
+        <li><span class="school-staff-name">{{ $vehicle->name }}</span>@if($vehicle->registration || $vehicle->transmission || $vehicle->instructor)<span class="school-staff-detail">{{ collect([$vehicle->registration, $vehicle->transmission ? __($vehicle->transmission) : null, $vehicle->instructor?->name])->filter()->implode(' · ') }}</span>@endif</li>
         @endforeach
     </ul>
     @else
@@ -198,5 +211,5 @@
     <p><a href="{{ route('learn.login') }}">{{ __('Sign in to book a package') }}</a></p>
     @endauth
 </section>
-<script src="{{ asset('js/school-dialog.js') }}" defer></script>
+<script src="{{ asset('js/school-dialog.js').'?v='.filemtime(public_path('js/school-dialog.js')) }}" defer></script>
 @endsection

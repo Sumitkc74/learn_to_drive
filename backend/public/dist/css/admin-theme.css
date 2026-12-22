@@ -73,7 +73,7 @@ body.ltd-theme-dark {
 body.ltd-body {
     margin: 0;
     background: var(--bg);
-    font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Nirmala UI', 'Mangal', sans-serif;
     color: var(--text);
 }
 

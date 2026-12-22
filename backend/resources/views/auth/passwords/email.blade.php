@@ -17,7 +17,7 @@
             margin: 0;
             min-height: 100vh;
             background: var(--charcoal);
-            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Nirmala UI', 'Mangal', sans-serif;
             color: #fff;
             position: relative;
             overflow-x: hidden;

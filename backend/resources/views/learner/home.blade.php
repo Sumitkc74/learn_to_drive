@@ -22,6 +22,6 @@
 <p>{{ __('Get Premium for the Gemini study chatbot and personalised revision modules built from your mistakes.') }}</p>
 <div class="actions"><a class="button" href="{{ route('learn.premium') }}">{{ __('View Premium') }}</a><button type="button" class="button secondary" data-premium-offer-close>{{ __('Not now') }}</button></div>
 </dialog>
-<script src="{{ asset('js/premium-offer.js') }}" defer></script>
+<script src="{{ asset('js/premium-offer.js').'?v='.filemtime(public_path('js/premium-offer.js')) }}" defer></script>
 @endif
 @endsection
