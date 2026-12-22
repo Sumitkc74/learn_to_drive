@@ -2,7 +2,7 @@
 
 Learn to Drive is a Nepal driving-licence preparation and driving-school platform. Learners practise written-exam questions in English and Nepali, study traffic signs and learning resources, find driving schools, and book practice lessons. Schools manage instructors, vehicles, students, lessons, class packages, and private-session requests. An admin panel manages content, users, schools, payments, notices, AI usage, backups, and support.
 
-**Live demo:** https://learn-to-drive.onrender.com/
+**Live demo:** https://learn-to-drive.sumitkc74.com.np/
 
 > Learn to Drive is an independent study aid. It is not provided by the Government of Nepal or the Department of Transport Management. Practice questions are written for study and may not be the same as the real exam questions. Check official notices for current exam requirements.
 >

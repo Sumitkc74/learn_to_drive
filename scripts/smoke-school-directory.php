@@ -3,11 +3,11 @@
  * Post-deploy smoke test for the public school directory.
  *
  * Usage: php scripts/smoke-school-directory.php [base-url] [--no-wait]
- * Default base URL: https://learn-to-drive.onrender.com
+ * Default base URL: https://learn-to-drive.sumitkc74.com.np
  *
  * Before the checks, polls the base URL for up to ~2 minutes (backoff)
- * until the app responds, so Render's free-tier wake-up window after a
- * Manual Deploy does not report a false failure. Pass --no-wait to skip
+ * until the app responds, so the brief restart window during a
+ * Northflank deploy does not report a false failure. Pass --no-wait to skip
  * the poll and check immediately.
  *
  * Checks (no secrets, read-only GETs):
@@ -22,7 +22,7 @@
 $args = array_slice($argv, 1);
 $noWait = in_array('--no-wait', $args, true);
 $positional = array_values(array_filter($args, fn ($a) => ! str_starts_with($a, '--')));
-$base = rtrim($positional[0] ?? 'https://learn-to-drive.onrender.com', '/');
+$base = rtrim($positional[0] ?? 'https://learn-to-drive.sumitkc74.com.np', '/');
 $failures = [];
 
 function fetchPage(string $url, int $timeout = 30): array
