@@ -1,0 +1,27 @@
+@extends('learner.layout')
+@section('title',__('Project demo'))
+@section('description', __('A guided tour of Learn to Drive: licence exam practice, driving schools, booking, and the AI study assistant.'))
+@section('content')
+<div class="page-heading"><p class="eyebrow">{{ __('PROJECT DEMO') }}</p><h1>{{ __('Learn to Drive, in five minutes.') }}</h1><p class="lead">{{ __('Nepal driving licence preparation in English and Nepali: official-pool practice, traffic signs, driving schools with real booking rules, and an AI study assistant for Premium members.') }}</p>
+<div class="actions"><a class="button" href="{{ route('learn.practice') }}">{{ __('Start practising ↗') }}</a><a class="button secondary" href="{{ route('learn.schools') }}">{{ __('Find schools') }}</a><a class="text-link" href="https://github.com/Sumitkc74/learn_to_drive" target="_blank" rel="noopener">{{ __('GitHub repository ↗') }}</a></div></div>
+
+<section class="section"><div class="section-heading"><div><p class="eyebrow">{{ __('TRY IT') }}</p><h2>{{ __('A short walkthrough') }}</h2></div></div>
+<div class="grid">
+<a class="card" href="{{ route('learn.practice') }}"><span class="badge">01</span><h3>{{ __('Mock examination') }}</h3><p>{{ __('25 questions from the official DoTM 2082-83 pool for your licence category, timed like the written exam, with explanations after.') }}</p><span class="text-link">{{ __('Open practice →') }}</span></a>
+<a class="card" href="{{ route('learn.flashcards') }}"><span class="badge">02</span><h3>{{ __('Traffic sign flashcards') }}</h3><p>{{ __('Guess the sign, reveal the meaning. Diagrams are the Nepal Department of Roads signs.') }}</p><span class="text-link">{{ __('Try flashcards →') }}</span></a>
+<a class="card" href="{{ route('learn.schools') }}"><span class="badge">03</span><h3>{{ __('Driving schools') }}</h3><p>{{ __('Search schools, see instructors and cars, and check class-package availability. Practice bookings are simulated and never reserve a real seat.') }}</p><span class="text-link">{{ __('Browse schools →') }}</span></a>
+<a class="card" href="{{ route('learn.lessons') }}"><span class="badge">04</span><h3>{{ __('Book a lesson') }}</h3><p>{{ __('Available courses with car, instructor, Nepal time and price. A practice course is kept bookable for reviewers.') }}</p><span class="text-link">{{ __('See courses →') }}</span></a>
+<a class="card" href="{{ route('learn.premium') }}"><span class="badge">05</span><h3>{{ __('AI study assistant') }}</h3><p>{{ __('Premium members get a study chatbot in English or Nepali and revision modules built from their own mistakes.') }}</p><span class="text-link">{{ __('See Premium →') }}</span></a>
+<a class="card" href="{{ route('learn.library.home') }}"><span class="badge">06</span><h3>{{ __('Learning library') }}</h3><p>{{ __('Question banks, tutorials, vision practice and current transport notices in one place.') }}</p><span class="text-link">{{ __('Open the library →') }}</span></a>
+</div></section>
+
+<section class="section"><div class="section-heading"><div><p class="eyebrow">{{ __('HOW IT IS BUILT') }}</p><h2>{{ __('Technology and architecture') }}</h2></div></div>
+<div class="card"><p><strong>Laravel 12 · PHP 8.4 · PostgreSQL · Blade</strong> — {{ __('server-rendered learner and admin areas, a Flutter mobile app sharing the same API, media and backups on Cloudflare R2, email through Resend, and Gemini for the study chatbot with daily usage caps.') }}</p>
+<div class="arch-flow" aria-label="{{ __('System architecture') }}">
+<span>{{ __('Learner web + Flutter app') }}</span><b aria-hidden="true">→</b><span>{{ __('Laravel application') }}</span><b aria-hidden="true">→</b><span>{{ __('PostgreSQL') }}</span><b aria-hidden="true">·</b><span>{{ __('R2 media and backups') }}</span><b aria-hidden="true">·</b><span>{{ __('Gemini study chat') }}</span>
+</div>
+<p class="muted">{{ __('Booking rules — seats, instructor and vehicle conflicts, waitlists, swaps and package appointments — run in service classes with database transactions, covered by the automated test suite.') }}</p></div></section>
+
+<section class="section"><div class="card"><h2>{{ __('Practice mode, honestly labelled') }}</h2><p>{{ __('School details are real; bookings and payments in practice mode are simulated and do not contact a school or reserve a seat. Premium is Rs 500 one-time, lifetime, with manual payment until gateway keys are configured.') }}</p>
+<div class="actions"><a class="button" href="{{ route('learn.lessons') }}">{{ __('See bookable practice courses') }}</a><a class="button secondary" href="{{ route('learn.premium') }}">{{ __('Guest, free and Premium compared') }}</a></div></div></section>
+@endsection

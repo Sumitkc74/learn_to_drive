@@ -16,9 +16,13 @@ class LibraryController extends \App\Http\Controllers\Controller {
         $counts=\App\Support\PublicCache::remember('home','stats',\App\Support\PublicCache::TTL_HOME,fn()=>['questions'=>Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->count(),'signs'=>TrafficSign::count(),'banks'=>ExamPaper::count()]);
         return view('learner.home',compact('counts'));
     }
-    public function flashcards(){
+    public function flashcards(\Illuminate\Http\Request $request){
+        $total=TrafficSign::whereHas('media')->count();
+        if($request->boolean('shuffle') && $total>1){
+            return redirect()->route('learn.flashcards',['page'=>random_int(1,$total)]);
+        }
         $signs=TrafficSign::with('media')->whereHas('media')->orderBy('id')->simplePaginate(1)->withPath(route('learn.flashcards',[],false));
-        return view('learner.flashcards',compact('signs'));
+        return view('learner.flashcards',compact('signs','total'));
     }
     public function index(Request $request,string $type){
         abort_unless(isset(self::TYPES[$type]),404);[$class,$title,$field,$intro]=self::TYPES[$type];

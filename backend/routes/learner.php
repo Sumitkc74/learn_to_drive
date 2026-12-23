@@ -6,7 +6,7 @@ Route::get('sitemap.xml', function () {
     $urls = ['/', '/learn/schools', '/learn/driving-lessons', '/learn/practice', '/learn/library',
         '/learn/library/traffic-sign', '/learn/library/question-bank', '/learn/library/exam-information',
         '/learn/library/tutorial', '/learn/library/vision-test', '/learn/library/notice',
-        '/learn/sign-flashcards', '/learn/premium', '/learn/private-lessons',
+        '/learn/sign-flashcards', '/learn/premium', '/learn/private-lessons', '/learn/demo',
         '/learn/privacy', '/learn/terms', '/learn/cookies', '/learn/data-deletion'];
     foreach (\App\Models\DrivingSchool::where('status', 'Approved')->pluck('id') as $id) {
         $urls[] = '/learn/schools/'.$id;
@@ -36,6 +36,7 @@ Route::prefix('learn')->name('learn.')->group(function () {
     Route::post('forgot-password',[\App\Http\Controllers\Learner\EmailSecurityController::class,'email'])->middleware('throttle:3,1,learner-recovery')->name('password.email');
     Route::get('reset-password/{token}',[\App\Http\Controllers\Learner\EmailSecurityController::class,'resetForm'])->name('password.reset');
     Route::post('reset-password',[\App\Http\Controllers\Learner\EmailSecurityController::class,'reset'])->middleware('throttle:5,1,learner-reset')->name('password.update');
+    Route::view('demo','learner.demo')->name('demo');
     Route::view('library','learner.library-hub')->name('library.home');
     Route::get('sign-flashcards',[LibraryController::class,'flashcards'])->name('flashcards');
     Route::get('library/{type}',[LibraryController::class,'index'])->name('library');

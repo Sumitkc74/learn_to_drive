@@ -557,3 +557,15 @@ html.js body.nav-open .nav-overlay{opacity:1;pointer-events:auto}
 html.js body.nav-open{overflow:hidden}
 }
 @media(max-width:900px){html.js .brand{font-size:17px;gap:8px;overflow:hidden}html.js .brand-logo{width:34px;height:34px;flex-shrink:0}html.js .nav-actions .theme-toggle{width:38px;height:38px}}
+/* Mobile disjoint fixes: filter buttons keep natural height beside their
+   field instead of stretching over the label, footer links never split. */
+@media(max-width:600px){
+.filters{align-items:flex-end}
+.filters .button{min-height:48px}
+.filters>a{align-self:center;padding:12px 4px}
+.footer a{display:inline-block;white-space:nowrap;margin:0 18px 10px 0}
+.actions{gap:14px 20px}
+}
+.arch-flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:20px 0}
+.arch-flow span{background:#f5f5f5;border:1px solid var(--line);border-radius:9px;padding:10px 14px;font-size:14px;font-weight:600}
+html[data-theme=dark] .arch-flow span{background:#333}

@@ -33,7 +33,9 @@ use Illuminate\Support\Facades\Storage;
  * positions shuffled deterministically (balanced A/B/C/D) in the
  * English and Nepali question sets; 8 = exam-information text/PDF refresh against DoTM 2082-83; 9 = official DoTM 2082-83 question pools (English, A/K + B);
  * 10 = sign diagrams attached to 141 official sign questions (published),
- * 29 without a confident diagram stay Draft) or new rows will
+ * 29 without a confident diagram stay Draft; 11 = malformed official
+ * rows (empty question, duplicate/empty options, bad answer letter)
+ * held as Draft and unpublished if already live) or new rows will
  * never seed.
  * A deleted row is likewise not restored until the version is bumped.
  *
@@ -62,7 +64,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 10;
+    public const VERSION = 11;
 
     public function run(): void
     {
@@ -178,6 +180,17 @@ class RealContentSeeder extends Seeder
         }
         $signImages = $this->officialSignImages();
         foreach ($rows as $row) {
+            // Import validation: a row with an empty question, missing
+            // or duplicate options, or an answer letter outside A-D is
+            // malformed extraction output. Hold it as Draft (and
+            // unpublish it if an earlier seed already served it) until
+            // the source text is repaired; never serve it to learners.
+            $options = array_map(fn ($o) => trim((string) $o), $row['options'] ?? []);
+            $malformed = trim((string) ($row['question'] ?? '')) === ''
+                || count($options) !== 4
+                || in_array('', $options, true)
+                || count(array_unique($options)) !== 4
+                || !in_array($row['correct'] ?? null, ['A', 'B', 'C', 'D'], true);
             $signImage = stripos($row['question'], 'this traffic sign') !== false;
             $svg = $signImages[$row['licence_category'].':'.$row['number']] ?? null;
             $path = $svg ? database_path('seeders/data/traffic-signs/'.$svg) : null;
@@ -194,9 +207,12 @@ class RealContentSeeder extends Seeder
                     'category' => $row['subject'],
                     'difficulty' => 'Medium',
                     'explanation' => 'From the Department of Transport Management 2082-83 question collection for Category '.$row['licence_category'].'.',
-                    'status' => ($signImage && !$matched) ? 'Draft' : 'Published',
+                    'status' => ($malformed || ($signImage && !$matched)) ? 'Draft' : 'Published',
                 ]
             );
+            if ($malformed && $model->status !== 'Draft') {
+                $model->forceFill(['status' => 'Draft'])->saveQuietly();
+            }
             if ($matched) {
                 // Existing live rows seeded as Draft before the diagram
                 // was matched: attach it and publish. Idempotent: a

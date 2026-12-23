@@ -27,12 +27,22 @@ class OfficialPoolsTest extends TestCase
             $this->assertSame(60, (clone $pool)->where('category', 'Accident Awareness')->count());
             $this->assertSame(110, (clone $pool)->where('category', 'Traffic Signals')->count());
             // Sign questions with a matched diagram publish; the rest
-            // stay Draft and are not served (A/K 18, B 11).
-            $draft = $category === 'A/K' ? 18 : 11;
+            // stay Draft and are not served (A/K 18, B 11). Malformed
+            // extraction rows also stay Draft: A/K 1 duplicate-option
+            // row, B 16 empty-question rows.
+            $draft = $category === 'A/K' ? 19 : 27;
             $this->assertSame($draft, (clone $pool)->where('status', 'Draft')->count());
             $this->assertSame(500 - $draft, (clone $pool)->where('status', 'Published')->count());
         }
         $this->assertSame(0, Question::where('source', 'dotm-2082-83')->whereNotIn('correctOption', ['A', 'B', 'C', 'D'])->count());
+        // No malformed row is ever served: published rows all have a
+        // question and four distinct non-empty options.
+        $published = Question::where('source', 'dotm-2082-83')->where('status', 'Published')->get();
+        foreach ($published as $question) {
+            $options = [$question->option1, $question->option2, $question->option3, $question->option4];
+            $this->assertNotSame('', trim((string) $question->question), "Empty question published: {$question->licence_category}:{$question->source_number}");
+            $this->assertCount(4, array_unique(array_map(fn ($o) => trim((string) $o), $options)), "Duplicate options published: {$question->licence_category}:{$question->source_number}");
+        }
 
         $first = Question::where('source', 'dotm-2082-83')->where('licence_category', 'B')->where('source_number', 1)->first();
         $this->assertSame('D', $first->correctOption);
