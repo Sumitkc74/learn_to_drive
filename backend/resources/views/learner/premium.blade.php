@@ -32,6 +32,17 @@
 @auth
 <div id="premium-checkout">@include('learner.payment-options')</div>
 @endauth
+<section class="section" aria-label="{{ __('Guest, free and Premium compared') }}">
+<h2>{{ __('Guest, free and Premium') }}</h2>
+<div class="compare-wrap"><table class="compare-table">
+<thead><tr><th scope="col"></th><th scope="col">{{ __('Guest') }}</th><th scope="col">{{ __('Free account') }}</th><th scope="col">Premium</th></tr></thead>
+<tbody>
+<tr><th scope="row">{{ __('Library, signs, flashcards, notices') }}</th><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><th scope="row">{{ __('Scored practice and mock exam') }}</th><td>{{ __('Samples') }}</td><td>✓</td><td>✓</td></tr>
+<tr><th scope="row">{{ __('Saved progress and streaks') }}</th><td>—</td><td>✓</td><td>✓</td></tr>
+<tr><th scope="row">{{ __('School booking') }}</th><td>—</td><td>✓</td><td>✓</td></tr>
+<tr><th scope="row">{{ __('AI study assistant and weak-topic revision') }}</th><td>—</td><td>—</td><td>✓</td></tr>
+</tbody></table></div></section>
 <section class="section" aria-label="{{ __('Premium preview') }}">
 <h2>{{ __('See it before you decide') }}</h2>
 <div class="grid">

@@ -25,10 +25,18 @@
 
     map = L.map(container, {scrollWheelZoom: false}).setView([28.3949, 84.1240], 7);
     const fallback = status.textContent;
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    // CARTO basemaps (OSM data) — tile.openstreetmap.org blocks some
+    // browsing environments with 403 tiles. If tiles still fail, hide
+    // the broken map and keep the school list usable.
+    let tileErrors = 0;
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
         maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).on('tileerror', () => { status.textContent = fallback; }).addTo(map);
+        subdomains: 'abcd',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    }).on('tileerror', () => {
+        status.textContent = fallback;
+        if (++tileErrors >= 6) showMap(false);
+    }).addTo(map);
 
     const points = [];
     directory.querySelectorAll('[data-school-marker][data-lat][data-lng]').forEach(card => {

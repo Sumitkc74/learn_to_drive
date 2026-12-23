@@ -35,7 +35,9 @@ use Illuminate\Support\Facades\Storage;
  * 10 = sign diagrams attached to 141 official sign questions (published),
  * 29 without a confident diagram stay Draft; 11 = malformed official
  * rows (empty question, duplicate/empty options, bad answer letter)
- * held as Draft and unpublished if already live) or new rows will
+ * held as Draft and unpublished if already live; 12 = PDF extraction
+ * artifacts (page headers, previous options, stray question numbers)
+ * cleaned from official question/option text) or new rows will
  * never seed.
  * A deleted row is likewise not restored until the version is bumped.
  *
@@ -64,7 +66,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 11;
+    public const VERSION = 12;
 
     public function run(): void
     {
@@ -185,6 +187,8 @@ class RealContentSeeder extends Seeder
             // malformed extraction output. Hold it as Draft (and
             // unpublish it if an earlier seed already served it) until
             // the source text is repaired; never serve it to learners.
+            $row['question'] = $this->cleanOfficialText((string) ($row['question'] ?? ''), (int) $row['number']);
+            $row['options'] = array_map(fn ($o) => $this->cleanOfficialText((string) $o, (int) $row['number']), $row['options'] ?? []);
             $options = array_map(fn ($o) => trim((string) $o), $row['options'] ?? []);
             $malformed = trim((string) ($row['question'] ?? '')) === ''
                 || count($options) !== 4
@@ -210,6 +214,17 @@ class RealContentSeeder extends Seeder
                     'status' => ($malformed || ($signImage && !$matched)) ? 'Draft' : 'Published',
                 ]
             );
+            // Existing rows keep their first-seeded text through
+            // firstOrCreate; apply cleaned text to official rows only.
+            if (!$model->wasRecentlyCreated && ($model->question !== $row['question']
+                || $model->option1 !== $row['options'][0] || $model->option2 !== $row['options'][1]
+                || $model->option3 !== $row['options'][2] || $model->option4 !== $row['options'][3])) {
+                $model->forceFill([
+                    'question' => $row['question'], 'option1' => $row['options'][0],
+                    'option2' => $row['options'][1], 'option3' => $row['options'][2],
+                    'option4' => $row['options'][3],
+                ])->saveQuietly();
+            }
             if ($malformed && $model->status !== 'Draft') {
                 $model->forceFill(['status' => 'Draft'])->saveQuietly();
             }
@@ -225,6 +240,30 @@ class RealContentSeeder extends Seeder
                 }
             }
         }
+    }
+
+    /**
+     * Remove PDF extraction artifacts from official pool text: page
+     * headers ("36 Q.No. Correct Question Answer A B C D"), the previous
+     * question's options bleeding into the next question, and stray
+     * question numbers. Legitimate amounts (Rs. 500, 15 to 25) stay:
+     * a trailing number is removed only when it matches this row's
+     * number (or the next), which is how the artifacts appear.
+     */
+    private function cleanOfficialText(string $text, int $number): string
+    {
+        $text = trim($text);
+        $text = preg_replace('/\s*\d+\s+Q\.?No?\.?\s+Correct (?:Question|Answer)(?:\s+Answer)?\s+A\s+B\s+C\s+D\s*/', ' ', $text);
+        $text = preg_replace('/\s*Q\.?No?\.?\s+Correct (?:Question|Answer)(?:\s+Answer)?\s+A\s+B\s+C\s+D\s*/', ' ', $text);
+        $text = preg_replace('/^(?:.*?\b)?Correct (?:Question|Answer)(?:\s+Answer)?\s+A\s+B(?:\s+C\s+D)?\s+/', '', $text);
+        $text = preg_replace('/\s+Correct Answer\s*$/', '', $text);
+        $text = preg_replace('/^\([A-Da-d]\)\s.*?\([Dd]\)\s+[^?]*?\s(?=[A-Z][a-z])/', '', $text);
+        foreach ([$number, $number + 1, $number - 1] as $artifact) {
+            $text = preg_replace('/(?<!Rs\. )(?<!NPR )(?<!to )\s+'.preg_quote((string) $artifact, '/').'\.?$/', '', $text);
+            $text = preg_replace('/\s+'.preg_quote((string) $artifact, '/').'\.\s+(?=[a-z])/', ' ', $text);
+            $text = preg_replace('/\s+'.preg_quote((string) $artifact, '/').'\s+(?=[a-z]+\?)/', ' ', $text);
+        }
+        return trim(preg_replace('/\s+/', ' ', $text));
     }
 
     /**

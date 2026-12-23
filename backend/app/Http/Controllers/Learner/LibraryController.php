@@ -24,19 +24,23 @@ class LibraryController extends \App\Http\Controllers\Controller {
             foreach(self::TYPES as $type=>[$class,$title,$field,$intro]){
                 $query=$class::query();
                 if($type==='notice') $query->visibleToLearners();
-                $items=$query->where($field,'like','%'.$q.'%')->latest('id')->limit(10)->get();
+                $items=$query->where(fn($w)=>$w->where($field,'like','%'.$q.'%')
+                    ->when(in_array('description',(new $class)->getFillable(),true),fn($w)=>$w->orWhere('description','like','%'.$q.'%'))
+                    ->when(in_array('nepaliSignName',(new $class)->getFillable(),true),fn($w)=>$w->orWhere('nepaliSignName','like','%'.$q.'%'))
+                )->latest('id')->limit(10)->get();
                 if($items->isNotEmpty()) $groups[$type]=['title'=>$title,'field'=>$field,'items'=>$items];
             }
         }
         return view('learner.library-search',compact('q','groups'));
     }
     public function flashcards(\Illuminate\Http\Request $request){
-        $total=TrafficSign::whereHas('media')->count();
+        $ids=collect(explode(',',(string)$request->query('ids','')))->map(fn($i)=>(int)$i)->filter()->take(50)->values();
+        $total=TrafficSign::whereHas('media')->when($ids->isNotEmpty(),fn($q)=>$q->whereIn('id',$ids))->count();
         if($request->boolean('shuffle') && $total>1){
             return redirect()->route('learn.flashcards',['page'=>random_int(1,$total)]);
         }
-        $signs=TrafficSign::with('media')->whereHas('media')->orderBy('id')->simplePaginate(1)->withPath(route('learn.flashcards',[],false));
-        return view('learner.flashcards',compact('signs','total'));
+        $signs=TrafficSign::with('media')->whereHas('media')->when($ids->isNotEmpty(),fn($q)=>$q->whereIn('id',$ids))->orderBy('id')->simplePaginate(1)->withPath(route('learn.flashcards',[],false));
+        return view('learner.flashcards',compact('signs','total','ids'));
     }
     public function index(Request $request,string $type){
         abort_unless(isset(self::TYPES[$type]),404);[$class,$title,$field,$intro]=self::TYPES[$type];

@@ -22,7 +22,8 @@ class SchoolMapController extends Controller
 
     public function index(Request $request)
     {
-        $data = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'transmission' => ['nullable', 'in:Manual,Automatic'], 'available' => ['nullable', 'boolean']]);
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'transmission' => ['nullable', 'in:Manual,Automatic'], 'available' => ['nullable', 'boolean'], 'max_price' => ['nullable', 'integer', 'in:8000,10000,15000']]);
+        $maxPrice = isset($data['max_price']) ? (int) $data['max_price'] : null;
         $transmission = $data['transmission'] ?? null;
         $availableOnly = !empty($data['available']);
         $search = trim($data['q'] ?? '');
@@ -34,7 +35,7 @@ class SchoolMapController extends Controller
         // below are per-user and stay uncached. Sort is part of the
         // cache key so A-Z and Z-A results stay distinct.
         $schools = \App\Support\PublicCache::remember('schools',
-            'list:'.md5($search.'|'.$sort.'|'.$transmission.'|'.($availableOnly ? 1 : 0).'|'.max(1, (int) $request->query('page', 1))),
+            'list:'.md5($search.'|'.$sort.'|'.$transmission.'|'.($availableOnly ? 1 : 0).'|'.$maxPrice.'|'.max(1, (int) $request->query('page', 1))),
             \App\Support\PublicCache::TTL_SCHOOLS,
             fn () => DrivingSchool::where('status', 'Approved')
                 ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
@@ -43,6 +44,7 @@ class SchoolMapController extends Controller
                     ->from('lesson_vehicles')
                     ->whereColumn('lesson_vehicles.driving_school_id', 'driving_schools.id')
                     ->where('lesson_vehicles.transmission', $transmission)))
+                ->when($maxPrice, fn ($query) => $query->whereNotNull('package_14_price_paisa')->where('package_14_price_paisa', '<=', $maxPrice * 100))
                 ->when($availableOnly, fn ($query) => $query->whereExists(fn ($sub) => $sub->select(DB::raw(1))
                     ->from('driving_lessons')
                     ->join('lesson_vehicles', 'lesson_vehicles.id', '=', 'driving_lessons.lesson_vehicle_id')
@@ -73,7 +75,7 @@ class SchoolMapController extends Controller
         $memberSchoolIds = $memberships->pluck('driving_school_id')->all();
         $enrollments = $memberships->where('role', 'Student')->keyBy('driving_school_id');
 
-        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'transmission', 'availableOnly', 'memberSchoolIds', 'enrollments', 'upcomingCourseCounts', 'schoolStaff'))
+        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'transmission', 'availableOnly', 'maxPrice', 'memberSchoolIds', 'enrollments', 'upcomingCourseCounts', 'schoolStaff'))
             ->header('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 

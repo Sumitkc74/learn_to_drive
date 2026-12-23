@@ -38,7 +38,7 @@
         @php($prevDate=null)
         @forelse($items as $item)
             @php($date=($item->publish_at ?? $item->created_at)->copy()->timezone('Asia/Kathmandu')->format('d M Y'))
-            @if($date!==$prevDate)<h2 class="notice-date-group">{{ $date }}</h2>@php($prevDate=$date)@endif
+            @if($date!==$prevDate)<h2 class="notice-date-group">{{ $item->publish_at ? __('Published') : __('Added') }} · {{ $date }}</h2>@php($prevDate=$date)@endif
             <a class="notice-list-row" href="{{ route('learn.detail',[$type,$item->id]) }}">
                 <span class="notice-list-title">{{ \App\Support\LearnerContent::text($item,$field) }}</span>
                 <span class="notice-list-snippet">{{ \Illuminate\Support\Str::limit(strip_tags(\App\Support\LearnerContent::text($item,'description')),140) }}</span>

@@ -5,7 +5,7 @@
 @section('content')
 <section class="directory school-directory" data-school-directory>
     <header class="page-heading directory-heading">
-        <div><h1>{{ __('Find your driving school.') }}</h1><p>{{ __('Practice demo — school details and bookings here are not real.') }}</p></div>
+        <div><h1>{{ __('Find your driving school.') }}</h1><p>{{ __('Real school details. Practice bookings are simulated and no real seat is reserved.') }}</p></div>
     </header>
     <form class="directory-search" method="get">
         <input type="search" name="q" value="{{ $search }}" placeholder="{{ __('Search school or location') }}" aria-label="{{ __('Search school or location') }}" maxlength="100">
@@ -16,6 +16,10 @@
             <option value="Automatic" @selected(($transmission ?? null) === 'Automatic')>{{ __('Automatic') }}</option>
         </select>
         <label class="directory-check"><input type="checkbox" name="available" value="1" @checked($availableOnly ?? false)> {{ __('Courses available') }}</label>
+        <select name="max_price" aria-label="{{ __('Maximum 14-day package price') }}">
+            <option value="">{{ __('Any package price') }}</option>
+            @foreach([8000,10000,15000] as $price)<option value="{{ $price }}" @selected(($maxPrice ?? null) === $price)>{{ __('14-day package up to Rs :price', ['price' => number_format($price)]) }}</option>@endforeach
+        </select>
         <button class="directory-pill" type="submit">{{ __('Search') }}</button>
         @if($search !== '' || ($transmission ?? null) || ($availableOnly ?? false))<a href="{{ route('learn.schools') }}">{{ __('Clear') }}</a>@endif
     </form>

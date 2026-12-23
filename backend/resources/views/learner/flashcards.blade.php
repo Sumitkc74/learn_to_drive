@@ -15,7 +15,8 @@
         <span class="muted" data-mark-summary role="status"></span>
     </div>
     <div class="flashcard-navigation">@if($signs->previousPageUrl())<a class="button secondary" href="{{ $signs->previousPageUrl() }}">{{ __('← Previous') }}</a>@endif @if($signs->nextPageUrl())<a class="button" href="{{ $signs->nextPageUrl() }}">{{ __('Next sign →') }}</a>@else<a class="button" href="{{ route('learn.flashcards') }}">{{ __('Start again ↻') }}</a>@endif</div>
-    @unless($signs->hasMorePages())<p class="muted">{{ __('You’ve reached the last available card. Revisit any signs you want to remember.') }}</p>@endunless
+    @unless($signs->hasMorePages())<p class="muted" data-flashcard-summary>{{ __('You’ve reached the last available card. Revisit any signs you want to remember.') }}</p>@endunless
+    <p><a class="button secondary" href="#" data-revise-learning hidden>{{ __('Revise signs I am still learning →') }}</a></p>
 </article>
 @empty<div class="empty"><h2>{{ __('More signs are on the way.') }}</h2><p>{{ __('Flashcards will appear here when traffic sign images are available.') }}</p><a href="{{ route('learn.library','question-bank') }}">{{ __('Explore question banks →') }}</a></div>@endforelse
 <script>
@@ -39,6 +40,19 @@
     render();
   }));
   render();
+  const revise = document.querySelector('[data-revise-learning]');
+  const learningIds = Object.entries(read()).filter(([,v]) => v === 'learning').map(([k]) => k);
+  if (revise && learningIds.length && !new URLSearchParams(location.search).has('ids')) {
+    revise.href = location.pathname + '?ids=' + learningIds.join(',');
+    revise.hidden = false;
+  }
+  const summaryEl = document.querySelector('[data-flashcard-summary]');
+  if (summaryEl) {
+    const marks = read();
+    const known = Object.values(marks).filter(v => v === 'known').length;
+    const learning = Object.values(marks).filter(v => v === 'learning').length;
+    if (known + learning) summaryEl.textContent += ' ' + known + ' known · ' + learning + ' still learning.';
+  }
 })();
 </script>
 @endsection

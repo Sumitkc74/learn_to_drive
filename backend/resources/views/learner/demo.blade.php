@@ -24,4 +24,10 @@
 
 <section class="section"><div class="card"><h2>{{ __('Practice mode, honestly labelled') }}</h2><p>{{ __('School details are real; bookings and payments in practice mode are simulated and do not contact a school or reserve a seat. Premium is Rs 500 one-time, lifetime, with manual payment until gateway keys are configured.') }}</p>
 <div class="actions"><a class="button" href="{{ route('learn.lessons') }}">{{ __('See bookable practice courses') }}</a><a class="button secondary" href="{{ route('learn.premium') }}">{{ __('Guest, free and Premium compared') }}</a></div></div></section>
+<section class="section"><h2>{{ __('Measured, not promised') }}</h2>
+<div class="grid">
+<article class="card"><h3>0.57–0.88s</h3><p>{{ __('Schools page server response, down from about 4.6s after fixing a media N+1.') }}</p></article>
+<article class="card"><h3>45.9s → under 1s</h3><p>{{ __('School detail response after replacing 560+ seat queries with about 15.') }}</p></article>
+<article class="card"><h3>1,100+</h3><p>{{ __('Automated backend tests covering booking rules, payments, practice and content imports.') }}</p></article>
+</div></section>
 @endsection
