@@ -1,0 +1,13 @@
+{
+  "name": "Learn to Drive",
+  "short_name": "Learn to Drive",
+  "description": "Nepal driving licence preparation in English and Nepali.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#292929",
+  "theme_color": "#292929",
+  "icons": [
+    { "src": "/dist/img/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

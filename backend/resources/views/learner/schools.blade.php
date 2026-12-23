@@ -10,19 +10,26 @@
     <form class="directory-search" method="get">
         <input type="search" name="q" value="{{ $search }}" placeholder="{{ __('Search school or location') }}" aria-label="{{ __('Search school or location') }}" maxlength="100">
         <input type="hidden" name="sort" value="{{ $sort }}">
+        <select name="transmission" aria-label="{{ __('Transmission') }}">
+            <option value="">{{ __('Any transmission') }}</option>
+            <option value="Manual" @selected(($transmission ?? null) === 'Manual')>{{ __('Manual') }}</option>
+            <option value="Automatic" @selected(($transmission ?? null) === 'Automatic')>{{ __('Automatic') }}</option>
+        </select>
+        <label class="directory-check"><input type="checkbox" name="available" value="1" @checked($availableOnly ?? false)> {{ __('Courses available') }}</label>
         <button class="directory-pill" type="submit">{{ __('Search') }}</button>
+        @if($search !== '' || ($transmission ?? null) || ($availableOnly ?? false))<a href="{{ route('learn.schools') }}">{{ __('Clear') }}</a>@endif
     </form>
     <div class="directory-toolbar directory-count">
         <strong>{{ trans_choice(':count driving school|:count driving schools', $schools->total()) }}</strong>
         <span class="directory-toolbar-actions">
-            <a href="{{ route('learn.schools', ['q' => $search, 'sort' => $sort === 'desc' ? 'asc' : 'desc']) }}">{{ $sort === 'desc' ? __('Name Z–A') : __('Name A–Z') }} &#8597;</a>
+            <a href="{{ route('learn.schools', ['q' => $search, 'sort' => $sort === 'desc' ? 'asc' : 'desc', 'transmission' => $transmission ?? null, 'available' => ($availableOnly ?? false) ? 1 : null]) }}">{{ $sort === 'desc' ? __('Name Z–A') : __('Name A–Z') }} &#8597;</a>
             <button class="directory-pill school-map-toggle" type="button" data-map-toggle data-show="{{ __('Show map') }}" data-hide="{{ __('Hide map') }}" aria-controls="school-map-panel" aria-expanded="true" hidden>{{ __('Hide map') }}</button>
         </span>
     </div>
     @if($schools->count())
         <div class="school-layout">
             <div class="school-results">
-                <div class="school-list" id="school-results" tabindex="0" role="region" aria-label="{{ __('School results') }}">
+                <form method="get" action="{{ route('learn.schools.compare') }}"><div class="school-list" id="school-results" tabindex="0" role="region" aria-label="{{ __('School results') }}">
                     @foreach($schools as $school)
                         @php($mapped = $school->latitude !== null && $school->longitude !== null)
                         <article class="school-result" data-school-marker data-school-id="{{ $school->id }}" @if($mapped) data-lat="{{ $school->latitude }}" data-lng="{{ $school->longitude }}" @endif>
@@ -40,12 +47,13 @@
                                     @else
                                     <a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a>
                                     @endif
-                                    <button class="directory-pill" type="button" data-open-school-dialog="school-{{ $school->id }}">{{ __('View details') }} &rarr;</button>
+                                    <button class="directory-pill" type="button" data-open-school-dialog="school-{{ $school->id }}">{{ __('View details') }} &rarr;</button><label class="directory-check"><input type="checkbox" name="ids[]" value="{{ $school->id }}"> {{ __('Compare') }}</label>
                                 </div>
                             </div>
                         </article>
                     @endforeach
                 </div>
+                <p><button class="button" type="submit">{{ __('Compare selected (up to 3)') }}</button></p></form>
                 @include('learner.directory-pagination', ['page' => $schools, 'anchor' => 'school-results'])
             </div>
             <div class="school-map-wrap">

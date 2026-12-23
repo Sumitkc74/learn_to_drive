@@ -91,7 +91,37 @@ Captured from the live demo at full desktop size (1920 × 1000).
 - **Email:** Resend HTTP API transport (Render free tier blocks SMTP), with standard Laravel mailers also supported.
 - **AI:** Google Gemini for study/admin chat, PDF translation, and content screening, behind per-user and global usage caps.
 - **Payments:** eSewa and Khalti gateway code plus a manual-payment review flow. Online checkout is gated off in the demo until merchant credentials are configured; demo receiving details are shown for manual payments.
-- **Hosting (demo):** Render web service, Aiven PostgreSQL, Cloudflare R2.
+- **Hosting (demo):** Northflank (always-on container, auto-deploys on push), Aiven PostgreSQL, Cloudflare R2.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Learner[Learner browser / Flutter app] --> Laravel[Laravel 12 on Northflank]
+    Laravel --> DB[(Aiven PostgreSQL)]
+    Laravel --> R2[Cloudflare R2 media + backups]
+    Laravel --> Gemini[Gemini AI, capped]
+    Laravel --> Resend[Resend email]
+    Scheduler[Laravel scheduler] --> Laravel
+```
+
+Core tables: `users`, `driving_schools`, `school_memberships`, `lesson_vehicles`,
+`driving_lessons`, `lesson_bookings`, `class_packages`, `questions`,
+`learner_practice_attempts`, `notices`. Booking writes run in transactions with
+row locks; availability, waitlist offers, and package seat packing live in
+service classes under `backend/app/Services`.
+
+A five-minute guided tour for reviewers is at
+[learn-to-drive.sumitkc74.com.np/learn/demo](https://learn-to-drive.sumitkc74.com.np/learn/demo).
+
+## Measured performance (December 2026)
+
+- Schools page server response: ~4.6s → 0.57–0.88s after fixing a media N+1
+  (28 lazy queries per request) and enabling OPcache.
+- School detail server response: 45.9s → 0.51–0.92s after replacing 560+
+  per-page seat queries with memoised count queries (~15 queries).
+- Lighthouse mobile: SEO and Accessibility 100 on audited pages after adding
+  per-page meta descriptions, canonical/OG tags, sitemap, and contrast fixes.
 
 ## Repository layout
 

@@ -12,15 +12,18 @@ class LearnerProgress
         $today = CarbonImmutable::now('Asia/Kathmandu')->startOfDay();
         $days = [];
         $sessions = $correct = $answered = 0;
+        $trend = [];
         if ($userId) {
             foreach (LearnerPracticeAttempt::where('user_id', $userId)->whereNotNull('completed_at')
-                ->select(['completed_at', 'questions', 'answers', 'score'])->cursor() as $attempt) {
+                ->orderBy('completed_at')->select(['completed_at', 'questions', 'answers', 'score'])->cursor() as $attempt) {
                 $days[$attempt->completed_at->timezone('Asia/Kathmandu')->toDateString()] = true;
                 $sessions++;
                 $correct += $attempt->score;
                 // Unanswered questions in a timed-out mock are not
                 // "answered" (accuracy denominator).
-                $answered += collect($attempt->answers ?? [])->filter(fn ($a) => $a !== '' && $a !== null)->count();
+                $attemptAnswered = collect($attempt->answers ?? [])->filter(fn ($a) => $a !== '' && $a !== null)->count();
+                $answered += $attemptAnswered;
+                if ($attemptAnswered) $trend[] = (int) round(100 * $attempt->score / $attemptAnswered);
             }
         }
         $done = isset($days[$today->toDateString()]);
@@ -33,6 +36,7 @@ class LearnerProgress
         return [
             'todayDone' => $done, 'streak' => $streak, 'sessions' => $sessions,
             'answered' => $answered, 'accuracy' => $answered ? (int) round(100 * $correct / $answered) : null,
+            'trend' => array_slice($trend, -8),
             'week' => collect(range(6, 0))->map(fn ($ago) => [
                 'label' => $today->subDays($ago)->format('D'),
                 'date' => $today->subDays($ago)->format('j M'),

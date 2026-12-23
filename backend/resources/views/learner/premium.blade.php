@@ -32,5 +32,11 @@
 @auth
 <div id="premium-checkout">@include('learner.payment-options')</div>
 @endauth
+<section class="section" aria-label="{{ __('Premium preview') }}">
+<h2>{{ __('See it before you decide') }}</h2>
+<div class="grid">
+<article class="card"><p class="eyebrow">{{ __('EXAMPLE · AI STUDY ASSISTANT') }}</p><p><strong>{{ __('You:') }}</strong> {{ __('Why is the answer “stop” at this sign?') }}</p><p><strong>{{ __('Assistant:') }}</strong> {{ __('Because the sign requires a complete stop before the line, even when the road looks clear. Check for traffic, then proceed when safe.') }}</p></article>
+<article class="card"><p class="eyebrow">{{ __('EXAMPLE · WEAK-TOPIC REVISION') }}</p><p>{{ __('Your recent mistakes cluster around traffic signals. Premium builds a short revision set from those topics so you practise what you actually miss.') }}</p></article>
+</div></section>
 <p class="muted premium-note">{{ __('Regular practice and the learning library remain available without Premium. AI explanations can be mistaken; refer to published resources and current official guidance.') }}</p>
 @endsection

@@ -18,4 +18,10 @@
 @if($external && in_array(strtolower(parse_url($external,PHP_URL_SCHEME) ?? ''),['https','http']))<a class="button" href="{{ $external }}" target="_blank" rel="noopener noreferrer">{{ $type==='tutorial'?__('Watch tutorial'):__('Open notice source') }} ↗</a>@endif
 @if($type==='notice' && $item->source_name)<p class="muted">{{ __('Source: :name', ['name' => $item->source_name]) }}</p>@endif
 </article>@if($type==='traffic-sign')@include('learner.sign-source')@endif @if($type==='question-bank')@include('learner.question-source')@endif<p><a href="{{ route('learn.report',[$type,$item->id]) }}">{{ __('Report a problem with this resource') }}</a></p>
+@if(!empty($related) && $related->isNotEmpty())
+<section class="section"><h2>{{ __('Related resources') }}</h2>
+@foreach($related as $rel)
+<a class="notice-row" href="{{ route('learn.detail',[$type,$rel->id]) }}"><strong>{{ \App\Support\LearnerContent::text($rel,$field) }}</strong><span aria-hidden="true">→</span></a>
+@endforeach</section>
+@endif
 @endsection

@@ -22,7 +22,9 @@ class SchoolMapController extends Controller
 
     public function index(Request $request)
     {
-        $data = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'transmission' => ['nullable', 'in:Manual,Automatic'], 'available' => ['nullable', 'boolean']]);
+        $transmission = $data['transmission'] ?? null;
+        $availableOnly = !empty($data['available']);
         $search = trim($data['q'] ?? '');
         // Only asc/desc are valid; anything else falls back to A-Z
         // instead of failing validation on a hand-edited URL.
@@ -32,11 +34,21 @@ class SchoolMapController extends Controller
         // below are per-user and stay uncached. Sort is part of the
         // cache key so A-Z and Z-A results stay distinct.
         $schools = \App\Support\PublicCache::remember('schools',
-            'list:'.md5($search.'|'.$sort.'|'.max(1, (int) $request->query('page', 1))),
+            'list:'.md5($search.'|'.$sort.'|'.$transmission.'|'.($availableOnly ? 1 : 0).'|'.max(1, (int) $request->query('page', 1))),
             \App\Support\PublicCache::TTL_SCHOOLS,
             fn () => DrivingSchool::where('status', 'Approved')
                 ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
                     ->where('name', 'like', '%'.$search.'%')->orWhere('address', 'like', '%'.$search.'%')))
+                ->when($transmission, fn ($query) => $query->whereExists(fn ($sub) => $sub->select(DB::raw(1))
+                    ->from('lesson_vehicles')
+                    ->whereColumn('lesson_vehicles.driving_school_id', 'driving_schools.id')
+                    ->where('lesson_vehicles.transmission', $transmission)))
+                ->when($availableOnly, fn ($query) => $query->whereExists(fn ($sub) => $sub->select(DB::raw(1))
+                    ->from('driving_lessons')
+                    ->join('lesson_vehicles', 'lesson_vehicles.id', '=', 'driving_lessons.lesson_vehicle_id')
+                    ->whereColumn('lesson_vehicles.driving_school_id', 'driving_schools.id')
+                    ->where('driving_lessons.cancelled', false)
+                    ->where('driving_lessons.starts_at', '>', now())))
                 ->with('media')
                 ->orderBy('name', $sort)->orderBy('id', $sort)->paginate(24, ['id', 'name', 'address', 'phone', 'email', 'latitude', 'longitude', 'booking_mode', 'enrollment_fee_paisa', 'status'])
                 ->withQueryString());
@@ -61,7 +73,7 @@ class SchoolMapController extends Controller
         $memberSchoolIds = $memberships->pluck('driving_school_id')->all();
         $enrollments = $memberships->where('role', 'Student')->keyBy('driving_school_id');
 
-        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'memberSchoolIds', 'enrollments', 'upcomingCourseCounts', 'schoolStaff'))
+        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'transmission', 'availableOnly', 'memberSchoolIds', 'enrollments', 'upcomingCourseCounts', 'schoolStaff'))
             ->header('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 
@@ -69,6 +81,17 @@ class SchoolMapController extends Controller
     // queries total (the profile dialog shows them on the right).
     // Same rule as the detail page: active instructors of the school,
     // cars registered at the school and owned by one of them.
+    public function compare(Request $request)
+    {
+        $data = $request->validate(['ids' => ['nullable', 'array', 'max:3'], 'ids.*' => ['integer']]);
+        $ids = array_values(array_unique($data['ids'] ?? []));
+        $schools = DrivingSchool::where('status', 'Approved')->whereIn('id', $ids)->get()
+            ->sortBy(fn ($s) => array_search($s->id, $ids))->values();
+        $staff = $this->schoolStaff($schools->pluck('id')->all());
+        $upcoming = $this->upcomingCourseCounts($schools->pluck('id')->all(), $request->user()?->id);
+        return view('learner.school-compare', compact('schools', 'staff', 'upcoming'));
+    }
+
     private function schoolStaff(array $schoolIds): array
     {
         if ($schoolIds === []) {

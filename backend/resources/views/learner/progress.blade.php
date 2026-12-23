@@ -27,6 +27,13 @@
             <div class="activity-week" aria-label="{{ __('Practice activity for the past seven days') }}">
                 @foreach($progress['week'] as $day)<div><span @class(['activity-dot','completed'=>$day['done']]) aria-label="{{ $day['date'] }}: {{ __($day['done'] ? 'practice completed' : 'no completed practice') }}">@include('learner.icon',['icon'=>$day['done']?'check':'dot'])</span><small>{{ __($day['label']) }}</small></div>@endforeach
             </div>
+            @if($progress['accuracy'] !== null)
+            <p class="readiness"><strong>{{ __('Exam readiness (estimate)') }}:</strong> {{ __($progress['accuracy'] >= 80 && $progress['sessions'] >= 5 ? 'Almost ready — keep practising to stay sharp.' : ($progress['accuracy'] >= 60 ? 'Building up — review your weak topics.' : 'Getting started — short daily sessions help most.')) }}</p>
+            @endif
+            @if(count($progress['trend'] ?? []) > 1)
+            <div class="trend" role="img" aria-label="{{ __('Accuracy over your last sessions') }}">@foreach($progress['trend'] as $value)<span style="height:{{ max(8,$value) }}%" title="{{ $value }}%"></span>@endforeach</div>
+            <small class="muted">{{ __('Accuracy, last :count sessions', ['count' => count($progress['trend'])]) }}</small>
+            @endif
             <div class="progress-totals"><span><strong>{{ $progress['sessions'] }}</strong> {{ trans_choice('session|sessions', $progress['sessions']) }}</span><span><strong>{{ $progress['answered'] }}</strong> {{ __('answered') }}</span><span><strong>{{ $progress['accuracy'] !== null ? $progress['accuracy'].'%' : '—' }}</strong> {{ __('accuracy') }}</span></div>
             @else
             <h3>{{ __('Watch your progress grow.') }}</h3><p>{{ __('Create an account to track your practice streak, see your accuracy, and earn milestones as you learn.') }}</p><a class="text-link" href="{{ route('learn.register') }}">{{ __('Start your learning journey →') }}</a>

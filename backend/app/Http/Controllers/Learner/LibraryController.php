@@ -16,6 +16,20 @@ class LibraryController extends \App\Http\Controllers\Controller {
         $counts=\App\Support\PublicCache::remember('home','stats',\App\Support\PublicCache::TTL_HOME,fn()=>['questions'=>Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->count(),'signs'=>TrafficSign::count(),'banks'=>ExamPaper::count()]);
         return view('learner.home',compact('counts'));
     }
+    public function search(Request $request){
+        $data=$request->validate(['q'=>['nullable','string','max:100']]);
+        $q=trim($data['q'] ?? '');
+        $groups=[];
+        if($q!==''){
+            foreach(self::TYPES as $type=>[$class,$title,$field,$intro]){
+                $query=$class::query();
+                if($type==='notice') $query->visibleToLearners();
+                $items=$query->where($field,'like','%'.$q.'%')->latest('id')->limit(10)->get();
+                if($items->isNotEmpty()) $groups[$type]=['title'=>$title,'field'=>$field,'items'=>$items];
+            }
+        }
+        return view('learner.library-search',compact('q','groups'));
+    }
     public function flashcards(\Illuminate\Http\Request $request){
         $total=TrafficSign::whereHas('media')->count();
         if($request->boolean('shuffle') && $total>1){
@@ -26,7 +40,7 @@ class LibraryController extends \App\Http\Controllers\Controller {
     }
     public function index(Request $request,string $type){
         abort_unless(isset(self::TYPES[$type]),404);[$class,$title,$field,$intro]=self::TYPES[$type];
-        $data=$request->validate(['q'=>['nullable','string','max:100'],'language'=>['nullable','in:English,Nepali']]);
+        $data=$request->validate(['q'=>['nullable','string','max:100'],'language'=>['nullable','in:English,Nepali'],'period'=>['nullable','in:30d,year']]);
         $query=$class::query();if($type==='notice') $query->visibleToLearners();else $query->with('media');
         if(!empty($data['q'])) $query->where($field,'like','%'.$data['q'].'%');
         if(in_array($type,['question-bank','exam-information']) && !empty($data['language'])) $query->where('language',$data['language']);
@@ -39,10 +53,14 @@ class LibraryController extends \App\Http\Controllers\Controller {
             $table=(new $class)->getTable();
             $query->orderByRaw("(SELECT CASE WHEN file_name IN ('question-bank-english.pdf','question-bank-nepali.pdf') THEN 0 ELSE 1 END FROM media WHERE media.model_type = ? AND media.model_id = {$table}.id ORDER BY media.id LIMIT 1)",[(new $class)->getMorphClass()]);
         }
-        if($type==='notice') $query->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id');
+        if($type==='notice'){
+            if(($data['period'] ?? null)==='30d') $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->subDays(30)]);
+            if(($data['period'] ?? null)==='year') $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->startOfYear()]);
+            $query->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id');
+        }
         else $query->latest('id');
         $items=$type==='notice'
-            ? \App\Support\PublicCache::remember('notices','list:'.md5(($data['q'] ?? '').'|'.max(1,(int)$request->query('page',1))),\App\Support\PublicCache::TTL_NOTICES,fn()=>clone $query->paginate(25)->withQueryString())
+            ? \App\Support\PublicCache::remember('notices','list:'.md5(($data['q'] ?? '').'|'.($data['period'] ?? '').'|'.max(1,(int)$request->query('page',1))),\App\Support\PublicCache::TTL_NOTICES,fn()=>clone $query->paginate(25)->withQueryString())
             : $query->paginate(12)->withQueryString();
         return view('learner.library',compact('type','title','field','intro','items'));
     }
@@ -53,7 +71,10 @@ class LibraryController extends \App\Http\Controllers\Controller {
             ? \App\Support\PublicCache::remember('notices','detail:'.$id,\App\Support\PublicCache::TTL_NOTICES,fn()=>clone $query->findOrFail($id))
             : $query->findOrFail($id);
         if($type==='notice' && auth()->check()) \App\Models\NoticeRead::firstOrCreate(['user_id'=>auth()->id(),'notice_id'=>$item->id],['read_at'=>now()]);
-        return view('learner.detail',compact('type','title','field','item'));
+        $relatedQuery=$class::query()->where('id','!=',$item->id);
+        if($type==='notice') $relatedQuery->visibleToLearners();
+        $related=$relatedQuery->latest('id')->limit(3)->get();
+        return view('learner.detail',compact('type','title','field','item','related'));
     }
     public function account(Request $request){
         $progress=app(\App\Services\LearnerProgress::class)->forUser($request->user()->id);

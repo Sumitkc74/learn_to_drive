@@ -3,7 +3,7 @@
 @section('description',__($intro))
 @section('content')
 <div class="page-heading">
-    @if($type!=='notice')<a href="{{ route('learn.library.home') }}">{{ __('← Learning library') }}</a>@endif
+    <nav class="breadcrumbs" aria-label="{{ __('Breadcrumb') }}"><a href="{{ route('learn.home') }}">{{ __('Home') }}</a> <span aria-hidden="true">›</span> <a href="{{ route('learn.library.home') }}">{{ __('Learning library') }}</a> <span aria-hidden="true">›</span> <span aria-current="page">{{ __($title) }}</span></nav>
     <p class="eyebrow">{{ __('THE LEARNING LIBRARY') }}</p>
     <h1>{{ __($title) }}</h1>
     <p class="lead">{{ __($intro) }}</p>
@@ -16,6 +16,9 @@
     <label>{{ __('Search') }}<input name="q" value="{{ request('q') }}" maxlength="100" placeholder="{{ __('Search resources') }}"></label>
     @if(in_array($type,['question-bank','exam-information']))
         <label>{{ __('Content language') }}<select name="language"><option value="">{{ __('All languages') }}</option>@foreach(['English','Nepali'] as $language)<option value="{{ $language }}" @selected(request('language')===$language)>{{ __($language) }}</option>@endforeach</select></label>
+    @endif
+    @if($type==='notice')
+        <label>{{ __('Published') }}<select name="period"><option value="">{{ __('Any time') }}</option><option value="30d" @selected(request('period')==='30d')>{{ __('Last 30 days') }}</option><option value="year" @selected(request('period')==='year')>{{ __('This year') }}</option></select></label>
     @endif
     <button class="button">{{ __('Search') }}</button>
     <a href="{{ route('learn.library',$type) }}">{{ __('Clear') }}</a>

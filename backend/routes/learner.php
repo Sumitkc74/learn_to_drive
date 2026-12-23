@@ -20,6 +20,7 @@ Route::get('sitemap.xml', function () {
 Route::prefix('learn')->name('learn.')->group(function () {
     Route::get('driving-lessons', [\App\Http\Controllers\Learner\DrivingLessonController::class, 'index'])->name('lessons');
     Route::get('schools', [\App\Http\Controllers\Learner\SchoolMapController::class, 'index'])->name('schools');
+    Route::get('schools-compare', [\App\Http\Controllers\Learner\SchoolMapController::class, 'compare'])->name('schools.compare');
     Route::get('schools/{school}', [\App\Http\Controllers\Learner\SchoolMapController::class, 'show'])->whereNumber('school')->name('schools.show');
     Route::post('language', [\App\Http\Controllers\Learner\LanguageController::class, 'update'])->name('language');
     Route::get('premium',[\App\Http\Controllers\Learner\PremiumController::class,'index'])->name('premium');
@@ -37,7 +38,9 @@ Route::prefix('learn')->name('learn.')->group(function () {
     Route::get('reset-password/{token}',[\App\Http\Controllers\Learner\EmailSecurityController::class,'resetForm'])->name('password.reset');
     Route::post('reset-password',[\App\Http\Controllers\Learner\EmailSecurityController::class,'reset'])->middleware('throttle:5,1,learner-reset')->name('password.update');
     Route::view('demo','learner.demo')->name('demo');
+    Route::view('offline','learner.offline')->name('offline');
     Route::view('library','learner.library-hub')->name('library.home');
+    Route::get('library-search',[LibraryController::class,'search'])->name('library.search');
     Route::get('sign-flashcards',[LibraryController::class,'flashcards'])->name('flashcards');
     Route::get('library/{type}',[LibraryController::class,'index'])->name('library');
     Route::get('library/{type}/{id}',[LibraryController::class,'show'])->whereNumber('id')->name('detail');
