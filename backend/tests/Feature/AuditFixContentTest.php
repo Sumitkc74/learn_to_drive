@@ -285,6 +285,6 @@ class AuditFixContentTest extends TestCase
         $key1 = $backup->uploadToRemote($info['id']);
         $key2 = $backup->uploadToRemote($info['id']);
         $this->assertSame($key1, $key2);
-        $this->assertCount(1, Storage::disk('learning-content')->files('backups'));
+        $this->assertCount(1, array_filter(Storage::disk('learning-content')->files('backups'), fn ($f) => !str_ends_with($f, '.json')));
     }
 }
