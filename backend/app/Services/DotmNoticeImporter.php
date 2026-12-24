@@ -127,9 +127,19 @@ class DotmNoticeImporter
         $created = 0;
         foreach ($links as $link) {
             $hash = hash('sha256', $link['url'].'|'.$link['title']);
-            $existing = GovernmentNoticeImport::where('source_url', $link['url'])->orWhere('content_hash', $hash)->exists();
-            if ($existing) continue;
-            GovernmentNoticeImport::create(['source_name' => self::SOURCE_NAME, 'source_url' => $link['url'], 'source_domain' => parse_url($link['url'], PHP_URL_HOST), 'title' => $link['title'], 'content_hash' => $hash, 'status' => 'Pending', 'fetched_at' => now()]);
+            $existing = GovernmentNoticeImport::where('source_url', $link['url'])->orWhere('content_hash', $hash)->first();
+            if ($existing) {
+                // Backfill: a known import that predates date capture
+                // gains its original publication date, and so does its
+                // notice when publish_at was never set from source.
+                if (! $existing->source_published_at && ! empty($link['published_at'])) {
+                    $existing->forceFill(['source_published_at' => $link['published_at']])->save();
+                    $existing->notice()->whereNull('publish_at')
+                        ->update(['publish_at' => $link['published_at']]);
+                }
+                continue;
+            }
+            GovernmentNoticeImport::create(['source_name' => self::SOURCE_NAME, 'source_url' => $link['url'], 'source_domain' => parse_url($link['url'], PHP_URL_HOST), 'title' => $link['title'], 'content_hash' => $hash, 'status' => 'Pending', 'fetched_at' => now(), 'source_published_at' => $link['published_at'] ?? null]);
             $created++;
         }
 
@@ -186,7 +196,8 @@ class DotmNoticeImporter
             if (!$this->isRelevant($title)) continue;
             $url = $this->absoluteUrl($anchor->getAttribute('href'), $baseUrl);
             if (!$url || !$this->isAllowedUrl($url)) continue;
-            $results[$url] = ['title' => mb_substr($title, 0, 500), 'url' => $url];
+            $results[$url] = ['title' => mb_substr($title, 0, 500), 'url' => $url,
+                'published_at' => $this->nearbyDate($anchor, $xpath)];
         }
 
         return array_values($results);
@@ -213,5 +224,67 @@ class DotmNoticeImporter
     private function isAllowedUrl(string $url): bool
     {
         return parse_url($url, PHP_URL_SCHEME) === 'https' && in_array(strtolower((string) parse_url($url, PHP_URL_HOST)), self::ALLOWED_HOSTS, true);
+    }
+
+    /** Original publication date shown beside a listing link, if any. */
+    private function nearbyDate(\DOMNode $anchor, DOMXPath $xpath): ?\Carbon\Carbon
+    {
+        $node = $anchor;
+        for ($depth = 0; $depth < 4 && $node; $depth++) {
+            foreach ($xpath->query('.//time[@datetime]', $node) ?: [] as $time) {
+                $date = $this->parseSourceDate($time->getAttribute('datetime'));
+                if ($date) return $date;
+            }
+            $date = $this->parseSourceDate($node->textContent ?? '');
+            if ($date) return $date;
+            $node = $node->parentNode;
+        }
+        return null;
+    }
+
+    /**
+     * Parse a source date: ISO/Gregorian formats and Nepali BS dates
+     * (Devanagari digits, e.g. २०८२-०९-०८) converted to AD. Returns
+     * null when nothing date-like is present; never guesses.
+     */
+    public function parseSourceDate(string $text): ?\Carbon\Carbon
+    {
+        $text = strtr($text, ['०'=>'0','१'=>'1','२'=>'2','३'=>'3','४'=>'4','५'=>'5','६'=>'6','७'=>'7','८'=>'8','९'=>'9']);
+        if (preg_match('/\b(20\d\d)-(\d{1,2})-(\d{1,2})\b/', $text, $m)) {
+            [$y, $mo, $d] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+            if ($y >= 2070) return $this->bsToAd($y, $mo, $d); // BS year
+            return $this->safeDate($y, $mo, $d);
+        }
+        if (preg_match('/\b(\d{1,2})[\/.](\d{1,2})[\/.](20\d\d)\b/', $text, $m)) {
+            return (int) $m[3] >= 2070
+                ? $this->bsToAd((int) $m[3], (int) $m[2], (int) $m[1])
+                : $this->safeDate((int) $m[3], (int) $m[2], (int) $m[1]);
+        }
+        if (preg_match('/\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(20\d\d)\b/i', $text, $m)) {
+            $months = ['jan'=>1,'feb'=>2,'mar'=>3,'apr'=>4,'may'=>5,'jun'=>6,'jul'=>7,'aug'=>8,'sep'=>9,'oct'=>10,'nov'=>11,'dec'=>12];
+            return $this->safeDate((int) $m[3], $months[strtolower($m[2])], (int) $m[1]);
+        }
+        return null;
+    }
+
+    private function safeDate(int $y, int $mo, int $d): ?\Carbon\Carbon
+    {
+        if ($mo < 1 || $mo > 12 || $d < 1 || $d > 31) return null;
+        try {
+            return \Carbon\Carbon::create($y, $mo, $d, 0, 0, 0, 'Asia/Kathmandu')->utc();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /** BS to AD using 1 Baisakh anchors and standard month lengths. */
+    private function bsToAd(int $y, int $mo, int $d): ?\Carbon\Carbon
+    {
+        $anchors = [2080 => '2023-04-14', 2081 => '2024-04-13', 2082 => '2025-04-14',
+            2083 => '2026-04-14', 2084 => '2027-04-14', 2085 => '2028-04-13'];
+        if (! isset($anchors[$y]) || $mo < 1 || $mo > 12 || $d < 1 || $d > 32) return null;
+        $lengths = [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30];
+        $days = array_sum(array_slice($lengths, 0, $mo - 1)) + $d - 1;
+        return \Carbon\Carbon::parse($anchors[$y], 'Asia/Kathmandu')->addDays($days)->utc();
     }
 }

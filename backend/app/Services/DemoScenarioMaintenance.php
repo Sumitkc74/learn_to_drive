@@ -59,7 +59,11 @@ class DemoScenarioMaintenance
 
     private static function bookablePracticeCourseExists(): bool
     {
+        // The predictable scenario slot specifically: regional demo
+        // schools also offer practice courses, but the reviewer
+        // scenario must still be restored when its seat is taken.
         return DrivingLesson::availableProvider()
+            ->where('scenario_key', 'available')
             ->where('cancelled', false)
             ->where('starts_at', '>', now())
             ->whereDoesntHave('bookings', fn ($b) => $b->where('status', 'Booked'))

@@ -41,6 +41,8 @@ Route::prefix('learn')->name('learn.')->group(function () {
     Route::post('demo-login/student',[\App\Http\Controllers\Learner\DemoLoginController::class,'student'])->middleware('throttle:10,1')->name('demo-login.student');
     Route::post('demo-login/admin',[\App\Http\Controllers\Learner\DemoLoginController::class,'admin'])->middleware('throttle:10,1')->name('demo-login.admin');
     Route::view('offline','learner.offline')->name('offline');
+    Route::get('offline-pack',[\App\Http\Controllers\Learner\OfflinePackController::class,'html'])->name('offline-pack');
+    Route::get('offline-pack.json',[\App\Http\Controllers\Learner\OfflinePackController::class,'json'])->name('offline-pack.json');
     Route::view('library','learner.library-hub')->name('library.home');
     Route::get('library-search',[LibraryController::class,'search'])->name('library.search');
     Route::get('sign-flashcards',[LibraryController::class,'flashcards'])->name('flashcards');

@@ -97,6 +97,7 @@ class DemoScenarioSeeder extends Seeder
             $this->resetFull($full, $accounts['booked'], $accounts['waitlist']);
 
             $this->resetPrivateProposal($school, $vehicle, $accounts['instructor'], $accounts['proposal']);
+            $this->ensureRegionalSchools();
             $this->ensureSchoolStaff();
             $this->ensurePracticeCourses();
             $this->ensureSchoolImages();
@@ -106,6 +107,76 @@ class DemoScenarioSeeder extends Seeder
     }
 
 
+
+
+    /**
+     * Real driving schools outside Kathmandu for the demo directory
+     * (Sumit, Dec 23 2026: "look for online and add them. its a demo").
+     * Names, addresses and phones are publicly listed (school sites /
+     * Google Business listings via hamronepal.co guides, checked
+     * Dec 23 2026; source per row). Practice bookings stay simulated
+     * (booking_mode practice) and no real seat is reserved. Instructor
+     * and car are demo staff like the Kathmandu schools. Idempotent by
+     * school name; an existing school's own details are never
+     * overwritten beyond filling blanks.
+     */
+    private function ensureRegionalSchools(): void
+    {
+        // name, address, phone, lat, lng, instructor, email slug, car, registration, transmission, image
+        $schools = [
+            // Source: public listing, Mahendra Pul Rd, Pokhara.
+            ['ABC Driving and Pre-Test Center', 'Mahendra Pul Road, Pokhara', '9846040789', 28.219688, 83.998577, 'Ramesh Gurung', 'abc-pokhara', 'Suzuki Alto', 'GA-1-CHA-5101', 'Manual', 'kantipur.jpg'],
+            // Source: school Facebook page, Bagar, Pokhara-1.
+            ['Dahal Driving School', 'Bhim Kali Patan Marga, Bagar, Pokhara', '9846028442', 28.241106, 83.988904, 'Sita Dahal', 'dahal-pokhara', 'Hyundai i10', 'GA-1-CHA-5102', 'Automatic', 'himalayan.jpg'],
+            // Source: hamronepal.co Biratnagar guide (Google listing).
+            ['Ayush Piyush Motor Driving Centre', 'Munal Path, Biratnagar', '9827388823', 26.4525, 87.2718, 'Bikash Yadav', 'ayush-piyush-biratnagar', 'Maruti Swift', 'KO-1-CHA-5201', 'Manual', 'manandhar.jpg'],
+            // Source: newchitwandriving.com.np / public listing, Bharatpur Height.
+            ['New Chitwan Driving Center', 'Bharatpur Height, Bharatpur, Chitwan', '056-518289', 27.687615, 84.428279, 'Anita Sharma', 'new-chitwan-bharatpur', 'Hyundai Grand i10', 'BA-2-CHA-5301', 'Manual', 'valley-top.jpg'],
+            // Source: school Facebook page, Shankarnagar, Butwal.
+            ['Mayalu Driving Training Center', 'Shankarnagar, Butwal', '9857039400', 27.6800, 83.5100, 'Prakash Thapa', 'mayalu-butwal', 'Suzuki Celerio', 'LU-1-CHA-5401', 'Manual', 'budhathoki.jpg'],
+            // Source: hamronepal.co Dharan guide (Google listing).
+            ['Dharan Smart Driving School', 'Chatara Road, Dharan', '9807099696', 26.8120, 87.2830, 'Mina Rai', 'dharan-smart', 'Hyundai Santro', 'KO-2-CHA-5501', 'Automatic', 'kantipur.jpg'],
+            // Source: school Instagram/Facebook, Karkando, Nepalgunj.
+            ['MW Driving Institute', 'Karkando, Nepalgunj', '9868085700', 28.0500, 81.6200, 'Suresh Chaudhary', 'mw-nepalgunj', 'Maruti Baleno', 'BHE-1-CHA-5601', 'Manual', 'himalayan.jpg'],
+            // Source: school Facebook page, Hetauda-8 Rajpani.
+            ['Makawanpur Driving Institute', 'Hetauda-8, Rajpani, Hetauda', '9855077632', 27.4280, 85.0320, 'Kabita Koirala', 'makawanpur-hetauda', 'Kia Picanto', 'BA-3-CHA-5701', 'Automatic', 'manandhar.jpg'],
+        ];
+        $configuredPassword = config('demo.scenarios_password');
+        foreach ($schools as [$name, $address, $phone, $lat, $lng, $instructorName, $slug, $car, $registration, $transmission, $image]) {
+            $school = DrivingSchool::firstOrCreate(['name' => $name], [
+                'address' => $address, 'phone' => $phone, 'status' => 'Approved',
+                'latitude' => $lat, 'longitude' => $lng, 'booking_mode' => 'practice',
+                'package_14_price_paisa' => 800000, 'package_30_price_paisa' => 1500000,
+            ]);
+            $fill = [];
+            foreach (['address' => $address, 'phone' => $phone, 'latitude' => $lat, 'longitude' => $lng] as $field => $value) {
+                if (empty($school->{$field})) $fill[$field] = $value;
+            }
+            if ($fill) $school->forceFill($fill)->save();
+            if ($school->status !== 'Approved') continue;
+            $email = 'instructor@'.$slug.'.example.test';
+            $instructor = User::firstOrCreate(['email' => $email], [
+                'name' => $instructorName, 'phoneNumber' => '9800000300',
+                'password' => Hash::make($configuredPassword ?: Str::random(32)),
+                'role' => 'User', 'is_active' => true, 'profileImage' => '',
+            ]);
+            $instructor->forceFill(['is_active' => true, 'profileImage' => $instructor->profileImage ?: '',
+                'email_verified_at' => $instructor->email_verified_at ?: now()])->save();
+            SchoolMembership::updateOrCreate(
+                ['driving_school_id' => $school->id, 'user_id' => $instructor->id],
+                ['role' => 'Instructor', 'enrollment_status' => 'Active']);
+            LessonVehicle::updateOrCreate(['registration' => $registration], [
+                'driving_school_id' => $school->id, 'instructor_id' => $instructor->id,
+                'name' => $car, 'transmission' => $transmission]);
+            $path = __DIR__.'/data/school-images/'.$image;
+            if (! $school->logoUrl() && is_file($path)) {
+                $school->addMedia($path)->preservingOriginal()
+                    ->withCustomProperties(['source' => 'ai-generated', 'illustrative' => true])
+                    ->toMediaCollection(\App\Support\SchoolMedia::LOGO_COLLECTION);
+                $school->unsetRelation('media');
+            }
+        }
+    }
 
     /**
      * Instructors and cars for approved schools that have none, so the

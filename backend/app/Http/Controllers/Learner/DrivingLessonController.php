@@ -72,7 +72,11 @@ class DrivingLessonController extends Controller
             ->when($data['date'] ?? null, function ($q, $date) {
                 $start = \Carbon\Carbon::parse($date, 'Asia/Kathmandu')->startOfDay()->utc();
                 $q->where('starts_at', '>=', $start)->where('starts_at', '<', $start->copy()->addDay());
-            })->with(['vehicle.school.media', 'vehicle.instructor'])->orderBy('starts_at')->paginate(12)->withQueryString();
+            })->with(['vehicle.school.media', 'vehicle.instructor'])
+            // Reviewer scenario slot first so it is never paginated away
+            // as more demo schools are added; then by start time.
+            ->orderByRaw("CASE WHEN scenario_key = 'available' THEN 0 ELSE 1 END")
+            ->orderBy('starts_at')->paginate(12)->withQueryString();
         $waiting=$request->user()?collect():collect();
         if ($request->user()) {
             // Each entry the viewer holds on a listed lesson, with their

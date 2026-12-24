@@ -36,7 +36,7 @@ class GovernmentNoticeImportController extends Controller
         $import = GovernmentNoticeImport::where('status', 'Pending')->lockForUpdate()->findOrFail($id);
         abort_if($import->assigned_to && $import->assigned_to !== auth()->id(),409,'This notice is assigned to another admin.');
         app(\App\Services\ContentAiScreening::class)->requireScreened($import);
-        $notice = Notice::create(['title' => $import->title, 'description' => 'Official notice imported for review. Add an English summary before publishing.', 'nepaliTitle' => $import->title, 'nepaliDescription' => $import->title, 'link' => $import->source_url, 'status' => 'Draft', 'source_name' => $import->source_name, 'source_url' => $import->source_url, 'government_notice_import_id' => $import->id]);
+        $notice = Notice::create(['title' => $import->title, 'description' => 'Official notice imported for review. Add an English summary before publishing.', 'nepaliTitle' => $import->title, 'nepaliDescription' => $import->title, 'link' => $import->source_url, 'status' => 'Draft', 'source_name' => $import->source_name, 'source_url' => $import->source_url, 'government_notice_import_id' => $import->id, 'publish_at' => $import->source_published_at]);
         $import->update(['status' => 'Approved', 'reviewed_by' => auth()->id(), 'reviewed_at' => now()]);
         return $notice;
         });

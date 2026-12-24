@@ -66,7 +66,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 15;
+    public const VERSION = 16;
 
     public function run(): void
     {

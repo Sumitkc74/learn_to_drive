@@ -6,9 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class GovernmentNoticeImport extends Model
 {
-    protected $fillable = ['source_name', 'source_url', 'source_domain', 'title', 'content_hash', 'status', 'fetched_at', 'reviewed_by', 'reviewed_at'];
+    protected $fillable = ['source_name', 'source_url', 'source_domain', 'title', 'content_hash', 'status', 'fetched_at', 'source_published_at', 'reviewed_by', 'reviewed_at'];
 
-    protected $casts = ['assigned_to'=>'integer', 'claimed_at'=>'datetime', 'fetched_at' => 'datetime', 'reviewed_at' => 'datetime'];
+    protected $casts = ['assigned_to'=>'integer', 'claimed_at'=>'datetime', 'fetched_at' => 'datetime', 'source_published_at' => 'datetime', 'reviewed_at' => 'datetime'];
 
     public function reviewer()
     {

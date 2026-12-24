@@ -1863,5 +1863,11 @@
     "Notices last synced :date (Nepal time).": "सूचनाहरू अन्तिम पटक :date मा अद्यावधिक (नेपाल समय)।",
     "Simulate a Rs :amount payment. Choose a method and enter sample details.": "रु :amount भुक्तानीको अभ्यास गर्नुहोस्। विधि छान्नुहोस् र नमुना विवरण भर्नुहोस्।",
     "Pay Rs :amount to one of these accounts, then submit your details below.": "यी खाताहरूमध्ये एउटामा रु :amount तिर्नुहोस्, त्यसपछि तल आफ्नो विवरण पेश गर्नुहोस्।",
-    "Rs 0": "रु ०"
+    "Rs 0": "रु ०",
+    "Learn to Drive offline pack": "Learn to Drive अफलाइन प्याक",
+    "Downloaded study pack. Works without internet: open this file in any browser.": "डाउनलोड गरिएको अध्ययन प्याक। इन्टरनेट बिना काम गर्छ: यो फाइल कुनै पनि ब्राउजरमा खोल्नुहोस्।",
+    "Download the offline study pack": "अफलाइन अध्ययन प्याक डाउनलोड गर्नुहोस्",
+    "All practice questions, traffic signs and notices in one file. It works without internet after downloading.": "सबै अभ्यास प्रश्न, ट्राफिक चिन्ह र सूचनाहरू एउटै फाइलमा। डाउनलोडपछि इन्टरनेट बिना काम गर्छ।",
+    "Download offline pack (HTML)": "अफलाइन प्याक डाउनलोड गर्नुहोस् (HTML)",
+    "Download offline pack (JSON)": "अफलाइन प्याक डाउनलोड गर्नुहोस् (JSON)"
 }
