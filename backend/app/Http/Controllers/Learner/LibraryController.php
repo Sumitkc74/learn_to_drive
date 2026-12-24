@@ -45,7 +45,7 @@ class LibraryController extends \App\Http\Controllers\Controller {
     }
     public function index(Request $request,string $type){
         abort_unless(isset(self::TYPES[$type]),404);[$class,$title,$field,$intro]=self::TYPES[$type];
-        $data=$request->validate(['q'=>['nullable','string','max:100'],'language'=>['nullable','in:English,Nepali'],'period'=>['nullable','in:30d,year'],'category'=>['nullable','in:Exam,Licence,Renewal,Vehicle,General,Mandatory,Prohibitory,Warning,Information']]);
+        $data=$request->validate(['q'=>['nullable','string','max:100'],'language'=>['nullable','in:English,Nepali'],'period'=>['nullable','in:30d,year'],'category'=>['nullable','in:Exam,Licence,Renewal,Vehicle,General,Mandatory,Prohibitory,Warning,Information,distribution,exam,licence,renewal,vehicle,general'],'location'=>['nullable','string','max:100'],'days'=>['nullable','integer','min:1','max:365']]);
         $query=$class::query();if($type==='notice') $query->visibleToLearners();else $query->with('media');
         if(!empty($data['q'])) $query->where($field,'like','%'.$data['q'].'%');
         if(in_array($type,['question-bank','exam-information']) && !empty($data['language'])) $query->where('language',$data['language']);
@@ -61,13 +61,18 @@ class LibraryController extends \App\Http\Controllers\Controller {
         }
         if($type==='notice'){
             if(($data['period'] ?? null)==='30d') $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->subDays(30)]);
-            if(!empty($data['category'])) $query->where('category',$data['category']);
+            if(!empty($data['category'])){
+                if($data['category']==='distribution') $query->where(fn($q)=>$q->where('title','like','%licence%')->orWhere('title','like','%distribution%')->orWhere('title','like','%printed%'));
+                else $query->where('category',ucfirst($data['category']));
+            }
+            if(!empty($data['location'])) $query->where(fn($q)=>$q->where('title','like','%'.$data['location'].'%')->orWhere('description','like','%'.$data['location'].'%'));
+            if(!empty($data['days'])) $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->subDays((int)$data['days'])]);
             if(($data['period'] ?? null)==='year') $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->startOfYear()]);
             $query->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id');
         }
         else $query->latest('id');
         $items=$type==='notice'
-            ? \App\Support\PublicCache::remember('notices','list:'.md5(($data['q'] ?? '').'|'.($data['period'] ?? '').'|'.($data['category'] ?? '').'|'.max(1,(int)$request->query('page',1))),\App\Support\PublicCache::TTL_NOTICES,fn()=>clone $query->paginate(25)->withQueryString())
+            ? \App\Support\PublicCache::remember('notices','list:'.md5(($data['q'] ?? '').'|'.($data['period'] ?? '').'|'.($data['category'] ?? '').'|'.($data['location'] ?? '').'|'.($data['days'] ?? '').'|'.max(1,(int)$request->query('page',1))),\App\Support\PublicCache::TTL_NOTICES,fn()=>clone $query->paginate(25)->withQueryString())
             : $query->paginate(12)->withQueryString();
         return view('learner.library',compact('type','title','field','intro','items'));
     }

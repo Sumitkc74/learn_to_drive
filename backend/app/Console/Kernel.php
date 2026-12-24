@@ -15,7 +15,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('schools:send-reminders')->hourly()->withoutOverlapping();
         // One-click demo accounts are throwaway: prune after a week.
         $schedule->call(fn () => \App\Models\User::where('is_demo', true)->where('created_at', '<', now()->subDays(7))->delete())
-            ->dailyAt('02:40')->timezone('Asia/Kathmandu')->withoutOverlapping();
+            ->dailyAt('02:40')->timezone('Asia/Kathmandu')->name('prune-demo-users')->withoutOverlapping();
         $schedule->command('content:check-revisions')->dailyAt('03:00')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('links:check')->weeklyOn(0, '03:30')->timezone('Asia/Kathmandu')->withoutOverlapping();
         // 15-minute jobs, staggered so they never poll the 1 GB DB together.
@@ -27,7 +27,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('waitlist:advance-expired-holds')->hourly()->withoutOverlapping();
         $schedule->command('practice:finalize-expired-mocks')->cron('5,20,35,50 * * * *')->withoutOverlapping();
         $schedule->command('notices:dispatch-due-notifications')->cron('10,25,40,55 * * * *')->withoutOverlapping();
-        $schedule->command('schools:expire-enrollments')->dailyAt('02:40')->timezone('Asia/Kathmandu')->withoutOverlapping();
+        $schedule->command('schools:expire-enrollments')->dailyAt('02:40')->timezone('Asia/Kathmandu')->name('prune-demo-users')->withoutOverlapping();
         $schedule->command('payments:expire-pending')->hourly()->withoutOverlapping();
         // Sunday 22:45 Nepal = Sunday 09:00 Pacific: before the 10:00-24:00
         // Pacific keep-alive window, late-evening Nepal, so the dump does

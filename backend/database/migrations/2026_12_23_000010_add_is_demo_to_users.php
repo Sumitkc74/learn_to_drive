@@ -10,7 +10,7 @@ return new class extends Migration {
     }
     public function down(): void {
         if (Schema::hasColumn('users', 'is_demo')) {
-            Schema::table('users', fn (Blueprint $table) => $table->dropColumn('is_demo'));
+            Schema::table('users', function (Blueprint $table) { $table->dropIndex(['is_demo']); $table->dropColumn('is_demo'); });
         }
     }
 };

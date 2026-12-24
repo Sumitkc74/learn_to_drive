@@ -19,8 +19,8 @@ return new class extends Migration {
         }
     }
     public function down(): void {
-        if (Schema::hasColumn('notices', 'category')) Schema::table('notices', fn (Blueprint $t) => $t->dropColumn('category'));
-        if (Schema::hasColumn('traffic_signs', 'category')) Schema::table('traffic_signs', fn (Blueprint $t) => $t->dropColumn('category'));
+        if (Schema::hasColumn('notices', 'category')) Schema::table('notices', function (Blueprint $t) { $t->dropIndex(['category']); $t->dropColumn('category'); });
+        if (Schema::hasColumn('traffic_signs', 'category')) Schema::table('traffic_signs', function (Blueprint $t) { $t->dropIndex(['category']); $t->dropColumn('category'); });
     }
     public static function noticeCategory(?string $title): string {
         $t = strtolower((string) $title);

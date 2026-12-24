@@ -21,6 +21,7 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
         \Illuminate\Support\Facades\Storage::fake('protected-media');
+        $this->withoutVite(); // CI has no built frontend manifest
     }
 
     /**

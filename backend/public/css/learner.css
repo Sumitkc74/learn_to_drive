@@ -347,7 +347,7 @@ html[data-theme=dark] .directory { --directory-soft: #29323d; }
 .school-photo img { display: block; width: 100%; height: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; }
 .school-profile .school-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
 .school-profile .school-gallery img, .school-profile .school-gallery video { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; }
-.school-directory .school-marker { display: grid; place-items: center; border-radius: 50%; background: var(--accent); border: 2px solid #292929; }
+.school-directory .school-marker { color: #292929; display: grid; place-items: center; border-radius: 50%; background: var(--accent); border: 2px solid #292929; }
 .school-directory .school-marker span { width: 8px; height: 8px; border-radius: 50%; background: #292929; }
 
 /* Dec 2026 directory fixes: search button must not wrap, map toggle sits
@@ -417,7 +417,7 @@ html[data-theme=dark] .directory { --directory-soft: #29323d; }
 .school-carousel-next { right: 10px; }
 .school-carousel-dots { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
 .school-carousel-dot { width: 8px; height: 8px; border-radius: 5px; border: 0; padding: 0; background: var(--muted); opacity: .45; cursor: pointer; transition: width .25s ease, opacity .25s ease, background .25s ease; }
-.school-carousel-dot.is-active { width: 26px; background: var(--accent); opacity: 1; box-shadow: inset 0 0 0 1px #b8a20e; }
+.school-carousel-dot.is-active { color: #292929; width: 26px; background: var(--accent); opacity: 1; box-shadow: inset 0 0 0 1px #b8a20e; }
 .school-staff-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .school-staff-list li { margin: 0; }
 
@@ -438,7 +438,7 @@ html[data-theme=dark] .directory { --directory-soft: #29323d; }
 .school-carousel-dot{width:26px;height:24px;background:transparent;opacity:1;position:relative}
 .school-carousel-dot::before{content:"";position:absolute;top:50%;left:50%;width:8px;height:8px;border-radius:5px;background:var(--muted);opacity:.45;transform:translate(-50%,-50%);transition:width .25s ease,opacity .25s ease,background .25s ease}
 .school-carousel-dot.is-active{width:26px;background:transparent;box-shadow:none}
-.school-carousel-dot.is-active::before{width:26px;background:var(--accent);opacity:1;box-shadow:inset 0 0 0 1px #b8a20e}
+.school-carousel-dot.is-active::before{color:#292929;width:26px;background:var(--accent);opacity:1;box-shadow:inset 0 0 0 1px #b8a20e}
 
 /* Schools CLS fix: first paint must already match the state
    school-map.js settles into, or the list flips layout after load
@@ -576,7 +576,7 @@ html[data-theme=dark] .arch-flow span{background:#333}
 .breadcrumbs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin-bottom:14px}
 .breadcrumbs [aria-current=page]{color:var(--muted)}
 .trend{display:flex;align-items:flex-end;gap:6px;height:64px;margin:14px 0 6px}
-.trend span{flex:1;background:var(--accent);border-radius:6px 6px 0 0;min-height:8px}
+.trend span{color:#292929;flex:1;background:var(--accent);border-radius:6px 6px 0 0;min-height:8px}
 .readiness{margin:14px 0 0}
 .compare-wrap{overflow-x:auto}
 .compare-table{width:100%;border-collapse:collapse;min-width:560px}

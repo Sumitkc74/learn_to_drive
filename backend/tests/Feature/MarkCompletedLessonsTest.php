@@ -70,7 +70,7 @@ class MarkCompletedLessonsTest extends TestCase
         // the cron converted to the app timezone with table padding, so it
         // is not a stable string to match on).
         $events = $this->app->make(\Illuminate\Console\Scheduling\Schedule::class)->events();
-        $event = collect($events)->first(fn ($e) => str_contains((string) $e->command, 'lessons:mark-completed'));
+        $event = collect($events)->first(fn ($e) => is_string($e->command ?? null) && str_contains($e->command, 'lessons:mark-completed'));
         $this->assertNotNull($event);
         $this->assertSame('30 2 * * *', $event->expression);
         $this->assertSame('Asia/Kathmandu', $event->timezone);

@@ -19,6 +19,7 @@
     <env name="QUEUE_CONNECTION" value="sync"/>
     <env name="SESSION_DRIVER" value="array"/>
     <env name="TELESCOPE_ENABLED" value="false"/>
+    <env name="AWS_LEARNING_CONTENT_BUCKET" value="learn-to-drive-private-test" force="true"/>
   </php>
   <source>
     <include>
