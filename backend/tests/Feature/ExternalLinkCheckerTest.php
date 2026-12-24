@@ -77,6 +77,20 @@ class ExternalLinkCheckerTest extends TestCase
         $this->assertSame(['Flaky notice'], collect($report['unknown'])->map(fn ($item) => $item['title'])->all());
         $this->assertStringContainsString('HTTP 404', collect($report['dead'])->firstWhere('title', 'Dead notice')['detail']);
         $this->assertStringContainsString('unavailable', collect($report['dead'])->firstWhere('title', 'Deleted video')['detail']);
+
+        // The notice itself is marked, so its learner page can warn.
+        $dead = Notice::where('title', 'Dead notice')->firstOrFail();
+        $this->assertSame('dead', $dead->link_status);
+        $this->assertNotNull($dead->link_checked_at);
+        $this->assertTrue($dead->sourceLinkBroken());
+        $this->assertSame('ok', Notice::where('title', 'Good notice')->firstOrFail()->link_status);
+        $flaky = Notice::where('title', 'Flaky notice')->firstOrFail();
+        $this->assertSame('unknown', $flaky->link_status);
+        $this->assertFalse($flaky->sourceLinkBroken());
+        $this->assertNull(Notice::where('title', 'Expired notice')->firstOrFail()->link_status);
+
+        $this->get(route('learn.detail', ['notice', $dead->id]))
+            ->assertOk()->assertSee('This source link may be broken.');
     }
 
     public function test_command_saves_the_report_and_the_dashboard_shows_it(): void

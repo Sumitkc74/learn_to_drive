@@ -10,6 +10,7 @@
 <div class="page-heading"><p class="eyebrow">{{ __('LEARN FROM EVERY MISTAKE') }}</p><h1>{{ __('A little extra support.') }}<br>{{ __('A clearer way forward.') }}</h1><p class="lead">{{ __('Premium brings your difficult topics together and gives you a study assistant to help explain them.') }}</p></div>
 @if($premium)<p class="badge">{{ __('Premium access active') }}</p>@endif
 @endguest
+@auth
 @unless(config('payments.enabled'))
 @if($premium)
 <p class="muted">{{ __('You already have Premium.') }}</p>
@@ -28,10 +29,12 @@
 </p>
 @endif
 @endunless
+@endauth
 <p class="muted">{{ __('Students enrolled at an approved driving school get Premium while they are enrolled — no separate payment needed.') }}</p>
 @auth
 <div id="premium-checkout">@include('learner.payment-options')</div>
 @endauth
+@auth
 <section class="section" aria-label="{{ __('Guest, free and Premium compared') }}">
 <h2>{{ __('Guest, free and Premium') }}</h2>
 <div class="compare-wrap"><table class="compare-table">
@@ -43,6 +46,7 @@
 <tr><th scope="row">{{ __('School booking') }}</th><td>—</td><td>✓</td><td>✓</td></tr>
 <tr><th scope="row">{{ __('AI study assistant and weak-topic revision') }}</th><td>—</td><td>—</td><td>✓</td></tr>
 </tbody></table></div></section>
+@endauth
 <section class="section" aria-label="{{ __('Premium preview') }}">
 <h2>{{ __('See it before you decide') }}</h2>
 <div class="grid">

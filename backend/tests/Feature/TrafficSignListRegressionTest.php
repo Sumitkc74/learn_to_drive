@@ -25,7 +25,7 @@ class TrafficSignListRegressionTest extends TestCase
     public function test_traffic_sign_list_renders_with_seeded_signs(): void
     {
         $this->seed(RealContentSeeder::class);
-        $this->assertSame(15, TrafficSign::count());
+        $this->assertSame(99, TrafficSign::count());
         $sign = TrafficSign::latest('id')->firstOrFail();
 
         $this->get('/learn/library/traffic-sign')

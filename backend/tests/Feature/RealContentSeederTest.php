@@ -130,8 +130,8 @@ class RealContentSeederTest extends TestCase
         $this->seed(RealContentSeeder::class);
         $this->seed(RealContentSeeder::class);
 
-        $this->assertSame(15, TrafficSign::count(), 'Seeding twice must not duplicate signs.');
-        $this->assertSame(15, TrafficSign::whereHas('media')->count(), 'Every seeded sign must carry its diagram as media, or the signs list and flashcards stay empty.');
+        $this->assertSame(99, TrafficSign::count(), 'Seeding twice must not duplicate signs.');
+        $this->assertSame(99, TrafficSign::whereHas('media')->count(), 'Every seeded sign must carry its diagram as media, or the signs list and flashcards stay empty.');
         foreach (TrafficSign::all() as $sign) {
             $this->assertNotEmpty($sign->nepaliSignName, "Sign {$sign->name} must have a Nepali name for the Nepali UI.");
             $this->assertNotEmpty($sign->description);

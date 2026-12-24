@@ -14,8 +14,9 @@
 <div class="prose">{{ \App\Support\LearnerContent::text($item,'description') }}</div>
 @if(in_array($type,['question-bank','exam-information'])) @if($media=$item->getFirstMedia())<a class="button" href="{{ $media->getUrl() }}" target="_blank" rel="noopener">{{ __('Open PDF ↗') }}</a><p class="muted">{{ __('Use your browser’s PDF download button to save a copy.') }}</p>@else<p class="empty">{{ __('The document is currently unavailable.') }}</p>@endif @endif
 @if(app()->getLocale()==='en' && $type==='notice' && $item->nepaliDescription)<div class="prose" lang="ne">{{ $item->nepaliDescription }}</div>@endif
-@php($external=$type==='tutorial'?$item->videoLink:($type==='notice'?$item->link:null))
+@php($external=$type==='tutorial'?$item->videoLink:($type==='notice'?($item->link ?: $item->source_url):null))
 @if($external && in_array(strtolower(parse_url($external,PHP_URL_SCHEME) ?? ''),['https','http']))<a class="button" href="{{ $external }}" target="_blank" rel="noopener noreferrer">{{ $type==='tutorial'?__('Watch tutorial'):__('Open notice source') }} ↗</a>@endif
+@if($type==='notice' && $item->sourceLinkBroken())<p class="muted" role="status">{{ __('This source link may be broken. We last checked it on :date.', ['date' => $item->link_checked_at?->format('j M Y')]) }}</p>@endif
 @if($type==='notice' && $item->source_name)<p class="muted">{{ __('Source: :name', ['name' => $item->source_name]) }}</p>@endif
 </article>@if($type==='traffic-sign')@include('learner.sign-source')@endif @if($type==='question-bank')@include('learner.question-source')@endif<p><a href="{{ route('learn.report',[$type,$item->id]) }}">{{ __('Report a problem with this resource') }}</a></p>
 @if(!empty($related) && $related->isNotEmpty())

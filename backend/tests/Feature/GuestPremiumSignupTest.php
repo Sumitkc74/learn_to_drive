@@ -73,7 +73,9 @@ class GuestPremiumSignupTest extends TestCase {
     public function test_guest_points_to_payment_demo_after_creating_an_account(): void {
         config(['payments.manual.enabled'=>true,'payments.manual.demo'=>true]);
         $this->get(route('learn.premium'))->assertOk()
-            ->assertSee('You can simulate a payment after creating an account.')
+            // Dedupe: the tier card already says this once for guests.
+            ->assertSee('Try the Premium payment demo. No real money is required.')
+            ->assertDontSee('You can simulate a payment after creating an account.')
             ->assertDontSee('You can simulate a payment below.')
             ->assertDontSee('You can pay manually')
             ->assertDontSee('we will look into a refund');

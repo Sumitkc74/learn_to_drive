@@ -14,9 +14,23 @@ use Illuminate\Http\Request;
  * notices. No personal or signed-in data ever enters the pack, so
  * guests and signed-in learners get the same file and the service
  * worker may cache it safely.
+ *
+ * The pack carries a short content version (hash of the counts and
+ * latest content timestamps) and its generation date, shown both on
+ * the download page and inside the downloaded file, so a learner can
+ * tell an old pack from a current one. Quiz progress lives only in
+ * the downloaded file's browser storage and can be exported to a
+ * small JSON file and imported on another device — simple manual
+ * sync, no account and no server copy.
  */
 class OfflinePackController extends Controller
 {
+    /** Offline page with the current pack version/date/counts. */
+    public function page()
+    {
+        return view('learner.offline', ['packMeta' => $this->meta()]);
+    }
+
     public function json(Request $request)
     {
         return response()->json($this->pack())
@@ -33,23 +47,80 @@ class OfflinePackController extends Controller
             .'<meta name="viewport" content="width=device-width,initial-scale=1">'
             .'<title>'.e($title).'</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;line-height:1.5}'
             .'button{display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer}'
-            .'.ok{background:#e6f4ea}.bad{background:#fdecea}.card{border:1px solid #ddd;border-radius:12px;padding:16px;margin:16px 0}</style></head><body>'
-            .'<h1>'.e($title).'</h1><p>'.e($note).'</p><p id="meta"></p><div id="app"></div>'
+            .'.ok{background:#e6f4ea}.bad{background:#fdecea}.card{border:1px solid #ddd;border-radius:12px;padding:16px;margin:16px 0}'
+            .'.tools button{display:inline-block;width:auto;margin-right:8px}</style></head><body>'
+            .'<h1>'.e($title).'</h1><p>'.e($note).'</p><p id="meta"></p>'
+            .'<p class="tools"><button id="export" type="button">Export progress</button>'
+            .'<button id="import" type="button">Import progress</button>'
+            .'<button id="restart" type="button">Restart quiz</button>'
+            .'<input id="import-file" type="file" accept="application/json" hidden></p>'
+            .'<div id="app"></div><div id="signs"></div><div id="notices"></div>'
             .'<script>const PACK='.$json.';'
-            .'document.getElementById("meta").textContent=PACK.questions.length+" questions · "+PACK.signs.length+" traffic signs · "+PACK.notices.length+" notices · "+PACK.generated_at;'
-            .'let i=0,score=0;const app=document.getElementById("app");'
-            .'function show(){if(i>=PACK.questions.length){app.innerHTML="<div class=card><h2>Done</h2><p>Score: "+score+" / "+PACK.questions.length+"</p></div>";return;}'
-            .'const q=PACK.questions[i];app.innerHTML="<div class=card><p><strong>"+(i+1)+" / "+PACK.questions.length+"</strong> "+q.category+"</p><p>"+q.question+"</p>"'
-            .'+q.options.map((o,n)=>"<button data-n="+n+">"+o+"</button>").join("")+"<p id=why></p></div>";'
-            .'app.querySelectorAll("button").forEach(b=>b.onclick=()=>{const n=+b.dataset.n;const right="ABCD"[n]===q.correct;'
-            .'b.className=right?"ok":"bad";if(right)score++;document.getElementById("why").textContent=(right?"Correct. ":"Correct answer: "+q.correct+". ")+(q.explanation||"");'
-            .'setTimeout(()=>{i++;show();},1400);});}'
-            .'show();</script></body></html>';
+            .<<<'JS'
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("meta").textContent=PACK.questions.length+" questions · "+PACK.signs.length+" traffic signs · "+PACK.notices.length+" notices · Version "+PACK.version+" · Generated "+PACK.generated_at.slice(0,10);
+const KEY="ltd-offline-progress-"+PACK.version;
+let state={i:0,score:0,answered:{}};
+try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&typeof saved.i==="number")state=saved;}catch(e){}
+const app=document.getElementById("app");
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function show(){
+  if(state.i>=PACK.questions.length){app.innerHTML="<div class=card><h2>Done</h2><p>Score: "+state.score+" / "+PACK.questions.length+"</p></div>";return;}
+  const q=PACK.questions[state.i];
+  app.innerHTML="<div class=card><p><strong>"+(state.i+1)+" / "+PACK.questions.length+"</strong> "+esc(q.category)+"</p><p>"+esc(q.question)+"</p>"
+    +q.options.map((o,n)=>"<button data-n="+n+">"+esc(o)+"</button>").join("")+"<p id=why></p></div>";
+  app.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    const n=+b.dataset.n,right="ABCD"[n]===q.correct;
+    b.className=right?"ok":"bad";
+    if(!(state.i in state.answered)){state.answered[state.i]=n;if(right)state.score++;}
+    document.getElementById("why").textContent=(right?"Correct. ":"Correct answer: "+q.correct+". ")+(q.explanation||"");
+    state.i++;save();setTimeout(show,1400);
+  });
+}
+document.getElementById("restart").onclick=()=>{state={i:0,score:0,answered:{}};save();show();};
+document.getElementById("export").onclick=()=>{
+  const blob=new Blob([JSON.stringify({pack_version:PACK.version,exported_at:new Date().toISOString(),progress:state})],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="learn-to-drive-progress.json";a.click();URL.revokeObjectURL(a.href);
+};
+const file=document.getElementById("import-file");
+document.getElementById("import").onclick=()=>file.click();
+file.onchange=()=>{const f=file.files[0];if(!f)return;f.text().then(t=>{
+  try{const data=JSON.parse(t);const p=data.progress||data;
+    if(typeof p.i!=="number"||typeof p.score!=="number")throw new Error("bad");
+    state={i:Math.min(p.i,PACK.questions.length),score:p.score,answered:p.answered||{}};save();show();
+  }catch(e){alert("That file is not a Learn to Drive progress file.");}
+});};
+document.getElementById("signs").innerHTML="<h2>Traffic signs</h2>"+PACK.signs.map(s=>"<div class=card><strong>"+esc(s.name)+"</strong>"+(s.nepali_name?" · "+esc(s.nepali_name):"")+"<p>"+esc(s.description)+"</p></div>").join("");
+document.getElementById("notices").innerHTML="<h2>Notices</h2>"+PACK.notices.map(n=>"<div class=card><strong>"+esc(n.title)+"</strong><p>"+esc(n.description)+"</p></div>").join("");
+show();
+JS
+            .'</script></body></html>';
 
         return response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="learn-to-drive-offline-pack.html"',
         ]);
+    }
+
+    /** Cheap pack identity: counts + latest timestamps, no full load. */
+    private function meta(): array
+    {
+        $counts = [
+            'questions' => Question::where('status', 'Published')->count(),
+            'signs' => TrafficSign::count(),
+            'notices' => Notice::visibleToLearners()->count(),
+        ];
+        $latest = collect([
+            Question::where('status', 'Published')->max('updated_at'),
+            TrafficSign::max('updated_at'),
+            Notice::visibleToLearners()->max('updated_at'),
+        ])->filter()->max();
+
+        return $counts + [
+            'version' => substr(sha1(json_encode($counts).'|'.$latest), 0, 8),
+            'generated_at' => now('Asia/Kathmandu')->toIso8601String(),
+            'generated_date' => now('Asia/Kathmandu')->format('j M Y'),
+        ];
     }
 
     private function pack(): array
@@ -65,8 +136,8 @@ class OfflinePackController extends Controller
                 'licence_category' => $q->licence_category,
                 'explanation' => $q->explanation,
             ])->all();
-        $signs = TrafficSign::orderBy('name')->get(['name', 'nepaliSignName', 'description'])
-            ->map(fn ($s) => ['name' => $s->name, 'nepali_name' => $s->nepaliSignName, 'description' => $s->description])->all();
+        $signs = TrafficSign::orderBy('name')->get(['name', 'nepaliSignName', 'description', 'category'])
+            ->map(fn ($s) => ['name' => $s->name, 'nepali_name' => $s->nepaliSignName, 'description' => $s->description, 'category' => $s->category])->all();
         $notices = Notice::visibleToLearners()->orderByRaw('COALESCE(publish_at, created_at) DESC')->limit(50)
             ->get(['title', 'description', 'link', 'publish_at', 'created_at'])
             ->map(fn ($n) => [
@@ -74,8 +145,16 @@ class OfflinePackController extends Controller
                 'published_at' => ($n->publish_at ?? $n->created_at)?->toIso8601String(),
             ])->all();
 
+        $meta = $this->meta();
+
         return [
-            'generated_at' => now('Asia/Kathmandu')->toIso8601String(),
+            'version' => $meta['version'],
+            'generated_at' => $meta['generated_at'],
+            'counts' => [
+                'questions' => count($questions),
+                'signs' => count($signs),
+                'notices' => count($notices),
+            ],
             'questions' => $questions,
             'signs' => $signs,
             'notices' => $notices,

@@ -21,5 +21,6 @@ class TrafficSign extends Model implements HasMedia
         'nepaliSignName',
         'description',
         'image',
+        'category',
     ];
 }

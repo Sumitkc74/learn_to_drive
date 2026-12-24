@@ -27,7 +27,10 @@ class LibraryController extends \App\Http\Controllers\Controller {
                 $items=$query->where(fn($w)=>$w->where($field,'like','%'.$q.'%')
                     ->when(in_array('description',(new $class)->getFillable(),true),fn($w)=>$w->orWhere('description','like','%'.$q.'%'))
                     ->when(in_array('nepaliSignName',(new $class)->getFillable(),true),fn($w)=>$w->orWhere('nepaliSignName','like','%'.$q.'%'))
-                )->orderByRaw('CASE WHEN LOWER('.$field.') = LOWER(?) THEN 0 WHEN LOWER('.$field.') LIKE LOWER(?) THEN 1 ELSE 2 END',[$q,$q.'%'])->latest('id')->limit(10)->get();
+                // Quote the column through the grammar: camelCase fields
+                // (testNumber) fold to lowercase unquoted on PostgreSQL
+                // and 500. CAST keeps LOWER() valid on non-text columns.
+                )->orderByRaw('CASE WHEN LOWER(CAST('.$query->getQuery()->getGrammar()->wrap($field).' AS '.($query->getConnection()->getDriverName()==='pgsql'?'TEXT':'CHAR').')) = LOWER(?) THEN 0 WHEN LOWER(CAST('.$query->getQuery()->getGrammar()->wrap($field).' AS '.($query->getConnection()->getDriverName()==='pgsql'?'TEXT':'CHAR').')) LIKE LOWER(?) THEN 1 ELSE 2 END',[$q,$q.'%'])->latest('id')->limit(10)->get();
                 if($items->isNotEmpty()) $groups[$type]=['title'=>$title,'field'=>$field,'items'=>$items];
             }
         }

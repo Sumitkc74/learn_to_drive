@@ -10,20 +10,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Notice extends Model
 {
     use HasFactory, SoftDeletes, TracksCreator;
-
-    public const CATEGORIES = [
-        'distribution' => 'Licence distribution',
-        'examination' => 'Examination',
-        'guidelines' => 'Guidelines',
-        'general' => 'General announcements',
-    ];
-
-    // Existing notices have no category field. Classify from their bilingual titles.
-    public const CATEGORY_SQL = "CASE
-        WHEN LOWER(title) LIKE '%printed driving licen%' OR LOWER(title) LIKE '%distribution%' OR nepaliTitle LIKE '%वितरण%' THEN 'distribution'
-        WHEN LOWER(title) LIKE '%guideline%' OR nepaliTitle LIKE '%कार्यविधि%' OR nepaliTitle LIKE '%निर्देशिका%' THEN 'guidelines'
-        WHEN LOWER(title) LIKE '%exam%' OR LOWER(title) LIKE '%trial%' OR nepaliTitle LIKE '%परीक्षा%' THEN 'examination'
-        ELSE 'general' END";
     /**
      * The attributes that are mass assignable.
      *
@@ -41,6 +27,7 @@ class Notice extends Model
         'source_name',
         'source_url',
         'government_notice_import_id',
+        'category',
     ];
 
     protected static function booted(): void
@@ -56,6 +43,7 @@ class Notice extends Model
         'publish_at' => 'datetime',
         'expires_at' => 'datetime',
         'notified_at' => 'datetime',
+        'link_checked_at' => 'datetime',
     ];
 
     public function scopeVisibleToLearners($query)
@@ -64,6 +52,22 @@ class Notice extends Model
             ->where(fn ($builder) => $builder->whereNull('publish_at')->orWhere('publish_at', '<=', now()))
             ->where(fn ($builder) => $builder->whereNull('expires_at')->orWhere('expires_at', '>', now()));
     }
+
+    /** True when the weekly link check found the source link dead. */
+    public function sourceLinkBroken(): bool
+    {
+        return $this->link_status === 'dead';
+    }
+
+    // Notice categories (see the add_categories migration); the
+    // notices list and detail views label rows from this map.
+    public const CATEGORIES = [
+        'Exam' => 'Exam',
+        'Licence' => 'Licence',
+        'Renewal' => 'Renewal',
+        'Vehicle' => 'Vehicle',
+        'General' => 'General',
+    ];
 
     // Words that mark a notice as exam-related for the notifications bell.
     public const EXAM_KEYWORDS = ['exam', 'trial', 'license', 'licence', 'परीक्षा', 'लिखित', 'लाइसेन्स', 'अनुमतिपत्र'];

@@ -1,0 +1,101 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\DrivingSchool;
+use App\Models\Notice;
+use App\Models\Question;
+use App\Models\TrafficSign;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SchoolFilterOfflinePremiumTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function school(string $name, string $address, int $pricePaisa): void
+    {
+        DrivingSchool::create(['name' => $name, 'address' => $address,
+            'status' => 'Approved', 'booking_mode' => 'practice',
+            'package_14_price_paisa' => $pricePaisa]);
+    }
+
+    public function test_location_filter_groups_areas_under_city_and_price_is_one_fieldset(): void
+    {
+        $this->school('Alpha School', 'Chabahil, Kathmandu', 800000);
+        $this->school('Beta School', 'Baneshwor, Kathmandu', 1500000);
+        $this->school('Gamma School', 'Bagar, Pokhara', 1000000);
+
+        $response = $this->get(route('learn.schools'))->assertOk()
+            ->assertSee('<optgroup label="Kathmandu">', false)
+            ->assertSee('<optgroup label="Pokhara">', false)
+            ->assertSee('All of Kathmandu (2)')
+            ->assertSee('Chabahil (1)')
+            ->assertSee('<fieldset class="price-range">', false)
+            ->assertSee('14-day package price');
+
+        // Min and max live inside the same fieldset.
+        $html = $response->getContent();
+        $fieldset = substr($html, strpos($html, '<fieldset class="price-range">'));
+        $fieldset = substr($fieldset, 0, strpos($fieldset, '</fieldset>'));
+        $this->assertStringContainsString('name="min_price"', $fieldset);
+        $this->assertStringContainsString('name="max_price"', $fieldset);
+
+        // Whole-city and area filters both work.
+        $this->get(route('learn.schools', ['location' => 'Kathmandu']))
+            ->assertOk()->assertSee('Alpha School')->assertSee('Beta School')
+            ->assertDontSee('Gamma School');
+        $this->get(route('learn.schools', ['location' => 'Bagar']))
+            ->assertOk()->assertSee('Gamma School')->assertDontSee('Alpha School');
+        $this->get(route('learn.schools', ['min_price' => 10000, 'max_price' => 10000]))
+            ->assertOk()->assertSee('Gamma School')->assertDontSee('Alpha School')
+            ->assertDontSee('Beta School');
+    }
+
+    public function test_offline_pack_carries_version_date_and_progress_tools(): void
+    {
+        Question::create(['question' => 'Q?', 'option1' => 'a', 'option2' => 'b',
+            'option3' => 'c', 'option4' => 'd', 'correctOption' => 'A',
+            'category' => 'Traffic Rules', 'status' => 'Published']);
+        TrafficSign::create(['name' => 'Stop', 'nepaliSignName' => 'रोक्नुहोस्',
+            'description' => 'Stop.', 'image' => '', 'category' => 'Prohibitory']);
+        Notice::create(['title' => 'Notice one', 'description' => 'x', 'nepaliTitle' => 'x', 'nepaliDescription' => 'x', 'status' => 'Published']);
+
+        $json = $this->get(route('learn.offline-pack.json'))->assertOk()->json();
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{8}$/', $json['version']);
+        $this->assertNotEmpty($json['generated_at']);
+        $this->assertSame(['questions' => 1, 'signs' => 1, 'notices' => 1], $json['counts']);
+        $this->assertSame('Prohibitory', $json['signs'][0]['category']);
+
+        $this->get(route('learn.offline'))->assertOk()
+            ->assertSee('Pack version '.$json['version'])
+            ->assertSee('Generated');
+
+        $this->get(route('learn.offline-pack'))->assertOk()
+            ->assertSee('Export progress', false)
+            ->assertSee('Import progress', false)
+            ->assertSee('ltd-offline-progress-', false)
+            ->assertSee('Traffic signs', false)
+            ->assertSee('Notices', false);
+    }
+
+    public function test_premium_guest_sees_comparison_once(): void
+    {
+        $response = $this->get(route('learn.premium'))->assertOk()
+            ->assertSee('Start free. Grow with Premium.')
+            ->assertDontSee('compare-table', false);
+        // The Rs 500 price is stated once for guests (tier card),
+        // not repeated in a second paragraph.
+        $this->assertSame(1, substr_count($response->getContent(), 'Rs 500'));
+    }
+
+    public function test_demo_gallery_uses_existing_screenshots(): void
+    {
+        $this->get(route('learn.demo'))->assertOk()
+            ->assertSee('docs/screenshots/schools.jpg', false)
+            ->assertSee('docs/screenshots/library.jpg', false)
+            ->assertSee('docs/screenshots/notices.png', false)
+            ->assertSee('docs/screenshots/question-banks.jpg', false)
+            ->assertSee('docs/screenshots/tutorials.jpg', false);
+    }
+}

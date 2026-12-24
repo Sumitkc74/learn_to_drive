@@ -18,18 +18,30 @@
         <label class="directory-check"><input type="checkbox" name="available" value="1" @checked($availableOnly ?? false)> {{ __('Courses available') }}</label>
         <select name="location" aria-label="{{ __('Location') }}">
             <option value="">{{ __('Any location') }}</option>
-            @foreach($locations ?? [] as $loc)<option value="{{ $loc }}" @selected(($location ?? '') === $loc)>{{ $loc }}</option>@endforeach
+            @foreach($locationGroups ?? [] as $city => $group)
+            <optgroup label="{{ $city }}">
+                <option value="{{ $city }}" @selected(($location ?? '') === $city)>{{ __('All of :city (:count)', ['city' => $city, 'count' => $group['count']]) }}</option>
+                @foreach($group['areas'] as $area => $count)<option value="{{ $area }}" @selected(($location ?? '') === $area)>{{ $area }} ({{ $count }})</option>@endforeach
+            </optgroup>
+            @endforeach
         </select>
-        <select name="min_price" aria-label="{{ __('Minimum 14-day package price') }}">
-            <option value="">{{ __('Any minimum price') }}</option>
-            @foreach([8000,10000] as $price)<option value="{{ $price }}" @selected(($minPrice ?? null) === $price)>{{ __('14-day package from Rs :price', ['price' => number_format($price)]) }}</option>@endforeach
-        </select>
-        <select name="max_price" aria-label="{{ __('Maximum 14-day package price') }}">
-            <option value="">{{ __('Any package price') }}</option>
-            @foreach([8000,10000,15000] as $price)<option value="{{ $price }}" @selected(($maxPrice ?? null) === $price)>{{ __('14-day package up to Rs :price', ['price' => number_format($price)]) }}</option>@endforeach
-        </select>
+        <fieldset class="price-range">
+            <legend>{{ __('14-day package price') }}</legend>
+            <label>{{ __('From') }}
+                <select name="min_price" aria-label="{{ __('Minimum 14-day package price') }}">
+                    <option value="">{{ __('Any minimum price') }}</option>
+                    @foreach([8000,10000] as $price)<option value="{{ $price }}" @selected(($minPrice ?? null) === $price)>{{ __('Rs :price', ['price' => number_format($price)]) }}</option>@endforeach
+                </select>
+            </label>
+            <label>{{ __('Up to') }}
+                <select name="max_price" aria-label="{{ __('Maximum 14-day package price') }}">
+                    <option value="">{{ __('Any package price') }}</option>
+                    @foreach([8000,10000,15000] as $price)<option value="{{ $price }}" @selected(($maxPrice ?? null) === $price)>{{ __('Rs :price', ['price' => number_format($price)]) }}</option>@endforeach
+                </select>
+            </label>
+        </fieldset>
         <button class="directory-pill" type="submit">{{ __('Search') }}</button>
-        @if($search !== '' || ($transmission ?? null) || ($availableOnly ?? false))<a href="{{ route('learn.schools') }}">{{ __('Clear') }}</a>@endif
+        @if($search !== '' || ($transmission ?? null) || ($availableOnly ?? false) || ($location ?? '') !== '' || ($minPrice ?? null) || ($maxPrice ?? null))<a href="{{ route('learn.schools') }}">{{ __('Clear') }}</a>@endif
     </form>
     <div class="directory-toolbar directory-count">
         <strong>{{ trans_choice(':count driving school|:count driving schools', $schools->total()) }}</strong>

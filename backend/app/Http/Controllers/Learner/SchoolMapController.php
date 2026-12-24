@@ -62,10 +62,29 @@ class SchoolMapController extends Controller
         // public cache as the list instead of two fresh DB queries
         // on every visit. Course counts stay live: seats fill and
         // courses are added, and the cards must not lie about that.
-        $locations = \App\Support\PublicCache::remember('schools', 'locations',
+        // Location filter grouped by city: addresses are
+        // "Area, City" (sometimes "Area, City, District"), so the
+        // last part is the city/district and the first is the area.
+        // Each group offers the whole city plus its areas.
+        $locationGroups = \App\Support\PublicCache::remember('schools', 'location-groups',
             \App\Support\PublicCache::TTL_SCHOOLS,
-            fn () => DrivingSchool::where('status', 'Approved')->whereNotNull('address')
-                ->pluck('address')->map(fn ($a) => trim(explode(',', $a)[0]))->filter()->unique()->sort()->values());
+            function () {
+                $groups = [];
+                foreach (DrivingSchool::where('status', 'Approved')->whereNotNull('address')->pluck('address') as $address) {
+                    $parts = array_values(array_filter(array_map('trim', explode(',', $address))));
+                    if ($parts === []) continue;
+                    $city = preg_replace('/-\d+$/', '', end($parts));
+                    $area = preg_replace('/-\d+$/', '', $parts[0]);
+                    $groups[$city]['count'] = ($groups[$city]['count'] ?? 0) + 1;
+                    if ($area !== $city) $groups[$city]['areas'][$area] = ($groups[$city]['areas'][$area] ?? 0) + 1;
+                }
+                ksort($groups);
+                foreach ($groups as &$group) {
+                    $group['areas'] = $group['areas'] ?? [];
+                    ksort($group['areas']);
+                }
+                return $groups;
+            });
         $schoolIds = $schools->pluck('id')->all();
         $schoolStaff = \App\Support\PublicCache::remember('schools',
             'staff:'.md5(implode(',', $schoolIds)),
@@ -83,7 +102,7 @@ class SchoolMapController extends Controller
         $memberSchoolIds = $memberships->pluck('driving_school_id')->all();
         $enrollments = $memberships->where('role', 'Student')->keyBy('driving_school_id');
 
-        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'transmission', 'availableOnly', 'maxPrice', 'minPrice', 'location', 'locations', 'memberSchoolIds', 'enrollments', 'upcomingCourseCounts', 'schoolStaff'))
+        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'transmission', 'availableOnly', 'maxPrice', 'minPrice', 'location', 'locationGroups', 'memberSchoolIds', 'enrollments', 'upcomingCourseCounts', 'schoolStaff'))
             ->header('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 

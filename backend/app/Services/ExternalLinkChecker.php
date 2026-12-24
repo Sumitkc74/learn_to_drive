@@ -39,9 +39,22 @@ class ExternalLinkChecker
             $this->collect($this->checkTutorial($tutorial), $dead, $unknown);
         }
 
-        foreach (Notice::visibleToLearners()->whereNotNull('link')->where('link', '!=', '')->orderBy('id')->get() as $notice) {
+        foreach (Notice::visibleToLearners()
+            ->where(fn ($q) => $q->where(fn ($w) => $w->whereNotNull('link')->where('link', '!=', ''))
+                ->orWhere(fn ($w) => $w->whereNotNull('source_url')->where('source_url', '!=', '')))
+            ->orderBy('id')->get() as $notice) {
             $checked++;
-            $this->collect($this->checkNotice($notice), $dead, $unknown);
+            $result = $this->checkNotice($notice);
+            // Mark the notice itself, not just the admin report, so
+            // the learner page can warn about a dead source link.
+            // 'unknown' (unreachable) never marks a link broken.
+            if (\Illuminate\Support\Facades\Schema::hasColumn('notices', 'link_status')) {
+                $notice->forceFill([
+                    'link_status' => $result['status'],
+                    'link_checked_at' => now(),
+                ])->saveQuietly();
+            }
+            $this->collect($result, $dead, $unknown);
         }
 
         return [
@@ -84,9 +97,13 @@ class ExternalLinkChecker
     /** @return array{type: string, id: int, title: string, url: string, status: string, detail: string} */
     public function checkNotice(Notice $notice): array
     {
+        // The link learners actually click: 'link' first, then the
+        // imported source_url (same order as the notice page).
+        $url = (string) ($notice->link ?: $notice->source_url);
+
         return $this->checkUrl(
-            ['type' => 'notice', 'id' => $notice->id, 'title' => $notice->title, 'url' => (string) $notice->link],
-            (string) $notice->link
+            ['type' => 'notice', 'id' => $notice->id, 'title' => $notice->title, 'url' => $url],
+            $url
         );
     }
 

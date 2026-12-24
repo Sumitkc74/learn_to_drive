@@ -7,6 +7,9 @@ const checks = [
   ['/learn/driving-lessons?view=calendar', 'Agenda'],
   ['/learn/practice', 'mock exam'],
   ['/learn/library', 'Library'],
+  ['/learn/library-search?q=stop', 'Search resources'],
+  ['/learn/premium', 'Premium'],
+  ['/learn/offline', 'offline study pack'],
   ['/learn/demo', 'Open demo student'],
   ['/manifest.webmanifest', 'Learn to Drive'],
 ];

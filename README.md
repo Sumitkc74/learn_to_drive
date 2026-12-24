@@ -257,6 +257,8 @@ I used AI-assisted development tools to help draft and expand parts of Learn to 
 php scripts/smoke-school-directory.php
 ```
 
+The full post-deploy checklist (page checks, school directory, manual spot checks) is in [docs/post-deploy-smoke.md](docs/post-deploy-smoke.md).
+
 ## Documentation
 
 Feature and operational guides are available in [docs/](docs/). Open [learn-to-drive.code-workspace](learn-to-drive.code-workspace) in VS Code to work with the backend, mobile client, and documentation together.

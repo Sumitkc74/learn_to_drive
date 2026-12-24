@@ -66,7 +66,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 17;
+    public const VERSION = 18;
 
     public function run(): void
     {
@@ -129,12 +129,18 @@ class RealContentSeeder extends Seeder
         // above. The 'image' value follows the admin's own convention
         // (a placeholder string; the diagram is the media attachment),
         // and the media attach is idempotent.
-        foreach ($this->trafficSigns() as [$name, $nepaliName, $description, $svg]) {
+        foreach ($this->trafficSigns() as [$name, $nepaliName, $description, $svg, $category]) {
             $sign = TrafficSign::firstOrCreate(['name' => $name], [
                 'nepaliSignName' => $nepaliName,
                 'description' => $description,
                 'image' => 'demo',
+                'category' => $category,
             ]);
+            // Rows seeded before categories existed (or with a wrong
+            // one) get the library category filled in on this pass.
+            if ($sign->category !== $category) {
+                $sign->forceFill(['category' => $category])->save();
+            }
             $path = database_path('seeders/data/traffic-signs/'.$svg);
             if ($sign->getMedia()->isEmpty() && is_file($path)) {
                 $sign->addMedia($path)->preservingOriginal()->toMediaCollection();
@@ -453,8 +459,11 @@ class RealContentSeeder extends Seeder
                 $this->repairMedia($model, 'question-images', database_path('seeders/data/traffic-signs/'.$svg));
             }
         }
-        foreach ($this->trafficSigns() as [$name, $nepaliName, $description, $svg]) {
-            $sign = TrafficSign::where('name', $name)->first();
+        // One query for all 99 signs: this repair runs on every boot.
+        $signsByName = TrafficSign::whereIn('name', array_column($this->trafficSigns(), 0))
+            ->get()->keyBy('name');
+        foreach ($this->trafficSigns() as [$name, $nepaliName, $description, $svg, $category]) {
+            $sign = $signsByName->get($name);
             if ($sign) {
                 $this->repairMedia($sign, 'default', database_path('seeders/data/traffic-signs/'.$svg));
             }
@@ -949,7 +958,12 @@ class RealContentSeeder extends Seeder
     /** @return array<int, array{string, string, string, string}> */
     private function trafficSigns(): array
     {
-        // [English name, Nepali name, description, SVG diagram file].
+        // [English name, Nepali name, description, SVG diagram file, category].
+        // All 99 diagrams in the set are library records now (was 15):
+        // each added sign's meaning is the correct answer of the
+        // official DoTM pool question that uses that diagram
+        // (official-sign-images.json), and Custom_sign_* entries are
+        // the illustrative diagrams drawn for Learn to Drive.
         // Names and descriptions reuse the wordings already used for the
         // sign questions above; the Nepali names come from the Nepali
         // question texts and explanations, so no new vocabulary is
@@ -957,35 +971,203 @@ class RealContentSeeder extends Seeder
         // Roads signs (public domain, PD-Nepal).
         return [
             ['Stop and give way', 'रोक्नुहोस् र बाटो दिनुहोस्',
-                'The stop-and-give-way sign means a full stop at the line, then proceed only when the main road is clear.', 'Nepal_road_sign_A1.svg'],
+                'The stop-and-give-way sign means a full stop at the line, then proceed only when the main road is clear.', 'Nepal_road_sign_A1.svg', 'Prohibitory'],
             ['Give way', 'बाटो दिनुहोस्',
-                'Give way means the main road has priority; slow down and stop if traffic is coming.', 'Nepal_road_sign_A2.svg'],
+                'Give way means the main road has priority; slow down and stop if traffic is coming.', 'Nepal_road_sign_A2.svg', 'Prohibitory'],
             ['No entry', 'प्रवेश निषेध',
-                'No entry means do not drive into this road from the direction you are facing.', 'Nepal_road_sign_A3.svg'],
+                'No entry means do not drive into this road from the direction you are facing.', 'Nepal_road_sign_A3.svg', 'Prohibitory'],
             ['No parking', 'पार्किङ निषेध',
-                'The no-parking sign means you must not leave your vehicle parked here.', 'Nepal_road_sign_A14.svg'],
+                'The no-parking sign means you must not leave your vehicle parked here.', 'Nepal_road_sign_A14.svg', 'Prohibitory'],
             ['No stopping', 'रोक्न निषेध',
-                'No stopping is stricter than no parking: not even a brief stop to drop off or pick up is allowed.', 'Nepal_road_sign_A15.svg'],
+                'No stopping is stricter than no parking: not even a brief stop to drop off or pick up is allowed.', 'Nepal_road_sign_A15.svg', 'Prohibitory'],
             ['No overtaking', 'ओभरटेक निषेध',
-                'The no-overtaking sign means stay behind the vehicle ahead until past the restriction.', 'Nepal_road_sign_A16.svg'],
+                'The no-overtaking sign means stay behind the vehicle ahead until past the restriction.', 'Nepal_road_sign_A16.svg', 'Prohibitory'],
             ['No horn', 'हर्न निषेध',
-                'This sign marks a no-horn zone, used near hospitals, schools and similar places.', 'Nepal_road_sign_A21.svg'],
+                'This sign marks a no-horn zone, used near hospitals, schools and similar places.', 'Nepal_road_sign_A21.svg', 'Prohibitory'],
             ['Straight ahead only', 'सीधा मात्र',
-                'The straight-ahead-only sign requires you to continue straight through the junction.', 'Nepal_road_sign_A27.svg'],
+                'The straight-ahead-only sign requires you to continue straight through the junction.', 'Nepal_road_sign_A27.svg', 'Mandatory'],
             ['Mini-roundabout', 'सानो गोलचक्कर',
-                'At a mini-roundabout, circulate in the arrow direction and give way to traffic already on it, from the right.', 'Nepal_road_sign_A31.svg'],
+                'At a mini-roundabout, circulate in the arrow direction and give way to traffic already on it, from the right.', 'Nepal_road_sign_A31.svg', 'Mandatory'],
             ['One-way street', 'एकतर्फी सडक',
-                'A one-way sign means all traffic on this road travels the same way, in the direction shown.', 'Nepal_road_sign_A33.svg'],
+                'A one-way sign means all traffic on this road travels the same way, in the direction shown.', 'Nepal_road_sign_A33.svg', 'Mandatory'],
             ['Pedestrian crossing ahead', 'पैदलयात्री क्रसिङ अगाडि',
-                'This warning sign tells you a zebra crossing is ahead, so slow down and be ready to stop for pedestrians.', 'Nepal_road_sign_B23.svg'],
+                'This warning sign tells you a zebra crossing is ahead, so slow down and be ready to stop for pedestrians.', 'Nepal_road_sign_B23.svg', 'Warning'],
             ['Children ahead', 'बच्चाहरू अगाडि',
-                'The children-ahead sign warns of a school or play area nearby; slow down and watch for children.', 'Nepal_road_sign_B25.svg'],
+                'The children-ahead sign warns of a school or play area nearby; slow down and watch for children.', 'Nepal_road_sign_B25.svg', 'Warning'],
             ['Roadworks ahead', 'सडक निर्माण हुँदैछ',
-                'The roadworks sign warns of workers and machinery ahead; slow down and follow any temporary signs.', 'Nepal_road_sign_B38.svg'],
+                'The roadworks sign warns of workers and machinery ahead; slow down and follow any temporary signs.', 'Nepal_road_sign_B38.svg', 'Warning'],
             ['Parking', 'पार्किङ',
-                'The blue P sign marks a place where parking is allowed.', 'Nepal_road_sign_C3.svg'],
+                'The blue P sign marks a place where parking is allowed.', 'Nepal_road_sign_C3.svg', 'Information'],
             ['Filling station', 'पेट्रोल पम्प',
-                'This information sign tells you a filling station is nearby.', 'Nepal_road_sign_C5.svg'],
+                'This information sign tells you a filling station is nearby.', 'Nepal_road_sign_C5.svg', 'Information'],
+            ['Vehicles prohibited', 'सवारी साधन निषेध',
+                'No vehicles may enter this road.', 'Nepal_road_sign_A4.svg', 'Prohibitory'],
+            ['No trucks', 'ट्रक निषेध',
+                'Trucks are not allowed on this road.', 'Nepal_road_sign_A5.svg', 'Prohibitory'],
+            ['Animal-drawn carts prohibited', 'पशुले तान्ने गाडा निषेध',
+                'Animal-drawn carts are not allowed here.', 'Nepal_road_sign_A7.svg', 'Prohibitory'],
+            ['Vehicle length limit', 'सवारी लम्बाइ सीमा',
+                'Vehicles longer than the limit shown must not use this road.', 'Nepal_road_sign_A9.svg', 'Prohibitory'],
+            ['Vehicle height limit', 'सवारी उचाइ सीमा',
+                'Vehicles taller than the limit shown must not use this road.', 'Nepal_road_sign_A10.svg', 'Prohibitory'],
+            ['Vehicle width limit', 'सवारी चौडाइ सीमा',
+                'Vehicles wider than the limit shown must not use this road.', 'Nepal_road_sign_A11.svg', 'Prohibitory'],
+            ['Vehicle weight limit', 'सवारी तौल सीमा',
+                'Vehicles heavier than the limit shown must not use this road.', 'Nepal_road_sign_A12.svg', 'Prohibitory'],
+            ['Axle weight limit', 'एक्सल तौल सीमा',
+                'The weight on any one axle must not pass the limit shown.', 'Nepal_road_sign_A13.svg', 'Prohibitory'],
+            ['No right turn', 'दायाँ मोड निषेध',
+                'You must not turn right here.', 'Nepal_road_sign_A18.svg', 'Prohibitory'],
+            ['No left turn', 'बायाँ मोड निषेध',
+                'You must not turn left here.', 'Nepal_road_sign_A19.svg', 'Prohibitory'],
+            ['No U-turn', 'यू-टर्न निषेध',
+                'You must not turn around here.', 'Nepal_road_sign_A20.svg', 'Prohibitory'],
+            ['Maximum speed limit', 'अधिकतम गति सीमा',
+                'Do not drive faster than the speed shown.', 'Nepal_road_sign_A22-40.svg', 'Prohibitory'],
+            ['End of speed limit', 'गति सीमा समाप्त',
+                'The speed limit shown before no longer applies.', 'Nepal_road_sign_A23-40.svg', 'Information'],
+            ['Stop and go', 'रोक्नुहोस् र जानुहोस्',
+                'Stop, check the road is clear, then go.', 'Nepal_road_sign_A24.svg', 'Mandatory'],
+            ['Turn left', 'बायाँ मोड्नुहोस्',
+                'You must turn left here.', 'Nepal_road_sign_A28-L.svg', 'Mandatory'],
+            ['Turn right', 'दायाँ मोड्नुहोस्',
+                'You must turn right here.', 'Nepal_road_sign_A28-R.svg', 'Mandatory'],
+            ['Keep left', 'बायाँ राख्नुहोस्',
+                'Pass on the left side of the obstruction.', 'Nepal_road_sign_A29-L.svg', 'Mandatory'],
+            ['Turn left ahead', 'अगाडि बायाँ मोड्नुहोस्',
+                'Go ahead, then turn left.', 'Nepal_road_sign_A30-L.svg', 'Mandatory'],
+            ['Crossroad ahead', 'अगाडि चौरस्ता',
+                'Roads cross in all directions ahead. Slow down and look both ways.', 'Nepal_road_sign_B1.svg', 'Warning'],
+            ['Main road ahead', 'अगाडि मुख्य सडक',
+                'A main road joins ahead. Be ready to give way.', 'Nepal_road_sign_B2.svg', 'Warning'],
+            ['Right branch road', 'दायाँ शाखा सडक',
+                'A branch road joins from the right ahead.', 'Nepal_road_sign_B3-R.svg', 'Warning'],
+            ['T-junction ahead', 'अगाडि टी-जङ्सन',
+                'The road ends at a T-junction ahead; turn left or right.', 'Nepal_road_sign_B5.svg', 'Warning'],
+            ['Y-junction ahead', 'अगाडि वाई-जङ्सन',
+                'The road splits into two ahead.', 'Nepal_road_sign_B6.svg', 'Warning'],
+            ['Vehicles may come from the left', 'बायाँबाट सवारी आउन सक्छ',
+                'Watch for vehicles joining from the left.', 'Nepal_road_sign_B7.svg', 'Warning'],
+            ['Roundabout ahead', 'अगाडि गोलचक्कर',
+                'A roundabout is ahead. Give way to traffic already on it.', 'Nepal_road_sign_B9.svg', 'Warning'],
+            ['Left curve ahead', 'अगाडि बायाँ घुम्ती',
+                'The road curves left ahead. Slow down.', 'Nepal_road_sign_B10-L.svg', 'Warning'],
+            ['Double bend ahead', 'अगाडि दोहोरो घुम्ती',
+                'A double bend, first to the left, is ahead.', 'Nepal_road_sign_B12-L.svg', 'Warning'],
+            ['Sharp left turn ahead', 'अगाडि तीखो बायाँ मोड',
+                'A sharp left turn is ahead. Slow right down.', 'Nepal_road_sign_B13-L1.svg', 'Warning'],
+            ['Sharp right turn ahead', 'अगाडि तीखो दायाँ मोड',
+                'A sharp right turn is ahead. Slow right down.', 'Nepal_road_sign_B13-R1.svg', 'Warning'],
+            ['Road narrows ahead', 'अगाडि सडक साँघुरो',
+                'The road narrows from both sides ahead.', 'Nepal_road_sign_B14.svg', 'Warning'],
+            ['Road narrows from the right', 'दायाँबाट सडक साँघुरो',
+                'The road narrows from the right side ahead.', 'Nepal_road_sign_B15-R.svg', 'Warning'],
+            ['Traffic light ahead', 'अगाडि ट्राफिक बत्ती',
+                'Traffic lights are ahead. Be ready to stop.', 'Nepal_road_sign_B17.svg', 'Warning'],
+            ['Steep descent ahead', 'अगाडि ठाडो ओरालो',
+                'A steep downhill stretch is ahead. Use a low gear.', 'Nepal_road_sign_B18.svg', 'Warning'],
+            ['Steep ascent ahead', 'अगाडि ठाडो उकालो',
+                'A steep uphill stretch is ahead.', 'Nepal_road_sign_B19.svg', 'Warning'],
+            ['Height limit ahead', 'अगाडि उचाइ सीमा',
+                'A height limit applies ahead. Tall vehicles should check the limit.', 'Nepal_road_sign_B20.svg', 'Warning'],
+            ['Two-way traffic ahead', 'अगाडि दुईतर्फी ट्राफिक',
+                'Traffic travels both ways ahead. Keep left.', 'Nepal_road_sign_B21.svg', 'Warning'],
+            ['Oncoming traffic possible', 'विपरीत ट्राफिक आउन सक्छ',
+                'Oncoming vehicles may use your side of the road ahead.', 'Nepal_road_sign_B22.svg', 'Warning'],
+            ['Pedestrians ahead', 'अगाडि पैदलयात्री',
+                'Pedestrians may be on or crossing the road ahead.', 'Nepal_road_sign_B24.svg', 'Warning'],
+            ['Domestic animals ahead', 'अगाडि घरपालुवा जनावर',
+                'Domestic animals may be on the road ahead.', 'Nepal_road_sign_B26.svg', 'Warning'],
+            ['Wild animals ahead', 'अगाडि जङ्गली जनावर',
+                'Wild animals may cross near forest or wildlife areas ahead.', 'Nepal_road_sign_B27.svg', 'Warning'],
+            ['River bank ahead', 'अगाडि नदी किनार',
+                'The road runs beside a river bank ahead.', 'Nepal_road_sign_B28.svg', 'Warning'],
+            ['Raised road ahead', 'अगाडि उठेको सडक',
+                'A raised stretch of road is ahead. Slow down.', 'Nepal_road_sign_B31.svg', 'Warning'],
+            ['Low-flying aircraft ahead', 'अगाडि होचो उड्ने विमान',
+                'Aircraft may fly low over the road ahead.', 'Nepal_road_sign_B32.svg', 'Warning'],
+            ['Landslide area ahead', 'अगाडि पहिरो क्षेत्र',
+                'Landslides may block or damage the road ahead.', 'Nepal_road_sign_B33-L.svg', 'Warning'],
+            ['Sunken road ahead', 'अगाडि भासिएको सडक',
+                'A sunken or dipped stretch of road is ahead.', 'Nepal_road_sign_B34.svg', 'Warning'],
+            ['Narrow bridge ahead', 'अगाडि साँघुरो पुल',
+                'A narrow bridge is ahead. Give way if needed.', 'Nepal_road_sign_B35.svg', 'Warning'],
+            ['Danger ahead', 'अगाडि खतरा',
+                'General danger ahead. Slow down and take extra care.', 'Nepal_road_sign_B36.svg', 'Warning'],
+            ['Check post ahead', 'अगाडि चेक पोस्ट',
+                'A check post is ahead. Be ready to stop.', 'Nepal_road_sign_B37.svg', 'Warning'],
+            ['Unguarded railway crossing ahead', 'अगाडि गेट नभएको रेल क्रसिङ',
+                'A railway crossing without a gate is ahead. Stop, look and listen.', 'Nepal_road_sign_B40.svg', 'Warning'],
+            ['Road ends', 'सडक समाप्त',
+                'The road ends ahead.', 'Nepal_road_sign_C1.svg', 'Information'],
+            ['Zebra crossing', 'जेब्रा क्रसिङ',
+                'Pedestrians cross the road here. Give way to them.', 'Nepal_road_sign_C2.svg', 'Information'],
+            ['Overtaking zone', 'ओभरटेक क्षेत्र',
+                'Overtaking is allowed in this zone when it is safe.', 'Nepal_road_sign_C4.svg', 'Information'],
+            ['Workshop nearby', 'नजिकै वर्कसप',
+                'A vehicle workshop is nearby.', 'Nepal_road_sign_C6.svg', 'Information'],
+            ['Telephone nearby', 'नजिकै टेलिफोन',
+                'A telephone is available nearby.', 'Nepal_road_sign_C7.svg', 'Information'],
+            ['Lodging nearby', 'नजिकै बासस्थान',
+                'Lodging is available nearby.', 'Nepal_road_sign_C8.svg', 'Information'],
+            ['First aid nearby', 'नजिकै प्राथमिक उपचार',
+                'First aid is available nearby.', 'Nepal_road_sign_C9.svg', 'Information'],
+            ['Hospital nearby', 'नजिकै अस्पताल',
+                'A hospital is nearby. Drive quietly and carefully.', 'Nepal_road_sign_C10.svg', 'Information'],
+            ['Refreshments nearby', 'नजिकै खाजा-पानी',
+                'Tea and refreshments are available nearby.', 'Nepal_road_sign_C11.svg', 'Information'],
+            ['Picnic area', 'पिकनिक क्षेत्र',
+                'A picnic area is nearby.', 'Nepal_road_sign_C13.svg', 'Information'],
+            ['Pedestrian and bicycle path', 'पैदलयात्री र साइकल बाटो',
+                'This path is for pedestrians and bicycles.', 'Nepal_road_sign_C14-L.svg', 'Information'],
+            ['Pedestrian path', 'पैदलयात्री बाटो',
+                'This path is for pedestrians only.', 'Nepal_road_sign_C15-L.svg', 'Information'],
+            ['Bicycle path', 'साइकल बाटो',
+                'This path is for bicycles only.', 'Nepal_road_sign_C16-L.svg', 'Information'],
+            ['Bus stop', 'बस बिसौनी',
+                'Buses stop here. Watch for passengers crossing.', 'Nepal_road_sign_C17.svg', 'Information'],
+            ['One-way road', 'एकतर्फी सडक (जानकारी)',
+                'Traffic on this road travels one way only.', 'Nepal_road_sign_C19-L.svg', 'Information'],
+            ['All directions allowed', 'सबै दिशा जान पाइन्छ',
+                'You may turn left, turn right or go straight.', 'Custom_sign_all_directions.svg', 'Mandatory'],
+            ['Branch road ahead', 'अगाडि शाखा सडक',
+                'A branch road joins ahead of the intersection.', 'Custom_sign_branch_road.svg', 'Warning'],
+            ['Road centre lines', 'सडक बीचका रेखा',
+                'These lines mark the centre of the road.', 'Custom_sign_center_lines.svg', 'Information'],
+            ['Dense forest ahead', 'अगाडि बाक्लो जङ्गल',
+                'Dense forest is ahead; watch for animals and low light.', 'Custom_sign_dense_forest.svg', 'Warning'],
+            ['Destination sign', 'गन्तव्य चिन्ह',
+                'This sign shows the way to a destination.', 'Custom_sign_destination.svg', 'Information'],
+            ['Emergency use only', 'आपतकालीन प्रयोग मात्र',
+                'Use this only in an emergency, when absolutely necessary.', 'Custom_sign_emergency_only.svg', 'Prohibitory'],
+            ['Internet available', 'इन्टरनेट उपलब्ध',
+                'Internet access is available nearby.', 'Custom_sign_internet.svg', 'Information'],
+            ['No bicycles', 'साइकल निषेध',
+                'Bicycles are not allowed here.', 'Custom_sign_no_bicycles.svg', 'Prohibitory'],
+            ['Police nearby', 'नजिकै प्रहरी',
+                'A police post or station is nearby.', 'Custom_sign_police.svg', 'Information'],
+            ['Rest area', 'विश्राम क्षेत्र',
+                'A place to stop and rest is nearby.', 'Custom_sign_rest_area.svg', 'Information'],
+            ['Road cleaning ahead', 'अगाडि सडक सफाइ',
+                'Road cleaning is going on ahead. Slow down.', 'Custom_sign_road_cleaning.svg', 'Warning'],
+            ['Road edge lines', 'सडक किनारका रेखा',
+                'These lines mark the edge of the road.', 'Custom_sign_road_edge_lines.svg', 'Information'],
+            ['Safe area', 'सुरक्षित क्षेत्र',
+                'This marks a safe area to stop in.', 'Custom_sign_safe_area.svg', 'Information'],
+            ['Series of Y-junctions', 'वाई-जङ्सनहरूको शृङ्खला',
+                'Several Y-junctions follow one after another.', 'Custom_sign_series_y.svg', 'Warning'],
+            ['Stopping area', 'रोक्ने क्षेत्र',
+                'This marks an area where stopping is allowed.', 'Custom_sign_stopping_area.svg', 'Information'],
+            ['Turn sign', 'मोड चिन्ह',
+                'This sign marks a turn in the road.', 'Custom_sign_turn.svg', 'Warning'],
+            ['Turn around point', 'फर्कने ठाउँ',
+                'This marks a place where you may turn around.', 'Custom_sign_turn_around.svg', 'Information'],
+            ['Two-way road ends', 'दुईतर्फी सडक समाप्त',
+                'The two-way road ends ahead.', 'Custom_sign_twoway_ends.svg', 'Warning'],
+            ['Unpaved road ahead', 'अगाडि कच्ची सडक',
+                'The paved road ends and an unpaved road begins ahead.', 'Custom_sign_unpaved_road.svg', 'Warning'],
+            ['Vehicles may come from the right', 'दायाँबाट सवारी आउन सक्छ',
+                'Watch for vehicles joining from the right.', 'Custom_sign_vehicle_from_right.svg', 'Warning'],
         ];
     }
 

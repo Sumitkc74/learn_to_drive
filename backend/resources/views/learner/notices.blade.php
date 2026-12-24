@@ -58,7 +58,7 @@
             <span class="directory-icon">@include('learner.icon', ['icon' => 'document'])</span>
             <span><strong>{{ \App\Support\LearnerContent::text($item, 'title') }}</strong>
                 <span class="notice-summary">{{ \Illuminate\Support\Str::limit(strip_tags(\App\Support\LearnerContent::text($item, 'description')), 135) }}</span>
-                <small>{{ __(\App\Models\Notice::CATEGORIES[$item->category]) }}@if($item->source_name) &middot; {{ $item->source_name }}@endif</small>
+                <small>{{ __(\App\Models\Notice::CATEGORIES[$item->category] ?? 'General') }}@if($item->source_name) &middot; {{ $item->source_name }}@endif</small>
             </span>
             <span aria-hidden="true">&#8599;</span>
         </a>

@@ -5,7 +5,7 @@
     <a class="directory-back" href="{{ route('learn.library', 'notice') }}">&larr; {{ __('All notices') }}</a>
     <article class="notice-reading">
         <div class="directory-toolbar">
-            <span class="notice-category">{{ __(\App\Models\Notice::CATEGORIES[$item->category]) }}</span>
+            <span class="notice-category">{{ __(\App\Models\Notice::CATEGORIES[$item->category] ?? 'General') }}</span>
             <div class="directory-actions">
                 @auth
                     @php($bookmark = \App\Models\LearnerBookmark::where('user_id', auth()->id())->where('content_type', 'notice')->where('content_id', $item->id)->first())
@@ -38,6 +38,7 @@
                 <div class="notice-source-card">
                     <p><strong>{{ __('Original notice') }}</strong><br><span class="directory-muted">{{ parse_url($source, PHP_URL_HOST) }}</span></p>
                     <a class="button" href="{{ $source }}" target="_blank" rel="noopener noreferrer" title="{{ __('Open notice source') }}">{{ __('View official notice') }} &#8599;</a>
+                    @if($item->sourceLinkBroken())<p class="directory-muted" role="status">{{ __('This source link may be broken. We last checked it on :date.', ['date' => $item->link_checked_at?->format('j M Y')]) }}</p>@endif
                 </div>
                 @break
             @endif
