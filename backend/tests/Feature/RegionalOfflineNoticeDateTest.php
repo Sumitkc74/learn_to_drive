@@ -21,7 +21,7 @@ class RegionalOfflineNoticeDateTest extends TestCase
         $this->seed(DemoScenarioSeeder::class);
         $this->seed(DemoScenarioSeeder::class);
 
-        foreach (['Pokhara', 'Biratnagar', 'Bharatpur', 'Butwal', 'Dharan', 'Nepalgunj', 'Hetauda'] as $city) {
+        foreach (['Pokhara', 'Biratnagar', 'Bharatpur', 'Butwal', 'Dharan', 'Nepalgunj', 'Hetauda', 'Janakpur', 'Birgunj', 'Dhangadhi', 'Itahari', 'Damak', 'Surkhet', 'Dang', 'Banepa', 'Lalitpur', 'Bhaktapur', 'Palpa', 'Baglung', 'Birtamod'] as $city) {
             $this->assertTrue(
                 DrivingSchool::where('status', 'Approved')->where('address', 'like', '%'.$city.'%')->exists(),
                 "No approved school in {$city}");
@@ -82,5 +82,17 @@ class RegionalOfflineNoticeDateTest extends TestCase
             'nepaliTitle' => $import->title, 'nepaliDescription' => 'd', 'status' => 'Draft',
             'government_notice_import_id' => $import->id, 'publish_at' => $import->source_published_at]);
         $this->assertTrue($notice->publish_at->isSameDay(now()->subDays(30)));
+    }
+
+    public function test_offline_progress_sync_is_per_user(): void
+    {
+        $user = \App\Models\User::factory()->create();
+        $other = \App\Models\User::factory()->create();
+        $this->actingAs($user)->postJson(route('learn.offline-progress.save'),
+            ['progress' => ['answered' => [1 => 'A']]])->assertOk()->assertJson(['saved' => true]);
+        $this->actingAs($user)->getJson(route('learn.offline-progress.show'))
+            ->assertOk()->assertJsonPath('progress.answered.1', 'A');
+        $this->actingAs($other)->getJson(route('learn.offline-progress.show'))
+            ->assertOk()->assertJsonPath('progress', null);
     }
 }

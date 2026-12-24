@@ -140,6 +140,34 @@ class DemoScenarioSeeder extends Seeder
             ['MW Driving Institute', 'Karkando, Nepalgunj', '9868085700', 28.0500, 81.6200, 'Suresh Chaudhary', 'mw-nepalgunj', 'Maruti Baleno', 'BHE-1-CHA-5601', 'Manual', 'himalayan.jpg'],
             // Source: school Facebook page, Hetauda-8 Rajpani.
             ['Makawanpur Driving Institute', 'Hetauda-8, Rajpani, Hetauda', '9855077632', 27.4280, 85.0320, 'Kabita Koirala', 'makawanpur-hetauda', 'Kia Picanto', 'BA-3-CHA-5701', 'Automatic', 'manandhar.jpg'],
+            // Source: hamronepal.co Janakpur guide + school Facebook (phone), Bhanapura, Janakpur.
+            ['Janakpur Driving Center', 'Bhanapura Bus Stop, Ring Road, Janakpur', '9819882880', 26.7280, 85.9260, 'Rajesh Sah', 'janakpur-center', 'Suzuki Alto', 'JA-1-CHA-5801', 'Manual', 'valley-top.jpg'],
+            // Source: public listing opposite Narayani Licence Office, Birgunj.
+            ['Dahal Driving and Training Center', 'Opposite Narayani Licence Office, Birgunj', '9811889689', 27.028468, 84.893511, 'Sunita Dahal', 'dahal-birgunj', 'Hyundai i10', 'NA-1-CHA-5901', 'Manual', 'budhathoki.jpg'],
+            // Source: public listing, Utter Behadi-4, Dhangadhi.
+            ['Gayashwor Driving Center', 'Utter Behadi-4, Dhangadhi', '9868456525', 28.712365, 80.573706, 'Deepak Chaudhary', 'gayashwor-dhangadhi', 'Maruti Swift', 'SE-1-CHA-6001', 'Manual', 'kantipur.jpg'],
+            // Source: hamronepal.co Itahari guide (Google listing), Itahari-2 Bargachhi.
+            ['Khoku Chhintang Driving School', 'Taal-Talaiya Road, Bargachhi, Itahari', '9810462998', 26.694077, 87.276559, 'Mina Rai', 'khoku-itahari', 'Suzuki Wagon R', 'KO-3-CHA-6101', 'Automatic', 'himalayan.jpg'],
+            // Source: hamronepal.co Damak guide (Google listing), Kanchanjunga Tole, Damak-4.
+            ['Falgunanda Driving Training Center', 'Kanchanjunga Tole, Damak-4, Damak', '9817973636', 26.6600, 87.7000, 'Bikash Limbu', 'falgunanda-damak', 'Hyundai Santro', 'ME-1-CHA-6201', 'Manual', 'manandhar.jpg'],
+            // Source: school Instagram/Facebook, Birendranagar, Surkhet.
+            ['Karnali Motor Driving Center', 'Birendranagar, Surkhet', '9767495688', 28.6000, 81.6330, 'Suresh Shahi', 'karnali-surkhet', 'Suzuki Celerio', 'BHE-2-CHA-6301', 'Manual', 'valley-top.jpg'],
+            // Source: school Facebook page, Tulsipur-6 Gaider, Dang.
+            ['Buddha Driving Center', 'Tulsipur-6, Gaider, Dang', '9857824473', 28.1300, 82.3000, 'Anita KC', 'buddha-tulsipur', 'Maruti Baleno', 'RA-1-CHA-6401', 'Manual', 'budhathoki.jpg'],
+            // Source: school Facebook page, Shital Tole Dumergaun, Ghorahi.
+            ['Best Driving Center', 'Shital Tole, Dumergaun, Ghorahi, Dang', '9845307141', 28.056146, 82.482720, 'Prakash Oli', 'best-ghorahi', 'Kia Picanto', 'RA-2-CHA-6501', 'Automatic', 'kantipur.jpg'],
+            // Source: hamronepal.co Banepa guide (Google listing), Banepa.
+            ['Buda Mahakal Driving School', 'Banepa, Kavrepalanchok', '9851208059', 27.6300, 85.5200, 'Kabita Shrestha', 'buda-mahakal-banepa', 'Suzuki Alto', 'BA-4-CHA-6601', 'Manual', 'himalayan.jpg'],
+            // Source: school Facebook page, Ekantakuna, Lalitpur.
+            ['Suzuki Driving School', 'Ekantakuna, Lalitpur', '9801130375', 27.6660, 85.3100, 'Ramesh Maharjan', 'suzuki-lalitpur', 'Suzuki Alto', 'BA-5-CHA-6701', 'Manual', 'manandhar.jpg'],
+            // Source: public listing, Nala Road, Bhaktapur-9.
+            ['Khwopa Motor Driving Training Center', 'Nala Road, Bhaktapur', '9851044049', 27.673608, 85.440941, 'Sita Shrestha', 'khwopa-bhaktapur', 'Hyundai i10', 'BA-6-CHA-6801', 'Automatic', 'valley-top.jpg'],
+            // Source: nearif.com public listing, Tansen, Palpa.
+            ['Shree Kanyadevi Driving Trail Centre', 'Tansen, Palpa', '9860083993', 27.8670, 83.5500, 'Mina Thapa', 'kanyadevi-tansen', 'Maruti Swift', 'LU-2-CHA-6901', 'Manual', 'budhathoki.jpg'],
+            // Source: school Facebook page, Galkot, Baglung.
+            ['Galkot Driving School', 'Galkot, Baglung', '9840149137', 28.220031, 83.420645, 'Deepak KC', 'galkot-baglung', 'Suzuki Wagon R', 'GA-2-CHA-7001', 'Manual', 'kantipur.jpg'],
+            // Source: public listing, Birtamod, Jhapa.
+            ['Gadtoula Motor Driving School', 'Birtamod, Jhapa', '9852672830', 26.642661, 87.986600, 'Bikash Rai', 'gadtoula-birtamod', 'Hyundai Grand i10', 'ME-2-CHA-7101', 'Manual', 'himalayan.jpg'],
         ];
         $configuredPassword = config('demo.scenarios_password');
         foreach ($schools as [$name, $address, $phone, $lat, $lng, $instructorName, $slug, $car, $registration, $transmission, $image]) {

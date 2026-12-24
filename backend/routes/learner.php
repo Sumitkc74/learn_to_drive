@@ -43,6 +43,8 @@ Route::prefix('learn')->name('learn.')->group(function () {
     Route::get('offline',[\App\Http\Controllers\Learner\OfflinePackController::class,'page'])->name('offline');
     Route::get('offline-pack',[\App\Http\Controllers\Learner\OfflinePackController::class,'html'])->name('offline-pack');
     Route::get('offline-pack.json',[\App\Http\Controllers\Learner\OfflinePackController::class,'json'])->name('offline-pack.json');
+    Route::get('offline-progress',[\App\Http\Controllers\Learner\OfflinePackController::class,'progressShow'])->middleware('auth')->name('offline-progress.show');
+    Route::post('offline-progress',[\App\Http\Controllers\Learner\OfflinePackController::class,'progressSave'])->middleware(['auth','throttle:30,1'])->name('offline-progress.save');
     Route::view('library','learner.library-hub')->name('library.home');
     Route::get('library-search',[LibraryController::class,'search'])->name('library.search');
     Route::get('sign-flashcards',[LibraryController::class,'flashcards'])->name('flashcards');

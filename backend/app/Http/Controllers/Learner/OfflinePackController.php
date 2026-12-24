@@ -160,4 +160,27 @@ JS
             'notices' => $notices,
         ];
     }
+
+    /** Signed-in offline progress sync: load this user's saved progress. */
+    public function progressShow(Request $request)
+    {
+        $row = \Illuminate\Support\Facades\DB::table('user_offline_progress')
+            ->where('user_id', $request->user()->id)->first();
+        return response()->json(['progress' => $row ? json_decode($row->progress, true) : null,
+            'updated_at' => $row?->updated_at]);
+    }
+
+    /** Save offline progress JSON (small, validated, per-user only). */
+    public function progressSave(Request $request)
+    {
+        $data = $request->validate(['progress' => ['required', 'array', 'max:2000']]);
+        $encoded = json_encode($data['progress']);
+        if (strlen($encoded) > 65536) {
+            return response()->json(['message' => 'Progress is too large to sync.'], 422);
+        }
+        \Illuminate\Support\Facades\DB::table('user_offline_progress')->updateOrInsert(
+            ['user_id' => $request->user()->id],
+            ['progress' => $encoded, 'updated_at' => now(), 'created_at' => now()]);
+        return response()->json(['saved' => true]);
+    }
 }
