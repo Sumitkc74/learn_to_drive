@@ -23,7 +23,7 @@ class QuestionTranslationController extends Controller
         if (!$translator->ready()) {
             return response()->json(['message' => 'Configure a translation provider first.'], 422);
         }
-        set_time_limit(110);
+        if (!app()->environment('testing')) set_time_limit(110); // a test run must not inherit a 110s cap
         try {
             $text = $translator->translate($data['text'], $data['source_language'], $data['source_language'] === 'en' ? 'ne' : 'en');
         } catch (\App\Services\AiUsageLimitException $e) {

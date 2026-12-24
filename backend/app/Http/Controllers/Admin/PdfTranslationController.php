@@ -97,7 +97,7 @@ class PdfTranslationController extends Controller {
         return back()->with('success', 'Translation queued for retry.');
     }
     public function finish(Request $request, PdfTranslation $translation, ReviewedTranslationPdf $generator) {
-        set_time_limit(150);
+        if (!app()->environment('testing')) set_time_limit(150);
         $request->validate(['confirmed' => ['accepted']]);
         try {
             $run = DB::transaction(function () use ($translation) {
