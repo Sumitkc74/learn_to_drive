@@ -14,8 +14,16 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, xml, curl, zip, gd, intl, pdo_sqlite
+          extensions: mbstring, xml, curl, zip, gd, intl, pdo_sqlite, pcov
           ini-values: max_execution_time=0
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
-      - run: php -d memory_limit=512M vendor/bin/phpunit
+      - run: php -d memory_limit=512M vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml | tee coverage.txt
+      - name: Coverage summary
+        if: always()
+        run: grep -A2 "Summary:" coverage.txt >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: backend/coverage.xml
