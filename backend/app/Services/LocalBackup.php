@@ -266,6 +266,9 @@ class LocalBackup {
         if($disk->size($key)!==filesize($path)) { $disk->delete($key); throw new RuntimeException('Remote backup size mismatch.'); }
         $metadata=$this->root().'/'.$id.'.json';$info=json_decode(file_get_contents($metadata),true);
         $info['r2_key']=$key;$info['r2_uploaded_at']=now()->toIso8601String();file_put_contents($metadata,json_encode($info));
+        // Metadata rides along so the admin page can list R2 copies
+        // (status/verified/encrypted) after a deploy wipes local copies.
+        $disk->put('backups/'.$id.'.json',json_encode($info));
         $this->pruneRemote($disk,$keep);
         $this->pruneLocal($keep,$id);
         return $key;
@@ -282,9 +285,45 @@ class LocalBackup {
         }
     }
     private function pruneRemote($disk, int $keep): void {
-        $files=$disk->files('backups');
+        // Archives only: each backup also stores a .json metadata file,
+        // which must not consume a keep-N slot.
+        $files=array_values(array_filter($disk->files('backups'),fn($f)=>str_ends_with($f,'.zip') || str_ends_with($f,'.zip.age')));
         usort($files,fn($a,$b)=>$disk->lastModified($b)<=>$disk->lastModified($a));
-        foreach(array_slice($files,$keep) as $old) $disk->delete($old);
+        foreach(array_slice($files,$keep) as $old) {
+            $disk->delete($old);
+            $disk->delete('backups/'.preg_replace('/\.zip(\.age)?$/','.json',basename($old)));
+        }
+    }
+    /**
+     * Backup copies stored in the private R2 bucket, newest first.
+     * Local entries() only sees this container's disk, which every
+     * deploy wipes — R2 is the durable copy, so the admin page lists
+     * these too. Metadata .json (uploaded since Dec 2026) enriches a
+     * row when present; older archives list by name/size/date alone.
+     */
+    public function remoteEntries(): array {
+        if(!config('filesystems.disks.learning-content.bucket')) return [];
+        $disk=Storage::disk('learning-content');
+        $items=[];
+        foreach($disk->files('backups') as $file) {
+            if(!str_ends_with($file,'.zip') && !str_ends_with($file,'.zip.age')) continue;
+            $id=preg_replace('/\.zip(\.age)?$/','',basename($file));
+            $meta=null;
+            if($disk->exists('backups/'.$id.'.json')) {
+                $decoded=json_decode((string)$disk->get('backups/'.$id.'.json'),true);
+                if(is_array($decoded)) $meta=$decoded;
+            }
+            $items[]=[
+                'id'=>$id,'key'=>$file,'size'=>$disk->size($file),
+                'modified_at'=>date('c',$disk->lastModified($file)),
+                'created_at'=>$meta['created_at'] ?? date('c',$disk->lastModified($file)),
+                'status'=>$meta['status'] ?? 'Stored',
+                'verified_at'=>$meta['verified_at'] ?? null,
+                'encrypted'=>$meta['encrypted'] ?? (str_ends_with($file,'.age') ? 'age' : null),
+            ];
+        }
+        usort($items,fn($a,$b)=>strcmp($b['created_at'],$a['created_at']));
+        return $items;
     }
     private function archiveFile(array $info): string { return $info['archive'] ?? ($info['id'].'.zip'); }
     /**

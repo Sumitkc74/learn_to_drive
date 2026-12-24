@@ -35,9 +35,13 @@ class R2BackupTest extends TestCase {
         $entries=$service->entries();$this->assertCount(1,$entries);
         $info=$entries[0];$this->assertSame('Verified',$info['status']);
         $this->assertNotEmpty($info['r2_key'] ?? null);$this->assertNotEmpty($info['r2_uploaded_at'] ?? null);
-        $remote=Storage::disk('learning-content')->files('backups');$this->assertCount(1,$remote);
-        $this->assertSame($info['r2_key'],$remote[0]);
+        $remote=Storage::disk('learning-content')->files('backups');$this->assertCount(2,$remote);
+        $this->assertContains($info['r2_key'],$remote);
+        $this->assertContains('backups/'.$info['id'].'.json',$remote);
         $this->assertSame(hash_file('sha256',$service->root().'/'.$info['id'].'.zip'),hash('sha256',Storage::disk('learning-content')->get($info['r2_key'])));
+        config(['filesystems.disks.learning-content.bucket'=>'test-bucket']);
+        $listed=$service->remoteEntries();$this->assertCount(1,$listed);
+        $this->assertSame('Verified',$listed[0]['status']);$this->assertGreaterThan(0,$listed[0]['size']);
     }
     public function test_r2_backup_prunes_old_copies_and_never_rezips_them(): void {
         if(!class_exists(\ZipArchive::class)) $this->markTestSkipped('ZIP extension required.');
@@ -50,7 +54,7 @@ class R2BackupTest extends TestCase {
         touch($disk->path($old3),strtotime('2026-01-03 00:00:00'));
         $service=$this->backupService();$this->app->instance(\App\Services\LocalBackup::class,$service);
         $this->artisan('backup:r2',['--keep'=>2])->assertExitCode(0);
-        $remote=$disk->files('backups');$this->assertCount(2,$remote);
+        $remote=$disk->files('backups');$this->assertCount(3,$remote); // 2 archives kept + new metadata json
         $this->assertTrue($disk->missing($old1));$this->assertTrue($disk->missing($old2));
         $this->assertTrue($disk->exists($old3));
         $entries=$service->entries();$this->assertCount(1,$entries);
@@ -71,8 +75,8 @@ class R2BackupTest extends TestCase {
         $info=$entries[0];
         $this->assertSame('age',$info['encrypted'] ?? null);
         $this->assertStringEndsWith('.zip.age',$info['r2_key'] ?? '');
-        $remote=Storage::disk('learning-content')->files('backups');$this->assertCount(1,$remote);
-        $this->assertSame($info['r2_key'],$remote[0]);
+        $remote=Storage::disk('learning-content')->files('backups');$this->assertCount(2,$remote);
+        $this->assertContains($info['r2_key'],$remote);
         $this->assertStringStartsWith('age-encryption.org/v1',Storage::disk('learning-content')->get($info['r2_key']));
     }
 }

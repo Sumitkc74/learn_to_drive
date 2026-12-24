@@ -2,7 +2,16 @@
 namespace App\Http\Controllers\Admin;
 use Illuminate\Support\Facades\Log;
 class BackupController extends \App\Http\Controllers\Controller {
-    public function index(\App\Services\LocalBackup $backup){$backups=$backup->entries();return view('admin.workflow.backups',compact('backups'));}
+    public function index(\App\Services\LocalBackup $backup){
+        $backups=$backup->entries();
+        // R2 copies are the durable ones; local copies vanish on deploy.
+        // A storage outage must not 500 the page.
+        $remoteBackups=null;
+        try { $remoteBackups=$backup->remoteEntries(); }
+        catch(\Throwable $e){ Log::error('Admin backup R2 listing failed.',['exception'=>$e]); }
+        $remoteConfigured=(bool)config('filesystems.disks.learning-content.bucket');
+        return view('admin.workflow.backups',compact('backups','remoteBackups','remoteConfigured'));
+    }
     public function create(\App\Services\LocalBackup $backup){
         try {
             $info=$backup->create();
