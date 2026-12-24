@@ -27,16 +27,19 @@ class LearningContentStorage
     /** The learning-content disk, or null when it cannot be resolved. */
     public static function disk(): ?Filesystem
     {
-        // An empty bucket still resolves as a disk, then every call
-        // fails with a raw adapter error. Treat it as unconfigured.
-        if (! config('filesystems.disks.learning-content.bucket')) {
-            return null;
-        }
         try {
-            return Storage::disk('learning-content');
+            $disk = Storage::disk('learning-content');
         } catch (\Throwable) {
             return null;
         }
+        // An empty bucket still resolves as an S3 disk, then every call
+        // fails with a raw adapter error. Treat it as unconfigured.
+        // A faked/local adapter (tests) is fine without a bucket.
+        if ($disk->getAdapter() instanceof \League\Flysystem\AwsS3V3\AwsS3V3Adapter
+            && ! config('filesystems.disks.learning-content.bucket')) {
+            return null;
+        }
+        return $disk;
     }
 
     /** The learning-content disk, or a 503 with the fix-it message. */
