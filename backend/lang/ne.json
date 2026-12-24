@@ -1801,5 +1801,10 @@
   "Pack version :version · Generated :date · :questions questions, :signs traffic signs, :notices notices": "प्याक संस्करण :version · तयार मिति :date · :questions प्रश्न, :signs ट्राफिक चिन्ह, :notices सूचना",
   "Your quiz progress is saved in the downloaded file. Export it there and import it on another device to continue.": "तपाईंको क्विज प्रगति डाउनलोड गरिएको फाइलमा सुरक्षित हुन्छ। त्यहाँबाट निर्यात गरी अर्को उपकरणमा आयात गरेर जारी राख्नुहोस्।",
   "This source link may be broken. We last checked it on :date.": "यो स्रोत लिङ्क बिग्रिएको हुन सक्छ। हामीले अन्तिम पटक :date मा जाँचेका थियौं।",
-  "Transport notices": "यातायात सूचना"
+  "Transport notices": "यातायात सूचना",
+  "Turn on device notifications": "डिभाइस सूचना चालु गर्नुहोस्",
+  "Turn off device notifications": "डिभाइस सूचना बन्द गर्नुहोस्",
+  "Device notifications are on for this device.": "यस डिभाइसमा सूचना चालु छ।",
+  "Notifications are blocked in your browser settings.": "तपाईंको ब्राउजर सेटिङमा सूचना रोकिएको छ।",
+  "Get booking and reminder alerts on this device, even when the site is closed. You can turn this off any time.": "साइट बन्द हुँदा पनि यस डिभाइसमा बुकिङ र सम्झना सूचना पाउनुहोस्। तपाईं यसलाई जुनसुकै बेला बन्द गर्न सक्नुहुन्छ।"
 }

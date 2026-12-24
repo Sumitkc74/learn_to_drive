@@ -10,5 +10,10 @@ class SchoolNotifications {
     }
     public static function send(int $userId, string $message, ?string $kind = null, ?string $link = null): void {
         DB::table('school_notifications')->insert(['user_id'=>$userId,'message'=>self::truncate($message),'kind'=>$kind,'link'=>$link !== null ? mb_substr($link, 0, 255) : null,'created_at'=>now(),'updated_at'=>now()]);
+        // Also push to opted-in devices (booking, reminder, waitlist and
+        // every other notification). After commit so a rolled-back
+        // booking never pushes; no-op when VAPID keys are unset.
+        $push = fn () => WebPushSender::notifyUser($userId, $message, $link);
+        DB::transactionLevel() > 0 ? DB::afterCommit($push) : $push();
     }
 }

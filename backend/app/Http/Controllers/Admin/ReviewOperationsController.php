@@ -7,7 +7,7 @@ class ReviewOperationsController extends \App\Http\Controllers\Controller {
     public function index(Request $request) {
         $type=$request->query('type','learning'); abort_unless(isset(self::TYPES[$type]),404);
         $class=self::TYPES[$type]; $items=$class::where('status',$type==='notices'?'Published':'Pending')->orderBy('id')->paginate(25)->withQueryString();
-        $admins=\App\Models\User::where('role','Admin')->get(['id','name']);
+        $admins=\App\Models\User::notDemo()->where('role','Admin')->get(['id','name']);
         $screeningCounts=$type==='government' ? \App\Models\GovernmentNoticeImport::screeningCounts('Pending') : null;
         return view('admin.workflow.review',compact('type','items','admins','screeningCounts'));
     }
@@ -21,7 +21,7 @@ class ReviewOperationsController extends \App\Http\Controllers\Controller {
         // seed admin may do it. Everyone else can still claim items for
         // themselves and release their own assignments.
         if($action==='assign') abort_unless(auth()->user()->is_seed_admin,403,'Only the seed admin can assign items to other admins.');
-        if($action==='assign') abort_unless(\App\Models\User::where('role','Admin')->whereKey($data['admin_id'])->exists(),422);
+        if($action==='assign') abort_unless(\App\Models\User::notDemo()->where('role','Admin')->whereKey($data['admin_id'])->exists(),422);
         DB::transaction(function() use($data,$type,$action){
             $class=self::TYPES[$type]; $items=$class::whereIn('id',$data['ids'])->orderBy('id')->lockForUpdate()->get();
             abort_unless($items->count()===count($data['ids']),409,'An item is no longer available.');

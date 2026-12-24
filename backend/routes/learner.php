@@ -139,6 +139,8 @@ Route::prefix('learn')->name('learn.')->group(function () {
         Route::get('saved',[\App\Http\Controllers\Learner\BookmarkController::class,'index'])->name('saved');
         Route::get('notifications',[\App\Http\Controllers\Learner\NotificationController::class,'index'])->name('notifications');
         Route::get('notifications/{id}',[\App\Http\Controllers\Learner\NotificationController::class,'open'])->whereNumber('id')->name('notifications.open');
+        Route::post('push-subscriptions',[\App\Http\Controllers\Learner\PushSubscriptionController::class,'store'])->middleware('throttle:10,1')->name('push-subscriptions.store');
+        Route::delete('push-subscriptions',[\App\Http\Controllers\Learner\PushSubscriptionController::class,'destroy'])->middleware('throttle:10,1')->name('push-subscriptions.destroy');
         Route::post('notifications/read-all',[\App\Http\Controllers\Learner\NotificationController::class,'markAllRead'])->middleware('throttle:10,1')->name('notifications.read-all');
         Route::post('saved/{type}/{id}',[\App\Http\Controllers\Learner\BookmarkController::class,'store'])->whereNumber('id')->middleware('throttle:30,1')->name('saved.store');
         Route::delete('saved/{id}',[\App\Http\Controllers\Learner\BookmarkController::class,'destroy'])->whereNumber('id')->name('saved.destroy');

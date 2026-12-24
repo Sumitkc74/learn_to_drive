@@ -1,7 +1,7 @@
 // Network-first for pages. Only guest-safe public pages are cached for
 // offline use: a response is stored only when it shows no signed-in
 // markers, so personal HTML is never kept. Static assets cache-first.
-const CACHE = 'learn-to-drive-v2';
+const CACHE = 'learn-to-drive-v3';
 const STATIC = ['/css/learner.css', '/dist/img/logo.svg', '/learn/offline'];
 const CACHEABLE_PAGES = ['/learn/practice', '/learn/library', '/learn/sign-flashcards', '/learn/offline-pack.json'];
 self.addEventListener('install', event => {
@@ -36,4 +36,24 @@ self.addEventListener('fetch', event => {
       return response;
     })));
   }
+});
+
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(data.title || 'Learn to Drive', {
+    body: data.body || '',
+    icon: '/dist/img/logo.svg',
+    data: { url: data.url || '/learn/notifications' }
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/learn/notifications';
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const client of list) {
+      if ('focus' in client) { client.navigate(url); return client.focus(); }
+    }
+    return clients.openWindow(url);
+  }));
 });

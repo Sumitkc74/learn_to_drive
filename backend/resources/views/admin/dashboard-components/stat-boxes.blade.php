@@ -6,6 +6,8 @@
         ['fa-school', $operations['schools'], 'Driving schools', route('admin.schools.index')],
         ['fa-clock', $operations['schools_pending'], 'Pending schools', route('admin.schools.index', ['status' => 'Pending'])],
         ['fa-calendar-check', $operations['lesson_bookings'], 'Lesson bookings', route('admin.lesson-bookings.index')],
+        ['fa-eye', $users['demo'] ?? null, 'Demo accounts (not counted)', route('allUser', ['demo' => '1'])],
+        ['fa-money-bill-wave', isset($revenue['total_paisa']) && $revenue['total_paisa'] !== null ? 'Rs '.number_format($revenue['total_paisa'] / 100) : null, 'Revenue (real payments)', route('admin.premium-payments.index')],
     ] as [$icon, $value, $label, $url])
     <a href="{{ $url }}"><div class="ltd-stat-card"><div class="ltd-stat-card__icon"><i class="fas {{ $icon }}" aria-hidden="true"></i></div><div><div class="ltd-stat-card__value">{{ $value ?? '—' }}</div><div class="ltd-stat-card__label">{{ $label }}</div></div></div></a>
     @endforeach

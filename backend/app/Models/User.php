@@ -115,6 +115,12 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         return $this->getFirstMediaUrl() ?: asset('dist/img/avatar.png');
     }
 
+    /** Real accounts only: one-click demo admin/student accounts are for viewing, never counted as users. */
+    public function scopeNotDemo($query)
+    {
+        return $query->where(fn ($q) => $q->where('is_demo', false)->orWhereNull('is_demo'));
+    }
+
     /** Active non-admin users who currently have Premium access (same rule as hasPremium, minus Admin). */
     public function scopeWithPremiumAccess($query)
     {

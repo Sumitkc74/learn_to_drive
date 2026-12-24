@@ -27,7 +27,7 @@ class UserController extends Controller
     public function allUser(Request $request)
     {
         $users = AdminTable::paginate(
-            User::with('creator'),
+            User::with('creator')->when($request->query('demo') === '1', fn ($q) => $q->where('is_demo', true), fn ($q) => $q->notDemo()),
             $request,
             ['name', 'email', 'phoneNumber', 'role'],
             ['id', 'name', 'email', 'role', 'is_active', 'last_login_at', 'created_at'],

@@ -26,23 +26,24 @@ class AdminDataContext
         $start = now('Asia/Kathmandu')->startOfDay()->utc();
         $end = $start->copy()->addDay();
         $yesterday = $start->copy()->subDay();
-        $users = User::query();
-        $premium = User::withPremiumAccess();
+        $users = User::notDemo();
+        $premium = User::notDemo()->withPremiumAccess();
         $stats = [
             'read_at' => now('Asia/Kathmandu')->toIso8601String(), 'reporting_timezone' => 'Asia/Kathmandu',
             'today' => now('Asia/Kathmandu')->toDateString(),
-            'scope' => 'Current database, including demo accounts and records. Counts are not a claim about production-only data.',
+            'scope' => 'Current database. User counts exclude one-click demo accounts (reported separately as demo_accounts). Counts are not a claim about production-only data.',
             'users' => ['total' => (clone $users)->count(), 'active' => (clone $users)->where('is_active', true)->count(),
                 'added_today' => (clone $users)->where('created_at', '>=', $start)->where('created_at', '<', $end)->count(),
                 'added_yesterday' => (clone $users)->where('created_at', '>=', $yesterday)->where('created_at', '<', $start)->count(),
-                'by_role' => $this->counts(User::query(), 'role'),
+                'by_role' => $this->counts(User::notDemo(), 'role'),
+                'demo_accounts' => User::where('is_demo', true)->count(),
                 'premium_learners_with_access' => $premium->count(),
                 'premium_definition' => 'Active non-admin users with PremiumUser role OR premium_until in the future OR an active Student membership at an Approved school; role-granted access does not prove payment. Admins also have access but are excluded here.'],
             'content_totals' => [],
             'support_by_status' => $this->counts(SupportTicket::query(), 'status'),
             'schools_by_status' => $this->counts(DrivingSchool::query(), 'status'),
             'school_student_ranking' => $this->schoolStudentRanking(),
-            'lesson_bookings_by_status' => $this->counts(LessonBooking::query(), 'status'),
+            'lesson_bookings_by_status' => $this->counts(LessonBooking::whereHas('learner', fn ($q) => $q->notDemo()), 'status'),
         ];
         foreach (['questions'=>Question::class,'traffic_signs'=>TrafficSign::class,'tutorials'=>Tutorial::class,'question_banks'=>ExamPaper::class,'exam_information'=>ExamInformation::class,'vision_tests'=>VisionTest::class] as $key=>$class) {
             $stats['content_totals'][$key] = $class::count();
@@ -115,7 +116,7 @@ class AdminDataContext
     private function schoolStudentRanking(): array
     {
         $students = DB::table('school_memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')
-            ->where('m.role', 'Student')->select('m.driving_school_id')
+            ->where('m.role', 'Student')->where(fn ($q) => $q->where('u.is_demo', false)->orWhereNull('u.is_demo'))->select('m.driving_school_id')
             ->selectRaw('COUNT(DISTINCT m.user_id) AS students')
             ->selectRaw('COUNT(DISTINCT CASE WHEN u.is_active THEN m.user_id END) AS active_students')
             ->groupBy('m.driving_school_id');

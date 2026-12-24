@@ -24,6 +24,7 @@
     @endif
 
     @include('admin.dashboard-components.stat-boxes')
+    @include('admin.dashboard-components.revenue')
     @include('admin.dashboard-components.import-alerts')
     @include('admin.dashboard-components.link-check')
     @include('admin.dashboard-components.start-here')
