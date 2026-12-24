@@ -30,7 +30,7 @@ class OfficialPoolsTest extends TestCase
             // stay Draft and are not served (A/K 18, B 11). Malformed
             // extraction rows also stay Draft: A/K 1 duplicate-option
             // row, B 16 empty-question rows.
-            $draft = $category === 'A/K' ? 19 : 27;
+            $draft = $category === 'A/K' ? 19 : 17;
             $this->assertSame($draft, (clone $pool)->where('status', 'Draft')->count());
             $this->assertSame(500 - $draft, (clone $pool)->where('status', 'Published')->count());
         }

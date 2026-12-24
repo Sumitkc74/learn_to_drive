@@ -8609,7 +8609,7 @@
   "licence_category": "B",
   "number": 163,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "What is the weight limit of a large vehicle?",
   "options": [
    "More than 10 tons",
    "4 to 10 tons",
@@ -8622,7 +8622,7 @@
   "licence_category": "B",
   "number": 164,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "What is the weight limit of a medium vehicle?",
   "options": [
    "10 tons",
    "1 to 4 tons",
@@ -8700,7 +8700,7 @@
   "licence_category": "B",
   "number": 170,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "Within how much time does one have to pay the licence fee after passing the trial?",
   "options": [
    "Within 18 months",
    "Within 5 years",
@@ -8713,7 +8713,7 @@
   "licence_category": "B",
   "number": 171,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "How much fee does one have to pay for a duplicate copy of a driving licence?",
   "options": [
    "Rs. 200",
    "Rs. 500",
@@ -8765,7 +8765,7 @@
   "licence_category": "B",
   "number": 175,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "What is a road covering more than 250 kilometres called?",
   "options": [
    "Long-distance road",
    "Local road",
@@ -8791,7 +8791,7 @@
   "licence_category": "B",
   "number": 177,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "How long is the probation period of a driving licence?",
   "options": [
    "6 months",
    "1 year",
@@ -8830,12 +8830,12 @@
   "licence_category": "B",
   "number": 180,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "How long does a route permit remain valid once it is taken?",
   "options": [
    "4 months",
    "6 months",
    "3 months",
-   "1 year Within how many days must a road permit be renewed after it"
+   "1 year"
   ],
   "correct": "A"
  },
@@ -9077,7 +9077,7 @@
   "licence_category": "B",
   "number": 199,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "If a registration certificate is suspended, within how many days must it be submitted with the written order of the authorized officer?",
   "options": [
    "Within 7 days",
    "Within 15 days",
@@ -9272,7 +9272,7 @@
   "licence_category": "B",
   "number": 214,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "Which of the following categories is a tourist vehicle equivalent to?",
   "options": [
    "Public transport vehicle",
    "Private vehicle",
@@ -9285,12 +9285,12 @@
   "licence_category": "B",
   "number": 215,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "What is the specified seating capacity of a mini bus?",
   "options": [
    "Including driver, 15 to 25",
    "Including driver, 12 to 20",
    "Including driver, 10 to 22",
-   "Including driver, 24 At what age is a person no longer issued a driving license for"
+   "Including driver, 24"
   ],
   "correct": "A"
  },
