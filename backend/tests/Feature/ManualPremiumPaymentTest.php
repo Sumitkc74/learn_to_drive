@@ -43,7 +43,7 @@ class ManualPremiumPaymentTest extends TestCase {
             ->assertSee('coming soon')->assertSee('You can simulate a payment below.')->assertSee('Simulate a payment')
             ->assertDontSee('You can pay manually')->assertDontSee('Pay manually')->assertDontSee('we will look into a refund')
             ->assertSee('eSewa ID:')->assertSee('Demo only')
-            ->assertSee('Simulate a NPR 500.00 payment. Choose a method and enter sample details.')->assertDontSee('to one of these accounts')
+            ->assertSee('Simulate a Rs 500.00 payment. Choose a method and enter sample details.')->assertDontSee('to one of these accounts')
             ->assertSee('Submit demo payment')->assertDontSee('Submit manual payment')->assertSee('Pending admin review')
             ->assertDontSee('Pay with eSewa')->assertSee(route('learn.payments.manual'));
     }
@@ -57,14 +57,14 @@ class ManualPremiumPaymentTest extends TestCase {
     public function test_premium_page_shows_configured_price():void {
         $user=User::factory()->create(['is_active'=>true]);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
-            ->assertSee('Simulate a NPR 500.00 payment')->assertDontSee('The price is not available right now.');
+            ->assertSee('Simulate a Rs 500.00 payment')->assertDontSee('The price is not available right now.');
     }
     public function test_real_payment_copy_shown_when_demo_off():void {
         $user=User::factory()->create(['is_active'=>true]);
         config(['payments.manual.demo'=>false]);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
             ->assertSee('You can pay manually below.')->assertSee('Pay manually')
-            ->assertSee('Pay NPR 500.00 to one of these accounts, then submit your details below.')
+            ->assertSee('Pay Rs 500.00 to one of these accounts, then submit your details below.')
             ->assertSee('Submit manual payment')->assertSee('we will look into a refund')
             ->assertDontSee('Simulate a payment')->assertDontSee('sample details')->assertDontSee('Submit demo payment')
             ->assertDontSee('Demo only');

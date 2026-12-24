@@ -27,7 +27,7 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertSee('Create an account')
             ->assertSee('Request a manual upgrade after signup. Online checkout is coming soon.')
             ->assertSee('/learn/register?premium=1',false)
-            ->assertSee('499.00')
+            ->assertSee('Rs 499.00')
             ->assertDontSee('data-open-upgrade-dialog',false)
             ->assertDontSee('id="premium-upgrade"',false)
             ->assertDontSee('Upgrade to Premium')

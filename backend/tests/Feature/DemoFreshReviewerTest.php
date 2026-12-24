@@ -120,8 +120,8 @@ class DemoFreshReviewerTest extends TestCase
     public function test_demo_note_on_home_and_sign_in_only_when_scenarios_enabled(): void
     {
         config(['demo.scenarios_enabled' => true]);
-        $this->get(route('learn.home'))->assertOk()
-            ->assertSee('Reviewing the demo?')->assertSee('See bookable practice courses');
+        // Homepage reviewer note removed as redundant; sign-in keeps it.
+        $this->get(route('learn.home'))->assertOk()->assertDontSee('Reviewing the demo?');
         $this->get(route('learn.login'))->assertOk()
             ->assertSee('Reviewing the demo?')->assertSee('See bookable practice courses');
 

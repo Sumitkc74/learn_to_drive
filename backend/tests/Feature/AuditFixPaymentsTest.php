@@ -346,7 +346,7 @@ class AuditFixPaymentsTest extends TestCase
         // Rs 500.50 must not be rounded to Rs 501 or truncated to 500.
         $this->actingAs($user)->get(route('learn.premium'))
             ->assertOk()
-            ->assertSee('Simulate a NPR 500.50 payment')
+            ->assertSee('Simulate a Rs 500.50 payment')
             ->assertDontSee('Simulate a NPR 501 payment');
     }
 }

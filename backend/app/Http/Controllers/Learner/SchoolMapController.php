@@ -62,8 +62,10 @@ class SchoolMapController extends Controller
         // public cache as the list instead of two fresh DB queries
         // on every visit. Course counts stay live: seats fill and
         // courses are added, and the cards must not lie about that.
-        $locations = DrivingSchool::where('status', 'Approved')->whereNotNull('address')
-            ->pluck('address')->map(fn ($a) => trim(explode(',', $a)[0]))->filter()->unique()->sort()->values();
+        $locations = \App\Support\PublicCache::remember('schools', 'locations',
+            \App\Support\PublicCache::TTL_SCHOOLS,
+            fn () => DrivingSchool::where('status', 'Approved')->whereNotNull('address')
+                ->pluck('address')->map(fn ($a) => trim(explode(',', $a)[0]))->filter()->unique()->sort()->values());
         $schoolIds = $schools->pluck('id')->all();
         $schoolStaff = \App\Support\PublicCache::remember('schools',
             'staff:'.md5(implode(',', $schoolIds)),
