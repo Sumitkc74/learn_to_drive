@@ -1,5 +1,5 @@
 {
- "_source": "Nepal Department of Roads traffic sign diagrams via Wikimedia Commons (File:Nepal road sign <code>.svg), public domain (PD-Nepal), license verified per file via Commons API 2026-12-11. Key: licence_category:source_number in official-pools.json. Sign questions without an entry stay Draft.",
+ "_source": "Nepal Department of Roads traffic sign diagrams via Wikimedia Commons (File:Nepal road sign <code>.svg), public domain (PD-Nepal), license verified per file via Commons API 2026-12-11. Key: licence_category:source_number in official-pools.json. Sign questions without an entry stay Draft. Custom_sign_*.svg are illustrative diagrams drawn for Learn to Drive where no official DoR sign exists (25 questions).",
  "images": {
   "A/K:416": "Nepal_road_sign_C3.svg",
   "A/K:417": "Nepal_road_sign_B21.svg",
@@ -145,6 +145,31 @@
   "B:497": "Nepal_road_sign_B25.svg",
   "B:498": "Nepal_road_sign_B13-L1.svg",
   "B:499": "Nepal_road_sign_B27.svg",
-  "B:500": "Nepal_road_sign_B5.svg"
+  "B:500": "Nepal_road_sign_B5.svg",
+  "A/K:421": "Custom_sign_internet.svg",
+  "A/K:423": "Custom_sign_police.svg",
+  "A/K:429": "Custom_sign_no_bicycles.svg",
+  "A/K:432": "Custom_sign_rest_area.svg",
+  "A/K:433": "Custom_sign_emergency_only.svg",
+  "A/K:434": "Custom_sign_unpaved_road.svg",
+  "A/K:435": "Custom_sign_center_lines.svg",
+  "A/K:448": "Custom_sign_stopping_area.svg",
+  "A/K:450": "Custom_sign_all_directions.svg",
+  "A/K:451": "Custom_sign_turn_around.svg",
+  "A/K:462": "Custom_sign_destination.svg",
+  "A/K:464": "Custom_sign_safe_area.svg",
+  "A/K:491": "Custom_sign_dense_forest.svg",
+  "A/K:495": "Custom_sign_road_cleaning.svg",
+  "B:433": "Custom_sign_emergency_only.svg",
+  "B:434": "Custom_sign_road_edge_lines.svg",
+  "B:435": "Custom_sign_center_lines.svg",
+  "B:450": "Custom_sign_all_directions.svg",
+  "B:462": "Custom_sign_destination.svg",
+  "B:475": "Custom_sign_turn.svg",
+  "B:478": "Custom_sign_vehicle_from_right.svg",
+  "B:481": "Custom_sign_branch_road.svg",
+  "B:482": "Custom_sign_branch_road.svg",
+  "B:488": "Custom_sign_series_y.svg",
+  "B:489": "Custom_sign_twoway_ends.svg"
  }
 }

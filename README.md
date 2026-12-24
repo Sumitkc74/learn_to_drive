@@ -125,7 +125,12 @@ counts from Laravel query log in regression tests (detail page asserts
 <40 queries, guest detail 0). Dataset: 7 schools, 1,000 official-pool
 questions (500 A/K + 500 B), ~1,132 published practice questions.
 Latest CI: see the badge above / Actions tab (backend PHPUnit, 1,121
-tests). Question-data audit: `php scripts/audit-questions.php`.
+tests). Coverage: CI runs PHPUnit with PCOV (`--coverage-text`,
+`--coverage-clover=coverage.xml`, source = `backend/app` per
+`phpunit.xml`); the measured line-coverage % is printed in each CI
+run's summary and the Clover report is uploaded as the `coverage`
+artifact. No coverage % is claimed here until read from a CI run.
+Question-data audit: `php scripts/audit-questions.php`.
 
 Key trade-offs: Blade server-rendering over an SPA (SEO, low-end phones,
 one codebase for web + API); file cache over Redis (free hosting);

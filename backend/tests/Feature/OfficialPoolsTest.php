@@ -30,7 +30,7 @@ class OfficialPoolsTest extends TestCase
             // stay Draft and are not served (A/K 18, B 11). Malformed
             // extraction rows also stay Draft: A/K 1 duplicate-option
             // row, B 16 empty-question rows.
-            $draft = $category === 'A/K' ? 14 : 11;
+            $draft = 0; // all 170 sign questions have diagrams (25 custom illustrative)
             $this->assertSame($draft, (clone $pool)->where('status', 'Draft')->count());
             $this->assertSame(500 - $draft, (clone $pool)->where('status', 'Published')->count());
         }
@@ -84,7 +84,7 @@ class OfficialPoolsTest extends TestCase
         $matched = Question::where('source', 'dotm-2082-83')
             ->where('question', 'like', '%this traffic sign%')
             ->where('status', 'Published')->get();
-        $this->assertCount(145, $matched);
+        $this->assertCount(170, $matched);
         foreach ($matched as $question) {
             $this->assertNotEmpty($question->getMedia('question-images'), "Question {$question->licence_category}:{$question->source_number} published without a diagram.");
             $this->assertNotNull($question->image_url);
@@ -93,7 +93,7 @@ class OfficialPoolsTest extends TestCase
         $unmatched = Question::where('source', 'dotm-2082-83')
             ->where('question', 'like', '%this traffic sign%')
             ->where('status', 'Draft')->get();
-        $this->assertCount(25, $unmatched);
+        $this->assertCount(0, $unmatched);
         foreach ($unmatched as $question) {
             $this->assertEmpty($question->getMedia('question-images'));
         }

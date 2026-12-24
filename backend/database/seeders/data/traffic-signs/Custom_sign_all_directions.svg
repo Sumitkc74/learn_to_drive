@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Illustrative custom diagram drawn for Learn to Drive (no official DoR sign exists for this question). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="304" height="304" viewBox="0 0 304 304">
+<circle cx="152" cy="152" r="138" fill="#0b5fa5"/>
+<g stroke="#fff" stroke-width="24" fill="none"><path d="M152 238 V92 M152 168 L92 108 M152 168 L212 108"/></g><g fill="#fff"><path d="M152 52 l-30 46 h60Z"/><path d="M62 78 l52 6 -28 42Z"/><path d="M242 78 l-52 6 28 42Z"/></g>
+</svg>
