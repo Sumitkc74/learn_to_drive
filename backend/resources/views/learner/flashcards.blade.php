@@ -6,6 +6,7 @@
 @include('learner.sign-source')
 @forelse($signs as $sign)
 <article class="card flashcard">
+    <nav class="directory-chips" aria-label="{{ __('Sign category') }}"><a class="directory-pill" href="{{ route('learn.flashcards') }}" @if(empty($category)) aria-current="true" @endif>{{ __('All categories') }}</a>@foreach(['Mandatory','Prohibitory','Warning','Information'] as $cat)<a class="directory-pill" href="{{ route('learn.flashcards',['category'=>$cat]) }}" @if(($category ?? null)===$cat) aria-current="true" @endif>{{ __($cat) }}</a>@endforeach</nav>
     <span class="badge">{{ __('Card') }} {{ $signs->currentPage() }} / {{ number_format($total) }}</span> <a class="badge" href="{{ route('learn.flashcards',['shuffle'=>1]) }}">{{ __('Shuffle') }}</a>
     <img class="flashcard-image" src="{{ $sign->getFirstMedia()->getUrl() }}" alt="{{ __('Traffic sign to identify') }}" width="300" height="270" loading="eager" fetchpriority="high">
     <details class="flashcard-answer"><summary>{{ __('Reveal the answer') }}</summary><div><h2>{{ \App\Support\LearnerContent::text($sign,'name') }}</h2><p class="prose">{{ $sign->description }}</p><a href="{{ route('learn.detail',['traffic-sign',$sign->id]) }}">{{ __('View sign details →') }}</a></div></details>
@@ -26,22 +27,26 @@
   const id = box.dataset.flashcardMark;
   const summary = box.querySelector('[data-mark-summary]');
   const read = () => { try { return JSON.parse(localStorage.getItem('flashcardMarks') || '{}'); } catch { return {}; } };
+  const stateOf = v => typeof v === 'string' ? v : v?.state;
   const render = () => {
     const marks = read();
-    const known = Object.values(marks).filter(v => v === 'known').length;
-    const learning = Object.values(marks).filter(v => v === 'learning').length;
-    summary.textContent = known + learning ? known + ' known · ' + learning + ' still learning' : '';
-    box.querySelectorAll('[data-mark]').forEach(b => b.setAttribute('aria-pressed', marks[id] === b.dataset.mark ? 'true' : 'false'));
+    const known = Object.values(marks).filter(v => stateOf(v) === 'known').length;
+    const learning = Object.values(marks).filter(v => stateOf(v) === 'learning').length;
+    const due = Object.values(marks).filter(v => v && typeof v === 'object' && v.due <= Date.now()).length;
+    summary.textContent = known + learning ? known + ' known · ' + learning + ' still learning' + (due ? ' · ' + due + ' due for review' : '') : '';
+    box.querySelectorAll('[data-mark]').forEach(b => b.setAttribute('aria-pressed', stateOf(marks[id]) === b.dataset.mark ? 'true' : 'false'));
   };
   box.querySelectorAll('[data-mark]').forEach(button => button.addEventListener('click', () => {
     const marks = read();
-    marks[id] = button.dataset.mark;
+    const prev = marks[id] && typeof marks[id] === 'object' ? marks[id] : { interval: 1 };
+    const interval = button.dataset.mark === 'known' ? Math.min(30, (prev.interval || 1) * 2) : 1;
+    marks[id] = { state: button.dataset.mark, interval, due: Date.now() + interval * 86400000 };
     try { localStorage.setItem('flashcardMarks', JSON.stringify(marks)); } catch {}
     render();
   }));
   render();
   const revise = document.querySelector('[data-revise-learning]');
-  const learningIds = Object.entries(read()).filter(([,v]) => v === 'learning').map(([k]) => k);
+  const learningIds = Object.entries(read()).filter(([,v]) => (typeof v === 'string' ? v : v?.state) === 'learning' || (v && typeof v === 'object' && v.due <= Date.now())).map(([k]) => k);
   if (revise && learningIds.length && !new URLSearchParams(location.search).has('ids')) {
     revise.href = location.pathname + '?ids=' + learningIds.join(',');
     revise.hidden = false;
@@ -49,8 +54,9 @@
   const summaryEl = document.querySelector('[data-flashcard-summary]');
   if (summaryEl) {
     const marks = read();
-    const known = Object.values(marks).filter(v => v === 'known').length;
-    const learning = Object.values(marks).filter(v => v === 'learning').length;
+    const known = Object.values(marks).filter(v => stateOf(v) === 'known').length;
+    const learning = Object.values(marks).filter(v => stateOf(v) === 'learning').length;
+    const due = Object.values(marks).filter(v => v && typeof v === 'object' && v.due <= Date.now()).length;
     if (known + learning) summaryEl.textContent += ' ' + known + ' known · ' + learning + ' still learning.';
   }
 })();

@@ -24,6 +24,18 @@
 
 <section class="section"><div class="card"><h2>{{ __('Practice mode, honestly labelled') }}</h2><p>{{ __('School details are real; bookings and payments in practice mode are simulated and do not contact a school or reserve a seat. Premium is Rs 500 one-time, lifetime, with manual payment until gateway keys are configured.') }}</p>
 <div class="actions"><a class="button" href="{{ route('learn.lessons') }}">{{ __('See bookable practice courses') }}</a><a class="button secondary" href="{{ route('learn.premium') }}">{{ __('Guest, free and Premium compared') }}</a></div></div></section>
+<section class="section"><h2>{{ __('Inside the app') }}</h2>
+<div class="grid">
+<article class="card"><img src="https://raw.githubusercontent.com/Sumitkc74/learn_to_drive/master/docs/screenshots/home.jpg" alt="{{ __('Homepage') }}" loading="lazy" style="width:100%;border-radius:9px"><p>{{ __('Homepage') }}</p></article>
+<article class="card"><img src="https://raw.githubusercontent.com/Sumitkc74/learn_to_drive/master/docs/screenshots/practice.jpg" alt="{{ __('Practice session') }}" loading="lazy" style="width:100%;border-radius:9px"><p>{{ __('Practice session') }}</p></article>
+<article class="card"><img src="https://raw.githubusercontent.com/Sumitkc74/learn_to_drive/master/docs/screenshots/flashcards.jpg" alt="{{ __('Traffic sign flashcards') }}" loading="lazy" style="width:100%;border-radius:9px"><p>{{ __('Traffic sign flashcards') }}</p></article>
+</div></section>
+<section class="section"><h2>{{ __('Explore without registering') }}</h2>
+<p>{{ __('One click creates your own isolated demo account. Demo data never affects real users, and the demo admin is read-only.') }}</p>
+<div class="actions">
+<form method="post" action="{{ route('learn.demo-login.student') }}">@csrf<button class="button">{{ __('Open demo student account') }}</button></form>
+<form method="post" action="{{ route('learn.demo-login.admin') }}">@csrf<button class="button secondary">{{ __('Open read-only demo admin') }}</button></form>
+</div></section>
 <section class="section"><h2>{{ __('Measured, not promised') }}</h2>
 <div class="grid">
 <article class="card"><h3>0.57–0.88s</h3><p>{{ __('Schools page server response, down from about 4.6s after fixing a media N+1.') }}</p></article>

@@ -18,7 +18,11 @@
         <label>{{ __('Content language') }}<select name="language"><option value="">{{ __('All languages') }}</option>@foreach(['English','Nepali'] as $language)<option value="{{ $language }}" @selected(request('language')===$language)>{{ __($language) }}</option>@endforeach</select></label>
     @endif
     @if($type==='notice')
+        <label>{{ __('Category') }}<select name="category"><option value="">{{ __('All categories') }}</option>@foreach(['Exam','Licence','Renewal','Vehicle','General'] as $cat)<option value="{{ $cat }}" @selected(request('category')===$cat)>{{ __($cat) }}</option>@endforeach</select></label>
         <label>{{ __('Published') }}<select name="period"><option value="">{{ __('Any time') }}</option><option value="30d" @selected(request('period')==='30d')>{{ __('Last 30 days') }}</option><option value="year" @selected(request('period')==='year')>{{ __('This year') }}</option></select></label>
+    @endif
+    @if($type==='traffic-sign')
+        <label>{{ __('Category') }}<select name="category"><option value="">{{ __('All categories') }}</option>@foreach(['Mandatory','Prohibitory','Warning','Information'] as $cat)<option value="{{ $cat }}" @selected(request('category')===$cat)>{{ __($cat) }}</option>@endforeach</select></label>
     @endif
     <button class="button">{{ __('Search') }}</button>
     <a href="{{ route('learn.library',$type) }}">{{ __('Clear') }}</a>

@@ -35,6 +35,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'profileImage',
         'phone_verified_at',
         'must_change_password',
+        'is_demo',
     ];
 
     /**

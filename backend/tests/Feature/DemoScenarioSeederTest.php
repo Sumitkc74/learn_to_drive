@@ -239,7 +239,7 @@ class DemoScenarioSeederTest extends TestCase
         // Cards show the photo (not the fallback icon) and the page
         // says plainly that details and bookings are not real.
         $this->get(route('learn.schools'))->assertOk()
-            ->assertSee('Practice demo — school details and bookings here are not real.')
+            ->assertSee('Real school details. Practice bookings are simulated and no real seat is reserved.')
             ->assertSee('kantipur.jpg')->assertSee('budhathoki.jpg');
     }
 

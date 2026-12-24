@@ -34,20 +34,22 @@ class LibraryController extends \App\Http\Controllers\Controller {
         return view('learner.library-search',compact('q','groups'));
     }
     public function flashcards(\Illuminate\Http\Request $request){
+        $category=in_array($request->query('category'),['Mandatory','Prohibitory','Warning','Information'],true)?$request->query('category'):null;
         $ids=collect(explode(',',(string)$request->query('ids','')))->map(fn($i)=>(int)$i)->filter()->take(50)->values();
-        $total=TrafficSign::whereHas('media')->when($ids->isNotEmpty(),fn($q)=>$q->whereIn('id',$ids))->count();
+        $total=TrafficSign::whereHas('media')->when($ids->isNotEmpty(),fn($q)=>$q->whereIn('id',$ids))->when($category,fn($q)=>$q->where('category',$category))->count();
         if($request->boolean('shuffle') && $total>1){
             return redirect()->route('learn.flashcards',['page'=>random_int(1,$total)]);
         }
-        $signs=TrafficSign::with('media')->whereHas('media')->when($ids->isNotEmpty(),fn($q)=>$q->whereIn('id',$ids))->orderBy('id')->simplePaginate(1)->withPath(route('learn.flashcards',[],false));
-        return view('learner.flashcards',compact('signs','total','ids'));
+        $signs=TrafficSign::with('media')->whereHas('media')->when($ids->isNotEmpty(),fn($q)=>$q->whereIn('id',$ids))->when($category,fn($q)=>$q->where('category',$category))->orderBy('id')->simplePaginate(1)->withPath(route('learn.flashcards',[],false));
+        return view('learner.flashcards',compact('signs','total','ids','category'));
     }
     public function index(Request $request,string $type){
         abort_unless(isset(self::TYPES[$type]),404);[$class,$title,$field,$intro]=self::TYPES[$type];
-        $data=$request->validate(['q'=>['nullable','string','max:100'],'language'=>['nullable','in:English,Nepali'],'period'=>['nullable','in:30d,year']]);
+        $data=$request->validate(['q'=>['nullable','string','max:100'],'language'=>['nullable','in:English,Nepali'],'period'=>['nullable','in:30d,year'],'category'=>['nullable','in:Exam,Licence,Renewal,Vehicle,General,Mandatory,Prohibitory,Warning,Information']]);
         $query=$class::query();if($type==='notice') $query->visibleToLearners();else $query->with('media');
         if(!empty($data['q'])) $query->where($field,'like','%'.$data['q'].'%');
         if(in_array($type,['question-bank','exam-information']) && !empty($data['language'])) $query->where('language',$data['language']);
+        if($type==='traffic-sign' && !empty($data['category'])) $query->where('category',$data['category']);
         if($type==='question-bank'){
             // Full collections first, then the topic splits, newest first
             // within each group. The full collections are the ones whose
@@ -59,12 +61,13 @@ class LibraryController extends \App\Http\Controllers\Controller {
         }
         if($type==='notice'){
             if(($data['period'] ?? null)==='30d') $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->subDays(30)]);
+            if(!empty($data['category'])) $query->where('category',$data['category']);
             if(($data['period'] ?? null)==='year') $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->startOfYear()]);
             $query->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id');
         }
         else $query->latest('id');
         $items=$type==='notice'
-            ? \App\Support\PublicCache::remember('notices','list:'.md5(($data['q'] ?? '').'|'.($data['period'] ?? '').'|'.max(1,(int)$request->query('page',1))),\App\Support\PublicCache::TTL_NOTICES,fn()=>clone $query->paginate(25)->withQueryString())
+            ? \App\Support\PublicCache::remember('notices','list:'.md5(($data['q'] ?? '').'|'.($data['period'] ?? '').'|'.($data['category'] ?? '').'|'.max(1,(int)$request->query('page',1))),\App\Support\PublicCache::TTL_NOTICES,fn()=>clone $query->paginate(25)->withQueryString())
             : $query->paginate(12)->withQueryString();
         return view('learner.library',compact('type','title','field','intro','items'));
     }

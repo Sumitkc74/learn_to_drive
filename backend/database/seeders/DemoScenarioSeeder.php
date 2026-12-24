@@ -98,6 +98,7 @@ class DemoScenarioSeeder extends Seeder
 
             $this->resetPrivateProposal($school, $vehicle, $accounts['instructor'], $accounts['proposal']);
             $this->ensureSchoolStaff();
+            $this->ensurePracticeCourses();
             $this->ensureSchoolImages();
             $this->ensureSchoolLocations();
             $this->ensureSchoolGallery();
@@ -385,6 +386,37 @@ class DemoScenarioSeeder extends Seeder
             ->where(fn ($q) => $q->where('scenario_key', $key)
                 ->orWhereIn('meeting_point', self::OLD_MARKERS[$key]))
             ->orderBy('id')->get();
+    }
+
+    /**
+     * One upcoming practice course per approved school that has a car,
+     * so comparison/filter/booking demos are not empty. Practice mode
+     * only: bookings are simulated and reserve no real seat. Idempotent
+     * by scenario_key; a booked/past slot rolls to a fresh date.
+     */
+    private function ensurePracticeCourses(): void
+    {
+        foreach (DrivingSchool::where('status', 'Approved')->get() as $school) {
+            $vehicle = LessonVehicle::where('driving_school_id', $school->id)
+                ->whereNotNull('instructor_id')->where('registration', '!=', 'DEMO-SCENARIO-1')->orderBy('id')->first();
+            if (!$vehicle) continue;
+            $lesson = DrivingLesson::where('lesson_vehicle_id', $vehicle->id)
+                ->where('scenario_key', 'practice-course')->first()
+                ?? new DrivingLesson(['lesson_vehicle_id' => $vehicle->id]);
+            if (!$lesson->exists || $lesson->starts_at->lte(now()->addHours(48))
+                || $lesson->bookings()->where('status', 'Booked')->exists()) {
+                $start = now('Asia/Kathmandu')->addDays(3 + ($school->id % 7))->setTime(9, 0)->second(0)->utc();
+                $lesson->starts_at = $start;
+                $lesson->ends_at = $start->copy()->addHour();
+            }
+            $lesson->forceFill([
+                'ends_at' => $lesson->starts_at->copy()->addHour(),
+                'price_npr' => 1000,
+                'meeting_point' => $school->address ?: self::MEETING_POINT,
+                'cancelled' => false,
+                'scenario_key' => 'practice-course',
+            ])->save();
+        }
     }
 
     private function lesson(LessonVehicle $vehicle, string $key, int $daysAhead): DrivingLesson

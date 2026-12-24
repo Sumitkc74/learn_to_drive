@@ -38,6 +38,8 @@ Route::prefix('learn')->name('learn.')->group(function () {
     Route::get('reset-password/{token}',[\App\Http\Controllers\Learner\EmailSecurityController::class,'resetForm'])->name('password.reset');
     Route::post('reset-password',[\App\Http\Controllers\Learner\EmailSecurityController::class,'reset'])->middleware('throttle:5,1,learner-reset')->name('password.update');
     Route::view('demo','learner.demo')->name('demo');
+    Route::post('demo-login/student',[\App\Http\Controllers\Learner\DemoLoginController::class,'student'])->middleware('throttle:10,1')->name('demo-login.student');
+    Route::post('demo-login/admin',[\App\Http\Controllers\Learner\DemoLoginController::class,'admin'])->middleware('throttle:10,1')->name('demo-login.admin');
     Route::view('offline','learner.offline')->name('offline');
     Route::view('library','learner.library-hub')->name('library.home');
     Route::get('library-search',[LibraryController::class,'search'])->name('library.search');
