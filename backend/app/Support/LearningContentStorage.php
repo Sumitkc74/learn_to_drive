@@ -27,6 +27,11 @@ class LearningContentStorage
     /** The learning-content disk, or null when it cannot be resolved. */
     public static function disk(): ?Filesystem
     {
+        // An empty bucket still resolves as a disk, then every call
+        // fails with a raw adapter error. Treat it as unconfigured.
+        if (! config('filesystems.disks.learning-content.bucket')) {
+            return null;
+        }
         try {
             return Storage::disk('learning-content');
         } catch (\Throwable) {
