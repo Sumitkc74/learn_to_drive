@@ -5388,11 +5388,11 @@
   "question": "What color are the boards placed to indicate direction?",
   "options": [
    "Green",
-   "Red",
-   "Red",
+   "Yellow",
+   "Blue",
    "Black"
   ],
-  "correct": "D"
+  "correct": "A"
  },
  {
   "licence_category": "A/K",
@@ -8414,12 +8414,12 @@
   "licence_category": "B",
   "number": 148,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "How much does it cost to renew a Category B driving licence?",
   "options": [
    "NPR 1,500",
    "NPR 2,000",
    "NPR 2,500",
-   "NPR 3,000 What is the required coverage amount for third-party vehicle"
+   "NPR 3,000"
   ],
   "correct": "B"
  },
@@ -8752,7 +8752,7 @@
   "licence_category": "B",
   "number": 174,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "What punishment is given for repeatedly violating traffic rules after licence suspension?",
   "options": [
    "Fine of Rs. 500 to Rs. 2000",
    "Fine of Rs. 200 to Rs. 800",
@@ -8804,12 +8804,12 @@
   "licence_category": "B",
   "number": 178,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "Which details are required when applying for a driving licence?",
   "options": [
    "Date of birth",
    "Mobile number",
    "Citizenship number",
-   "All of the above What is the maximum duration for issuing temporary road"
+   "All of the above"
   ],
   "correct": "D"
  },
@@ -8869,12 +8869,12 @@
   "licence_category": "B",
   "number": 183,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "For whom are reserved seats provided in public vehicles?",
   "options": [
    "Members of Parliament",
    "Women",
    "Both (A) and (B)",
-   "Government employees What is the minimum percentage required to pass the written test"
+   "Government employees"
   ],
   "correct": "C"
  },
@@ -8895,12 +8895,12 @@
   "licence_category": "B",
   "number": 185,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "Which documents must a driver carry while driving?",
   "options": [
    "Bluebook and License",
    "Citizenship",
    "Identity Card",
-   "All of the above Within how many days must a canceled driver's license be"
+   "All of the above"
   ],
   "correct": "A"
  },
@@ -9090,12 +9090,12 @@
   "licence_category": "B",
   "number": 200,
   "subject": "Vehicle Acts and Rules",
-  "question": "",
+  "question": "Which exams must an applicant pass to obtain a driving licence?",
   "options": [
    "Written",
    "Practical",
    "Both",
-   "No test required What is the minimum percentage required to pass the practical"
+   "No test required"
   ],
   "correct": "C"
  },
