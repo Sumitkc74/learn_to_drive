@@ -16,6 +16,14 @@
             <option value="Automatic" @selected(($transmission ?? null) === 'Automatic')>{{ __('Automatic') }}</option>
         </select>
         <label class="directory-check"><input type="checkbox" name="available" value="1" @checked($availableOnly ?? false)> {{ __('Courses available') }}</label>
+        <select name="location" aria-label="{{ __('Location') }}">
+            <option value="">{{ __('Any location') }}</option>
+            @foreach($locations ?? [] as $loc)<option value="{{ $loc }}" @selected(($location ?? '') === $loc)>{{ $loc }}</option>@endforeach
+        </select>
+        <select name="min_price" aria-label="{{ __('Minimum 14-day package price') }}">
+            <option value="">{{ __('Any minimum price') }}</option>
+            @foreach([8000,10000] as $price)<option value="{{ $price }}" @selected(($minPrice ?? null) === $price)>{{ __('14-day package from Rs :price', ['price' => number_format($price)]) }}</option>@endforeach
+        </select>
         <select name="max_price" aria-label="{{ __('Maximum 14-day package price') }}">
             <option value="">{{ __('Any package price') }}</option>
             @foreach([8000,10000,15000] as $price)<option value="{{ $price }}" @selected(($maxPrice ?? null) === $price)>{{ __('14-day package up to Rs :price', ['price' => number_format($price)]) }}</option>@endforeach

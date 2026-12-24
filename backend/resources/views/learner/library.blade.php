@@ -117,4 +117,5 @@
 @endif
 
 @include('learner.directory-pagination', ['page' => $items, 'anchor' => 'library-results'])
+@if(!empty($lastSynced))<p class="muted">{{ __('Notices last synced :date (Nepal time).', ['date' => \Illuminate\Support\Carbon::parse($lastSynced)->timezone('Asia/Kathmandu')->format('d M Y, H:i')]) }}</p>@endif
 @endsection

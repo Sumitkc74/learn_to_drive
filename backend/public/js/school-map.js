@@ -28,15 +28,29 @@
     // CARTO basemaps (OSM data) — tile.openstreetmap.org blocks some
     // browsing environments with 403 tiles. If tiles still fail, hide
     // the broken map and keep the school list usable.
+    // No API key is required for CARTO basemaps. If its tiles fail
+    // (blocked network, provider error), fall back once to plain
+    // OpenStreetMap tiles; if those fail too, hide the map and keep
+    // the school list usable.
     let tileErrors = 0;
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    let fellBack = false;
+    const addTiles = url => L.tileLayer(url, {
         maxZoom: 19,
         subdomains: 'abcd',
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
     }).on('tileerror', () => {
         status.textContent = fallback;
-        if (++tileErrors >= 6) showMap(false);
+        if (++tileErrors < 6) return;
+        if (!fellBack) {
+            fellBack = true;
+            tileErrors = 0;
+            map.removeLayer(tiles);
+            tiles = addTiles('https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+            return;
+        }
+        showMap(false);
     }).addTo(map);
+    let tiles = addTiles('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png');
 
     const points = [];
     directory.querySelectorAll('[data-school-marker][data-lat][data-lng]').forEach(card => {

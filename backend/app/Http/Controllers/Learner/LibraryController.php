@@ -27,7 +27,7 @@ class LibraryController extends \App\Http\Controllers\Controller {
                 $items=$query->where(fn($w)=>$w->where($field,'like','%'.$q.'%')
                     ->when(in_array('description',(new $class)->getFillable(),true),fn($w)=>$w->orWhere('description','like','%'.$q.'%'))
                     ->when(in_array('nepaliSignName',(new $class)->getFillable(),true),fn($w)=>$w->orWhere('nepaliSignName','like','%'.$q.'%'))
-                )->latest('id')->limit(10)->get();
+                )->orderByRaw('CASE WHEN LOWER('.$field.') = LOWER(?) THEN 0 WHEN LOWER('.$field.') LIKE LOWER(?) THEN 1 ELSE 2 END',[$q,$q.'%'])->latest('id')->limit(10)->get();
                 if($items->isNotEmpty()) $groups[$type]=['title'=>$title,'field'=>$field,'items'=>$items];
             }
         }
@@ -74,7 +74,8 @@ class LibraryController extends \App\Http\Controllers\Controller {
         $items=$type==='notice'
             ? \App\Support\PublicCache::remember('notices','list:'.md5(($data['q'] ?? '').'|'.($data['period'] ?? '').'|'.($data['category'] ?? '').'|'.($data['location'] ?? '').'|'.($data['days'] ?? '').'|'.max(1,(int)$request->query('page',1))),\App\Support\PublicCache::TTL_NOTICES,fn()=>clone $query->paginate(25)->withQueryString())
             : $query->paginate(12)->withQueryString();
-        return view('learner.library',compact('type','title','field','intro','items'));
+        $lastSynced=$type==='notice' ? \App\Models\Notice::visibleToLearners()->max('updated_at') : null;
+        return view('learner.library',compact('type','title','field','intro','items','lastSynced'));
     }
     public function show(string $type,int $id){
         abort_unless(isset(self::TYPES[$type]),404);[$class,$title,$field,$intro]=self::TYPES[$type];

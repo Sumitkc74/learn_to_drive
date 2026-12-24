@@ -22,8 +22,10 @@ class SchoolMapController extends Controller
 
     public function index(Request $request)
     {
-        $data = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'transmission' => ['nullable', 'in:Manual,Automatic'], 'available' => ['nullable', 'boolean'], 'max_price' => ['nullable', 'integer', 'in:8000,10000,15000']]);
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'transmission' => ['nullable', 'in:Manual,Automatic'], 'available' => ['nullable', 'boolean'], 'max_price' => ['nullable', 'integer', 'in:8000,10000,15000'], 'min_price' => ['nullable', 'integer', 'in:0,8000,10000'], 'location' => ['nullable', 'string', 'max:100']]);
         $maxPrice = isset($data['max_price']) ? (int) $data['max_price'] : null;
+        $minPrice = isset($data['min_price']) ? (int) $data['min_price'] : null;
+        $location = trim($data['location'] ?? '');
         $transmission = $data['transmission'] ?? null;
         $availableOnly = !empty($data['available']);
         $search = trim($data['q'] ?? '');
@@ -35,7 +37,7 @@ class SchoolMapController extends Controller
         // below are per-user and stay uncached. Sort is part of the
         // cache key so A-Z and Z-A results stay distinct.
         $schools = \App\Support\PublicCache::remember('schools',
-            'list:'.md5($search.'|'.$sort.'|'.$transmission.'|'.($availableOnly ? 1 : 0).'|'.$maxPrice.'|'.max(1, (int) $request->query('page', 1))),
+            'list:'.md5($search.'|'.$sort.'|'.$transmission.'|'.($availableOnly ? 1 : 0).'|'.$maxPrice.'|'.$minPrice.'|'.$location.'|'.max(1, (int) $request->query('page', 1))),
             \App\Support\PublicCache::TTL_SCHOOLS,
             fn () => DrivingSchool::where('status', 'Approved')
                 ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
@@ -45,6 +47,8 @@ class SchoolMapController extends Controller
                     ->whereColumn('lesson_vehicles.driving_school_id', 'driving_schools.id')
                     ->where('lesson_vehicles.transmission', $transmission)))
                 ->when($maxPrice, fn ($query) => $query->whereNotNull('package_14_price_paisa')->where('package_14_price_paisa', '<=', $maxPrice * 100))
+                ->when($minPrice, fn ($query) => $query->whereNotNull('package_14_price_paisa')->where('package_14_price_paisa', '>=', $minPrice * 100))
+                ->when($location !== '', fn ($query) => $query->where('address', 'like', '%'.$location.'%'))
                 ->when($availableOnly, fn ($query) => $query->whereExists(fn ($sub) => $sub->select(DB::raw(1))
                     ->from('driving_lessons')
                     ->join('lesson_vehicles', 'lesson_vehicles.id', '=', 'driving_lessons.lesson_vehicle_id')
@@ -58,6 +62,8 @@ class SchoolMapController extends Controller
         // public cache as the list instead of two fresh DB queries
         // on every visit. Course counts stay live: seats fill and
         // courses are added, and the cards must not lie about that.
+        $locations = DrivingSchool::where('status', 'Approved')->whereNotNull('address')
+            ->pluck('address')->map(fn ($a) => trim(explode(',', $a)[0]))->filter()->unique()->sort()->values();
         $schoolIds = $schools->pluck('id')->all();
         $schoolStaff = \App\Support\PublicCache::remember('schools',
             'staff:'.md5(implode(',', $schoolIds)),
@@ -75,7 +81,7 @@ class SchoolMapController extends Controller
         $memberSchoolIds = $memberships->pluck('driving_school_id')->all();
         $enrollments = $memberships->where('role', 'Student')->keyBy('driving_school_id');
 
-        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'transmission', 'availableOnly', 'maxPrice', 'memberSchoolIds', 'enrollments', 'upcomingCourseCounts', 'schoolStaff'))
+        return response()->view('learner.schools', compact('schools', 'search', 'sort', 'transmission', 'availableOnly', 'maxPrice', 'minPrice', 'location', 'locations', 'memberSchoolIds', 'enrollments', 'upcomingCourseCounts', 'schoolStaff'))
             ->header('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 

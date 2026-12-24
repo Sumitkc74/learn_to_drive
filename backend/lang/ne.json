@@ -1850,5 +1850,18 @@
     "You are exploring a demo student account. Nothing here affects real users.": "तपाईं डेमो विद्यार्थी खाता हेर्दै हुनुहुन्छ। यहाँको कुनै पनि कुराले वास्तविक प्रयोगकर्तालाई असर गर्दैन।",
     "Calendar": "पात्रो",
     "List": "सूची",
-    "View": "हेर्नुहोस्"
+    "View": "हेर्नुहोस्",
+    "Agenda": "कार्यसूची",
+    "Practice modes": "अभ्यासका प्रकार",
+    "Regular practice": "नियमित अभ्यास",
+    "Any location": "कुनै पनि स्थान",
+    "Minimum 14-day package price": "न्यूनतम १४-दिने प्याकेज मूल्य",
+    "Any minimum price": "कुनै पनि न्यूनतम मूल्य",
+    "14-day package from Rs :price": "१४-दिने प्याकेज रु :price देखि",
+    "25 questions · 30 minutes · Pass mark 60% (15 of 25), like the official written exam. Explanations after.": "२५ प्रश्न · ३० मिनेट · उत्तीर्ण अंक ६०% (२५ मध्ये १५), आधिकारिक लिखित परीक्षाजस्तै। पछि व्याख्या।",
+    "25 questions · 30 minutes · Pass mark 60% (15 of 25). When time runs out, saved answers are graded and unanswered questions count as incorrect.": "२५ प्रश्न · ३० मिनेट · उत्तीर्ण अंक ६०% (२५ मध्ये १५)। समय सकिएपछि बचाइएका उत्तरहरू जाँचिन्छन् र नदिइएका प्रश्नहरू गलत मानिन्छन्।",
+    "Notices last synced :date (Nepal time).": "सूचनाहरू अन्तिम पटक :date मा अद्यावधिक (नेपाल समय)।",
+    "Simulate a Rs :amount payment. Choose a method and enter sample details.": "रु :amount भुक्तानीको अभ्यास गर्नुहोस्। विधि छान्नुहोस् र नमुना विवरण भर्नुहोस्।",
+    "Pay Rs :amount to one of these accounts, then submit your details below.": "यी खाताहरूमध्ये एउटामा रु :amount तिर्नुहोस्, त्यसपछि तल आफ्नो विवरण पेश गर्नुहोस्।",
+    "Rs 0": "रु ०"
 }

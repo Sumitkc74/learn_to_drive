@@ -11,10 +11,25 @@ class PracticeController extends \App\Http\Controllers\Controller {
         $base=fn()=>Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->whereIn('language',['en','ne']);
         $categories=$base()->select('category')->distinct()->orderBy('category')->pluck('category');
         $count=$base()->count();
-        $samples=$base()->where('language',app()->getLocale())->inRandomOrder()->limit(5)->get();
-        if($samples->isEmpty())$samples=Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->inRandomOrder()->limit(5)->get();
+        $samples=$this->dedupe($base()->where('language',app()->getLocale())->inRandomOrder()->limit(25)->get(),5);
+        if($samples->isEmpty())$samples=$this->dedupe(Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->inRandomOrder()->limit(25)->get(),5);
         $weakTopics=auth()->check()?app(\App\Services\PracticeRevision::class)->weakTopics(auth()->id()):collect();
         return view('learner.practice-start',compact('categories','count','samples','weakTopics'));
+    }
+    /** Drop exact/near duplicates within one session: same normalized
+     *  question text (sign questions keyed by correct answer too, since
+     *  the diagram differs) or same correct-answer text + topic. */
+    private function dedupe($questions,int $limit){
+        $seen=[];$out=collect();
+        foreach($questions as $q){
+            $norm=preg_replace('/\W+/u',' ',mb_strtolower(trim($q->question)));
+            $correct=$q->{'option'.['A'=>1,'B'=>2,'C'=>3,'D'=>4][$q->correctOption]} ?? '';
+            $key=str_contains($norm,'traffic sign') ? $norm.'|'.mb_strtolower(trim((string)$correct)) : $norm;
+            if(isset($seen[$key]))continue;
+            $seen[$key]=true;$out->push($q);
+            if($out->count()>=$limit)break;
+        }
+        return $out;
     }
     public function start(Request $request){
         $data=$request->validate(['category'=>['nullable','string','max:100'],'count'=>['required','in:5,10,20,25'],'mode'=>['nullable','in:revision,personalized,mock'],'language'=>['nullable','in:en,ne'],'licence_category'=>['nullable','in:A/K,B']]);
@@ -35,7 +50,7 @@ class PracticeController extends \App\Http\Controllers\Controller {
             if(($data['mode'] ?? '')==='mock')$query->where('licence_category',$data['licence_category']);
             else $query->where(fn($q)=>$q->where('licence_category',$data['licence_category'])->orWhereNull('licence_category'));
         }
-        $questions=$query->inRandomOrder()->limit((int)$data['count'])->get();
+        $questions=$this->dedupe($query->inRandomOrder()->limit((int)$data['count']*4)->get(),(int)$data['count']);
         if($request->input('mode')==='personalized')$questions=app(\App\Services\PracticeRevision::class)->personalized($request->user()->id,(int)$data['count'],$data['category'] ?? null,$data['language'] ?? null);
         if($questions->isEmpty() && $request->expectsJson())throw \Illuminate\Validation\ValidationException::withMessages(['practice'=>__('No questions match this topic and language. Try another selection.')]);
         if($questions->isEmpty() && in_array($request->input('mode'),['revision','personalized']))return redirect()->route('learn.premium.modules')->with('success',__('No current mistakes to practise in this topic. Complete a regular session to update your recommendations.'));

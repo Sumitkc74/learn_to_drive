@@ -110,7 +110,7 @@
     @elseif(in_array($req->status, ['Declined', 'Cancelled'], true))
     <p>{{ __('Next: no action needed. Request another session if you still want one.') }}</p>
     @endif
-    @if($req->status === 'PriceProposed')<p>{{ __('Proposed price') }}: {{ __('NPR') }} {{ number_format($req->proposed_price_npr) }}</p>
+    @if($req->status === 'PriceProposed')<p>{{ __('Proposed price') }}: {{ 'Rs' }} {{ number_format($req->proposed_price_npr) }}</p>
     @if($req->isPracticeBooking())@include('learner.practice-notice', ['forcePractice' => true])@endif
     <form method="post" action="{{ route('learn.private-lessons.accept-price', $req->id) }}">@csrf<button>{{ __('Accept price') }}</button></form>
     <details><summary>{{ __('Decline price') }}</summary><form method="post" action="{{ route('learn.private-lessons.decline-price', $req->id) }}" class="stack">@csrf

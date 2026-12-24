@@ -114,7 +114,24 @@ service classes under `backend/app/Services`.
 A five-minute guided tour for reviewers is at
 [learn-to-drive.sumitkc74.com.np/learn/demo](https://learn-to-drive.sumitkc74.com.np/learn/demo).
 
+[![CI](https://github.com/Sumitkc74/learn_to_drive/actions/workflows/tests.yml/badge.svg)](https://github.com/Sumitkc74/learn_to_drive/actions/workflows/tests.yml)
+
 ## Measured performance (December 2026)
+
+Methodology: server response time (TTFB) measured with repeated `curl`
+requests against the live Northflank deployment (0.2 vCPU / 512 MB,
+PostgreSQL) before and after each fix, warm cache, guest pages; query
+counts from Laravel query log in regression tests (detail page asserts
+<40 queries, guest detail 0). Dataset: 7 schools, 1,000 official-pool
+questions (500 A/K + 500 B), ~1,132 published practice questions.
+Latest CI: see the badge above / Actions tab (backend PHPUnit, 1,121
+tests). Question-data audit: `php scripts/audit-questions.php`.
+
+Key trade-offs: Blade server-rendering over an SPA (SEO, low-end phones,
+one codebase for web + API); file cache over Redis (free hosting);
+practice mode with simulated payments until merchant keys exist;
+official questions held Draft when extraction is malformed or a sign
+diagram is unmatched, rather than serving broken questions.
 
 - Schools page server response: ~4.6s → 0.57–0.88s after fixing a media N+1
   (28 lazy queries per request) and enabling OPcache.
@@ -217,7 +234,7 @@ flutter analyze --no-pub
 flutter test --no-pub
 ```
 
-Current verified state: backend suite 1,060 tests passing; Flutter web analyze/build and 22 widget tests passing. Native installed-app testing is done separately on a physical device/emulator.
+Current verified state: backend suite 1,121 tests passing (CI); Flutter web analyze/build and 22 widget tests passing. Native installed-app testing is done separately on a physical device/emulator.
 
 ## AI-assisted development
 

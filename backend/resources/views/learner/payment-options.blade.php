@@ -6,7 +6,7 @@
 <section class="card premium-upgrade"><h2>{{ __($premium?'Extend Premium':'Upgrade to Premium') }}</h2>
 @if($gateways->isNotEmpty())
 @if((int)config('payments.amount_paisa')>0)
-@if(config('payments.lifetime'))<p><strong>{{ __('NPR') }} {{ number_format(config('payments.amount_paisa')/100,2) }}</strong> {{ __('· Lifetime access. One-time payment; no automatic renewal.') }}</p>@else<p><strong>{{ __('NPR') }} {{ number_format(config('payments.amount_paisa')/100,2) }}</strong> {{ __('for') }} {{ config('payments.days') }} {{ __('days. One-time payment; no automatic renewal.') }}</p>@endif
+@if(config('payments.lifetime'))<p><strong>{{ 'Rs' }} {{ number_format(config('payments.amount_paisa')/100) }}</strong> {{ __('· Lifetime access. One-time payment; no automatic renewal.') }}</p>@else<p><strong>{{ 'Rs' }} {{ number_format(config('payments.amount_paisa')/100) }}</strong> {{ __('for') }} {{ config('payments.days') }} {{ __('days. One-time payment; no automatic renewal.') }}</p>@endif
 @unless(config('payments.live'))<p class="alert">{{ __('Sandbox checkout — test payments only.') }}</p>@endunless
 @if($lifetimePaid)<p>{{ __('You already have lifetime Premium access.') }}</p>@else
 @auth<div class="actions">@foreach($gateways as $gateway)<form method="post" action="{{ route('learn.payments.checkout') }}">@csrf<input type="hidden" name="gateway" value="{{ $gateway }}"><button class="button">{{ __('Pay with') }} {{ $gateway==='esewa'?'eSewa':'Khalti' }}</button></form>@endforeach</div>@endauth
@@ -35,9 +35,9 @@
 @if((int)config('payments.amount_paisa')>0)
 @if(config('payments.manual.demo'))<p class="alert">{{ __('Demo only — these are test accounts. Do not send real money.') }}</p>@endif
 @if(config('payments.manual.demo'))
-<p>{{ __('Simulate a NPR :amount payment. Choose a method and enter sample details.', ['amount' => number_format(config('payments.amount_paisa')/100,2)]) }}</p>
+<p>{{ __('Simulate a Rs :amount payment. Choose a method and enter sample details.', ['amount' => number_format(config('payments.amount_paisa')/100)]) }}</p>
 @else
-<p>{{ __('Pay NPR :amount to one of these accounts, then submit your details below.', ['amount' => number_format(config('payments.amount_paisa')/100,2)]) }}</p>
+<p>{{ __('Pay Rs :amount to one of these accounts, then submit your details below.', ['amount' => number_format(config('payments.amount_paisa')/100)]) }}</p>
 @endif
 <ul>
 @if(in_array('esewa',$manualMethods))<li>{{ __('eSewa ID:') }} {{ config('payments.manual.esewa_id') }}</li>@endif

@@ -416,6 +416,25 @@ class DemoScenarioSeeder extends Seeder
                 'cancelled' => false,
                 'scenario_key' => 'practice-course',
             ])->save();
+            // A second, varied slot (different day/time/price) so the
+            // agenda and filters show real variety, not one pattern.
+            $second = DrivingLesson::where('lesson_vehicle_id', $vehicle->id)
+                ->where('scenario_key', 'practice-course-2')->first()
+                ?? new DrivingLesson(['lesson_vehicle_id' => $vehicle->id]);
+            if (!$second->exists || $second->starts_at->lte(now()->addHours(48))
+                || $second->bookings()->where('status', 'Booked')->exists()) {
+                $start = now('Asia/Kathmandu')->addDays(3 + ($school->id % 5))
+                    ->setTime(7 + ($school->id % 4) * 3, 30)->second(0)->utc();
+                $second->starts_at = $start;
+                $second->ends_at = $start->copy()->addHour();
+            }
+            $second->forceFill([
+                'ends_at' => $second->starts_at->copy()->addHour(),
+                'price_npr' => 1200,
+                'meeting_point' => $school->address ?: self::MEETING_POINT,
+                'cancelled' => false,
+                'scenario_key' => 'practice-course-2',
+            ])->save();
         }
     }
 

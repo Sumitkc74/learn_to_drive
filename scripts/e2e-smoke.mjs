@@ -4,7 +4,7 @@ const base = (process.argv[2] || 'https://learn-to-drive.sumitkc74.com.np').repl
 const checks = [
   ['/', 'Learn to drive well'],
   ['/learn/schools', 'Find your driving school'],
-  ['/learn/driving-lessons?view=calendar', 'Calendar'],
+  ['/learn/driving-lessons?view=calendar', 'Agenda'],
   ['/learn/practice', 'mock exam'],
   ['/learn/library', 'Library'],
   ['/learn/demo', 'Open demo student'],

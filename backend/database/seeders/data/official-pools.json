@@ -276,10 +276,10 @@
   "licence_category": "A/K",
   "number": 22,
   "subject": "Vehicle Operation",
-  "question": "(C) Drive slowly when the traffic police are seen (D) None of the above Which of the following is considered an emergency 22 vehicle?",
+  "question": "Which of the following is considered an emergency vehicle?",
   "options": [
    "All vehicles with white number plates",
-   "Diplomatic vehicles 3 Correct Answer Q.No. Question A B C D",
+   "Diplomatic vehicles",
    "Warships, fire trucks, and ambulances",
    "Vehicles with green number plates"
   ],
@@ -289,7 +289,7 @@
   "licence_category": "A/K",
   "number": 23,
   "subject": "Vehicle Operation",
-  "question": "(C) Warships, fire trucks, and ambulances (D) Vehicles with green number plates What should you do when a vehicle behind is attempting to overtake?",
+  "question": "What should you do when a vehicle behind is attempting to overtake?",
   "options": [
    "Increase your speed",
    "Honk the horn",
@@ -302,7 +302,7 @@
   "licence_category": "A/K",
   "number": 24,
   "subject": "Vehicle Operation",
-  "question": "way What colors are used to paint a zebra crossing?",
+  "question": "What colors are used to paint a zebra crossing?",
   "options": [
    "White and black",
    "Yellow and white",
@@ -541,7 +541,7 @@
    "A device used to cool the engine",
    "A device used to heat parts during winter",
    "A device used to ignite fire",
-   "A device used to extinguish fire (fire extinguisher) What will you do if your mobile phone keeps ringing"
+   "A device used to extinguish fire (fire extinguisher)"
   ],
   "correct": "D"
  },
@@ -549,7 +549,7 @@
   "licence_category": "A/K",
   "number": 43,
   "subject": "Vehicle Operation",
-  "question": "while riding a motorcycle?",
+  "question": "What will you do if your mobile phone keeps ringing while riding a motorcycle?",
   "options": [
    "Pull over to a safe place, answer the phone, and talk after stopping",
    "Pull over and hold the phone with the helmet and talk while riding",
@@ -939,9 +939,9 @@
   "licence_category": "A/K",
   "number": 73,
   "subject": "Vehicle Operation",
-  "question": "(C) Increase your speed (D) Overtake In the L.P.S.E. (Drug Test), what does THC stand for?",
+  "question": "In the L.P.S.E. (Drug Test), what does THC stand for?",
   "options": [
-   "Tetra Hydro Cannabinols 73",
+   "Tetra Hydro Cannabinols",
    "Technical Hydro Camera",
    "Tetra Hyper Canals",
    "Tetra"
@@ -1851,7 +1851,7 @@
   "subject": "Vehicle Acts and Rules",
   "question": "What is the application fee for a driving license?",
   "options": [
-   "Rs. 200",
+   "Rs. 300",
    "Rs. 500",
    "Rs. 1000",
    "Rs. 1500"
@@ -1953,7 +1953,7 @@
   "licence_category": "A/K",
   "number": 151,
   "subject": "Vehicle Acts and Rules",
-  "question": "If the vehicle registration certificate is not renewed within 150 how many years of expiry, it is automatically canceled?",
+  "question": "If the vehicle registration certificate is not renewed within how many years of expiry, it is automatically canceled?",
   "options": [
    "3 years",
    "5 years",
@@ -1966,7 +1966,7 @@
   "licence_category": "A/K",
   "number": 152,
   "subject": "Vehicle Acts and Rules",
-  "question": "(C) One-month imprisonment (D) All of the above In the event of failing the written examination or not participating within the examination time limit, after how 152 much time is there a provision to be allowed to give the written examination again?",
+  "question": "If you fail the written examination, after how long can you take it again?",
   "options": [
    "After 15 days",
    "After 1 month 15 days",
@@ -2241,7 +2241,7 @@
   "subject": "Vehicle Acts and Rules",
   "question": "What is the revenue fee for obtaining a motorcycle driving license?",
   "options": [
-   "Rs. 700",
+   "Rs. 500",
    "Rs. 1,000",
    "Rs. 1,500",
    "Rs. 2,000"
@@ -2283,7 +2283,7 @@
    "Insurance for passengers",
    "Insurance for pedestrians",
    "Insurance for the driver",
-   "Insurance for the co-driver According to the Vehicle and Transport Management Act,"
+   "Insurance for the co-driver"
   ],
   "correct": "B"
  },
@@ -2346,7 +2346,7 @@
   "question": "What is the consequence of driving without a driver’s license?",
   "options": [
    "Fine from Rs. 500 to Rs. 2,000",
-   "Fine from Rs. 200 to Rs. 800",
+   "Fine from Rs. 200 to Rs.",
    "One-month imprisonment",
    "Six-month imprisonment"
   ],
@@ -2660,7 +2660,7 @@
    "Department of Transport Management",
    "Traffic Police",
    "District Administration Office",
-   "Road Department What is the punishment for operating a vehicle with a"
+   "Road Department"
   ],
   "correct": "D"
  },
@@ -2668,7 +2668,7 @@
   "licence_category": "A/K",
   "number": 206,
   "subject": "Vehicle Acts and Rules",
-  "question": "number plate different from the one on the registration certificate?",
+  "question": "What is the punishment for operating a vehicle with a number plate different from the one on the registration certificate?",
   "options": [
    "Imprisonment up to 6 months",
    "Imprisonment up to 3 months or fine up to Rs. 5,000",
@@ -2733,7 +2733,7 @@
   "licence_category": "A/K",
   "number": 211,
   "subject": "Vehicle Acts and Rules",
-  "question": "(C) Vehicle with engine capacity above 250 cc (D) None of the above For how long can a driving license be suspended?",
+  "question": "For how long can a driving license be suspended?",
   "options": [
    "6 months",
    "9 months",
@@ -2863,7 +2863,7 @@
   "licence_category": "A/K",
   "number": 221,
   "subject": "Technical and Mechanical Knowledge",
-  "question": "Technical and mechanical knowledge of vehicles Correct Answer Question A B From where does smoke exit a vehicle?",
+  "question": "From where does smoke exit a vehicle?",
   "options": [
    "Silencer",
    "Engine",
@@ -3583,7 +3583,7 @@
    "A.C. pump",
    "Choke",
    "Compressor",
-   "All of the above Correct Answer"
+   "All of the above"
   ],
   "correct": "A"
  },
@@ -3632,7 +3632,7 @@
   "subject": "Technical and Mechanical Knowledge",
   "question": "How is the battery charged in a vehicle with a fuel engine?",
   "options": [
-   "From the engine 280",
+   "From the engine",
    "From the fuel",
    "From the vehicle’s dynamo",
    "None of the above"
@@ -3671,7 +3671,7 @@
   "subject": "Technical and Mechanical Knowledge",
   "question": "Why is gear shifting necessary?",
   "options": [
-   "Only to decrease speed 283",
+   "Only to decrease speed",
    "Only to increase speed",
    "To blow the horn",
    "To increase and decrease speed"
@@ -3775,7 +3775,7 @@
   "subject": "Technical and Mechanical Knowledge",
   "question": "How can a vehicle’s battery be protected?",
   "options": [
-   "Protect from oil and grease 291",
+   "Protect from oil and grease",
    "Avoid pressing self-start frequently",
    "Avoid unnecessary use of horn",
    "All of the above"
@@ -3799,7 +3799,7 @@
   "licence_category": "A/K",
   "number": 293,
   "subject": "Technical and Mechanical Knowledge",
-  "question": "the above Where is the brake light located on a motorcycle 293 or scooter?",
+  "question": "Where is the brake light located on a motorcycle or scooter?",
   "options": [
    "Front",
    "Rear",
@@ -3814,7 +3814,7 @@
   "subject": "Technical and Mechanical Knowledge",
   "question": "When is a jumper cable used?",
   "options": [
-   "To start a vehicle with a dead battery 294",
+   "To start a vehicle with a dead battery",
    "To tow a vehicle",
    "To lift a vehicle",
    "All of the above"
@@ -3903,7 +3903,7 @@
   "licence_category": "A/K",
   "number": 301,
   "subject": "Environmental Pollution",
-  "question": "Conceptual knowledge regarding environmental pollution Correct Answer Question A B Among the following, which type of vehicle does not require a pollution check?",
+  "question": "Among the following, which type of vehicle does not require a pollution check?",
   "options": [
    "Diesel-powered vehicle",
    "Petrol-powered vehicle",
@@ -4293,7 +4293,7 @@
   "licence_category": "A/K",
   "number": 331,
   "subject": "Accident Awareness",
-  "question": "Knowledge regarding accident awareness Correct Answer Question A B From a safety perspective, when is it considered not good to travel?",
+  "question": "From a safety perspective, when is it considered not good to travel?",
   "options": [
    "During heavy rainfall",
    "During heavy snowfall",
@@ -4540,12 +4540,12 @@
   "licence_category": "A/K",
   "number": 350,
   "subject": "Accident Awareness",
-  "question": "(C) Home remedy (D) Local treatment What is the first aid kit kept with the driver called? 349",
+  "question": "What is the first aid kit kept with the driver called? 349",
   "options": [
    "First aid box",
    "Primary box",
    "Health care box",
-   "Secondary box 350"
+   "Secondary box"
   ],
   "correct": "C"
  },
@@ -4553,7 +4553,7 @@
   "licence_category": "A/K",
   "number": 351,
   "subject": "Accident Awareness",
-  "question": "(B) To prevent other diseases (C) To prevent worsening of the injured person’s condition (D) All of the above How should you signal to overtake the vehicle in front?",
+  "question": "How should you signal to overtake the vehicle in front?",
   "options": [
    "Flash headlights",
    "Blow horn",
@@ -5294,7 +5294,7 @@
   "licence_category": "A/K",
   "number": 408,
   "subject": "Traffic Signals",
-  "question": "edge, signalOn which part of the road are lane separating markings drawn?",
+  "question": "On which part of the road are lane separating markings drawn?",
   "options": [
    "On the right edge",
    "On the left edge",
@@ -6766,7 +6766,7 @@
   "question": "While driving on the road, which vehicle should be given first priority?",
   "options": [
    "Car",
-   "Motorcycle 2 Q.N. Correct Answer Question A B C D",
+   "Motorcycle",
    "Ambulance",
    "All of the above 22."
   ],
@@ -6776,7 +6776,7 @@
   "licence_category": "B",
   "number": 22,
   "subject": "Vehicle Operation",
-  "question": "(c) Ambulance (d) All of the above What should be done to allow the vehicle behind to go ahead?",
+  "question": "What should be done to allow the vehicle behind to go ahead?",
   "options": [
    "Give a hand signal",
    "Turn on side indicators",
@@ -7207,7 +7207,7 @@
   "subject": "Vehicle Operation",
   "question": "What is an embossed number plate?",
   "options": [
-   "Plate with numbers painted using enamel 5 Q.N. Correct Answer Question A B C D",
+   "Plate with numbers painted using enamel",
    "Plate with indented numbers",
    "Aluminum plate embedded with a security system and embossed numbers and letters",
    "All of the above 56."
@@ -7218,7 +7218,7 @@
   "licence_category": "B",
   "number": 56,
   "subject": "Vehicle Operation",
-  "question": "(B) Plate with indented numbers (C) Aluminum plate embedded with a security system and embossed numbers and letters (D) All of the above What is meant by first aid?",
+  "question": "What is meant by first aid?",
   "options": [
    "Rushing the patient to the hospital immediately",
    "Applying ointment/bandage to minor injuries",
@@ -7584,7 +7584,7 @@
   "subject": "Vehicle Operation",
   "question": "Why is \"Ambulance\" written in reverse on the front of an ambulance?",
   "options": [
-   "So that vehicles in front can read it correctly in their rear-view 8 Q.N. Correct Answer Question A B C D mirror",
+   "So that vehicles in front can read it correctly in their rear-view mirror",
    "Just a trend",
    "To look different from others",
    "None of the above 85."
@@ -7595,7 +7595,7 @@
   "licence_category": "B",
   "number": 85,
   "subject": "Vehicle Operation",
-  "question": "mirror (b) Just a trend (c) To look different from others (d) None of the above How should a vehicle be stopped on an uphill road?",
+  "question": "How should a vehicle be stopped on an uphill road?",
   "options": [
    "By applying handbrake",
    "Putting it in neutral",
@@ -7819,7 +7819,7 @@
   "question": "Which type of public vehicles cannot be transferred to another owner (name transfer)?",
   "options": [
    "Vehicles that have completed and exceeded 20 years from the year of manufacture",
-   "Vehicles that have completed and exceeded 15 years from the year of manufacture. 10 Q.N. Correct Answer Question A B C D",
+   "Vehicles that have completed and exceeded 15 years from the year of manufacture.",
    "Vehicles that have completed and exceeded 5 years from the year of manufacture",
    "Vehicles that have completed and exceeded 10 years from the year of manufacture. 103."
   ],
@@ -7829,7 +7829,7 @@
   "licence_category": "B",
   "number": 103,
   "subject": "Vehicle Operation",
-  "question": "(c) Vehicles that have completed and exceeded 5 years from the year of manufacture. (d) Vehicles that have completed and exceeded 10 years from the year of manufacture. What must be done if a vehicle already registered once through auction is auctioned again?",
+  "question": "What must be done if a vehicle already registered once through auction is auctioned again?",
   "options": [
    "Just auction it",
    "Drive without registering",
@@ -8193,12 +8193,12 @@
   "licence_category": "B",
   "number": 131,
   "subject": "Vehicle Acts and Rules",
-  "question": "Correct A Within how many days must the loss of a driver’s license be reported?",
+  "question": "Within how many days must the loss of a driver’s license be reported?",
   "options": [
    "7 days",
    "15 days",
    "1 month",
-   "2 months How long after expiry can a driver’s license be renewed without"
+   "2 months"
   ],
   "correct": "A"
  },
@@ -8206,12 +8206,12 @@
   "licence_category": "B",
   "number": 132,
   "subject": "Vehicle Acts and Rules",
-  "question": "incurring a fine?",
+  "question": "How long after expiry can a driver’s license be renewed without incurring a fine?",
   "options": [
    "30 days",
    "90 days",
    "60 days",
-   "150 days What is the minimum age requirement to obtain a car/jeep driver’s"
+   "150 days"
   ],
   "correct": "B"
  },
@@ -8219,12 +8219,12 @@
   "licence_category": "B",
   "number": 133,
   "subject": "Vehicle Acts and Rules",
-  "question": "license?",
+  "question": "What is the minimum age requirement to obtain a car/jeep driver’s license?",
   "options": [
    "16 years",
    "17 years",
    "18 years",
-   "20 years After how many violations of driver conditions can the license be"
+   "20 years"
   ],
   "correct": "C"
  },
@@ -8232,12 +8232,12 @@
   "licence_category": "B",
   "number": 134,
   "subject": "Vehicle Acts and Rules",
-  "question": "suspended?",
+  "question": "After how many violations of driver conditions can the license be suspended?",
   "options": [
    "3 times",
    "4 times",
    "5 times",
-   "6 times After how many years of holding a car or jeep license, can a person"
+   "6 times"
   ],
   "correct": "C"
  },
@@ -8245,7 +8245,7 @@
   "licence_category": "B",
   "number": 135,
   "subject": "Vehicle Acts and Rules",
-  "question": "apply for a heavy vehicle license?",
+  "question": "After how many years of holding a car or jeep license, can a person apply for a heavy vehicle license?",
   "options": [
    "1 year",
    "2 years",
@@ -8258,7 +8258,7 @@
   "licence_category": "B",
   "number": 136,
   "subject": "Vehicle Acts and Rules",
-  "question": "(B) District Police Office (C) Transport Management Office (D) None of the above What is the maximum speed limit in densely populated areas? 137.",
+  "question": "What is the maximum speed limit in densely populated areas?",
   "options": [
    "40 km/h",
    "50 km/h",
@@ -8284,7 +8284,7 @@
   "licence_category": "B",
   "number": 138,
   "subject": "Vehicle Acts and Rules",
-  "question": "(b) The driver's license is not converted into a permanent license. (c) No action is taken. (d) The vehicle is confiscated. After how long does a probationary driver’s license become permanent? 139.",
+  "question": "After how long does a probationary driver’s license become permanent?",
   "options": [
    "6 months",
    "1 year",
@@ -8297,12 +8297,12 @@
   "licence_category": "B",
   "number": 139,
   "subject": "Vehicle Acts and Rules",
-  "question": "permanent?",
+  "question": "How long is the probation period before a driving licence becomes permanent?",
   "options": [
    "6 months",
    "1 year",
    "2 years",
-   "None of the above If a driver's address changes, within how many days must the"
+   "None of the above"
   ],
   "correct": "B"
  },
@@ -8310,7 +8310,7 @@
   "licence_category": "B",
   "number": 140,
   "subject": "Vehicle Acts and Rules",
-  "question": "concerned office be notified?",
+  "question": "If a driver's address changes, within how many days must the concerned office be notified?",
   "options": [
    "Within 7 days",
    "Within 15 days",
@@ -8336,12 +8336,12 @@
   "licence_category": "B",
   "number": 142,
   "subject": "Vehicle Acts and Rules",
-  "question": "Correct A How long after expiry can a vehicle registration certificate be renewed without a fine?",
+  "question": "How long after expiry can a vehicle registration certificate be renewed without a fine?",
   "options": [
    "Within 1 month",
    "Within 2 months",
    "Within 3 months",
-   "Within 4 months What is the penalty for causing death by intentionally driving with"
+   "Within 4 months"
   ],
   "correct": "C"
  },
@@ -8349,12 +8349,12 @@
   "licence_category": "B",
   "number": 143,
   "subject": "Vehicle Acts and Rules",
-  "question": "malicious intent?",
+  "question": "What is the penalty for causing death by intentionally driving with malicious intent?",
   "options": [
    "No punishment",
    "10 years imprisonment",
    "Life imprisonment",
-   "20 years imprisonment What type of charger is generally used for charging electric"
+   "20 years imprisonment"
   ],
   "correct": "C"
  },
@@ -8362,12 +8362,12 @@
   "licence_category": "B",
   "number": 144,
   "subject": "Vehicle Acts and Rules",
-  "question": "vehicles?",
+  "question": "What type of charger is generally used for charging electric vehicles?",
   "options": [
    "AC Charger",
    "DC Charger",
    "Both A and B",
-   "None of the above What is the fee for adding heavy vehicle categories to a driver's"
+   "None of the above"
   ],
   "correct": "C"
  },
@@ -8375,7 +8375,7 @@
   "licence_category": "B",
   "number": 145,
   "subject": "Vehicle Acts and Rules",
-  "question": "license?",
+  "question": "What is the fee for adding heavy vehicle categories to a driver's license?",
   "options": [
    "NPR 500",
    "NPR 1,000",
@@ -8393,7 +8393,7 @@
    "NPR 100",
    "NPR 500",
    "NPR 300",
-   "NPR 400 How many passengers can be accommodated in a minibus,"
+   "NPR 400"
   ],
   "correct": "B"
  },
@@ -8401,7 +8401,7 @@
   "licence_category": "B",
   "number": 147,
   "subject": "Vehicle Acts and Rules",
-  "question": "including the driver?",
+  "question": "How many passengers can be accommodated in a minibus, including the driver?",
   "options": [
    "14 people",
    "20 people",
@@ -8427,12 +8427,12 @@
   "licence_category": "B",
   "number": 149,
   "subject": "Vehicle Acts and Rules",
-  "question": "insurance?",
+  "question": "What is the required coverage amount for third-party vehicle insurance?",
   "options": [
    "NPR 200,000",
    "NPR 300,000",
    "NPR 400,000",
-   "NPR 500,000 What is the punishment for driving an unregistered vehicle"
+   "NPR 500,000"
   ],
   "correct": "D"
  },
@@ -8440,12 +8440,12 @@
   "licence_category": "B",
   "number": 150,
   "subject": "Vehicle Acts and Rules",
-  "question": "according to the Vehicle and Transport Management Act, 2049?",
+  "question": "What is the punishment for driving an unregistered vehicle according to the Vehicle and Transport Management Act, 2049?",
   "options": [
    "Fine of NPR 500 to 1,000",
    "Fine of NPR 1,000 to 5,000",
    "1 month imprisonment",
-   "All of the above Whose approval is required to change a vehicle's color, seating"
+   "All of the above"
   ],
   "correct": "B"
  },
@@ -8453,12 +8453,12 @@
   "licence_category": "B",
   "number": 151,
   "subject": "Vehicle Acts and Rules",
-  "question": "capacity, engine, or chassis?",
+  "question": "Whose approval is required to change a vehicle's color, seating capacity, engine, or chassis?",
   "options": [
    "Police Office",
    "Transport Entrepreneurs' Committee",
    "Authorized Officer",
-   "Local Government How many seats are reserved for disabled persons in large local"
+   "Local Government"
   ],
   "correct": "C"
  },
@@ -8466,7 +8466,7 @@
   "licence_category": "B",
   "number": 152,
   "subject": "Vehicle Acts and Rules",
-  "question": "public transport?",
+  "question": "How many seats are reserved for disabled persons in large local public transport?",
   "options": [
    "2 seats",
    "3 seats",
@@ -8479,7 +8479,7 @@
   "licence_category": "B",
   "number": 153,
   "subject": "Vehicle Acts and Rules",
-  "question": "For how long can a driver's license be suspended? 16 Question Correct Answer Q.N. A B C D",
+  "question": "For how long can a driver's license be suspended? 16 Question",
   "options": [
    "3 months",
    "5 months",
@@ -8492,7 +8492,7 @@
   "licence_category": "B",
   "number": 154,
   "subject": "Vehicle Acts and Rules",
-  "question": "Correct A",
+  "question": "For how long can a vehicle registration certificate be suspended?",
   "options": [
    "3 months",
    "5 months",
@@ -8505,12 +8505,12 @@
   "licence_category": "B",
   "number": 155,
   "subject": "Vehicle Acts and Rules",
-  "question": "years, will it be automatically canceled?",
+  "question": "If a driving licence is not renewed within how many years will it be automatically canceled?",
   "options": [
    "1 year",
    "3 years",
    "5 years",
-   "7 years In case of the death of the vehicle owner, within how many days"
+   "7 years"
   ],
   "correct": "C"
  },
@@ -8518,12 +8518,12 @@
   "licence_category": "B",
   "number": 156,
   "subject": "Vehicle Acts and Rules",
-  "question": "must the heir submit an application for transfer of title?",
+  "question": "In case of the death of the vehicle owner, within how many days must the heir submit an application for transfer of title?",
   "options": [
    "15 days",
    "30 days",
    "35 days",
-   "45 days If a vehicle registration certificate is lost or damaged, within how"
+   "45 days"
   ],
   "correct": "C"
  },
@@ -8531,12 +8531,12 @@
   "licence_category": "B",
   "number": 157,
   "subject": "Vehicle Acts and Rules",
-  "question": "many days must a duplicate application be submitted?",
+  "question": "If a vehicle registration certificate is lost or damaged, within how many days must a duplicate application be submitted?",
   "options": [
    "Within 3 days",
    "Within 7 days",
    "Within 15 days",
-   "Within 30 days What is the penalty for driving a vehicle without a pollution"
+   "Within 30 days"
   ],
   "correct": "C"
  },
@@ -8544,12 +8544,12 @@
   "licence_category": "B",
   "number": 158,
   "subject": "Vehicle Acts and Rules",
-  "question": "clearance sticker on restricted roads?",
+  "question": "What is the penalty for driving a vehicle without a pollution clearance sticker on restricted roads?",
   "options": [
    "Imprisonment",
    "Vehicle seizure",
    "Ban on future driving",
-   "Driver fined If a license renewal is delayed by one year, what is the additional"
+   "Driver fined"
   ],
   "correct": "D"
  },
@@ -8557,12 +8557,12 @@
   "licence_category": "B",
   "number": 159,
   "subject": "Vehicle Acts and Rules",
-  "question": "fine?",
+  "question": "If a license renewal is delayed by one year, what is the additional fine?",
   "options": [
    "150%",
    "50%",
    "1000%",
-   "200% What is the minimum age required to obtain a heavy vehicle"
+   "200%"
   ],
   "correct": "D"
  },
@@ -8570,12 +8570,12 @@
   "licence_category": "B",
   "number": 160,
   "subject": "Vehicle Acts and Rules",
-  "question": "driver’s license under the Vehicle Act?",
+  "question": "What is the minimum age required to obtain a heavy vehicle driver’s license under the Vehicle Act?",
   "options": [
    "16 years",
    "18 years",
    "21 years",
-   "25 years How often should emission testing be conducted for private"
+   "25 years"
   ],
   "correct": "C"
  },
@@ -8583,12 +8583,12 @@
   "licence_category": "B",
   "number": 161,
   "subject": "Vehicle Acts and Rules",
-  "question": "vehicles?",
+  "question": "How often should emission testing be conducted for private vehicles?",
   "options": [
    "Every 3 months",
    "Every 6 months",
    "Every 1 year",
-   "Every 2 years Within how many days of customs clearance must a vehicle be"
+   "Every 2 years"
   ],
   "correct": "C"
  },
@@ -8596,7 +8596,7 @@
   "licence_category": "B",
   "number": 162,
   "subject": "Vehicle Acts and Rules",
-  "question": "registered?",
+  "question": "Within how many days of customs clearance must a vehicle be registered?",
   "options": [
    "Within 10 days",
    "Within 15 days",
@@ -8635,7 +8635,7 @@
   "licence_category": "B",
   "number": 165,
   "subject": "Vehicle Acts and Rules",
-  "question": "According to weight, what defines a light vehicle? 17 Question Correct Answer Q.N. A B C D",
+  "question": "According to weight, what defines a light vehicle? 17 Question",
   "options": [
    "10 tons",
    "Less than 4 tons",
@@ -8648,7 +8648,7 @@
   "licence_category": "B",
   "number": 166,
   "subject": "Vehicle Acts and Rules",
-  "question": "Correct A",
+  "question": "What weight limit defines a small vehicle?",
   "options": [
    "10 tons",
    "Less than 4 tons",
@@ -8661,12 +8661,12 @@
   "licence_category": "B",
   "number": 167,
   "subject": "Vehicle Acts and Rules",
-  "question": "owner's permanent address changes?",
+  "question": "Within how long must the office be informed if the vehicle owner's permanent address changes?",
   "options": [
    "1 year",
    "1 month",
    "5 months",
-   "2 years Which parts of a vehicle cannot be altered without approval from"
+   "2 years"
   ],
   "correct": "B"
  },
@@ -8674,12 +8674,12 @@
   "licence_category": "B",
   "number": 168,
   "subject": "Vehicle Acts and Rules",
-  "question": "the authorized official?",
+  "question": "Which parts of a vehicle cannot be altered without approval from the authorized official?",
   "options": [
    "Engine",
    "Chassis",
    "Color",
-   "All of the above After a driver's license expires, within how many years can it be"
+   "All of the above"
   ],
   "correct": "D"
  },
@@ -8687,7 +8687,7 @@
   "licence_category": "B",
   "number": 169,
   "subject": "Vehicle Acts and Rules",
-  "question": "renewed by paying a fine?",
+  "question": "After a driver's license expires, within how many years can it be renewed by paying a fine?",
   "options": [
    "5 years",
    "3 years",
@@ -8726,7 +8726,7 @@
   "licence_category": "B",
   "number": 172,
   "subject": "Vehicle Acts and Rules",
-  "question": "(B) In case of the driver's death (C) If voluntarily requested for cancellation (D) All of the above If a person is expelled from the written exam center for misconduct, how long are they barred from taking the exam 173. again?",
+  "question": "If a person is expelled from the written exam center for misconduct, how long are they barred from taking the exam 173. again?",
   "options": [
    "1 year",
    "2 months",
@@ -8739,7 +8739,7 @@
   "licence_category": "B",
   "number": 173,
   "subject": "Vehicle Acts and Rules",
-  "question": "again?",
+  "question": "If a person is expelled from the written exam center for misconduct, how long are they barred from taking the exam again?",
   "options": [
    "1 year",
    "2 months",
@@ -8755,7 +8755,7 @@
   "question": "What punishment is given for repeatedly violating traffic rules after licence suspension?",
   "options": [
    "Fine of Rs. 500 to Rs. 2000",
-   "Fine of Rs. 200 to Rs. 800",
+   "Fine of Rs. 200 to Rs.",
    "1-month imprisonment",
    "6-month imprisonment"
   ],
@@ -8765,7 +8765,7 @@
   "licence_category": "B",
   "number": 175,
   "subject": "Vehicle Acts and Rules",
-  "question": "What is a road covering more than 250 kilometres called?",
+  "question": "What is a road covering more than kilometres called?",
   "options": [
    "Long-distance road",
    "Local road",
@@ -8778,7 +8778,7 @@
   "licence_category": "B",
   "number": 176,
   "subject": "Vehicle Acts and Rules",
-  "question": "Correct A Which vehicles are not required to stop at a red light?",
+  "question": "Which vehicles are not required to stop at a red light?",
   "options": [
    "Vehicles turning left",
    "Vehicles turning right",
@@ -8817,7 +8817,7 @@
   "licence_category": "B",
   "number": 179,
   "subject": "Vehicle Acts and Rules",
-  "question": "permits?",
+  "question": "What is the maximum duration for issuing temporary road permits?",
   "options": [
    "14 days",
    "7 days",
@@ -8843,12 +8843,12 @@
   "licence_category": "B",
   "number": 181,
   "subject": "Vehicle Acts and Rules",
-  "question": "expires?",
+  "question": "Within how many days must a road permit be renewed after it expires?",
   "options": [
    "4 days",
    "6 days",
    "15 days",
-   "1 year What additional fee is charged if a road permit is renewed within"
+   "1 year"
   ],
   "correct": "C"
  },
@@ -8856,7 +8856,7 @@
   "licence_category": "B",
   "number": 182,
   "subject": "Vehicle Acts and Rules",
-  "question": "one month after expiration?",
+  "question": "What additional fee is charged if a road permit is renewed within one month after expiration?",
   "options": [
    "50%",
    "25%",
@@ -8882,7 +8882,7 @@
   "licence_category": "B",
   "number": 184,
   "subject": "Vehicle Acts and Rules",
-  "question": "for a driver's license?",
+  "question": "What is the minimum percentage required to pass the written test for a driver's license?",
   "options": [
    "50%",
    "80%",
@@ -8908,12 +8908,12 @@
   "licence_category": "B",
   "number": 186,
   "subject": "Vehicle Acts and Rules",
-  "question": "returned to the authorized officer?",
+  "question": "Within how many days must a canceled driver's license be returned to the authorized officer?",
   "options": [
    "7 days",
    "14 days",
    "35 days",
-   "15 days What is the penalty for operating a vehicle with a tampered or"
+   "15 days"
   ],
   "correct": "A"
  },
@@ -8921,9 +8921,9 @@
   "licence_category": "B",
   "number": 187,
   "subject": "Vehicle Acts and Rules",
-  "question": "altered number plate?",
+  "question": "What is the penalty for operating a vehicle with a tampered or altered number plate?",
   "options": [
-   "3 months imprisonment 19 Question Correct Answer Q.N. A B C D",
+   "3 months imprisonment 19 Question",
    "Fine ranging from 1,000 to 15,000",
    "Confiscation of the vehicle",
    "6 months imprisonment or a fine ranging from 5,000 to 15,000 along with confiscation of the vehicle"
@@ -8934,7 +8934,7 @@
   "licence_category": "B",
   "number": 188,
   "subject": "Vehicle Acts and Rules",
-  "question": "Correct A (b) Fine ranging from 1,000 to 15,000 (c) Confiscation of the vehicle (d) 6 months imprisonment or a fine ranging from 5,000 to 15,000 along with confiscation of the vehicle What is the designated insurance amount for drivers and staff of passenger vehicles?",
+  "question": "What is the designated insurance amount for drivers and staff of passenger vehicles?",
   "options": [
    "Rs. 500,000",
    "Rs. 200,000",
@@ -8947,7 +8947,7 @@
   "licence_category": "B",
   "number": 189,
   "subject": "Vehicle Acts and Rules",
-  "question": "(B) Up to 50 kilometers (C) Up to 25 kilometers (D) More than 250 kilometers What discount percentage is offered on fares for senior citizens on 190. public vehicles?",
+  "question": "What discount percentage is offered on fares for senior citizens on 190. public vehicles?",
   "options": [
    "5%",
    "50%",
@@ -8960,7 +8960,7 @@
   "licence_category": "B",
   "number": 190,
   "subject": "Vehicle Acts and Rules",
-  "question": "public vehicles?",
+  "question": "What discount percentage is offered on fares for senior citizens on public vehicles?",
   "options": [
    "5%",
    "50%",
@@ -8973,7 +8973,7 @@
   "licence_category": "B",
   "number": 191,
   "subject": "Vehicle Acts and Rules",
-  "question": "(B) Should not let others drive using it (C) Do not carry while driving (D) All of the above After how many years of failure to renew is a vehicle registration 192. considered for re-registration?",
+  "question": "After how many years of failure to renew is a vehicle registration 192. considered for re-registration?",
   "options": [
    "3 years",
    "15 years",
@@ -8986,7 +8986,7 @@
   "licence_category": "B",
   "number": 192,
   "subject": "Vehicle Acts and Rules",
-  "question": "considered for re-registration?",
+  "question": "After how many years of failure to renew is a vehicle registration considered for re-registration?",
   "options": [
    "3 years",
    "15 years",
@@ -8999,12 +8999,12 @@
   "licence_category": "B",
   "number": 193,
   "subject": "Vehicle Acts and Rules",
-  "question": "(B) District Administration Office (C) Traffic Police (D) Anyone authorized When must a vehicle registration certificate be renewed?",
+  "question": "When must a vehicle registration certificate be renewed?",
   "options": [
-   "Within 9 months after expiry 194",
+   "Within 9 months after expiry",
    "Within 6 months after expiry",
    "Within 3 months after expiry",
-   "Within 1 month after expiry 20"
+   "Within 1 month after expiry"
   ],
   "correct": "A"
  },
@@ -9012,25 +9012,25 @@
   "licence_category": "B",
   "number": 194,
   "subject": "Vehicle Acts and Rules",
-  "question": "(B) Within 6 months after expiry (C) Within 3 months after expiry (D) Within 1 month after expiry 20 Question Correct Answer Q.N. A B C D For which vehicles is helmet use not mandatory? 195.",
+  "question": "For which vehicles is helmet use not mandatory?",
   "options": [
    "Jeep/Van",
    "Motorcycle",
    "Scooter",
    "All of the above"
   ],
-  "correct": "C"
+  "correct": "A"
  },
  {
   "licence_category": "B",
   "number": 195,
   "subject": "Vehicle Acts and Rules",
-  "question": "Correct A For which vehicles is helmet use not mandatory?",
+  "question": "For which vehicles is helmet use not mandatory?",
   "options": [
    "Jeep/Van",
    "Motorcycle",
    "Scooter",
-   "All of the above What is the maximum validity of a temporary vehicle registration"
+   "All of the above"
   ],
   "correct": "A"
  },
@@ -9038,12 +9038,12 @@
   "licence_category": "B",
   "number": 196,
   "subject": "Vehicle Acts and Rules",
-  "question": "certificate?",
+  "question": "What is the maximum validity of a temporary vehicle registration certificate?",
   "options": [
    "4 months",
    "6 months",
    "14 months",
-   "5 years For how long can a foreign-registered vehicle be allowed to"
+   "5 years"
   ],
   "correct": "B"
  },
@@ -9051,12 +9051,12 @@
   "licence_category": "B",
   "number": 197,
   "subject": "Vehicle Acts and Rules",
-  "question": "operate in Nepal?",
+  "question": "For how long can a foreign-registered vehicle be allowed to operate in Nepal?",
   "options": [
    "1 month",
    "1 year",
    "5 years",
-   "Not allowed What is the minimum age required to obtain a driver’s license for"
+   "Not allowed"
   ],
   "correct": "A"
  },
@@ -9064,7 +9064,7 @@
   "licence_category": "B",
   "number": 198,
   "subject": "Vehicle Acts and Rules",
-  "question": "medium and light vehicles?",
+  "question": "What is the minimum age required to obtain a driver’s license for medium and light vehicles?",
   "options": [
    "25 years",
    "16 years",
@@ -9103,12 +9103,12 @@
   "licence_category": "B",
   "number": 201,
   "subject": "Vehicle Acts and Rules",
-  "question": "test for a Category B (Car/Jeep/Delivery Van) driving license?",
+  "question": "What is the minimum percentage required to pass the practical test for a Category B driving license?",
   "options": [
    "50%",
    "60%",
    "70%",
-   "80% What happens if the indicator is not used while taking a U-turn"
+   "80%"
   ],
   "correct": "C"
  },
@@ -9116,12 +9116,12 @@
   "licence_category": "B",
   "number": 202,
   "subject": "Vehicle Acts and Rules",
-  "question": "during the practical test for Category B?",
+  "question": "What happens if the indicator is not used while taking a U-turn during the practical test for Category B?",
   "options": [
    "10 marks are deducted",
    "15 marks are deducted",
    "Declared as failed",
-   "Nothing happens How many marks are awarded for correctly completing the figure-"
+   "Nothing happens"
   ],
   "correct": "A"
  },
@@ -9129,12 +9129,12 @@
   "licence_category": "B",
   "number": 203,
   "subject": "Vehicle Acts and Rules",
-  "question": "eight section without any mistakes during the practical test for Category B?",
+  "question": "How many marks are awarded for correctly completing the figure- eight section without any mistakes during the practical test for Category B?",
   "options": [
    "10 marks",
    "20 marks",
    "15 marks",
-   "25 marks How many times can the engine stop during the practical test for"
+   "25 marks"
   ],
   "correct": "B"
  },
@@ -9147,7 +9147,7 @@
    "1 time",
    "2 times",
    "3 times",
-   "4 times How many marks are deducted if the driver starts driving without"
+   "4 times"
   ],
   "correct": "A"
  },
@@ -9155,7 +9155,7 @@
   "licence_category": "B",
   "number": 205,
   "subject": "Vehicle Acts and Rules",
-  "question": "wearing a seatbelt in the Category B practical test?",
+  "question": "How many marks are deducted if the driver starts driving without wearing a seatbelt in the Category B practical test?",
   "options": [
    "2 marks",
    "4 marks",
@@ -9168,12 +9168,12 @@
   "licence_category": "B",
   "number": 206,
   "subject": "Vehicle Acts and Rules",
-  "question": "Correct A What is the width of the garage track used in the garage parking test during the Category B practical test?",
+  "question": "What is the width of the garage track used in the garage parking test during the Category B practical test?",
   "options": [
    "2 meters",
    "3 meters",
    "4 meters",
-   "5 meters How many marks are deducted for not following traffic signals"
+   "5 meters"
   ],
   "correct": "B"
  },
@@ -9181,12 +9181,12 @@
   "licence_category": "B",
   "number": 207,
   "subject": "Vehicle Acts and Rules",
-  "question": "during the practical test for Category B?",
+  "question": "How many marks are deducted for not following traffic signals during the practical test for Category B?",
   "options": [
    "10 marks",
    "15 marks",
    "20 marks",
-   "No marks deducted If a person injured in a road traffic accident dies after how many"
+   "No marks deducted"
   ],
   "correct": "B"
  },
@@ -9194,12 +9194,12 @@
   "licence_category": "B",
   "number": 208,
   "subject": "Vehicle Acts and Rules",
-  "question": "days, is the death considered to be caused by that accident?",
+  "question": "If a person injured in a road traffic accident dies after how many days, is the death considered to be caused by that accident?",
   "options": [
    "10 days",
    "15 days",
    "21 days",
-   "25 days After passing the written test once, for how long is a candidate"
+   "25 days"
   ],
   "correct": "C"
  },
@@ -9207,12 +9207,12 @@
   "licence_category": "B",
   "number": 209,
   "subject": "Vehicle Acts and Rules",
-  "question": "allowed to attempt the practical test?",
+  "question": "After passing the written test once, for how long is a candidate allowed to attempt the practical test?",
   "options": [
    "1 Month",
    "2 Months",
    "12 Months",
-   "18 Months After passing the written test once, how many attempts are"
+   "18 Months"
   ],
   "correct": "D"
  },
@@ -9220,12 +9220,12 @@
   "licence_category": "B",
   "number": 210,
   "subject": "Vehicle Acts and Rules",
-  "question": "allowed for the practical test at most?",
+  "question": "After passing the written test once, how many attempts are allowed for the practical test at most?",
   "options": [
    "1 time",
    "2 times",
    "3 times",
-   "4 times According to the Motor Vehicle and Transport Management Act,"
+   "4 times"
   ],
   "correct": "C"
  },
@@ -9246,20 +9246,20 @@
   "licence_category": "B",
   "number": 212,
   "subject": "Vehicle Acts and Rules",
-  "question": "(B) End of Chaitra (mid-April) (C) End of Asoj (mid-October) (D) Within 3 months after the expiry date What is the color of the number plate for tourist vehicles in the embossed number plate system? 213.",
+  "question": "What is the color of the number plate for tourist vehicles in the embossed number plate system?",
   "options": [
    "green",
    "white",
    "yellow",
    "black"
   ],
-  "correct": "D"
+  "correct": "C"
  },
  {
   "licence_category": "B",
   "number": 213,
   "subject": "Vehicle Acts and Rules",
-  "question": "embossed number plate system?",
+  "question": "What is the color of the number plate for tourist vehicles in the embossed number plate system?",
   "options": [
    "green",
    "white",
@@ -9290,7 +9290,7 @@
    "Including driver, 15 to 25",
    "Including driver, 12 to 20",
    "Including driver, 10 to 22",
-   "Including driver, 24"
+   "Including driver,"
   ],
   "correct": "A"
  },
@@ -9298,12 +9298,12 @@
   "licence_category": "B",
   "number": 216,
   "subject": "Vehicle Acts and Rules",
-  "question": "medium or large public transport vehicles?",
+  "question": "At what age is a person no longer issued a driving license for medium or large public transport vehicles?",
   "options": [
    "55 years",
    "50 years",
    "60 years",
-   "45 years Where is the RFID sticker with safety features placed on a four-"
+   "45 years"
   ],
   "correct": "C"
  },
@@ -9311,12 +9311,12 @@
   "licence_category": "B",
   "number": 217,
   "subject": "Vehicle Acts and Rules",
-  "question": "wheeler?",
+  "question": "Where is the RFID sticker with safety features placed on a four- wheeler?",
   "options": [
    "Number plate",
    "Looking glass",
    "Windshield glass",
-   "View mirror According to the Motor Vehicle and Transport Management Act,"
+   "View mirror"
   ],
   "correct": "C"
  },
@@ -9324,9 +9324,9 @@
   "licence_category": "B",
   "number": 218,
   "subject": "Vehicle Acts and Rules",
-  "question": "who is defined as a “driver”?",
+  "question": "According to the Motor Vehicle and Transport Management Act, who is defined as a “driver”?",
   "options": [
-   "A person traveling in the vehicle 22 Question Correct Answer Q.N. A B C D",
+   "A person traveling in the vehicle 22 Question",
    "A person who has obtained a driving license",
    "A person working in a transport company",
    "A person working in a union or organization"
@@ -9337,7 +9337,7 @@
   "licence_category": "B",
   "number": 219,
   "subject": "Vehicle Acts and Rules",
-  "question": "Correct A (B) A person who has obtained a driving license (C) A person working in a transport company (D) A person working in a union or organization What is meant by substance abuse (La.Pa.Se.)?",
+  "question": "What is meant by substance abuse (La.Pa.Se.)?",
   "options": [
    "Consumption of alcohol",
    "Consumption of narcotics/illicit drugs",
@@ -9353,7 +9353,7 @@
   "question": "(B) If the marked line is touched (C) Both",
   "options": [
    "and",
-   "(d) None of the above 23 3. Technical and Mechanical Knowledge of Vehicles Q.N. Correct Answer Question A B C D 221. Whose responsibility is it to ensure the vehicle is in proper condition before driving? (a) traffic police (b) mechanical engineer",
+   "(d) None of the above 23 3. Technical and Mechanical Knowledge of Vehicles 221.",
    "driver",
    "transport management office 222."
   ],
@@ -9363,7 +9363,7 @@
   "licence_category": "B",
   "number": 221,
   "subject": "Technical and Mechanical Knowledge",
-  "question": "and Mechanical Knowledge of Vehicles Correct Question A B Whose responsibility is it to ensure the vehicle is in proper condition before driving?",
+  "question": "Whose responsibility is it to ensure the vehicle is in proper condition before driving?",
   "options": [
    "traffic police",
    "mechanical engineer",
@@ -9757,7 +9757,7 @@
   "options": [
    "Tire diameter",
    "Tire width",
-   "Depth of tire grooves (C) None of the above 252. When does the reverse light of a vehicle turn on? (A) When braking (B) When applying the handbrake (C) When pressing the accelerator",
+   "Depth of tire grooves (C) None of the above 252.",
    "When the vehicle is moved backward 253."
   ],
   "correct": "C"
@@ -9833,7 +9833,7 @@
   "subject": "Technical and Mechanical Knowledge",
   "question": "What is the function of a dipstick?",
   "options": [
-   "To check engine oil level 26 Q.N. Correct Answer Question A B C D",
+   "To check engine oil level",
    "To check the water level",
    "To adjust the oil level",
    "None of the above 258."
@@ -9844,7 +9844,7 @@
   "licence_category": "B",
   "number": 258,
   "subject": "Technical and Mechanical Knowledge",
-  "question": "(B) To check the water level (C) To adjust the oil level (D) None of the above What happens if engine oil is not changed on time?",
+  "question": "What happens if engine oil is not changed on time?",
   "options": [
    "Tire size decreases",
    "Battery backup reduces",
@@ -9864,7 +9864,7 @@
    "To regulate fuel supply based on speed",
    "To measure smoke"
   ],
-  "correct": "A"
+  "correct": "C"
  },
  {
   "licence_category": "B",
@@ -9964,7 +9964,7 @@
   "question": "If a vehicle stops pulling, what should the driver check first?",
   "options": [
    "Steering system",
-   "Clutch plate slippage 27 Q.N. Correct Answer Question A B C D",
+   "Clutch plate slippage",
    "Hand and foot brake",
    "Gear and accelerator 268."
   ],
@@ -9974,7 +9974,7 @@
   "licence_category": "B",
   "number": 268,
   "subject": "Technical and Mechanical Knowledge",
-  "question": "(C) Hand and foot brake (D) Gear and accelerator If the red light on the oil pressure meter on the dashboard lights up, what should be done?",
+  "question": "If the red light on the oil pressure meter on the dashboard lights up, what should be done?",
   "options": [
    "Apply brakes",
    "Sound the horn",
@@ -10403,7 +10403,7 @@
   "licence_category": "B",
   "number": 301,
   "subject": "Environmental Pollution",
-  "question": "knowledge regarding environmental pollution Correct Question A B What is meant by pollution caused by vehicles?",
+  "question": "What is meant by pollution caused by vehicles?",
   "options": [
    "Waste from industries",
    "Waste from hospitals",
@@ -10689,7 +10689,7 @@
   "licence_category": "B",
   "number": 323,
   "subject": "Environmental Pollution",
-  "question": "When was the horn-prohibited zone implemented in Kathmandu Valley? 33 Q.No. Correct Answer Question A B C D",
+  "question": "When was the horn-prohibited zone implemented in Kathmandu Valley?",
   "options": [
    "1st Baisakh 2074",
    "1st Baisakh 2075",
@@ -10793,7 +10793,7 @@
   "licence_category": "B",
   "number": 331,
   "subject": "Accident Awareness",
-  "question": "Related to Accident Awareness Correct Question Answer A B Why is ABS used?",
+  "question": "Why is ABS used?",
   "options": [
    "To increase battery life due to low visibility",
    "To increase mileage due to empty roads",
@@ -10865,7 +10865,7 @@
    "Intersections",
    "All of the above"
   ],
-  "correct": "A"
+  "correct": "D"
  },
  {
   "licence_category": "B",
@@ -10910,7 +10910,7 @@
   "licence_category": "B",
   "number": 340,
   "subject": "Accident Awareness",
-  "question": "Correct Question Answer A B What does THC mean in a drug (La.Pa.Se.) test?",
+  "question": "What does THC mean in a drug (La.Pa.Se.) test?",
   "options": [
    "Tetrahydrocannabinols",
    "Technical Hydro Camera",
@@ -11030,7 +11030,7 @@
   "question": "On roads without footpaths, from which side should pedestrians walk?",
   "options": [
    "Left side of the road",
-   "Right side 36 Q.No. Correct Question Answer A B C D",
+   "Right side",
    "Both sides",
    "Middle of the road 350."
   ],
@@ -11040,7 +11040,7 @@
   "licence_category": "B",
   "number": 350,
   "subject": "Accident Awareness",
-  "question": "Correct Question Answer A B (C) Both sides (D) Middle of the road Who is responsible for making the road safe?",
+  "question": "Who is responsible for making the road safe?",
   "options": [
    "Vehicle drivers",
    "Pedestrians",
@@ -11157,7 +11157,7 @@
   "licence_category": "B",
   "number": 359,
   "subject": "Accident Awareness",
-  "question": "Correct Question Answer A B In which gear should a vehicle be driven on steep uphill roads?",
+  "question": "In which gear should a vehicle be driven on steep uphill roads?",
   "options": [
    "First gear",
    "Second gear",
@@ -11287,7 +11287,7 @@
   "licence_category": "B",
   "number": 369,
   "subject": "Accident Awareness",
-  "question": "Correct Question Answer A B What are the causes of road accidents?",
+  "question": "What are the causes of road accidents?",
   "options": [
    "Human error",
    "Mechanical failure",
@@ -11404,7 +11404,7 @@
   "licence_category": "B",
   "number": 378,
   "subject": "Accident Awareness",
-  "question": "What should be done first for a person injured in an accident? 39 Q.No. Correct Question Answer A B C D",
+  "question": "What should be done first for a person injured in an accident?",
   "options": [
    "Make a video",
    "Provide first aid",
@@ -11417,7 +11417,7 @@
   "licence_category": "B",
   "number": 379,
   "subject": "Accident Awareness",
-  "question": "Correct Question Answer A B",
+  "question": "What should be done first at the scene of a road accident?",
   "options": [
    "Make a video",
    "Provide first aid",
@@ -11508,7 +11508,7 @@
   "licence_category": "B",
   "number": 386,
   "subject": "Accident Awareness",
-  "question": "Correct Question Answer A B Why is Mobil (engine oil) used in vehicles?",
+  "question": "Why is Mobil (engine oil) used in vehicles?",
   "options": [
    "To save fuel",
    "To help operate the engine smoothly",

@@ -13,7 +13,6 @@
 <a class="card" href="{{ route('learn.demo') }}"><span class="badge">{{ __('PROJECT DEMO') }}</span><h3>{{ __('See everything in five minutes.') }}</h3><p>{{ __('A guided tour of practice, schools, booking and the technology behind them.') }}</p><span class="text-link">{{ __('Open the demo →') }}</span></a>
 </div></section>
 
-@include('learner.demo-note')
 <section class="section learning-journey"><div class="section-heading"><div><p class="eyebrow">{{ __('NOT SURE WHERE TO START?') }}</p><h2>{{ __('Your next three steps') }}</h2></div></div><div class="grid">
 <a class="card" href="{{ route('learn.flashcards') }}"><span class="badge">{{ __('01 · RECOGNISE') }}</span><h3>{{ __('Turn signs into second nature.') }}</h3><p>{{ __('Test your memory with traffic sign flashcards. Guess first, then reveal the meaning.') }}</p><span class="text-link">{{ __('Try flashcards →') }}</span></a>
 @if($counts['banks'])

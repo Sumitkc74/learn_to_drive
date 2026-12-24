@@ -66,7 +66,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 14;
+    public const VERSION = 15;
 
     public function run(): void
     {
@@ -190,12 +190,21 @@ class RealContentSeeder extends Seeder
             $row['question'] = $this->cleanOfficialText((string) ($row['question'] ?? ''), (int) $row['number']);
             $row['options'] = array_map(fn ($o) => $this->cleanOfficialText((string) $o, (int) $row['number']), $row['options'] ?? []);
             $options = array_map(fn ($o) => trim((string) $o), $row['options'] ?? []);
-            $malformed = trim((string) ($row['question'] ?? '')) === ''
+            $questionText = trim((string) ($row['question'] ?? ''));
+            $allText = $questionText.' '.implode(' ', $options);
+            $malformed = $questionText === ''
                 || count($options) !== 4
                 || in_array('', $options, true)
                 || count(array_unique($options)) !== 4
-                || !in_array($row['correct'] ?? null, ['A', 'B', 'C', 'D'], true);
-            $signImage = stripos($row['question'], 'this traffic sign') !== false;
+                || !in_array($row['correct'] ?? null, ['A', 'B', 'C', 'D'], true)
+                // Fragment tails and leftover PDF extraction artifacts
+                // are not servable questions.
+                || (bool) preg_match('/^[a-z]/u', $questionText)
+                || mb_strlen($questionText) < 15
+                || (bool) preg_match('/Q\.?No?\.|Correct (?:Question|Answer)/', $allText);
+            // Image-dependent questions publish only with a matched
+            // diagram; without one they stay Draft (excluded).
+            $signImage = (bool) preg_match('/this (?:traffic )?sign|following sign|sign shown|shown in the (?:picture|figure|diagram)/i', $questionText);
             $svg = $signImages[$row['licence_category'].':'.$row['number']] ?? null;
             $path = $svg ? database_path('seeders/data/traffic-signs/'.$svg) : null;
             $matched = $signImage && $path && is_file($path);
@@ -216,16 +225,22 @@ class RealContentSeeder extends Seeder
             );
             // Existing rows keep their first-seeded text through
             // firstOrCreate; apply cleaned text to official rows only.
-            if (!$model->wasRecentlyCreated && ($model->question !== $row['question']
+            $textChanged = !$model->wasRecentlyCreated && ($model->question !== $row['question']
                 || $model->option1 !== $row['options'][0] || $model->option2 !== $row['options'][1]
-                || $model->option3 !== $row['options'][2] || $model->option4 !== $row['options'][3])) {
+                || $model->option3 !== $row['options'][2] || $model->option4 !== $row['options'][3]);
+            if ($textChanged) {
                 $model->forceFill([
                     'question' => $row['question'], 'option1' => $row['options'][0],
                     'option2' => $row['options'][1], 'option3' => $row['options'][2],
                     'option4' => $row['options'][3],
                 ])->saveQuietly();
             }
-            if ($malformed && $model->status !== 'Draft') {
+            // A repaired row held as Draft only for malformed text
+            // publishes once its text is fixed in the source data.
+            if ($textChanged && !$malformed && !$signImage && $model->status === 'Draft') {
+                $model->forceFill(['status' => 'Published'])->saveQuietly();
+            }
+            if (($malformed || ($signImage && !$matched)) && $model->status !== 'Draft') {
                 $model->forceFill(['status' => 'Draft'])->saveQuietly();
             }
             if ($matched) {
@@ -254,7 +269,7 @@ class RealContentSeeder extends Seeder
     {
         $text = trim($text);
         $text = preg_replace('/\s*\d+\s+Q\.?No?\.?\s+Correct (?:Question|Answer)(?:\s+Answer)?\s+A\s+B\s+C\s+D\s*/', ' ', $text);
-        $text = preg_replace('/\s*Q\.?No?\.?\s+Correct (?:Question|Answer)(?:\s+Answer)?\s+A\s+B\s+C\s+D\s*/', ' ', $text);
+        $text = preg_replace('/\s*\d*\s*(?:Q\.?No?\.?\s+)?Correct (?:Question|Answer)(?:\s+Answer)?\s+(?:Q\.?No?\.?\s+)?(?:Question\s+)?A\s+B\s+C\s+D\s*/', ' ', $text);
         $text = preg_replace('/^(?:.*?\b)?Correct (?:Question|Answer)(?:\s+Answer)?\s+A\s+B(?:\s+C\s+D)?\s+/', '', $text);
         $text = preg_replace('/\s+Correct Answer\s*$/', '', $text);
         $text = preg_replace('/^\([A-Da-d]\)\s.*?\([Dd]\)\s+[^?]*?\s(?=[A-Z][a-z])/', '', $text);

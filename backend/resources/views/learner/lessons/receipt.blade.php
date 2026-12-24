@@ -1,7 +1,7 @@
 @extends('learner.layout')
 @section('title',__('Lesson receipt'))
 @section('content')
-<section class="card"><h1>{{ __('Lesson receipt') }}</h1><p>{{ $payment->id }}</p><p>NPR {{ number_format($payment->amount_paisa/100,2) }} · {{ $payment->gateway }} · {{ __($payment->status) }}</p>
+<section class="card"><h1>{{ __('Lesson receipt') }}</h1><p>{{ $payment->id }}</p><p>Rs {{ number_format($payment->amount_paisa/100) }} · {{ $payment->gateway }} · {{ __($payment->status) }}</p>
 @unless($payment->live)<p>{{ __('Test payment — no live settlement.') }}</p>@endunless
 <p>{{ __('Cancellation before the lesson starts requests a full refund of a verified online payment. Refunds are processed through the merchant and are not instant.') }}</p>
 @if($payment->status==='Expired')<p>{{ __('This checkout expired. Start a new checkout below, or verify if you already paid it.') }}</p>
