@@ -405,7 +405,7 @@ class DemoScenarioSeeder extends Seeder
                 ?? new DrivingLesson(['lesson_vehicle_id' => $vehicle->id]);
             if (!$lesson->exists || $lesson->starts_at->lte(now()->addHours(48))
                 || $lesson->bookings()->where('status', 'Booked')->exists()) {
-                $start = now('Asia/Kathmandu')->addDays(3 + ($school->id % 7))->setTime(9, 0)->second(0)->utc();
+                $start = now('Asia/Kathmandu')->addDays(5 + ($school->id % 7))->setTime(11, 0)->second(0)->utc();
                 $lesson->starts_at = $start;
                 $lesson->ends_at = $start->copy()->addHour();
             }

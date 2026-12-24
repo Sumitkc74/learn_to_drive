@@ -33,14 +33,14 @@ class LearningContentR2DiskTest extends TestCase
 
     public function test_learning_content_bucket_comes_from_its_own_env_variable(): void
     {
-        $_ENV['AWS_LEARNING_CONTENT_BUCKET'] = 'learn-to-drive-private-test';
+        $_ENV['AWS_LEARNING_CONTENT_BUCKET'] = $_SERVER['AWS_LEARNING_CONTENT_BUCKET'] = 'learn-to-drive-private-test';
         putenv('AWS_LEARNING_CONTENT_BUCKET=learn-to-drive-private-test');
         try {
             $config = require base_path('config/filesystems.php');
             $this->assertSame('learn-to-drive-private-test', $config['disks']['learning-content']['bucket']);
             $this->assertNotSame($config['disks']['s3']['bucket'], $config['disks']['learning-content']['bucket']);
         } finally {
-            unset($_ENV['AWS_LEARNING_CONTENT_BUCKET']);
+            unset($_ENV['AWS_LEARNING_CONTENT_BUCKET'], $_SERVER['AWS_LEARNING_CONTENT_BUCKET']);
             putenv('AWS_LEARNING_CONTENT_BUCKET');
         }
     }

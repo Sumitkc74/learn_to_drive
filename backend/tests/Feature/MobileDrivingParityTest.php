@@ -95,7 +95,7 @@ class MobileDrivingParityTest extends TestCase
         Sanctum::actingAs($learner);
         $this->postJson('/api/learner/schools/'.$school->id.'/enroll')->assertOk();
         $this->postJson('/api/learner/schools/'.$school->id.'/enroll')->assertOk();
-        $start = now('Asia/Kathmandu')->addDays(3)->toDateString();
+        $start = now('Asia/Kathmandu')->addDays(10)->toDateString();
         $this->postJson('/api/learner/schools/'.$school->id.'/packages', [
             'days' => 14, 'start_date' => $start, 'daily_time' => '09:00', 'session_minutes' => 30,
         ])->assertOk();
