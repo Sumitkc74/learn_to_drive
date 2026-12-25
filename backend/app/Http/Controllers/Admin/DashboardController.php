@@ -124,11 +124,11 @@ class DashboardController extends Controller
         // Base closures keep the old notDemo rule for the separate
         // simulated row; revenue rows use the stricter closures that
         // also exclude test accounts.
-        $premium = fn () => PremiumPayment::where('status', 'Paid')->whereHas('user', fn ($q) => $q->notDemo());
-        $bookings = fn () => SchoolLessonPayment::where('status', 'Paid')
+        $premium = fn () => PremiumPayment::where('status', 'Paid')->countsTowardRevenue()->whereHas('user', fn ($q) => $q->notDemo());
+        $bookings = fn () => SchoolLessonPayment::where('status', 'Paid')->countsTowardRevenue()
             ->whereHas('booking.learner', fn ($q) => $q->notDemo());
-        $premiumReal = fn () => PremiumPayment::where('status', 'Paid')->whereHas('user', fn ($q) => $q->notDemoOrTestAccount());
-        $bookingsReal = fn () => SchoolLessonPayment::where('status', 'Paid')
+        $premiumReal = fn () => PremiumPayment::where('status', 'Paid')->countsTowardRevenue()->whereHas('user', fn ($q) => $q->notDemoOrTestAccount());
+        $bookingsReal = fn () => SchoolLessonPayment::where('status', 'Paid')->countsTowardRevenue()
             ->whereHas('booking.learner', fn ($q) => $q->notDemoOrTestAccount());
         $byGateway = fn (string $gateway) => (int) $premiumReal()->where('live', true)->where('gateway', $gateway)->sum('amount_paisa');
         $manual = $byGateway('manual');

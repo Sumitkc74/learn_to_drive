@@ -29,4 +29,20 @@ class SchoolPaymentController extends Controller {
         });
         return back()->with('success',__('Completed merchant refund recorded.'));
     }
+
+    // Mark/unmark a school lesson payment as excluded from revenue
+    // (test/demo/owner/irregular) with a reason; revenue() respects
+    // the flag. Booking and access are untouched.
+    public function toggleRevenueExclusion(Request $r,string $payment){
+        abort_unless($r->user()?->role==='Admin',403);
+        $d=$r->validate(['excluded'=>['required','boolean'],'reason'=>['nullable','required_if:excluded,1,true','string','max:255']]);
+        DB::transaction(function()use($r,$payment,$d){
+            $p=SchoolLessonPayment::whereKey($payment)->lockForUpdate()->firstOrFail();
+            $was=$p->excluded_from_revenue_at!==null;
+            $p->update($d['excluded']?['excluded_from_revenue_at'=>now(),'excluded_from_revenue_by'=>$r->user()->id,'excluded_from_revenue_reason'=>$d['reason']]
+                :['excluded_from_revenue_at'=>null,'excluded_from_revenue_by'=>null,'excluded_from_revenue_reason'=>null]);
+            \App\Models\AuditLog::create(['actor_id'=>$r->user()->id,'event'=>$d['excluded']?'school.excluded_from_revenue':'school.included_in_revenue','subject_type'=>SchoolLessonPayment::class,'subject_label'=>$d['excluded']?'School payment excluded from revenue':'School payment included in revenue','old_values'=>['excluded'=>$was],'new_values'=>['payment_id'=>$p->id,'amount_paisa'=>$p->amount_paisa,'reason'=>$d['reason']??null]]);
+        });
+        return back()->with('success',$d['excluded']?__('Payment excluded from revenue.'):__('Payment included in revenue again.'));
+    }
 }

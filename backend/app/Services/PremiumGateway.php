@@ -124,7 +124,7 @@ class PremiumGateway {
         // payment must not silently extend/reset access. Record it as
         // needing a refund instead of granting again.
         if($payment->access_days<=0 && PremiumPayment::where('user_id',$payment->user_id)
-            ->where('id','!=',$payment->id)->where('status','Paid')
+            ->where('id','!=',$payment->id)->where('status','Paid')->where('gateway','!=','admin_grant')
             ->where('access_days','<=',0)->exists()){
             $payment->update(['status'=>'RefundRequested','refund_status'=>'duplicate_lifetime',
                 'transaction_id'=>$transaction,'paid_at'=>now(),'expired_at'=>null]);
@@ -204,7 +204,7 @@ class PremiumGateway {
                 if (! $response->successful()) {
                     throw new \RuntimeException('Refund request failed with the payment provider.');
                 }
-            } elseif (! in_array($claimed->gateway, ['manual', 'esewa'], true)) {
+            } elseif (! in_array($claimed->gateway, ['manual', 'esewa', 'admin_grant'], true)) {
                 throw new \RuntimeException('Unsupported gateway for refunds.');
             }
             // manual / esewa: record-only, no provider call exists.

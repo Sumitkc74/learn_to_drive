@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\PremiumPayment;
 use App\Models\SupportTicket;
+use App\Models\User;
+use Illuminate\Support\Str;
 use App\Services\PremiumGateway;
 use App\Support\AdminTable;
 use Illuminate\Http\Request;
@@ -28,7 +30,8 @@ class PaymentRefundController extends Controller
             ['created_at', 'amount_paisa', 'status', 'gateway'],
             [
                 'status' => ['allowed' => ['Pending', 'Paid', 'RefundRequested', 'Refunded', 'Rejected', 'Expired', 'Initiation failed']],
-                'gateway' => ['allowed' => ['khalti', 'esewa', 'manual']],
+                'gateway' => ['allowed' => ['khalti', 'esewa', 'manual', 'admin_grant']],
+                'excluded' => ['allowed' => ['yes', 'no'], 'apply' => fn ($q, $v) => $v === 'yes' ? $q->whereNotNull('excluded_from_revenue_at') : $q->whereNull('excluded_from_revenue_at')],
             ]
         );
 
@@ -167,5 +170,124 @@ class PaymentRefundController extends Controller
         $this->deleteScreenshot($rejected);
 
         return redirect()->back()->with('success', __('Manual payment rejected. No Premium access was added.'));
+    }
+
+    // Mark/unmark a payment as excluded from revenue (test, demo,
+    // owner, free, or any irregularity) with a reason. This is the
+    // no-code-change way to fix revenue: the flag, who set it, when,
+    // and why are stored on the payment and in the audit log, and
+    // DashboardController::revenue() respects it. Access is untouched.
+    public function toggleRevenueExclusion(Request $request, PremiumPayment $payment)
+    {
+        abort_unless($request->user()?->role === 'Admin', 403);
+        $data = $request->validate([
+            'excluded' => ['required', 'boolean'],
+            'reason' => ['nullable', 'required_if:excluded,1,true', 'string', 'max:255'],
+        ]);
+        DB::transaction(function () use ($request, $payment, $data) {
+            $locked = PremiumPayment::lockForUpdate()->findOrFail($payment->id);
+            $was = $locked->excluded_from_revenue_at !== null;
+            $locked->update($data['excluded'] ? [
+                'excluded_from_revenue_at' => now(),
+                'excluded_from_revenue_by' => $request->user()->id,
+                'excluded_from_revenue_reason' => $data['reason'],
+            ] : [
+                'excluded_from_revenue_at' => null,
+                'excluded_from_revenue_by' => null,
+                'excluded_from_revenue_reason' => null,
+            ]);
+            AuditLog::create([
+                'actor_id' => $request->user()->id,
+                'event' => $data['excluded'] ? 'premium.excluded_from_revenue' : 'premium.included_in_revenue',
+                'subject_type' => PremiumPayment::class,
+                'subject_label' => $data['excluded'] ? 'Premium payment excluded from revenue' : 'Premium payment included in revenue',
+                'old_values' => ['excluded' => $was],
+                'new_values' => ['payment_id' => $locked->id, 'user_id' => $locked->user_id, 'amount_paisa' => $locked->amount_paisa, 'reason' => $data['reason'] ?? null],
+            ]);
+        });
+        return redirect()->back()->with('success', $data['excluded']
+            ? __('Payment excluded from revenue. Premium access is unchanged.')
+            : __('Payment included in revenue again.'));
+    }
+
+    // Grant Premium free (compensation, goodwill, staff): creates an
+    // admin_grant payment record of Rs 0, live=false and excluded
+    // from revenue, and activates access exactly like a purchase.
+    public function grantFree(Request $request, PremiumGateway $gateway)
+    {
+        abort_unless($request->user()?->role === 'Admin', 403);
+        $data = $request->validate([
+            'email' => ['required', 'email', 'exists:users,email'],
+            'access_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
+            'reason' => ['required', 'string', 'max:255'],
+        ]);
+        try {
+            $days = $data['access_days'] ?? null;
+            if ($days === null) {
+                try { $days = $gateway->configuredAccessDays(); } catch (\Throwable) { $days = 0; }
+            }
+            DB::transaction(function () use ($request, $data, $days) {
+                $user = User::where('email', $data['email'])->lockForUpdate()->firstOrFail();
+                if ($days <= 0 && PremiumPayment::where('user_id', $user->id)->where('status', 'Paid')->where('access_days', '<=', 0)->exists()) {
+                    throw new \RuntimeException(__('This learner already has lifetime Premium access.'));
+                }
+                $until = $days > 0
+                    ? ($user->premium_until?->isFuture() ? $user->premium_until->copy() : now())->addDays($days)
+                    : now()->addYears(100);
+                $payment = PremiumPayment::create([
+                    'id' => (string) Str::uuid(), 'user_id' => $user->id, 'gateway' => 'admin_grant',
+                    'live' => false, 'amount_paisa' => 0, 'access_days' => $days, 'status' => 'Paid',
+                    'paid_at' => now(), 'access_until' => $until, 'manual_note' => $data['reason'],
+                    'excluded_from_revenue_at' => now(), 'excluded_from_revenue_by' => $request->user()->id,
+                    'excluded_from_revenue_reason' => 'Free admin grant: '.$data['reason'],
+                ]);
+                $user->forceFill(['premium_until' => $until])->save();
+                AuditLog::create(['actor_id' => $request->user()->id, 'event' => 'premium.admin_grant', 'subject_type' => PremiumPayment::class, 'subject_label' => 'Free Premium granted by admin', 'new_values' => ['payment_id' => $payment->id, 'user_id' => $user->id, 'access_days' => $days, 'reason' => $data['reason']]]);
+                \App\Services\SchoolNotifications::send($user->id, 'Premium access is active. Your study chatbot and revision modules are unlocked.', 'premium', route('learn.premium'));
+            });
+            return redirect()->back()->with('success', __('Free Premium granted. It is not counted as revenue.'));
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+    }
+
+    // Record a manual payment the admin received outside the app
+    // (cash, bank, wallet) for a learner: a live manual Paid payment
+    // that counts in revenue and activates Premium.
+    public function recordManual(Request $request, PremiumGateway $gateway)
+    {
+        abort_unless($request->user()?->role === 'Admin', 403);
+        $data = $request->validate([
+            'email' => ['required', 'email', 'exists:users,email'],
+            'amount_rs' => ['required', 'numeric', 'min:1', 'max:1000000'],
+            'method' => ['required', 'in:esewa,khalti,bank'],
+            'reference' => ['nullable', 'string', 'max:255'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+        try {
+            $days = $gateway->configuredAccessDays();
+            DB::transaction(function () use ($request, $data, $days) {
+                $user = User::where('email', $data['email'])->lockForUpdate()->firstOrFail();
+                if (PremiumPayment::userHasLifetimePaidPremium($user->id)) {
+                    throw new \RuntimeException(__('This learner already has lifetime Premium access.'));
+                }
+                $until = $days > 0
+                    ? ($user->premium_until?->isFuture() ? $user->premium_until->copy() : now())->addDays($days)
+                    : now()->addYears(100);
+                $payment = PremiumPayment::create([
+                    'id' => (string) Str::uuid(), 'user_id' => $user->id, 'gateway' => 'manual',
+                    'live' => true, 'amount_paisa' => (int) round($data['amount_rs'] * 100),
+                    'access_days' => $days, 'status' => 'Paid', 'paid_at' => now(), 'access_until' => $until,
+                    'manual_method' => $data['method'], 'provider_id' => $data['reference'] ?? null,
+                    'transaction_id' => $data['reference'] ?? null, 'manual_note' => $data['note'] ?? null,
+                ]);
+                $user->forceFill(['premium_until' => $until])->save();
+                AuditLog::create(['actor_id' => $request->user()->id, 'event' => 'premium.manual_recorded_by_admin', 'subject_type' => PremiumPayment::class, 'subject_label' => 'Manual Premium payment recorded by admin', 'new_values' => ['payment_id' => $payment->id, 'user_id' => $user->id, 'amount_paisa' => $payment->amount_paisa, 'method' => $data['method'], 'reference' => $data['reference'] ?? null, 'note' => $data['note'] ?? null]]);
+                \App\Services\SchoolNotifications::send($user->id, 'Premium access is active. Your study chatbot and revision modules are unlocked.', 'premium', route('learn.premium'));
+            });
+            return redirect()->back()->with('success', __('Manual payment recorded and Premium activated. It counts in revenue.'));
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
     }
 }

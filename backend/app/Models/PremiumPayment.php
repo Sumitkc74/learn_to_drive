@@ -10,8 +10,13 @@ class PremiumPayment extends \Illuminate\Database\Eloquent\Model {
     // mass-assigns on a payment, and nothing else. Creation sets the
     // server-side fields; verify() and refund() set the rest. No
     // user-controlled field may ever be mass-assigned onto a payment.
-    protected $fillable=['id','user_id','gateway','live','merchant','amount_paisa','access_days','status','provider_id','transaction_id','paid_at','access_until','refund_status','refund_reason','refunded_at','manual_method','manual_sender','manual_sender_name','manual_screenshot_path','manual_note','review_note','expired_at'];
-    protected $casts=['live'=>'boolean','paid_at'=>'datetime','access_until'=>'datetime','refunded_at'=>'datetime','expired_at'=>'datetime'];
+    protected $fillable=['id','user_id','gateway','live','merchant','amount_paisa','access_days','status','provider_id','transaction_id','paid_at','access_until','refund_status','refund_reason','refunded_at','manual_method','manual_sender','manual_sender_name','manual_screenshot_path','manual_note','review_note','expired_at','excluded_from_revenue_at','excluded_from_revenue_by','excluded_from_revenue_reason'];
+    protected $casts=['live'=>'boolean','paid_at'=>'datetime','access_until'=>'datetime','refunded_at'=>'datetime','expired_at'=>'datetime','excluded_from_revenue_at'=>'datetime'];
+
+    // Payments an admin flagged as not revenue (test/demo/owner/free)
+    // never count, on top of the automatic account rules.
+    public function scopeCountsTowardRevenue($query) { return $query->whereNull('excluded_from_revenue_at'); }
+    public function excludedBy() { return $this->belongsTo(User::class, 'excluded_from_revenue_by'); }
 
     public function user()
     {
@@ -26,6 +31,7 @@ class PremiumPayment extends \Illuminate\Database\Eloquent\Model {
     {
         return static::where('user_id', $userId)
             ->where('status', 'Paid')
+            ->where('gateway', '!=', 'admin_grant')
             ->where('access_days', 0)
             ->exists();
     }

@@ -117,6 +117,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/admin/payments/{payment}/refund', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'refund'])->whereUuid('payment')->name('admin.payments.refund');
     Route::post('/admin/payments/{payment}/manual-approve', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'approveManual'])->whereUuid('payment')->name('admin.payments.manual-approve');
     Route::post('/admin/payments/{payment}/manual-reject', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'rejectManual'])->whereUuid('payment')->name('admin.payments.manual-reject');
+    Route::post('/admin/payments/{payment}/revenue-exclusion', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'toggleRevenueExclusion'])->whereUuid('payment')->middleware('throttle:20,1')->name('admin.payments.revenue-exclusion');
+    Route::post('/admin/payments/grant-free', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'grantFree'])->middleware('throttle:20,1')->name('admin.payments.grant-free');
+    Route::post('/admin/payments/record-manual', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'recordManual'])->middleware('throttle:20,1')->name('admin.payments.record-manual');
+    Route::post('/admin/school-payments/{payment}/revenue-exclusion',[\App\Http\Controllers\Admin\SchoolPaymentController::class,'toggleRevenueExclusion'])->middleware('throttle:20,1')->name('admin.school-payments.revenue-exclusion');
     Route::get('/admin/payments/{payment}/screenshot', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'screenshot'])->whereUuid('payment')->name('admin.payments.screenshot');
     Route::get('/admin/learning-content', [\App\Http\Controllers\Admin\LearningContentController::class, 'index'])->name('learningContent');
     Route::get('/admin/content-readiness',[\App\Http\Controllers\Admin\ContentReadinessController::class,'index'])->name('contentReadiness');
