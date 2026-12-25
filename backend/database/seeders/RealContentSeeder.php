@@ -51,7 +51,16 @@ use Illuminate\Support\Facades\Storage;
  * (A/K 177, B 204/211/220/251); those rows now carry the PDF's own
  * wording/options/key for their number and publish. B336 is a
  * genuine repeat of B79 in the PDF, so it stays Draft as the later
- * exact duplicate. Bumping is required or new rows
+ * exact duplicate;
+ * 21 = ALL 1,000 rows re-checked against those PDFs (2026-12-25,
+ * script extraction: tick-column answer key, option markers,
+ * question wording per number): 210 answer keys corrected
+ * (A/K 138, B 72 — extraction had shifted keys in ranges),
+ * 43 questions and 36 options repaired from the PDF (wrong-topic
+ * rows B138/154/166/379 duplicated a neighbour; paraphrases,
+ * truncated options and trailing-number artifacts fixed).
+ * A/K415's PDF options are Green/Red/Red/Black, so it holds
+ * Draft as duplicate options. Bumping is required or new rows
  * will never seed.
  * A deleted row is likewise not restored until the version is bumped.
  *
@@ -80,7 +89,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 20;
+    public const VERSION = 21;
 
     public function run(): void
     {
@@ -273,6 +282,7 @@ class RealContentSeeder extends Seeder
                     'question' => $row['question'], 'option1' => $row['options'][0],
                     'option2' => $row['options'][1], 'option3' => $row['options'][2],
                     'option4' => $row['options'][3],
+                    'correctOption' => $row['correct'],
                 ])->saveQuietly();
             }
             // A repaired row held as Draft only for malformed text

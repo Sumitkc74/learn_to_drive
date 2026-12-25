@@ -35,7 +35,9 @@ class OfficialPoolsTest extends TestCase
             // rows now carry the PDF wording for their number and
             // publish. Only B336 stays Draft: the PDF genuinely
             // repeats B79 there, so it is the later exact duplicate.
-            $draft = $category === 'A/K' ? 0 : 1;
+            // Full-pool re-check (2026-12-25) also holds A/K415
+            // Draft: its PDF options are Green/Red/Red/Black.
+            $draft = 1;
             $this->assertSame($draft, (clone $pool)->where('status', 'Draft')->count());
             $this->assertSame(500 - $draft, (clone $pool)->where('status', 'Published')->count());
         }
@@ -74,6 +76,15 @@ class OfficialPoolsTest extends TestCase
         $this->assertSame("For how long can a driver's license be suspended?", $byNumber('B', 153)->question);
         $this->assertSame('Published', $byNumber('B', 153)->status);
         $this->assertSame('3 months imprisonment', $byNumber('B', 187)->option1);
+        // Full-pool PDF re-check: shifted answer keys corrected
+        // (licence renewal is the Transport Management Office).
+        $this->assertSame('C', $byNumber('A/K', 55)->correctOption);
+        $this->assertSame('B', $byNumber('A/K', 56)->correctOption);
+        // Wrong-topic rows that duplicated a neighbour repaired.
+        $this->assertSame('What happens if a driver violates traffic rules more than five times during the probationary period?', $byNumber('B', 138)->question);
+        $this->assertSame('Can you feed injured persons immediately after an accident?', $byNumber('B', 379)->question);
+        // Duplicate options in the PDF itself: held, not served.
+        $this->assertSame('Draft', $byNumber('A/K', 415)->status);
     }
 
     public function test_mock_draws_25_from_chosen_licence_category_only(): void
