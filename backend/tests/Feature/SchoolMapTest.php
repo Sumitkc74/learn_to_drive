@@ -88,7 +88,7 @@ class SchoolMapTest extends TestCase
         [$list, $dialogs] = array_pad(explode('<dialog', $content, 2), 2, '');
         // One full-width row card: logo left, name + area + phone middle,
         // actions right. Email stays dialog-only.
-        $this->assertStringContainsString('logo.png', $list);
+        $this->assertStringContainsString('logo-card', $list);
         $this->assertStringContainsString('Row Card Academy', $list);
         $this->assertStringContainsString('Pokhara', $list);
         $this->assertStringContainsString('9800000003', $list);
@@ -128,8 +128,8 @@ class SchoolMapTest extends TestCase
         $this->assertStringNotContainsString('Dialog car', $list);
         // The dialog holds the logo, contact details and gallery — but no
         // lessons: the lessons page is the one place that lists them.
-        $this->assertStringContainsString('logo.png', $dialogs);
-        $this->assertStringContainsString('photo.png', $dialogs);
+        $this->assertStringContainsString('logo-card', $dialogs);
+        $this->assertStringContainsString('photo-card', $dialogs);
         $this->assertStringContainsString('Lakeside', $dialogs);
         $this->assertStringContainsString('9800000001', $dialogs);
         $this->assertStringContainsString('dialog@example.com', $dialogs);
@@ -156,8 +156,8 @@ public function test_school_dialog_carousel_starts_with_main_photo_and_has_dots(
         $dialogs = array_pad(explode('<dialog', $content, 2), 2, '')[1];
         // One carousel: main photo first, then gallery, arrows + dots.
         $this->assertStringContainsString('data-school-carousel', $dialogs);
-        $this->assertLessThan(strpos($dialogs, 'yard.png'), strpos($dialogs, 'main.png'));
-        $this->assertLessThan(strpos($dialogs, 'cabin.png'), strpos($dialogs, 'yard.png'));
+        $this->assertLessThan(strpos($dialogs, 'yard-card'), strpos($dialogs, 'main-card'));
+        $this->assertLessThan(strpos($dialogs, 'cabin-card'), strpos($dialogs, 'yard-card'));
         $this->assertSame(3, substr_count($dialogs, 'school-carousel-slide'));
         $this->assertSame(3, substr_count($dialogs, 'data-carousel-dot='));
         $this->assertStringContainsString('data-carousel-prev', $dialogs);
@@ -175,7 +175,7 @@ public function test_school_dialog_carousel_starts_with_main_photo_and_has_dots(
         $school = DrivingSchool::create(['name' => 'One Photo Academy', 'status' => 'Approved']);
         $school->addMedia(UploadedFile::fake()->image('only.png'))->toMediaCollection(SchoolMedia::LOGO_COLLECTION);
         $dialogs = array_pad(explode('<dialog', $this->get(route('learn.schools'))->assertOk()->getContent(), 2), 2, '')[1];
-        $this->assertStringContainsString('only.png', $dialogs);
+        $this->assertStringContainsString('only-card', $dialogs);
         $this->assertStringNotContainsString('data-carousel-prev', $dialogs);
         $this->assertStringNotContainsString('data-carousel-dot=', $dialogs);
         $this->assertStringContainsString('No instructors listed yet.', $dialogs);

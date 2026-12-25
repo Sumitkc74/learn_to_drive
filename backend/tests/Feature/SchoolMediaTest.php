@@ -146,7 +146,7 @@ class SchoolMediaTest extends TestCase
         $pending->addMedia($this->logo())->toMediaCollection(SchoolMedia::LOGO_COLLECTION);
 
         $response = $this->get(route('learn.schools'))->assertOk();
-        $response->assertSee($school->logoUrl(), false);
+        $response->assertSee($school->getFirstMedia(SchoolMedia::LOGO_COLLECTION)->getUrl('card'), false);
         $response->assertSee('<video', false);
         $response->assertSee('Media Academy');
         $response->assertDontSee('Hidden Academy');
@@ -225,5 +225,29 @@ class SchoolMediaTest extends TestCase
 
         $this->assertSame('s3', $school->getFirstMedia(SchoolMedia::LOGO_COLLECTION)->disk);
         $this->assertSame('s3', $school->getFirstMedia(SchoolMedia::GALLERY_COLLECTION)->disk);
+    }
+
+    public function test_responsive_variants_generated_and_served_in_srcset(): void
+    {
+        Storage::fake('public');
+        config(['media-library.disk_name' => 'public']);
+        $school = DrivingSchool::create(['name' => 'Variant Academy', 'status' => 'Approved']);
+        $school->addMedia(UploadedFile::fake()->image('photo.png', 1200, 900))
+            ->toMediaCollection(SchoolMedia::LOGO_COLLECTION);
+        $media = $school->getFirstMedia(SchoolMedia::LOGO_COLLECTION);
+        foreach (array_keys(SchoolMedia::CONVERSIONS) as $name) {
+            $this->assertTrue($media->hasGeneratedConversion($name), $name);
+        }
+        $img = SchoolMedia::responsive($media);
+        $this->assertStringContainsString('400w', $img['srcset']);
+        $this->assertStringContainsString('640w', $img['srcset']);
+        $this->get(route('learn.schools'))->assertOk()->assertSee('srcset=', false);
+    }
+
+    public function test_optimize_command_dry_run_reports_without_generating(): void
+    {
+        $this->artisan('schools:optimize-images')
+            ->expectsOutputToContain('Dry-run only')
+            ->assertExitCode(0);
     }
 }

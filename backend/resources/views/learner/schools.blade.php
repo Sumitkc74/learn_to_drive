@@ -57,7 +57,7 @@
                     @foreach($schools as $school)
                         @php($mapped = $school->latitude !== null && $school->longitude !== null)
                         <article class="school-result" data-school-marker data-school-id="{{ $school->id }}" @if($mapped) data-lat="{{ $school->latitude }}" data-lng="{{ $school->longitude }}" @endif>
-                            <div class="school-photo" aria-hidden="true">@if($logo = $school->logoUrl())<img src="{{ $logo }}" alt="" width="1024" height="768" decoding="async" @if($loop->first) loading="eager" fetchpriority="high" @else loading="lazy" @endif>@else @include('learner.icon', ['icon' => 'car']) @endif</div>
+                            <div class="school-photo" aria-hidden="true">@if($logoMedia = $school->getFirstMedia(\App\Support\SchoolMedia::LOGO_COLLECTION))@php($img = \App\Support\SchoolMedia::responsive($logoMedia))<img src="{{ $img['src'] }}" @if($img['srcset']) srcset="{{ $img['srcset'] }}" sizes="(max-width: 640px) 100vw, 640px" @endif alt="" width="1024" height="768" decoding="async" @if($loop->first) loading="eager" fetchpriority="high" @else loading="lazy" @endif>@else @include('learner.icon', ['icon' => 'car']) @endif</div>
                             <div class="school-result-details">
                                 <h2 data-school-name>{{ $school->name }}</h2>
                                 @if($school->address)<p class="directory-muted">{{ $school->address }}</p>@endif

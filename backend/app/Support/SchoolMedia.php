@@ -20,6 +20,24 @@ class SchoolMedia
     public const GALLERY_MAX_ITEMS = 20;
     public const GALLERY_MAX_IMAGES_PER_REQUEST = 10;
     public const GALLERY_MAX_VIDEOS_PER_REQUEST = 5;
+    // Conversion name => max width. Card ~665px display, detail wider.
+    public const CONVERSIONS = ['card-sm' => 400, 'card' => 640, 'detail' => 1024];
+
+    // src/srcset for an image media item: only variants already
+    // generated are listed, so pre-backfill media serve the original.
+    public static function responsive(Media $media): array
+    {
+        $srcset = [];
+        foreach (self::CONVERSIONS as $name => $width) {
+            if ($media->hasGeneratedConversion($name)) {
+                $srcset[] = $media->getUrl($name).' '.$width.'w';
+            }
+        }
+        return [
+            'src' => $media->getAvailableUrl(['card']),
+            'srcset' => $srcset ? implode(', ', $srcset) : null,
+        ];
+    }
 
     public static function logoRules(): array
     {

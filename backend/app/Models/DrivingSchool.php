@@ -28,6 +28,22 @@ class DrivingSchool extends Model implements HasMedia
         return $this->getFirstMediaUrl(\App\Support\SchoolMedia::LOGO_COLLECTION) ?: null;
     }
 
+    // Smaller WebP variants for listing/detail (Lighthouse: school
+    // originals were ~185KiB each displayed at card size). Generated
+    // on upload (sync queue by default); existing media get them via
+    // `php artisan schools:optimize-images`. Views only reference a
+    // variant once it exists, falling back to the original.
+    public function registerMediaConversions(?\Spatie\MediaLibrary\MediaCollections\Models\Media $media = null): void
+    {
+        foreach (\App\Support\SchoolMedia::CONVERSIONS as $name => $width) {
+            $this->addMediaConversion($name)
+                ->width($width)
+                ->format(function_exists('imagewebp') ? 'webp' : (function_exists('imagejpeg') ? 'jpg' : 'png'))
+                ->quality(80)
+                ->performOnCollections(\App\Support\SchoolMedia::LOGO_COLLECTION, \App\Support\SchoolMedia::GALLERY_COLLECTION);
+        }
+    }
+
     // Spatie builds a media URL from $media->model, and eager-loaded
     // media does not carry that inverse relation — so every logo and
     // gallery image on the schools page lazy-loaded its school again

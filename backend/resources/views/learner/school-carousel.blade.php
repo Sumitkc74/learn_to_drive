@@ -4,11 +4,13 @@
      in public/js/school-dialog.js ([data-school-carousel]). --}}
 @php
     $slides = collect();
-    if ($logo = $school->logoUrl()) {
-        $slides->push(['url' => $logo, 'video' => false]);
+    if ($logoMedia = $school->getFirstMedia(\App\Support\SchoolMedia::LOGO_COLLECTION)) {
+        $slides->push(\App\Support\SchoolMedia::responsive($logoMedia) + ['video' => false]);
     }
     foreach ($school->getMedia(\App\Support\SchoolMedia::GALLERY_COLLECTION) as $media) {
-        $slides->push(['url' => $media->getUrl(), 'video' => \App\Support\SchoolMedia::isVideo($media)]);
+        $slides->push(\App\Support\SchoolMedia::isVideo($media)
+            ? ['url' => $media->getUrl(), 'video' => true]
+            : \App\Support\SchoolMedia::responsive($media) + ['video' => false]);
     }
 @endphp
 <div class="school-carousel" data-school-carousel>
@@ -19,7 +21,7 @@
                 @if($slide['video'])
                 <video src="{{ $slide['url'] }}" controls preload="none"></video>
                 @else
-                <img src="{{ $slide['url'] }}" alt="" width="1024" height="768" decoding="async" @if(($eagerCarousel ?? false) && $loop->first) loading="eager" fetchpriority="high" @else loading="lazy" @endif>
+                <img src="{{ $slide['src'] }}" @if($slide['srcset'] ?? null) srcset="{{ $slide['srcset'] }}" sizes="(max-width: 640px) 100vw, 1024px" @endif alt="" width="1024" height="768" decoding="async" @if(($eagerCarousel ?? false) && $loop->first) loading="eager" fetchpriority="high" @else loading="lazy" @endif>
                 @endif
             </div>
             @empty
