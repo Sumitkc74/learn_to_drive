@@ -7,10 +7,13 @@
 $manualEsewaId = env('MANUAL_PAYMENT_ESEWA_ID');
 $manualKhaltiId = env('MANUAL_PAYMENT_KHALTI_ID');
 $manualBankDetails = env('MANUAL_PAYMENT_BANK_DETAILS');
-$manualDemo = ! ($manualEsewaId || $manualKhaltiId || $manualBankDetails);
+$isStaging = env('APP_ENV') === 'staging';
+// Staging never takes real money: gateway live mode and real manual
+// receiving details are forced off even if copied from production env.
+$manualDemo = $isStaging || ! ($manualEsewaId || $manualKhaltiId || $manualBankDetails);
 return [
     'enabled'=>(bool)env('PREMIUM_PAYMENTS_ENABLED',false),
-    'live'=>(bool)env('PREMIUM_PAYMENTS_LIVE',false),
+    'live'=>!$isStaging && (bool)env('PREMIUM_PAYMENTS_LIVE',false),
     'amount_paisa'=>(int)env('PREMIUM_PRICE_PAISA',0),
     'days'=>(int)env('PREMIUM_ACCESS_DAYS',0),
     // Lifetime Premium: a one-time payment that never expires. When true,
@@ -29,8 +32,8 @@ return [
     'manual'=>[
         'enabled'=>(bool)env('MANUAL_PAYMENTS_ENABLED',true),
         'demo'=>$manualDemo,
-        'esewa_id'=>$manualEsewaId ?: ($manualDemo ? '9806800001' : null),
-        'khalti_id'=>$manualKhaltiId ?: ($manualDemo ? '9800000000' : null),
-        'bank_details'=>$manualBankDetails ?: ($manualDemo ? 'Demo Bank — Account 0000000000' : null),
+        'esewa_id'=>($isStaging?null:$manualEsewaId) ?: ($manualDemo ? '9806800001' : null),
+        'khalti_id'=>($isStaging?null:$manualKhaltiId) ?: ($manualDemo ? '9800000000' : null),
+        'bank_details'=>($isStaging?null:$manualBankDetails) ?: ($manualDemo ? 'Demo Bank — Account 0000000000' : null),
     ],
 ];

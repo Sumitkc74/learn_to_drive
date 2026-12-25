@@ -34,6 +34,8 @@
 <article class="card"><img src="https://raw.githubusercontent.com/Sumitkc74/learn_to_drive/master/docs/screenshots/notices.png" alt="{{ __('Transport notices') }}" loading="lazy" style="width:100%;border-radius:9px"><p>{{ __('Transport notices') }}</p></article>
 <article class="card"><img src="https://raw.githubusercontent.com/Sumitkc74/learn_to_drive/master/docs/screenshots/question-banks.jpg" alt="{{ __('Question banks') }}" loading="lazy" style="width:100%;border-radius:9px"><p>{{ __('Question banks') }}</p></article>
 <article class="card"><img src="https://raw.githubusercontent.com/Sumitkc74/learn_to_drive/master/docs/screenshots/tutorials.jpg" alt="{{ __('Tutorials') }}" loading="lazy" style="width:100%;border-radius:9px"><p>{{ __('Tutorials') }}</p></article>
+<article class="card"><img src="https://raw.githubusercontent.com/Sumitkc74/learn_to_drive/master/docs/screenshots/admin-dashboard.jpg" alt="{{ __('Admin dashboard') }}" loading="lazy" style="width:100%;border-radius:9px"><p>{{ __('Admin dashboard') }}</p></article>
+<article class="card"><img src="https://raw.githubusercontent.com/Sumitkc74/learn_to_drive/master/docs/screenshots/admin-backups.jpg" alt="{{ __('Admin backups') }}" loading="lazy" style="width:100%;border-radius:9px"><p>{{ __('Admin backups') }}</p></article>
 </div></section>
 <section class="section"><h2>{{ __('Explore without registering') }}</h2>
 <p>{{ __('One click creates your own isolated demo account. Demo data never affects real users, and the demo admin is read-only.') }}</p>

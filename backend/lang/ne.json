@@ -1806,5 +1806,8 @@
   "Turn off device notifications": "डिभाइस सूचना बन्द गर्नुहोस्",
   "Device notifications are on for this device.": "यस डिभाइसमा सूचना चालु छ।",
   "Notifications are blocked in your browser settings.": "तपाईंको ब्राउजर सेटिङमा सूचना रोकिएको छ।",
-  "Get booking and reminder alerts on this device, even when the site is closed. You can turn this off any time.": "साइट बन्द हुँदा पनि यस डिभाइसमा बुकिङ र सम्झना सूचना पाउनुहोस्। तपाईं यसलाई जुनसुकै बेला बन्द गर्न सक्नुहुन्छ।"
+  "Get booking and reminder alerts on this device, even when the site is closed. You can turn this off any time.": "साइट बन्द हुँदा पनि यस डिभाइसमा बुकिङ र सम्झना सूचना पाउनुहोस्। तपाईं यसलाई जुनसुकै बेला बन्द गर्न सक्नुहुन्छ।",
+  "Staging site for testing. Payments are simulated and data may be reset.": "परीक्षणका लागि स्टेजिङ साइट। भुक्तानीहरू सिमुलेटेड छन् र डेटा रिसेट हुन सक्छ।",
+  "You are exploring a read-only demo admin account.": "तपाईं पढ्न मात्र मिल्ने डेमो एडमिन खाता हेर्दै हुनुहुन्छ।",
+  "Admin backups": "प्रशासन ब्याकअप"
 }
