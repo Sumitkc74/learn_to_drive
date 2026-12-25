@@ -22,6 +22,40 @@ class DemoLoginController extends \App\Http\Controllers\Controller {
         $request->session()->regenerate();
         return redirect()->route('adminDashboard');
     }
+    // Mobile parity: same fresh isolated demo account per call, but a
+    // Sanctum token instead of a web session. The token expires with
+    // the account (demo users are pruned after 7 days). Demo admins
+    // stay read-only on API writes via DemoReadOnly middleware.
+    public function api(Request $request, string $kind) {
+        abort_unless(in_array($kind, ['student', 'admin'], true), 404);
+        $user = $kind === 'admin'
+            ? $this->createDemo('Admin', 'Demo Admin')
+            : $this->createDemo('PremiumUser', 'Demo Student');
+        if ($kind === 'student') $this->seedProgress($user);
+        $expiresAt = now()->addDays(7);
+        $token = $user->createToken('Demo Access Token', ['*', 'mfa-verified'], $expiresAt);
+        $payload = [
+            'user' => [
+                ...$user->only(['id', 'name', 'email', 'phoneNumber', 'role', 'profileImage']),
+                'is_demo' => true,
+                'premium' => $user->hasPremium(),
+                'read_only' => $kind === 'admin',
+            ],
+            'token' => [
+                'access_token' => $token->plainTextToken,
+                'token_type' => 'Bearer',
+                'expires_at' => $expiresAt->toIso8601String(),
+            ],
+        ];
+        return response()->json([
+            'status' => true,
+            'message' => $kind === 'admin'
+                ? __('You are exploring a read-only demo admin account.')
+                : __('You are exploring a demo student account. Nothing here affects real users.'),
+            'data' => $payload,
+            ...$payload,
+        ]);
+    }
     private function createDemo(string $role, string $name): User {
         return User::create([
             'name' => $name,

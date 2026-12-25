@@ -244,7 +244,8 @@ class _LearnerFormPageState extends State<LearnerFormPage> {
                 : TextField(
                     controller: controllers[field.key],
                     enabled: !busy,
-                    obscureText: field.key.contains('password') &&
+                    obscureText:
+                        field.key.contains('password') &&
                         !visiblePasswords.contains(field.key),
                     autocorrect: !field.key.contains('password'),
                     enableSuggestions: !field.key.contains('password'),
@@ -254,9 +255,11 @@ class _LearnerFormPageState extends State<LearnerFormPage> {
                       suffixIcon: field.key.contains('password')
                           ? IconButton(
                               tooltip: 'Show password'.tr,
-                              icon: Icon(visiblePasswords.contains(field.key)
-                                  ? Icons.visibility_off
-                                  : Icons.visibility),
+                              icon: Icon(
+                                visiblePasswords.contains(field.key)
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
                               onPressed: () => setState(() {
                                 visiblePasswords.contains(field.key)
                                     ? visiblePasswords.remove(field.key)
@@ -334,6 +337,79 @@ Future<void> website(String destination, {int? attemptId}) => learnerAction(
     await SafeLinks.open(result['data']['url']);
   },
 );
+
+/// Defensive payload helpers: backend keys may vary between the web
+/// contract and the mobile contract, so pages read through these
+/// instead of assuming one exact shape.
+List<Map<String, dynamic>> learnerItems(
+  Map<String, dynamic> result,
+  List<String> keys,
+) {
+  dynamic found;
+  for (final container in [result, result['data']]) {
+    if (container is List) {
+      found = container;
+      break;
+    }
+    if (container is Map) {
+      for (final key in keys) {
+        if (container[key] is List) {
+          found = container[key];
+          break;
+        }
+      }
+      if (found != null) break;
+      if (container['data'] is List) {
+        found = container['data'];
+        break;
+      }
+    }
+  }
+  if (found is! List) return const [];
+  return [
+    for (final item in found)
+      if (item is Map) Map<String, dynamic>.from(item),
+  ];
+}
+
+String learnerField(Map<dynamic, dynamic> item, List<String> keys) {
+  for (final key in keys) {
+    final value = item[key];
+    if (value != null && value is! Map && value is! List) {
+      final text = '$value'.trim();
+      if (text.isNotEmpty && text != 'null') return text;
+    }
+  }
+  return '';
+}
+
+/// The date exactly as the source published it (no timezone shift),
+/// e.g. a notice's original publish_at date.
+String originalDateLabel(dynamic value) {
+  if (value == null) return '';
+  final text = '$value'.trim();
+  final match = RegExp(r'^\d{4}-\d{2}-\d{2}').firstMatch(text);
+  return match?.group(0) ?? text;
+}
+
+/// Groups dated items by Nepal calendar date for the Agenda view.
+/// Undated items go last under an empty key.
+Map<String, List<dynamic>> agendaGroups(
+  List<dynamic> items,
+  dynamic Function(dynamic item) dateOf,
+) {
+  final groups = <String, List<dynamic>>{};
+  for (final item in items) {
+    var key = '';
+    final label = nepalTimeLabel(dateOf(item));
+    final match = RegExp(r'^\d{4}-\d{2}-\d{2}').firstMatch(label);
+    if (match != null) key = match.group(0)!;
+    groups.putIfAbsent(key, () => []).add(item);
+  }
+  final keys = groups.keys.toList()
+    ..sort((a, b) => a.isEmpty ? 1 : (b.isEmpty ? -1 : a.compareTo(b)));
+  return {for (final key in keys) key: groups[key]!};
+}
 
 /// Formats an API timestamp (ISO-8601, usually UTC) in Nepal time
 /// (fixed offset, no DST) with the label.

@@ -19,11 +19,17 @@ class LibraryController extends \App\Http\Controllers\Controller {
     public function search(Request $request){
         $data=$request->validate(['q'=>['nullable','string','max:100']]);
         $q=trim($data['q'] ?? '');
+        $groups=self::searchGroups($q);
+        return view('learner.library-search',compact('q','groups'));
+    }
+    // Grouped library search shared by the web page and the learner
+    // API, so ranking cannot drift between them.
+    public static function searchGroups(string $q): array {
         $groups=[];
         if($q!==''){
             foreach(self::TYPES as $type=>[$class,$title,$field,$intro]){
                 $query=$class::query();
-                if($type==='notice') $query->visibleToLearners();
+                if($type==='notice') $query->visibleToLearners();else $query->with('media');
                 $items=$query->where(fn($w)=>$w->where($field,'like','%'.$q.'%')
                     ->when(in_array('description',(new $class)->getFillable(),true),fn($w)=>$w->orWhere('description','like','%'.$q.'%'))
                     ->when(in_array('nepaliSignName',(new $class)->getFillable(),true),fn($w)=>$w->orWhere('nepaliSignName','like','%'.$q.'%'))
@@ -34,7 +40,7 @@ class LibraryController extends \App\Http\Controllers\Controller {
                 if($items->isNotEmpty()) $groups[$type]=['title'=>$title,'field'=>$field,'items'=>$items];
             }
         }
-        return view('learner.library-search',compact('q','groups'));
+        return $groups;
     }
     public function flashcards(\Illuminate\Http\Request $request){
         $category=in_array($request->query('category'),['Mandatory','Prohibitory','Warning','Information'],true)?$request->query('category'):null;

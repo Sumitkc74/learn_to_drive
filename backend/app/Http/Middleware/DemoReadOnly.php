@@ -10,7 +10,8 @@ class DemoReadOnly {
         $user = $request->user();
         if ($user && ($user->is_demo ?? false) && $user->role === 'Admin'
             && !in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)
-            && !$request->routeIs('learn.logout', 'admin.logout', 'logout')) {
+            && !$request->routeIs('learn.logout', 'admin.logout', 'logout')
+            && !$request->is('api/auth/logout')) {
             abort(403, 'Demo admin accounts are read-only.');
         }
         return $next($request);

@@ -9,6 +9,51 @@ import 'package:learn_to_drive/models/current_user_model.dart';
 import 'package:learn_to_drive/Services/Repo/auth_services_repo.dart';
 import 'package:learn_to_drive/Screens/navigator.dart';
 import 'package:learn_to_drive/Screens/AuthScreen/login.dart';
+import 'package:learn_to_drive/Services/learner_api.dart';
+
+/// Normalizes a demo-login payload (POST learner/demo-login/student|admin)
+/// whose token may be a string or a map and whose user may be nested
+/// under data. Returns null when no usable token/user is present.
+({CurrentUser user, AccessToken token})? normalizeDemoSession(
+  Map<String, dynamic> payload,
+) {
+  final root = payload['data'] is Map
+      ? Map<String, dynamic>.from(payload['data'])
+      : payload;
+  final rawUser = root['user'] ?? payload['user'];
+  final rawToken = root['token'] ?? payload['token'] ?? root['access_token'];
+  if (rawUser is! Map) return null;
+  final user = Map<String, dynamic>.from(rawUser);
+  final id = int.tryParse('${user['id'] ?? ''}');
+  String? tokenValue;
+  String? expiresAt;
+  if (rawToken is String) {
+    tokenValue = rawToken;
+  } else if (rawToken is Map) {
+    tokenValue = '${rawToken['access_token'] ?? rawToken['token'] ?? ''}';
+    expiresAt = rawToken['expires_at']?.toString();
+  }
+  if (id == null || tokenValue == null || tokenValue.isEmpty) return null;
+  return (
+    user: CurrentUser(
+      id: id,
+      name: user['name']?.toString(),
+      email: user['email']?.toString(),
+      phoneNumber:
+          (user['phoneNumber'] ?? user['phone_number'] ?? user['phone'])
+              ?.toString(),
+      role: user['role']?.toString(),
+    ),
+    token: AccessToken(
+      accessToken: tokenValue,
+      tokenType: 'Bearer',
+      // Session.restore drops tokens without a future expiry.
+      expiresAt:
+          expiresAt ??
+          DateTime.now().add(const Duration(days: 7)).toIso8601String(),
+    ),
+  );
+}
 
 class AuthController extends GetxController {
   // Do not display HTML error pages or raw exception details from the transport.
@@ -60,55 +105,94 @@ class AuthController extends GetxController {
     if (loading.value && mfaCode == null) return;
     loading.value = true;
     try {
-    if (email.isNotEmpty && password.isNotEmpty) {
-      http.Response response = await _request(
-        () => AuthServicesRepo.login(email, password, mfaCode: mfaCode),
-      );
-      Map responseMap = jsonDecode(response.body);
-      if (responseMap['mfa_required'] == true) {
-        final codeController = TextEditingController();
-        final code = await Get.dialog<String>(
-          AlertDialog(
-            title: Text('Two-step verification'.tr),
-            content: TextField(
-              controller: codeController,
-              decoration: InputDecoration(
-                labelText: 'Authenticator or recovery code'.tr,
-              ),
-            ),
-            actions: [
-              TextButton(onPressed: () => Get.back(), child: Text('Cancel'.tr)),
-              TextButton(
-                onPressed: () => Get.back(result: codeController.text.trim()),
-                child: Text('Continue'.tr),
-              ),
-            ],
-          ),
+      if (email.isNotEmpty && password.isNotEmpty) {
+        http.Response response = await _request(
+          () => AuthServicesRepo.login(email, password, mfaCode: mfaCode),
         );
-        codeController.dispose();
-        if (code != null && code.isNotEmpty) {
-          await login(email: email, password: password, mfaCode: code);
+        Map responseMap = jsonDecode(response.body);
+        if (responseMap['mfa_required'] == true) {
+          final codeController = TextEditingController();
+          final code = await Get.dialog<String>(
+            AlertDialog(
+              title: Text('Two-step verification'.tr),
+              content: TextField(
+                controller: codeController,
+                decoration: InputDecoration(
+                  labelText: 'Authenticator or recovery code'.tr,
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Get.back(),
+                  child: Text('Cancel'.tr),
+                ),
+                TextButton(
+                  onPressed: () => Get.back(result: codeController.text.trim()),
+                  child: Text('Continue'.tr),
+                ),
+              ],
+            ),
+          );
+          codeController.dispose();
+          if (code != null && code.isNotEmpty) {
+            await login(email: email, password: password, mfaCode: code);
+          }
+          return;
         }
+        if (response.statusCode == 200 && responseMap['status'] != false) {
+          if (!_validateSession(responseMap)) return;
+          Session.clear();
+          currentUser = CurrentUser.fromJson(responseMap['user']);
+          accessToken = AccessToken.fromJson(responseMap['token']);
+          await Session.persist();
+          Get.offAll(() => const NavigationPage());
+          Get.snackbar(
+            "Success",
+            responseMap["message"],
+            backgroundColor: Colors.green,
+          );
+        } else {
+          Get.snackbar("Failed", responseMap["message"]);
+        }
+      } else {
+        Get.snackbar("Failed", "Enter all the required fields");
+      }
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  Future<void> demoLogin(String role) async {
+    if (loading.value) return;
+    loading.value = true;
+    try {
+      final result = await LearnerApi.call(
+        'learner/demo-login/$role',
+        method: 'POST',
+      );
+      final session = normalizeDemoSession(result);
+      if (session == null) {
+        Get.snackbar(
+          'Sign-in failed'.tr,
+          'The server returned an invalid sign-in response.'.tr,
+        );
         return;
       }
-      if (response.statusCode == 200 && responseMap['status'] != false) {
-        if (!_validateSession(responseMap)) return;
-        Session.clear();
-        currentUser = CurrentUser.fromJson(responseMap['user']);
-        accessToken = AccessToken.fromJson(responseMap['token']);
-        await Session.persist();
-        Get.offAll(() => const NavigationPage());
-        Get.snackbar(
-          "Success",
-          responseMap["message"],
-          backgroundColor: Colors.green,
-        );
-      } else {
-        Get.snackbar("Failed", responseMap["message"]);
-      }
-    } else {
-      Get.snackbar("Failed", "Enter all the required fields");
-    }
+      Session.clear();
+      currentUser = session.user;
+      accessToken = session.token;
+      await Session.persist();
+      Get.offAll(() => const NavigationPage());
+      Get.snackbar(
+        'Success'.tr,
+        (result['message'] ?? 'Signed in to the demo.').toString().tr,
+        backgroundColor: Colors.green,
+      );
+    } catch (error) {
+      Get.snackbar(
+        'Failed'.tr,
+        error is LearnerApiError ? error.message.tr : 'Please try again.'.tr,
+      );
     } finally {
       loading.value = false;
     }
@@ -127,41 +211,44 @@ class AuthController extends GetxController {
     if (loading.value) return;
     loading.value = true;
     try {
-    if (!termsAccepted || !ageConfirmed) {
-      Get.snackbar("Failed", 'Please accept the terms and confirm you are 18 or older');
-      return;
-    }
-    bool emailValid = RegExp(
-      r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+",
-    ).hasMatch(email);
-    if (emailValid) {
-      if (password == confirmPassword) {
-        String name = "$firstName $lastName";
-        final http.Response response = await _request(
-          () => AuthServicesRepo.register(name, email, phoneNumber, password),
+      if (!termsAccepted || !ageConfirmed) {
+        Get.snackbar(
+          "Failed",
+          'Please accept the terms and confirm you are 18 or older',
         );
-        Map responseMap = jsonDecode(response.body);
-        if (response.statusCode == 200 && responseMap['status'] != false) {
-          if (!_validateSession(responseMap['data'])) return;
-          Session.clear();
-          currentUser = CurrentUser.fromJson(responseMap['data']['user']);
-          accessToken = AccessToken.fromJson(responseMap['data']['token']);
-          await Session.persist();
-          Get.offAll(() => const NavigationPage());
-          Get.snackbar(
-            "Registration Successful",
-            responseMap["message"],
-            backgroundColor: Colors.green,
+        return;
+      }
+      bool emailValid = RegExp(
+        r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+",
+      ).hasMatch(email);
+      if (emailValid) {
+        if (password == confirmPassword) {
+          String name = "$firstName $lastName";
+          final http.Response response = await _request(
+            () => AuthServicesRepo.register(name, email, phoneNumber, password),
           );
+          Map responseMap = jsonDecode(response.body);
+          if (response.statusCode == 200 && responseMap['status'] != false) {
+            if (!_validateSession(responseMap['data'])) return;
+            Session.clear();
+            currentUser = CurrentUser.fromJson(responseMap['data']['user']);
+            accessToken = AccessToken.fromJson(responseMap['data']['token']);
+            await Session.persist();
+            Get.offAll(() => const NavigationPage());
+            Get.snackbar(
+              "Registration Successful",
+              responseMap["message"],
+              backgroundColor: Colors.green,
+            );
+          } else {
+            Get.snackbar("Failed", responseMap["message"]);
+          }
         } else {
-          Get.snackbar("Failed", responseMap["message"]);
+          Get.snackbar("Failed", 'Enter same password to confirm');
         }
       } else {
-        Get.snackbar("Failed", 'Enter same password to confirm');
+        Get.snackbar("Invalid Email", 'Enter a valid email address');
       }
-    } else {
-      Get.snackbar("Invalid Email", 'Enter a valid email address');
-    }
     } finally {
       loading.value = false;
     }

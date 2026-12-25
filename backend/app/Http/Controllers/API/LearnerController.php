@@ -41,6 +41,11 @@ class LearnerController extends Controller
             'id'=>$item->id,'type'=>$type,'title'=>LearnerContent::text($item,$field),
             'description'=>LearnerContent::text($item,'description'),
             'language'=>$item->language ?? null,'file_type'=>$item->file_type ?? null,
+            'category'=>$item->category ?? null,
+            // Notices carry their publish time (Nepal offset, like the
+            // legacy notice API); other types have none.
+            'publish_at'=>$type==='notice'?$item->publish_at?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String():null,
+            'expires_at'=>$type==='notice'?$item->expires_at?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String():null,
             'media_url'=>method_exists($item,'getFirstMediaUrl')?$item->getFirstMediaUrl():null,
             'external_url'=>$type==='tutorial'?$item->videoLink:($type==='notice'?$item->link:null),
         ];
@@ -50,13 +55,29 @@ class LearnerController extends Controller
     {
         abort_unless(isset(LibraryController::TYPES[$type]),404);
         [$class,,$field]=LibraryController::TYPES[$type];
-        $data=$request->validate(['q'=>'nullable|string|max:100','language'=>'nullable|in:English,Nepali','page'=>'sometimes|integer|min:1','flashcards'=>'sometimes|boolean']);
+        $data=$request->validate(['q'=>'nullable|string|max:100','language'=>'nullable|in:English,Nepali','page'=>'sometimes|integer|min:1','flashcards'=>'sometimes|boolean',
+            'category'=>'nullable|in:Exam,Licence,Renewal,Vehicle,General,Mandatory,Prohibitory,Warning,Information,distribution,exam,licence,renewal,vehicle,general',
+            'location'=>'nullable|string|max:100','period'=>'nullable|in:30d,year','days'=>'nullable|integer|min:1|max:365']);
         $query=$class::query();
         if($type==='notice')$query->visibleToLearners();else $query->with('media');
         if(!empty($data['q']))$query->where($field,'like','%'.$data['q'].'%');
         if(in_array($type,['question-bank','exam-information']) && !empty($data['language']))$query->where('language',$data['language']);
         if($type==='traffic-sign' && $request->boolean('flashcards'))$query->whereHas('media');
-        $page=$query->latest('id')->paginate(12);
+        if($type==='traffic-sign' && !empty($data['category']))$query->where('category',$data['category']);
+        if($type==='notice'){
+            // Same category/location/period rules as the web notices
+            // library, including the licence-distribution shortcut.
+            if(($data['period'] ?? null)==='30d')$query->whereRaw('COALESCE(publish_at, created_at) >= ?',[now()->subDays(30)]);
+            if(($data['period'] ?? null)==='year')$query->whereRaw('COALESCE(publish_at, created_at) >= ?',[now()->startOfYear()]);
+            if(!empty($data['days']))$query->whereRaw('COALESCE(publish_at, created_at) >= ?',[now()->subDays((int)$data['days'])]);
+            if(!empty($data['category'])){
+                if($data['category']==='distribution')$query->where(fn($q)=>$q->where('title','like','%licence%')->orWhere('title','like','%distribution%')->orWhere('title','like','%printed%'));
+                else $query->where('category',ucfirst($data['category']));
+            }
+            if(!empty($data['location']))$query->where(fn($q)=>$q->where('title','like','%'.$data['location'].'%')->orWhere('description','like','%'.$data['location'].'%'));
+            $query->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id');
+        }else $query->latest('id');
+        $page=$query->paginate(12);
         return response()->json(['data'=>$page->getCollection()->map(fn($item)=>$this->resource($type,$item)),
             'next_page'=>$page->hasMorePages()?$page->currentPage()+1:null]);
     }
@@ -66,6 +87,27 @@ class LearnerController extends Controller
         abort_unless(isset(LibraryController::TYPES[$type]),404);
         $item=ReportableContent::visible($type,$id);abort_unless($item,404);
         return response()->json(['data'=>$this->resource($type,$item)]);
+    }
+
+    // Grouped search across every library type, same query and
+    // PostgreSQL-safe ranking as the web library search page.
+    public function librarySearch(Request $request)
+    {
+        $data=$request->validate(['q'=>'nullable|string|max:100']);
+        $q=trim($data['q'] ?? '');
+        $groups=[];
+        foreach(LibraryController::searchGroups($q) as $type=>$group){
+            $groups[$type]=['title'=>__($group['title']),
+                'items'=>$group['items']->map(fn($item)=>$this->resource($type,$item))->values()];
+        }
+        return response()->json(['data'=>['q'=>$q,'groups'=>(object)$groups]]);
+    }
+
+    // Same public offline pack as the web download (version and
+    // generated_at included), as plain JSON for the app to cache.
+    public function offlinePack()
+    {
+        return response()->json(['data'=>app(\App\Http\Controllers\Learner\OfflinePackController::class)->packData()]);
     }
 
     public function account(Request $request, LearnerProgress $progress)

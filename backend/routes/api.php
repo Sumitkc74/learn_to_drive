@@ -1,6 +1,6 @@
 <?php
 // School web and mobile workflows use the same controller and authorization rules.
-\Illuminate\Support\Facades\Route::prefix('school-centre')->middleware([\App\Http\Middleware\ForceJsonResponse::class, 'auth:sanctum', \App\Http\Middleware\MobileLearner::class, 'throttle:60,1'])->group(function () {
+\Illuminate\Support\Facades\Route::prefix('school-centre')->middleware([\App\Http\Middleware\ForceJsonResponse::class, 'auth:sanctum', \App\Http\Middleware\MobileLearner::class, \App\Http\Middleware\DemoReadOnly::class, 'throttle:60,1'])->group(function () {
     $progress=\App\Http\Controllers\School\ProgressController::class;
     \Illuminate\Support\Facades\Route::get('{school}/report',[$progress,'report'])->whereNumber('school');
     \Illuminate\Support\Facades\Route::get('{school}/students/{student}/readiness',[$progress,'readiness'])->whereNumber('school')->whereNumber('student');
@@ -57,7 +57,7 @@ Route::get('/configuration', [AppConfigurationController::class, 'index']);
 
 // MobileLearner also rejects suspended (is_active=false) accounts, so
 // a token issued before suspension cannot keep using the legacy API.
-Route::middleware(['auth:sanctum', \App\Http\Middleware\MobileLearner::class])->group(function () {
+Route::middleware(['auth:sanctum', \App\Http\Middleware\MobileLearner::class, \App\Http\Middleware\DemoReadOnly::class])->group(function () {
     Route::get('/support-tickets', [\App\Http\Controllers\API\SupportController::class, 'index']);
     Route::post('/support-tickets', [\App\Http\Controllers\API\SupportController::class, 'store'])->middleware('throttle:5,10');
     Route::get('/support-tickets/{ticket}', [\App\Http\Controllers\API\SupportController::class, 'show'])->whereNumber('ticket');
@@ -79,11 +79,15 @@ Route::prefix('learner')->middleware([\App\Http\Middleware\ForceJsonResponse::cl
     $driving = \App\Http\Controllers\API\MobileDrivingController::class;
     Route::get('courses', [$driving,'courses']);
     Route::get('schools', [$driving,'schools']);
+    Route::get('schools-compare', [$driving,'compareSchools']);
     Route::get('schools/{school}', [$driving,'school'])->whereNumber('school');
     Route::get('sample-questions', [$driving,'sampleQuestions']);
+    Route::get('library-search', [$controller,'librarySearch']);
+    Route::get('offline-pack', [$controller,'offlinePack']);
+    Route::post('demo-login/{kind}', [\App\Http\Controllers\Learner\DemoLoginController::class,'api'])->whereIn('kind',['student','admin'])->middleware('throttle:10,1');
     Route::get('library/{type}', [$controller,'library']);
     Route::get('library/{type}/{id}', [$controller,'detail'])->whereNumber('id');
-    Route::middleware(['auth:sanctum', \App\Http\Middleware\MobileLearner::class])->group(function () use ($controller,$practice,$driving) {
+    Route::middleware(['auth:sanctum', \App\Http\Middleware\MobileLearner::class, \App\Http\Middleware\DemoReadOnly::class])->group(function () use ($controller,$practice,$driving) {
         Route::get('bookings', [$driving,'bookings']);
         Route::post('courses/{lesson}/book', [$driving,'book'])->whereNumber('lesson')->middleware('throttle:10,1');
         Route::delete('bookings/{booking}', [$driving,'cancelBooking'])->whereNumber('booking')->middleware('throttle:10,1');

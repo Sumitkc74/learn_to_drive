@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:learn_to_drive/Services/learner_api.dart';
 import 'common.dart';
+import 'parity.dart';
 import 'resources.dart';
 
 class PracticeSetupPage extends StatefulWidget {
@@ -43,6 +44,26 @@ class _PracticeSetupPageState extends State<PracticeSetupPage> {
       Text(
         'Set up your session'.tr,
         style: Theme.of(context).textTheme.headlineSmall,
+      ),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Practice modes'.tr, style: const TextStyle(fontSize: 18)),
+              Text(
+                '${'Regular'.tr}: ${'choose 5, 10 or 20 questions and review each answer.'.tr}',
+              ),
+              Text(
+                '${'Mock'.tr}: ${'25 questions in 30 minutes. Score at least 60% (15 of 25) to pass.'.tr}',
+              ),
+              Text(
+                '${'Flashcards'.tr}: ${'reveal each traffic sign, then mark it Known or Still learning. Cards return for review over time.'.tr}',
+              ),
+            ],
+          ),
+        ),
       ),
       DropdownButtonFormField<int>(
         initialValue: count,
@@ -107,6 +128,7 @@ class _PracticeSetupPageState extends State<PracticeSetupPage> {
         'Traffic sign flashcards',
         () => Get.to(() => const FlashcardsPage()),
       ),
+      learnerTile('Offline pack', () => Get.to(() => const OfflinePackPage())),
       learnerTile(
         'Vision practice',
         () => Get.to(

@@ -91,33 +91,180 @@ class MobileDrivingController extends Controller
         ]]);
     }
 
+    // City is the last comma part of the address ("Area, City",
+    // sometimes "Area, City, District"), same rule as the web
+    // location filter groups.
+    private function cityOf(?string $address): ?string
+    {
+        $parts = array_values(array_filter(array_map('trim', explode(',', (string) $address))));
+        return $parts === [] ? null : preg_replace('/-\d+$/', '', end($parts));
+    }
+
+    // Upcoming courses a visitor would actually see (future, not
+    // cancelled, approved school with an active instructor, seat not
+    // booked or held for someone else) — same rule as the web cards.
+    private function upcomingCounts(array $schoolIds, ?int $viewerId): array
+    {
+        if ($schoolIds === []) return [];
+        return \App\Models\DrivingLesson::availableProvider()
+            ->where('driving_lessons.cancelled', false)
+            ->where('driving_lessons.starts_at', '>', now())
+            ->whereDoesntHave('bookings', fn ($b) => $b->where('status', 'Booked'))
+            ->whereNotExists(function ($sub) use ($viewerId) {
+                $sub->select(\Illuminate\Support\Facades\DB::raw(1))->from('lesson_waitlist')
+                    ->whereColumn('lesson_waitlist.driving_lesson_id', 'driving_lessons.id')
+                    ->where('lesson_waitlist.status', 'Offered')
+                    ->where('lesson_waitlist.held_until', '>', now())
+                    ->when($viewerId, fn ($q) => $q->where('lesson_waitlist.user_id', '!=', $viewerId));
+            })
+            ->join('lesson_vehicles', 'lesson_vehicles.id', '=', 'driving_lessons.lesson_vehicle_id')
+            ->whereIn('lesson_vehicles.driving_school_id', $schoolIds)
+            ->groupBy('lesson_vehicles.driving_school_id')
+            ->selectRaw('lesson_vehicles.driving_school_id as school_id, count(*) as total')
+            ->pluck('total', 'school_id')->map(fn ($total) => (int) $total)->all();
+    }
+
+    private function schoolPayload($s, array $ctx): array
+    {
+        return [
+            'id' => $s->id, 'name' => $s->name, 'address' => $s->address,
+            'city' => $this->cityOf($s->address),
+            'phone' => $s->phone, 'email' => $s->email,
+            'booking_mode' => $s->booking_mode, 'practice' => $s->isPracticeBooking(),
+            'enrollment_fee_paisa' => $s->effectiveEnrollmentFeePaisa(),
+            'package_14_price_paisa' => $s->package_14_price_paisa,
+            'package_30_price_paisa' => $s->package_30_price_paisa,
+            'upcoming_courses_count' => $ctx['upcoming'][$s->id] ?? 0,
+            'transmissions' => $ctx['transmissions'][$s->id] ?? [],
+            'logo_url' => $s->logoUrl(),
+            'member' => in_array($s->id, $ctx['member_ids'], true),
+            'enrollment_status' => $ctx['enrollments'][$s->id]->enrollment_status ?? null,
+            'enrollment_booking_mode' => $ctx['enrollments'][$s->id]->booking_mode ?? null,
+        ];
+    }
+
+    private function schoolContext($request, array $schoolIds): array
+    {
+        $user = $request->user('sanctum');
+        $memberships = $user ? $user->schoolMemberships()->get() : collect();
+        return [
+            'member_ids' => $memberships->pluck('driving_school_id')->all(),
+            'enrollments' => $memberships->where('role', 'Student')->keyBy('driving_school_id'),
+            'upcoming' => $this->upcomingCounts($schoolIds, $user?->id),
+            'transmissions' => $schoolIds === [] ? [] : \App\Models\LessonVehicle::whereIn('driving_school_id', $schoolIds)
+                ->whereNotNull('transmission')->distinct()
+                ->get(['driving_school_id', 'transmission'])
+                ->groupBy('driving_school_id')
+                ->map(fn ($rows) => $rows->pluck('transmission')->unique()->sort()->values()->all())->all(),
+        ];
+    }
+
     public function schools(Request $request)
     {
-        // Same query as the web Find Schools page (its response renders
-        // the view eagerly, so the data is prepared here instead).
-        $search = trim((string) $request->query('q', ''));
+        // Same filters as the web Find Schools page. min_price and
+        // max_price are NPR rupees against the 14-day package price,
+        // exactly like web; city is an alias of location.
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'location' => ['nullable', 'string', 'max:100'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'transmission' => ['nullable', 'in:Manual,Automatic,manual,automatic'],
+            'min_price' => ['nullable', 'integer', 'min:0'],
+            'max_price' => ['nullable', 'integer', 'min:0'],
+            'courses_available' => ['nullable', 'boolean'],
+            'available' => ['nullable', 'boolean'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ]);
+        if (isset($data['min_price'], $data['max_price']) && $data['min_price'] > $data['max_price']) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'min_price' => __('The minimum price cannot be higher than the maximum price.')]);
+        }
+        $search = trim($data['q'] ?? '');
+        $location = trim($data['location'] ?? $data['city'] ?? '');
+        $transmission = isset($data['transmission']) ? ucfirst(strtolower($data['transmission'])) : null;
+        $availableOnly = $request->boolean('courses_available') || $request->boolean('available');
+        $user = $request->user('sanctum');
         $schools = \App\Models\DrivingSchool::where('status', 'Approved')
             ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
                 ->where('name', 'like', '%'.$search.'%')->orWhere('address', 'like', '%'.$search.'%')))
+            ->when($location !== '', fn ($query) => $query->where('address', 'like', '%'.$location.'%'))
+            ->when($transmission, fn ($query) => $query->whereExists(fn ($sub) => $sub->select(\Illuminate\Support\Facades\DB::raw(1))
+                ->from('lesson_vehicles')
+                ->whereColumn('lesson_vehicles.driving_school_id', 'driving_schools.id')
+                ->where('lesson_vehicles.transmission', $transmission)))
+            ->when(isset($data['max_price']), fn ($query) => $query->whereNotNull('package_14_price_paisa')
+                ->where('package_14_price_paisa', '<=', $data['max_price'] * 100))
+            ->when(isset($data['min_price']) && $data['min_price'] > 0, fn ($query) => $query->whereNotNull('package_14_price_paisa')
+                ->where('package_14_price_paisa', '>=', $data['min_price'] * 100))
+            ->when($availableOnly, fn ($query) => $query->whereIn('id',
+                \App\Models\DrivingLesson::availableProvider()
+                    ->where('driving_lessons.cancelled', false)
+                    ->where('driving_lessons.starts_at', '>', now())
+                    ->whereDoesntHave('bookings', fn ($b) => $b->where('status', 'Booked'))
+                    ->whereNotExists(function ($sub) use ($user) {
+                        $sub->select(\Illuminate\Support\Facades\DB::raw(1))->from('lesson_waitlist')
+                            ->whereColumn('lesson_waitlist.driving_lesson_id', 'driving_lessons.id')
+                            ->where('lesson_waitlist.status', 'Offered')
+                            ->where('lesson_waitlist.held_until', '>', now())
+                            ->when($user, fn ($q) => $q->where('lesson_waitlist.user_id', '!=', $user->id));
+                    })
+                    ->join('lesson_vehicles', 'lesson_vehicles.id', '=', 'driving_lessons.lesson_vehicle_id')
+                    ->select('lesson_vehicles.driving_school_id')))
             ->with('media')->orderBy('name')->orderBy('id')->paginate(24);
         foreach ($schools as $s) $s->primeMediaUrlParents();
-        $user = $request->user('sanctum');
-        $memberSchoolIds = $user?->schoolMemberships()->pluck('driving_school_id')->all() ?? [];
-        $enrollments = $user
-            ? $user->schoolMemberships()->where('role', 'Student')->get()->keyBy('driving_school_id')
-            : collect();
+        $ctx = $this->schoolContext($request, $schools->pluck('id')->all());
         return response()->json(['data' => [
             ...$this->meta(),
-            'schools' => $schools->getCollection()->map(fn ($s) => [
-                'id' => $s->id, 'name' => $s->name, 'address' => $s->address,
-                'phone' => $s->phone, 'email' => $s->email,
-                'booking_mode' => $s->booking_mode, 'practice' => $s->isPracticeBooking(),
-                'enrollment_fee_paisa' => $s->effectiveEnrollmentFeePaisa(),
-                'logo_url' => $s->logoUrl(),
-                'member' => in_array($s->id, $memberSchoolIds, true),
-                'enrollment_status' => $enrollments[$s->id]->enrollment_status ?? null,
-                'enrollment_booking_mode' => $enrollments[$s->id]->booking_mode ?? null,
-            ])->values(),
+            'filters' => [
+                'q' => $search ?: null, 'location' => $location ?: null, 'city' => $location ?: null,
+                'transmission' => $transmission,
+                'min_price' => $data['min_price'] ?? null, 'max_price' => $data['max_price'] ?? null,
+                'courses_available' => $availableOnly,
+            ],
+            'schools' => $schools->getCollection()->map(fn ($s) => $this->schoolPayload($s, $ctx))->values(),
+            'next_page' => $schools->hasMorePages() ? $schools->currentPage() + 1 : null,
+            'total' => $schools->total(),
+        ]]);
+    }
+
+    // Compare up to 3 approved schools, in the requested order —
+    // same selection rule as the web compare page, plus the staff
+    // and upcoming-course data that page shows.
+    public function compareSchools(Request $request)
+    {
+        $data = $request->validate(['ids' => ['nullable', 'array', 'max:3'], 'ids.*' => ['integer']]);
+        $ids = array_values(array_unique(array_map('intval', $data['ids'] ?? [])));
+        $schools = \App\Models\DrivingSchool::where('status', 'Approved')->whereIn('id', $ids)
+            ->with('media')->get()
+            ->sortBy(fn ($s) => array_search($s->id, $ids))->values();
+        foreach ($schools as $s) $s->primeMediaUrlParents();
+        $ctx = $this->schoolContext($request, $schools->pluck('id')->all());
+        $instructors = \App\Models\SchoolMembership::where('role', 'Instructor')
+            ->whereIn('driving_school_id', $schools->pluck('id')->all())
+            ->whereHas('user', fn ($u) => $u->where('is_active', true))
+            ->with('user:id,name')->get()->groupBy('driving_school_id');
+        $vehicles = \App\Models\LessonVehicle::whereIn('driving_school_id', $schools->pluck('id')->all())
+            ->orderBy('name')->get()->groupBy('driving_school_id');
+        return response()->json(['data' => [
+            ...$this->meta(),
+            'schools' => $schools->map(function ($s) use ($ctx, $instructors, $vehicles) {
+                $staff = ($instructors[$s->id] ?? collect())->map->user->sortBy('name')->values();
+                $cars = ($vehicles[$s->id] ?? collect())
+                    ->filter(fn ($v) => $staff->contains('id', $v->instructor_id))->values();
+                return [
+                    ...$this->schoolPayload($s, $ctx),
+                    'latitude' => $s->latitude, 'longitude' => $s->longitude,
+                    'class_seats' => $s->class_seats,
+                    'class_start_time' => $s->classWindowStart(),
+                    'class_end_time' => $s->classWindowEnd(),
+                    'instructor_count' => $staff->count(),
+                    'instructors' => $staff->map(fn ($i) => ['id' => $i->id, 'name' => $i->name])->values(),
+                    'vehicle_count' => $cars->count(),
+                    'vehicles' => $cars->map(fn ($v) => [
+                        'id' => $v->id, 'name' => $v->name, 'transmission' => $v->transmission,
+                    ])->values(),
+                ];
+            })->values(),
         ]]);
     }
 

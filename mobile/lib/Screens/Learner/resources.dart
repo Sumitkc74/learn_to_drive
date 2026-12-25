@@ -2,10 +2,60 @@ import 'package:learn_to_drive/Services/session.dart';
 import 'package:learn_to_drive/Screens/AuthScreen/login.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'dart:convert';
+
+import 'package:get_storage/get_storage.dart';
 import 'package:learn_to_drive/Services/learner_api.dart';
 import 'package:learn_to_drive/Services/safe_links.dart';
 import 'package:learn_to_drive/utils/pdf_reader.dart';
 import 'common.dart';
+
+
+/// Local spaced repetition for flashcards (GetStorage is already a
+/// dependency; no shared_preferences needed). Known cards come back
+/// after 1, 3, 7, 14 then 30 days; still-learning cards tomorrow.
+class FlashcardProgress {
+  static const storageKey = 'flashcard_progress_v1';
+  static Map<String, dynamic> _memory = {};
+  static bool _loaded = false;
+  static String keyOf(dynamic card) => '${card['id'] ?? card['title'] ?? ''}';
+  static Map<String, dynamic> all() {
+    if (!_loaded) {
+      _loaded = true;
+      try {
+        final raw = GetStorage().read(storageKey);
+        final decoded = raw is String ? jsonDecode(raw) : raw;
+        if (decoded is Map) _memory = Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+    }
+    return _memory;
+  }
+  static Map<String, dynamic>? of(dynamic card) {
+    final value = all()[keyOf(card)];
+    return value is Map ? Map<String, dynamic>.from(value) : null;
+  }
+  static bool isDue(dynamic card) {
+    final progress = of(card);
+    if (progress == null) return true;
+    final due = DateTime.tryParse('${progress['due_at'] ?? ''}');
+    return due == null || !due.isAfter(DateTime.now());
+  }
+  static void mark(dynamic card, {required bool known}) {
+    final previous = of(card);
+    final reps = known ? ((previous?['reps'] as num?)?.toInt() ?? 0) + 1 : 0;
+    const intervals = [1, 3, 7, 14, 30];
+    final days = known ? intervals[reps - 1 > 4 ? 4 : reps - 1] : 1;
+    all()[keyOf(card)] = {
+      'status': known ? 'known' : 'learning',
+      'reps': reps,
+      'interval_days': days,
+      'due_at': DateTime.now().add(Duration(days: days)).toIso8601String(),
+    };
+    try { GetStorage().write(storageKey, jsonEncode(_memory)); } catch (_) {}
+  }
+  static int count(String status) =>
+      all().values.where((v) => v is Map && v['status'] == status).length;
+}
 
 class FlashcardsPage extends StatefulWidget {
   const FlashcardsPage({super.key});
@@ -36,8 +86,13 @@ class _FlashcardsPageState extends State<FlashcardsPage> {
           'learner/library/traffic-sign?flashcards=1&page=$page');
       if (!mounted) return;
       setState(() {
-        cards.addAll(r['data']);
-        page = r['next_page'];
+        final fresh = learnerItems(r, ['items', 'cards']);
+        // Due / still-learning cards first, keeping server order otherwise.
+        cards.addAll([
+          ...fresh.where(FlashcardProgress.isDue),
+          ...fresh.where((c) => !FlashcardProgress.isDue(c)),
+        ]);
+        page = r['next_page'] is int ? r['next_page'] : null;
       });
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
@@ -45,19 +100,45 @@ class _FlashcardsPageState extends State<FlashcardsPage> {
     if (mounted) setState(() => busy = false);
   }
 
+  Future<void> advance() async {
+    if (index + 1 == cards.length) await load();
+    if (mounted && index + 1 < cards.length) {
+      setState(() { index++; revealed = false; });
+    } else if (mounted) {
+      setState(() => revealed = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text('Traffic sign flashcards'.tr)),
         body: ListView(padding: const EdgeInsets.all(20), children: [
+          Text('${FlashcardProgress.count('known')} ${'known'.tr} · ${FlashcardProgress.count('learning')} ${'still learning'.tr}'),
           if (cards.isNotEmpty) ...[
-            Text('${index + 1}'),
+            Text('${index + 1} / ${cards.length}'),
             learnerImage(cards[index]['media_url']),
             ElevatedButton(
                 onPressed: () => setState(() => revealed = !revealed),
                 child: Text((revealed ? 'Hide answer' : 'Reveal answer').tr)),
             if (revealed) ...[
               Text(cards[index]['title']),
-              Text(cards[index]['description'] ?? '')
+              Text(cards[index]['description'] ?? ''),
+              if (FlashcardProgress.of(cards[index]) != null)
+                Text('${FlashcardProgress.of(cards[index])!['status'].toString().tr} · ${'next review in'.tr} ${FlashcardProgress.of(cards[index])!['interval_days']} ${'days'.tr}'),
+              Wrap(spacing: 12, children: [
+                ElevatedButton(
+                    onPressed: busy ? null : () async {
+                      FlashcardProgress.mark(cards[index], known: false);
+                      await advance();
+                    },
+                    child: Text('Still learning'.tr)),
+                ElevatedButton(
+                    onPressed: busy ? null : () async {
+                      FlashcardProgress.mark(cards[index], known: true);
+                      await advance();
+                    },
+                    child: Text('Known'.tr)),
+              ]),
             ],
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               TextButton(
@@ -71,15 +152,7 @@ class _FlashcardsPageState extends State<FlashcardsPage> {
               TextButton(
                   onPressed: busy || (index + 1 == cards.length && page == null)
                       ? null
-                      : () async {
-                          if (index + 1 == cards.length) await load();
-                          if (mounted && index + 1 < cards.length) {
-                            setState(() {
-                              index++;
-                              revealed = false;
-                            });
-                          }
-                        },
+                      : advance,
                   child: Text('Next'.tr)),
             ]),
           ],
@@ -103,7 +176,10 @@ class ResourceListPage extends StatefulWidget {
 
 class _ResourceListPageState extends State<ResourceListPage> {
   final search = TextEditingController();
+  final location = TextEditingController();
   String language = '';
+  String category = '';
+  final Set<String> categories = {};
   final List<dynamic> items = [];
   int? page = 1;
   bool busy = false;
@@ -117,8 +193,15 @@ class _ResourceListPageState extends State<ResourceListPage> {
   @override
   void dispose() {
     search.dispose();
+    location.dispose();
     super.dispose();
   }
+
+  bool get isNotice => widget.type.contains('notice');
+  bool get isSign => widget.type.contains('traffic-sign');
+  String categoryOf(dynamic item) => learnerField(
+      item is Map ? item : const {},
+      ['category', 'sign_category', 'group', 'notice_category']);
 
   Future<void> load({bool reset = false}) async {
     if (busy) return;
@@ -135,15 +218,27 @@ class _ResourceListPageState extends State<ResourceListPage> {
       final query = Uri(queryParameters: {
         'page': '$page',
         'q': search.text,
-        'language': language
+        'language': language,
+        if (category.isNotEmpty) 'category': category,
+        if (isNotice && location.text.trim().isNotEmpty)
+          'location': location.text.trim(),
       }).query;
       final result = await LearnerApi.call(widget.saved
           ? 'learner/saved?page=$page'
           : 'learner/library/${widget.type}?$query');
       if (!mounted) return;
       setState(() {
-        items.addAll(result['data']);
-        page = result['next_page'];
+        final fresh = learnerItems(result, ['items', 'resources', 'notices']);
+        items.addAll(fresh);
+        page = result['next_page'] is int ? result['next_page'] : null;
+        final facets = result['categories'] ??
+            (result['facets'] is Map ? result['facets']['categories'] : null);
+        if (facets is List) {
+          categories.addAll(facets.map((c) =>
+              c is Map ? learnerField(c, ['name', 'title', 'value']) : '$c'));
+        }
+        categories.addAll(fresh.map(categoryOf).where((c) => c.isNotEmpty));
+        categories.remove('');
       });
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
@@ -164,6 +259,28 @@ class _ResourceListPageState extends State<ResourceListPage> {
                       onPressed: () => load(reset: true),
                       icon: const Icon(Icons.search))),
               onSubmitted: (_) => load(reset: true)),
+        if (!widget.saved && (isSign || isNotice || categories.isNotEmpty))
+          DropdownButton<String>(
+              value: category,
+              isExpanded: true,
+              items: ['', ...categories]
+                  .map((v) => DropdownMenuItem(
+                      value: v,
+                      child: Text((v.isEmpty ? 'All categories' : v).tr)))
+                  .toList(),
+              onChanged: busy ? null : (v) {
+                      setState(() => category = v ?? '');
+                      load(reset: true);
+                    }),
+        if (!widget.saved && isNotice)
+          TextField(
+              controller: location,
+              decoration: InputDecoration(
+                  labelText: 'Location'.tr,
+                  suffixIcon: IconButton(
+                      onPressed: () => load(reset: true),
+                      icon: const Icon(Icons.search))),
+              onSubmitted: (_) => load(reset: true)),
         if (['question-bank', 'exam-information'].contains(widget.type))
           DropdownButton<String>(
               value: language,
@@ -180,13 +297,30 @@ class _ResourceListPageState extends State<ResourceListPage> {
                       load(reset: true);
                     }),
         for (final entry in items)
+          if ((category.isEmpty ||
+                  categoryOf(widget.saved ? entry['resource'] : entry).isEmpty ||
+                  categoryOf(widget.saved ? entry['resource'] : entry) == category) &&
+              (!isNotice ||
+                  location.text.trim().isEmpty ||
+                  learnerField((widget.saved ? entry['resource'] : entry) ?? const {},
+                          ['location', 'office', 'district']).isEmpty ||
+                  learnerField((widget.saved ? entry['resource'] : entry) ?? const {},
+                          ['location', 'office', 'district'])
+                      .toLowerCase()
+                      .contains(location.text.trim().toLowerCase())))
           Builder(builder: (context) {
             final item = widget.saved ? entry['resource'] : entry;
             return Card(
                 child: ListTile(
                     title: Text(item?['title']?.toString() ??
                         'Resource unavailable'.tr),
-                    subtitle: Text(item?['language'] ?? ''),
+                    subtitle: Text([
+                      item?['language'] ?? '',
+                      categoryOf(item),
+                      learnerField(item ?? const {}, ['location', 'office', 'district']),
+                      if (item?['publish_at'] != null)
+                        '${'Published'.tr}: ${originalDateLabel(item['publish_at'])}',
+                    ].where((line) => '$line'.isNotEmpty).join('\n')),
                     onTap: item == null
                         ? null
                         : () async {
@@ -256,6 +390,12 @@ class _ResourcePageState extends State<ResourcePage> {
           if (!reveal || revealed) ...[
             Text(r['title'] ?? '',
                 style: Theme.of(context).textTheme.headlineSmall),
+            if (learnerField(r, ['category', 'sign_category', 'group']).isNotEmpty)
+              Text('${'Category'.tr}: ${learnerField(r, ['category', 'sign_category', 'group'])}'),
+            if (learnerField(r, ['location', 'office', 'district']).isNotEmpty)
+              Text('${'Location'.tr}: ${learnerField(r, ['location', 'office', 'district'])}'),
+            if (r['publish_at'] != null)
+              Text('${'Published'.tr}: ${originalDateLabel(r['publish_at'])}'),
             const SizedBox(height: 16),
             Text(r['description'] ?? '')
           ],

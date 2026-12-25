@@ -37,6 +37,12 @@ class OfflinePackController extends Controller
             ->header('Content-Disposition', 'attachment; filename="learn-to-drive-offline-pack.json"');
     }
 
+    /** The pack as data, for the learner API (no download header). */
+    public function packData(): array
+    {
+        return $this->pack();
+    }
+
     public function html(Request $request)
     {
         $pack = $this->pack();

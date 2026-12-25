@@ -28,75 +28,96 @@ class _LoginScreenState extends State<LoginScreen> {
       body: Stack(
         children: [
           Container(
-              padding: const EdgeInsets.only(left: 35, top: 120),
-              child: Text('welcome-to-app'.tr,
-                  style: const TextStyle(
-                    // color: Colors.white,
-                    fontSize: 34,
-                  ))),
+            padding: const EdgeInsets.only(left: 35, top: 120),
+            child: Text(
+              'welcome-to-app'.tr,
+              style: const TextStyle(
+                // color: Colors.white,
+                fontSize: 34,
+              ),
+            ),
+          ),
           SingleChildScrollView(
             child: Container(
-                padding: EdgeInsets.only(
-                    top: MediaQuery.of(context).size.height * 0.35,
-                    right: 35,
-                    left: 35),
-                child: Column(
-                  children: [
-                    CustomTextFieldWidget(
-                      label: 'email'.tr,
-                      icon: Icons.email,
-                      onChanged: (value) {
-                        email = value;
-                      },
-                    ),
-                    const SizedBox(
-                      height: 25,
-                    ),
-                    CustomPasswordFieldWidget(
-                      label: 'password'.tr,
-                      onChanged: (value) {
-                        password = value;
-                      },
-                    ),
-                    CustomTextButtonWidget(
-                      label: '${'forgot-password'.tr}?',
-                      onPressed: () {
-                        Get.to(() => const ForgotPasswordScreen());
-                      },
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      size: 14,
-                    ),
-                    const SizedBox(height: 30),
-                    OutlinedButton.icon(
-                        onPressed: () => Get.to(() => const BrowserLoginPage()),
-                        icon: const Icon(Icons.account_circle_outlined),
-                        label: Text('Sign in with Google'.tr)),
-                    TextButton(
-                        onPressed: () => Get.to(libraryHome),
-                        child: Text('Explore as guest'.tr)),
-                    TextButton(
-                        onPressed: () => Get.to(() => premiumPage()),
-                        child: Text('Free and Premium plans'.tr)),
-                    const DemoNote(),
-                    TextButton(
-                        onPressed: () =>
-                            Get.to(() => const SampleQuestionsPage()),
-                        child: Text('Sample questions'.tr)),
-                    CustomFilledButtonWidget(
-                        label: 'login'.tr,
-                        onPressed: () => loginController.login(
-                            email: email, password: password),
-                        margin: 10),
-                    CustomTextButtonWidget(
-                      label: 'create-new-account'.tr,
-                      onPressed: () {
-                        Get.to(() => const RegisterScreen());
-                      },
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      size: 18,
-                    ),
-                  ],
-                )),
+              padding: EdgeInsets.only(
+                top: MediaQuery.of(context).size.height * 0.35,
+                right: 35,
+                left: 35,
+              ),
+              child: Column(
+                children: [
+                  CustomTextFieldWidget(
+                    label: 'email'.tr,
+                    icon: Icons.email,
+                    onChanged: (value) {
+                      email = value;
+                    },
+                  ),
+                  const SizedBox(height: 25),
+                  CustomPasswordFieldWidget(
+                    label: 'password'.tr,
+                    onChanged: (value) {
+                      password = value;
+                    },
+                  ),
+                  CustomTextButtonWidget(
+                    label: '${'forgot-password'.tr}?',
+                    onPressed: () {
+                      Get.to(() => const ForgotPasswordScreen());
+                    },
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    size: 14,
+                  ),
+                  const SizedBox(height: 30),
+                  OutlinedButton.icon(
+                    onPressed: () => Get.to(() => const BrowserLoginPage()),
+                    icon: const Icon(Icons.account_circle_outlined),
+                    label: Text('Sign in with Google'.tr),
+                  ),
+                  TextButton(
+                    onPressed: () => Get.to(libraryHome),
+                    child: Text('Explore as guest'.tr),
+                  ),
+                  TextButton(
+                    onPressed: () => Get.to(() => premiumPage()),
+                    child: Text('Free and Premium plans'.tr),
+                  ),
+                  const DemoNote(),
+                  Wrap(
+                    spacing: 12,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => loginController.demoLogin('student'),
+                        child: Text('Demo student'.tr),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => loginController.demoLogin('admin'),
+                        child: Text('Demo admin'.tr),
+                      ),
+                    ],
+                  ),
+                  TextButton(
+                    onPressed: () => Get.to(() => const SampleQuestionsPage()),
+                    child: Text('Sample questions'.tr),
+                  ),
+                  CustomFilledButtonWidget(
+                    label: 'login'.tr,
+                    onPressed: () =>
+                        loginController.login(email: email, password: password),
+                    margin: 10,
+                  ),
+                  CustomTextButtonWidget(
+                    label: 'create-new-account'.tr,
+                    onPressed: () {
+                      Get.to(() => const RegisterScreen());
+                    },
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    size: 18,
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
