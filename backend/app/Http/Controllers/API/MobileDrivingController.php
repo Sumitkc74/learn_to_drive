@@ -335,7 +335,8 @@ class MobileDrivingController extends Controller
         $language = in_array($request->query('language'), ['en', 'ne'], true)
             ? $request->query('language') : app()->getLocale();
         $base = fn () => Question::where('status', 'Published')
-            ->whereIn('correctOption', ['A', 'B', 'C', 'D'])->whereIn('language', ['en', 'ne']);
+            ->whereIn('correctOption', ['A', 'B', 'C', 'D'])->whereIn('language', ['en', 'ne'])
+            ->servableInPractice();
         $samples = $base()->where('language', $language)->inRandomOrder()->limit(5)->get();
         if ($samples->isEmpty()) $samples = $base()->inRandomOrder()->limit(5)->get();
         return response()->json(['data' => [
@@ -344,7 +345,7 @@ class MobileDrivingController extends Controller
                 'id' => $q->id, 'question' => $q->question, 'category' => $q->category,
                 'options' => ['A' => $q->option1, 'B' => $q->option2, 'C' => $q->option3, 'D' => $q->option4],
                 'correct' => $q->correctOption, 'explanation' => $q->explanation,
-                'image_url' => $q->image_url,
+                'image_url' => $q->image_url, 'image_alt' => $q->image_url ? $q->imageAltText() : null,
             ])->values(),
         ]]);
     }

@@ -28,6 +28,8 @@ class Notice extends Model
         'source_url',
         'government_notice_import_id',
         'category',
+        'transport_office',
+        'district',
     ];
 
     protected static function booted(): void
@@ -45,6 +47,29 @@ class Notice extends Model
         'notified_at' => 'datetime',
         'link_checked_at' => 'datetime',
     ];
+
+    public function governmentImport()
+    {
+        return $this->belongsTo(GovernmentNoticeImport::class, 'government_notice_import_id');
+    }
+
+    /** Date the government originally published this notice, if recorded. */
+    public function originalPublishedAt(): ?\Illuminate\Support\Carbon
+    {
+        return $this->governmentImport?->source_published_at;
+    }
+
+    /**
+     * Date this notice was brought into Learn to Drive: when the
+     * importer fetched it from the government website, falling back
+     * to when the notice row was created on approval. Null for
+     * admin-written announcements, which were never imported.
+     */
+    public function importedAt(): ?\Illuminate\Support\Carbon
+    {
+        if ($this->government_notice_import_id === null) return null;
+        return $this->governmentImport?->fetched_at ?? $this->created_at;
+    }
 
     public function scopeVisibleToLearners($query)
     {

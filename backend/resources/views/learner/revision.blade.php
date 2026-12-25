@@ -8,7 +8,7 @@
 @endif
 @forelse($modules as $category=>$questions)<section class="card revision-module"><div class="section-heading"><h2>{{ __($category) }}</h2><span class="badge">{{ $questions->count() }} {{ __('to revisit') }}</span></div>
 @foreach($questions as $question)<details class="settings-detail"><summary>{{ $loop->iteration }}. {{ $question->question }}</summary>
-@if($question->image_url)<img class="content-image" src="{{ $question->image_url }}" alt="{{ __('Question illustration') }}">@endif
+@if($question->image_url)<img class="content-image" src="{{ $question->image_url }}" alt="{{ $question->imageAltText() }}">@endif
 <p class="prose"><strong>{{ __('Correct answer:') }} {{ $question->correctOption }}</strong> — {{ $question->{'option'.(['A'=>1,'B'=>2,'C'=>3,'D'=>4][$question->correctOption])} }}</p>
 @if($question->explanation)<p class="prose">{{ $question->explanation }}</p>@else<p class="muted">{{ __('An explanation has not been added for this question yet.') }}</p>@endif
 <p><a class="button secondary" href="{{ route('learn.premium.chat',['question_id'=>$question->id]) }}">{{ __('Explain with Gemini →') }}</a></p><a class="report-link" href="{{ route('learn.report',['question',$question->id]) }}">{{ __('Report an issue with this solution') }}</a></details>@endforeach

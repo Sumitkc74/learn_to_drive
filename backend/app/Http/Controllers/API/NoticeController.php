@@ -32,7 +32,10 @@ class NoticeController extends Controller
 
     public function index(Request $request){
         try {
-            $page = Notice::visibleToLearners()->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id')
+            $page = Notice::visibleToLearners()->with('governmentImport')
+                ->when($request->query('office'), fn ($q, $office) => $q->where('transport_office', $office))
+                ->when($request->query('district'), fn ($q, $district) => $q->where('district', $district))
+                ->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id')
                 ->paginate(min(100, max(1, (int) $request->query('per_page', 50))));
             $notices = $page->getCollection()->map(function($notice) {
                 return [
@@ -44,6 +47,12 @@ class NoticeController extends Controller
                     'link' => $notice->link,
                     'publish_at' => $notice->publish_at?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(),
                     'expires_at' => $notice->expires_at?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(),
+                    'transport_office' => $notice->transport_office,
+                    'district' => $notice->district,
+                    // Original government publication date vs the date
+                    // imported here; null when not recorded/imported.
+                    'original_published_at' => $notice->originalPublishedAt()?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(),
+                    'imported_at' => $notice->importedAt()?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(),
                     'source_name' => $notice->source_name,
                     'source_url' => $notice->source_url,
                     'updated_at' => Carbon::parse($notice->updated_at)->setTimezone('Asia/Kathmandu')->toIso8601String(),

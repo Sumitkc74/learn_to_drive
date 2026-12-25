@@ -26,9 +26,8 @@
         @if($item->source_name)
             <p class="notice-source"><span class="directory-icon">@include('learner.icon', ['icon' => 'document'])</span><strong>{{ __('Source: :name', ['name' => $item->source_name]) }}</strong></p>
         @endif
-        @if($listed = $item->publish_at ?? $item->created_at)
-            <dl class="notice-metadata"><dt>{{ __('Listed on Learn to Drive') }}</dt><dd><time datetime="{{ $listed->toDateString() }}">{{ $listed->format('j M Y') }}</time></dd></dl>
-        @endif
+        @include('learner.notice-dates', ['item' => $item])
+        @if($item->transport_office || $item->district)<p class="directory-muted">{{ collect([$item->transport_office, $item->district])->filter()->implode(' · ') }}</p>@endif
         <h2>{{ __('About this notice') }}</h2>
         <div class="prose">{{ \App\Support\LearnerContent::text($item, 'description') }}</div>
         @if(app()->getLocale() === 'en' && $item->nepaliDescription)<div class="prose" lang="ne">{{ $item->nepaliDescription }}</div>

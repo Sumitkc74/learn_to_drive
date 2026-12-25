@@ -82,7 +82,7 @@ Widget revisionPage() => LearnerDataPage(
                 .where((q) => q['category'] == category))
               Card(
                   child: ExpansionTile(title: Text(q['question']), children: [
-                learnerImage(q['image_url']),
+                learnerImage(q['image_url'], semanticLabel: q['image_alt']),
                 Text(
                     '${'Correct answer'.tr}: ${q['correctOption']} - ${q['option${{
                   'A': 1,

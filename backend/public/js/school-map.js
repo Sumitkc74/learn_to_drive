@@ -5,6 +5,7 @@
 
     const panel = document.getElementById('school-map-panel');
     const status = document.getElementById('school-map-status');
+    const alert = document.getElementById('school-map-alert');
     const toggle = directory.querySelector('[data-map-toggle]');
     let map;
     const showMap = visible => {
@@ -16,11 +17,19 @@
         if (visible && map) map.invalidateSize();
     };
     if (!panel || !status || !toggle) return;
+    // Total failure: hide the broken map and its toggle, but keep a
+    // plain-English note visible above the (still usable) list. The
+    // note lives outside the panel, so hiding the panel cannot hide it.
+    const mapFailed = () => {
+        showMap(false);
+        toggle.hidden = true;
+        if (alert) alert.hidden = false;
+    };
     toggle.hidden = false;
     toggle.addEventListener('click', () => showMap(panel.hidden));
     showMap(Boolean(window.L) && !window.matchMedia('(max-width: 700px)').matches);
     if (!window.L) {
-        toggle.hidden = true;
+        mapFailed();
         return;
     }
 
@@ -35,23 +44,28 @@
     // the school list usable.
     let tileErrors = 0;
     let fellBack = false;
-    const addTiles = url => L.tileLayer(url, {
+    const osmAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+    const addTiles = (url, attribution) => L.tileLayer(url, {
         maxZoom: 19,
         subdomains: 'abcd',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-    }).on('tileerror', () => {
-        status.textContent = fallback;
+        attribution
+    }).on('tileload', () => { tileErrors = 0; })
+      .on('tileerror', () => {
+        // A few failed tiles do not mean the map is broken; only a
+        // run of failures with no successful tile in between does.
         if (++tileErrors < 6) return;
+        status.textContent = fallback;
         if (!fellBack) {
             fellBack = true;
             tileErrors = 0;
             map.removeLayer(tiles);
-            tiles = addTiles('https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+            tiles = addTiles('https://tile.openstreetmap.org/{z}/{x}/{y}.png', osmAttribution);
             return;
         }
-        showMap(false);
+        mapFailed();
     }).addTo(map);
-    let tiles = addTiles('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png');
+    let tiles = addTiles('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+        osmAttribution + ' &copy; <a href="https://carto.com/attributions">CARTO</a>');
 
     const points = [];
     directory.querySelectorAll('[data-school-marker][data-lat][data-lng]').forEach(card => {

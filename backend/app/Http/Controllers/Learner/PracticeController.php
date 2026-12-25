@@ -8,11 +8,11 @@ class PracticeController extends \App\Http\Controllers\Controller {
     public function index(){
         // Counts/categories must match what start() can actually serve:
         // published with a valid answer key in a selectable language.
-        $base=fn()=>Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->whereIn('language',['en','ne']);
+        $base=fn()=>Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->whereIn('language',['en','ne'])->servableInPractice();
         $categories=$base()->select('category')->distinct()->orderBy('category')->pluck('category');
         $count=$base()->count();
         $samples=$this->dedupe($base()->where('language',app()->getLocale())->inRandomOrder()->limit(25)->get(),5);
-        if($samples->isEmpty())$samples=$this->dedupe(Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->inRandomOrder()->limit(25)->get(),5);
+        if($samples->isEmpty())$samples=$this->dedupe(Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->servableInPractice()->inRandomOrder()->limit(25)->get(),5);
         $weakTopics=auth()->check()?app(\App\Services\PracticeRevision::class)->weakTopics(auth()->id()):collect();
         return view('learner.practice-start',compact('categories','count','samples','weakTopics'));
     }
@@ -36,7 +36,7 @@ class PracticeController extends \App\Http\Controllers\Controller {
         $data['language']=$data['language'] ?? app()->getLocale();
         if($request->hasSession() && $request->has('language'))$request->session()->put('practice_language',$data['language'] ?? '');
         if(($data['mode'] ?? '')==='mock')$data['count']=25;
-        $query=Question::where('status','Published')->whereIn('correctOption',['A','B','C','D']);
+        $query=Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->servableInPractice();
         if(!empty($data['language']))$query->where('language',$data['language']);
         if(in_array($request->input('mode'),['revision','personalized'])){
             abort_unless($request->user()->hasPremium(),403);
@@ -57,7 +57,7 @@ class PracticeController extends \App\Http\Controllers\Controller {
         if($questions->isEmpty())return back()->withErrors(['practice'=>__('No questions match this topic and language. Try another selection.')])->withInput();
         // Snapshot everything show/grade needs (including the image URL):
         // later edits, archival or deletion must not brick the attempt.
-        $snapshot=$questions->map(fn($q)=>['id'=>$q->id,'hash'=>hash('sha256',json_encode($q->only(['question','option1','option2','option3','option4','correctOption','explanation']))),'text'=>$q->question,'options'=>['A'=>$q->option1,'B'=>$q->option2,'C'=>$q->option3,'D'=>$q->option4],'correct'=>$q->correctOption,'explanation'=>$q->explanation,'image_url'=>$q->image_url,'image_media_id'=>$q->getFirstMedia('question-images')?->id])->all();
+        $snapshot=$questions->map(fn($q)=>['id'=>$q->id,'hash'=>hash('sha256',json_encode($q->only(['question','option1','option2','option3','option4','correctOption','explanation']))),'text'=>$q->question,'options'=>['A'=>$q->option1,'B'=>$q->option2,'C'=>$q->option3,'D'=>$q->option4],'correct'=>$q->correctOption,'explanation'=>$q->explanation,'image_url'=>$q->image_url,'image_alt'=>$q->image_url?$q->imageAltText():null,'image_media_id'=>$q->getFirstMedia('question-images')?->id])->all();
         $attempt=LearnerPracticeAttempt::create(['user_id'=>$request->user()->id,'questions'=>$snapshot,'mode'=>$data['mode'] ?? 'practice','expires_at'=>($data['mode'] ?? '')==='mock'?now()->addMinutes(30):now()->addHours(2)]);
         if($request->expectsJson())return $this->show($request,$attempt->id);
         return redirect()->route('learn.practice.attempt',$attempt);
@@ -78,9 +78,9 @@ class PracticeController extends \App\Http\Controllers\Controller {
         // review route image_url yields once unpublished): the media
         // controller serves it to the attempt owner from the snapshot.
         $liveImages=$legacyIds->isEmpty()?collect():Question::withTrashed()->whereIn('id',$legacyIds)->get()->mapWithKeys(fn($q)=>[$q->id=>($m=$q->getFirstMedia('question-images'))?route('media.published',$m->id):null]);
-        $questions=collect($attempt->questions)->mapWithKeys(fn($q)=>[$q['id'] => (object)['image_url'=>$q['image_url'] ?? $liveImages->get($q['id'])]]);
+        $questions=collect($attempt->questions)->mapWithKeys(fn($q)=>[$q['id'] => (object)['image_url'=>$q['image_url'] ?? $liveImages->get($q['id']),'image_alt'=>$q['image_alt'] ?? Question::imageAltTextFor($q['text'] ?? null)]]);
         if($request->expectsJson())return response()->json(['data'=>[
-            'id'=>$attempt->id,'mode'=>$attempt->mode,'questions'=>collect($attempt->questions)->map(fn($q)=>array_merge($attempt->completed_at?$q:collect($q)->except(['correct','explanation','hash','image_media_id'])->all(),['image_url'=>$questions[$q['id']]->image_url]))->values(),
+            'id'=>$attempt->id,'mode'=>$attempt->mode,'questions'=>collect($attempt->questions)->map(fn($q)=>array_merge($attempt->completed_at?$q:collect($q)->except(['correct','explanation','hash','image_media_id'])->all(),['image_url'=>$questions[$q['id']]->image_url,'image_alt'=>$questions[$q['id']]->image_alt]))->values(),
             'answers'=>(object)($attempt->answers ?? []),'score'=>$attempt->completed_at?$attempt->score:null,
             'completed_at'=>$attempt->completed_at,'expires_at'=>$attempt->expires_at,'server_time'=>now()->toIso8601String(),
         ]]);

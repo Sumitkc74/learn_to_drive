@@ -339,7 +339,7 @@ class _PracticeAttemptPageState extends State<PracticeAttemptPage>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      learnerImage(q['image_url']),
+                      learnerImage(q['image_url'], semanticLabel: q['image_alt']),
                       Text(
                         q['text'],
                         style: Theme.of(context).textTheme.titleLarge,

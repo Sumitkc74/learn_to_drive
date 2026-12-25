@@ -1,13 +1,1 @@
-{
-  "name": "Learn to Drive",
-  "short_name": "Learn to Drive",
-  "description": "Nepal driving licence preparation in English and Nepali.",
-  "start_url": "/",
-  "scope": "/",
-  "display": "standalone",
-  "background_color": "#292929",
-  "theme_color": "#292929",
-  "icons": [
-    { "src": "/dist/img/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
-  ]
-}
+{"background_color":"#292929","description":"Nepal driving licence preparation in English and Nepali.","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"/icons/icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"/icons/icon-512.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"/icons/maskable-512.png","type":"image/png"},{"purpose":"any","sizes":"any","src":"/dist/img/logo.svg","type":"image/svg+xml"}],"id":"/","lang":"en","name":"Learn to Drive","scope":"/","short_name":"Learn to Drive","start_url":"/","theme_color":"#292929"}

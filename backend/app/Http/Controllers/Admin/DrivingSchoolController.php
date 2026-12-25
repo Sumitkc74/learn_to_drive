@@ -254,7 +254,10 @@ class DrivingSchoolController extends Controller
             'class_seats' => ['nullable', 'integer', 'min:1', 'max:100'],
             'class_start_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):(00|30)$/'],
             'class_end_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):(00|30)$/'],
-            'class_breaks_text' => ['nullable', 'string', 'max:500']];
+            'class_breaks_text' => ['nullable', 'string', 'max:500'],
+            'source_name' => ['nullable', 'string', 'max:160'],
+            'source_url' => ['nullable', 'url:http,https', 'max:2048'],
+            'last_verified_at' => ['nullable', 'date']];
     }
 
     // Package prices are entered in rupees and stored in paisa.

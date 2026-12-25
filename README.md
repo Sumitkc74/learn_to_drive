@@ -144,6 +144,9 @@ diagram is unmatched, rather than serving broken questions.
   per-page seat queries with memoised count queries (~15 queries).
 - Lighthouse mobile: SEO and Accessibility 100 on audited pages after adding
   per-page meta descriptions, canonical/OG tags, sitemap, and contrast fixes.
+- Dated test/coverage and PageSpeed results with methodology:
+  [docs/quality.md](docs/quality.md) (coverage 89.34% lines, Dec 23, 2026;
+  schools page Lighthouse mobile 99/100/96/100, Dec 24, 2026).
 
 ## Repository layout
 

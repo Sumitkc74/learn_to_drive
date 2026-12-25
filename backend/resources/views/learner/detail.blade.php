@@ -18,6 +18,8 @@
 @if($external && in_array(strtolower(parse_url($external,PHP_URL_SCHEME) ?? ''),['https','http']))<a class="button" href="{{ $external }}" target="_blank" rel="noopener noreferrer">{{ $type==='tutorial'?__('Watch tutorial'):__('Open notice source') }} ↗</a>@endif
 @if($type==='notice' && $item->sourceLinkBroken())<p class="muted" role="status">{{ __('This source link may be broken. We last checked it on :date.', ['date' => $item->link_checked_at?->format('j M Y')]) }}</p>@endif
 @if($type==='notice' && $item->source_name)<p class="muted">{{ __('Source: :name', ['name' => $item->source_name]) }}</p>@endif
+@if($type==='notice' && ($item->transport_office || $item->district))<p class="muted">{{ collect([$item->transport_office, $item->district])->filter()->implode(' · ') }}</p>@endif
+@if($type==='notice')@include('learner.notice-dates', ['item' => $item])@endif
 </article>@if($type==='traffic-sign')@include('learner.sign-source')@endif @if($type==='question-bank')@include('learner.question-source')@endif<p><a href="{{ route('learn.report',[$type,$item->id]) }}">{{ __('Report a problem with this resource') }}</a></p>
 @if(!empty($related) && $related->isNotEmpty())
 <section class="section"><h2>{{ __('Related resources') }}</h2>

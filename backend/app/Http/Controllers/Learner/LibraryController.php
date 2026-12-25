@@ -54,8 +54,8 @@ class LibraryController extends \App\Http\Controllers\Controller {
     }
     public function index(Request $request,string $type){
         abort_unless(isset(self::TYPES[$type]),404);[$class,$title,$field,$intro]=self::TYPES[$type];
-        $data=$request->validate(['q'=>['nullable','string','max:100'],'language'=>['nullable','in:English,Nepali'],'period'=>['nullable','in:30d,year'],'category'=>['nullable','in:Exam,Licence,Renewal,Vehicle,General,Mandatory,Prohibitory,Warning,Information,distribution,exam,licence,renewal,vehicle,general'],'location'=>['nullable','string','max:100'],'days'=>['nullable','integer','min:1','max:365']]);
-        $query=$class::query();if($type==='notice') $query->visibleToLearners();else $query->with('media');
+        $data=$request->validate(['q'=>['nullable','string','max:100'],'language'=>['nullable','in:English,Nepali'],'period'=>['nullable','in:30d,year'],'category'=>['nullable','in:Exam,Licence,Renewal,Vehicle,General,Mandatory,Prohibitory,Warning,Information,distribution,exam,licence,renewal,vehicle,general'],'location'=>['nullable','string','max:100'],'office'=>['nullable','string','max:120'],'district'=>['nullable','string','max:120'],'days'=>['nullable','integer','min:1','max:365']]);
+        $query=$class::query();if($type==='notice') $query->visibleToLearners()->with('governmentImport');else $query->with('media');
         if(!empty($data['q'])) $query->where($field,'like','%'.$data['q'].'%');
         if(in_array($type,['question-bank','exam-information']) && !empty($data['language'])) $query->where('language',$data['language']);
         if($type==='traffic-sign' && !empty($data['category'])) $query->where('category',$data['category']);
@@ -74,21 +74,34 @@ class LibraryController extends \App\Http\Controllers\Controller {
                 if($data['category']==='distribution') $query->where(fn($q)=>$q->where('title','like','%licence%')->orWhere('title','like','%distribution%')->orWhere('title','like','%printed%'));
                 else $query->where('category',ucfirst($data['category']));
             }
-            if(!empty($data['location'])) $query->where(fn($q)=>$q->where('title','like','%'.$data['location'].'%')->orWhere('description','like','%'.$data['location'].'%'));
+            // Office/district filters match the recorded values; the
+            // free-text location search also derives a match from the
+            // notice text itself, so imported notices whose office or
+            // district has not been recorded yet are still findable.
+            if(!empty($data['office'])) $query->where('transport_office',$data['office']);
+            if(!empty($data['district'])) $query->where('district',$data['district']);
+            if(!empty($data['location'])) $query->where(fn($q)=>$q->where('title','like','%'.$data['location'].'%')->orWhere('description','like','%'.$data['location'].'%')->orWhere('nepaliTitle','like','%'.$data['location'].'%')->orWhere('nepaliDescription','like','%'.$data['location'].'%')->orWhere('transport_office','like','%'.$data['location'].'%')->orWhere('district','like','%'.$data['location'].'%'));
             if(!empty($data['days'])) $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->subDays((int)$data['days'])]);
             if(($data['period'] ?? null)==='year') $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->startOfYear()]);
             $query->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id');
         }
         else $query->latest('id');
         $items=$type==='notice'
-            ? \App\Support\PublicCache::remember('notices','list:'.md5(($data['q'] ?? '').'|'.($data['period'] ?? '').'|'.($data['category'] ?? '').'|'.($data['location'] ?? '').'|'.($data['days'] ?? '').'|'.max(1,(int)$request->query('page',1))),\App\Support\PublicCache::TTL_NOTICES,fn()=>clone $query->paginate(25)->withQueryString())
+            ? \App\Support\PublicCache::remember('notices','list:'.md5(($data['q'] ?? '').'|'.($data['period'] ?? '').'|'.($data['category'] ?? '').'|'.($data['location'] ?? '').'|'.($data['office'] ?? '').'|'.($data['district'] ?? '').'|'.($data['days'] ?? '').'|'.max(1,(int)$request->query('page',1))),\App\Support\PublicCache::TTL_NOTICES,fn()=>clone $query->paginate(25)->withQueryString())
             : $query->paginate(12)->withQueryString();
-        $lastSynced=$type==='notice' ? \App\Models\Notice::visibleToLearners()->max('updated_at') : null;
-        return view('learner.library',compact('type','title','field','intro','items','lastSynced'));
+        // "Last synced" is the last successful government-notice
+        // check, not the newest notice edit: editing an old notice
+        // must not make a stale feed look fresh.
+        $history=app(\App\Services\ContentSourceHistory::class);
+        $lastSynced=$type==='notice' ? $history->lastSuccessfulSync('government-notices') : null;
+        $noticeStale=$type==='notice' && $history->isStale('government-notices');
+        $noticeOffices=$type==='notice' ? \App\Models\Notice::visibleToLearners()->whereNotNull('transport_office')->distinct()->orderBy('transport_office')->pluck('transport_office') : collect();
+        $noticeDistricts=$type==='notice' ? \App\Models\Notice::visibleToLearners()->whereNotNull('district')->distinct()->orderBy('district')->pluck('district') : collect();
+        return view('learner.library',compact('type','title','field','intro','items','lastSynced','noticeStale','noticeOffices','noticeDistricts'));
     }
     public function show(string $type,int $id){
         abort_unless(isset(self::TYPES[$type]),404);[$class,$title,$field,$intro]=self::TYPES[$type];
-        $query=$class::query();if($type==='notice')$query->visibleToLearners();else $query->with('media');
+        $query=$class::query();if($type==='notice')$query->visibleToLearners()->with('governmentImport');else $query->with('media');
         $item=$type==='notice'
             ? \App\Support\PublicCache::remember('notices','detail:'.$id,\App\Support\PublicCache::TTL_NOTICES,fn()=>clone $query->findOrFail($id))
             : $query->findOrFail($id);

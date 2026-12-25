@@ -47,16 +47,15 @@ class SupportReportSignInTest extends TestCase
         $this->get($url)->assertOk()->assertSee('Cannot load a page');
     }
 
-    public function test_guest_report_visit_returns_after_sign_in(): void
+    public function test_guest_can_report_without_signing_in(): void
     {
-        $learner = $this->learner();
         $url = route('learn.report', ['type' => 'question', 'id' => $this->question()->id]);
-        $this->get($url)->assertRedirect(route('learn.login'));
-        $this->get(route('learn.login'))->assertOk()
-            ->assertSee('Sign in to report this content.');
-        $this->post(route('learn.login'), ['email' => $learner->email, 'password' => 'password'])
-            ->assertRedirect($url);
-        $this->get($url)->assertOk();
+        $this->get($url)->assertOk()->assertSee('You do not need an account to send a report.');
+        $this->post($url, ['message' => 'The answer looks wrong.'])
+            ->assertRedirect($url)
+            ->assertSessionHas('success', 'Thank you. Your report has been sent and the admin team will check it.');
+        $this->assertDatabaseHas('support_tickets', ['type' => 'Content report', 'user_id' => null,
+            'content_type' => 'question', 'message' => 'The answer looks wrong.']);
     }
 
     public function test_login_subtitle_is_generic_without_a_destination(): void

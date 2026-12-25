@@ -2,7 +2,8 @@
 @section('title', $school->name)
 @section('description', __(':school in :address. See instructors, cars, class packages, and available courses.', ['school' => $school->name, 'address' => $school->address ?: 'Nepal']))
 @section('content')
-<div class="page-heading school-heading"><a class="school-back" href="{{ route('learn.schools') }}">← {{ __('Back to schools') }}</a><h1>{{ $school->name }}</h1>@if($school->address)<p class="muted">{{ $school->address }}</p>@endif</div>
+<div class="page-heading school-heading"><a class="school-back" href="{{ route('learn.schools') }}">← {{ __('Back to schools') }}</a><h1>{{ $school->name }}</h1>@if($school->address)<p class="muted">{{ $school->address }}</p>@endif
+@include('learner.school-source', ['school' => $school])<p><a href="{{ route('learn.report', ['school', $school->id]) }}">{{ __('Report incorrect school information') }}</a></p></div>
 <section class="card">
     <div class="school-detail-top">
     <div class="school-detail-media">

@@ -149,7 +149,7 @@ class LearnerController extends Controller
     public function revision(Request $request,PracticeRevision $revision)
     {
         abort_unless($request->user()->hasPremium(),403);
-        return response()->json(['data'=>$revision->questions($request->user()->id)->map(fn($q)=>$q->only(['id','question','category','explanation','correctOption','option1','option2','option3','option4','image_url']))->values()]);
+        return response()->json(['data'=>$revision->questions($request->user()->id)->map(fn($q)=>$q->only(['id','question','category','explanation','correctOption','option1','option2','option3','option4','image_url'])+['image_alt'=>$q->image_url?$q->imageAltText():null])->values()]);
     }
 
     public function chat(Request $request)

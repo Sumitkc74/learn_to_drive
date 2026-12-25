@@ -7,9 +7,12 @@
     <header class="page-heading directory-heading">
         <div><h1>{{ __('Find your driving school.') }}</h1><p>{{ __('Real school details. Practice bookings are simulated and no real seat is reserved.') }}</p></div>
     </header>
-    <form class="directory-search" method="get">
+    @php($activeFilters = collect([$transmission ?? null, ($availableOnly ?? false) ? 1 : null, ($location ?? '') !== '' ? $location : null, $minPrice ?? null, $maxPrice ?? null])->filter()->count())
+    <form class="directory-search school-search-form" method="get" data-school-search-form>
         <input type="search" name="q" value="{{ $search }}" placeholder="{{ __('Search school or location') }}" aria-label="{{ __('Search school or location') }}" maxlength="100">
         <input type="hidden" name="sort" value="{{ $sort }}">
+        <button class="directory-pill school-filters-toggle" type="button" data-filters-toggle data-show="{{ __('Show filters') }}" data-hide="{{ __('Hide filters') }}" aria-controls="school-filters-more" aria-expanded="{{ $activeFilters ? 'true' : 'false' }}"><span data-filters-label>{{ $activeFilters ? __('Hide filters') : __('Show filters') }}</span>@if($activeFilters) <span>({{ $activeFilters }})</span>@endif</button>
+        <div class="school-filters-more{{ $activeFilters ? ' is-open' : '' }}" id="school-filters-more">
         <select name="transmission" aria-label="{{ __('Transmission') }}">
             <option value="">{{ __('Any transmission') }}</option>
             <option value="Manual" @selected(($transmission ?? null) === 'Manual')>{{ __('Manual') }}</option>
@@ -40,17 +43,21 @@
                 </select>
             </label>
         </fieldset>
+        </div>
         <button class="directory-pill" type="submit">{{ __('Search') }}</button>
         @if($search !== '' || ($transmission ?? null) || ($availableOnly ?? false) || ($location ?? '') !== '' || ($minPrice ?? null) || ($maxPrice ?? null))<a href="{{ route('learn.schools') }}">{{ __('Clear') }}</a>@endif
     </form>
     <div class="directory-toolbar directory-count">
         <strong>{{ trans_choice(':count driving school|:count driving schools', $schools->total()) }}</strong>
         <span class="directory-toolbar-actions">
-            <a href="{{ route('learn.schools', ['q' => $search, 'sort' => $sort === 'desc' ? 'asc' : 'desc', 'transmission' => $transmission ?? null, 'available' => ($availableOnly ?? false) ? 1 : null]) }}">{{ $sort === 'desc' ? __('Name Z–A') : __('Name A–Z') }} &#8597;</a>
+            <a href="{{ route('learn.schools', ['q' => $search ?: null, 'sort' => $sort === 'desc' ? 'asc' : 'desc', 'transmission' => $transmission ?? null, 'available' => ($availableOnly ?? false) ? 1 : null, 'location' => ($location ?? '') !== '' ? $location : null, 'min_price' => $minPrice ?? null, 'max_price' => $maxPrice ?? null]) }}">{{ $sort === 'desc' ? __('Name Z–A') : __('Name A–Z') }} &#8597;</a>
+            <button class="directory-pill" type="button" data-copy-school-link data-copied="{{ __('Link copied. Anyone opening it will see this school search.') }}" data-copy-prompt="{{ __('Copy this link') }}">{{ __('Copy link') }}</button>
             <button class="directory-pill school-map-toggle" type="button" data-map-toggle data-show="{{ __('Show map') }}" data-hide="{{ __('Hide map') }}" aria-controls="school-map-panel" aria-expanded="true" hidden>{{ __('Hide map') }}</button>
         </span>
     </div>
+    <p class="school-copy-status" data-copy-link-status role="status" aria-live="polite" hidden></p>
     @if($schools->count())
+        <p class="school-map-alert" id="school-map-alert" role="status" hidden>{{ __('The map could not load. You can still use the school list below.') }}</p>
         <div class="school-layout">
             <div class="school-results">
                 <form method="get" action="{{ route('learn.schools.compare') }}"><div class="school-list" id="school-results" tabindex="0" role="region" aria-label="{{ __('School results') }}">
@@ -62,6 +69,7 @@
                                 <h2 data-school-name>{{ $school->name }}</h2>
                                 @if($school->address)<p class="directory-muted">{{ $school->address }}</p>@endif
                                 @if($school->phone)<p><a href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}">{{ $school->phone }}</a></p>@endif
+                                @include('learner.school-source', ['school' => $school])
                                 @if(isset($upcomingCourseCounts) && ($upcomingCourseCounts[$school->id] ?? 0) < 1)
                                 <p class="directory-muted" role="status">{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}.</p>
                                 @endif
@@ -97,5 +105,6 @@
         <p class="directory-empty">{{ __('No approved schools match your search. Try another name or area.') }}</p>
     @endif
 </section>
+<script src="{{ asset('js/school-directory.js').'?v='.filemtime(public_path('js/school-directory.js')) }}" defer></script>
 <script src="{{ asset('js/learner-directory.js').'?v='.filemtime(public_path('js/learner-directory.js')) }}" defer></script>
 @endsection

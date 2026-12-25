@@ -70,12 +70,12 @@ class DemoLoginController extends \App\Http\Controllers\Controller {
         ]);
     }
     private function seedProgress(User $user): void {
-        $questions = Question::where('status', 'Published')->inRandomOrder()->limit(15)->get();
+        $questions = Question::where('status', 'Published')->servableInPractice()->inRandomOrder()->limit(15)->get();
         foreach ($questions->chunk(5) as $index => $chunk) {
             $snapshot = $chunk->map(fn ($q) => [
                 'id' => $q->id, 'text' => $q->question,
                 'options' => ['A' => $q->option1, 'B' => $q->option2, 'C' => $q->option3, 'D' => $q->option4],
-                'correct' => $q->correctOption, 'explanation' => $q->explanation,
+                'correct' => $q->correctOption, 'explanation' => $q->explanation, 'image_url' => $q->image_url, 'image_alt' => $q->image_url ? $q->imageAltText() : null,
             ])->values()->all();
             $answers = $chunk->mapWithKeys(fn ($q, $i) => [$q->id => $i === 0 ? ($q->correctOption === 'A' ? 'B' : 'A') : $q->correctOption])->all();
             LearnerPracticeAttempt::create([

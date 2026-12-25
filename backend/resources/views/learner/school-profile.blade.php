@@ -32,6 +32,8 @@
                 @if($school->phone)<p class="school-phone"><a href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}">{{ $school->phone }}</a> <a class="directory-pill school-call" href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}" aria-label="{{ __('Call school') }}" title="{{ __('Call school') }}">@include('learner.icon', ['icon' => 'phone'])</a></p>@endif
                 @if($school->email)<p><a href="mailto:{{ $school->email }}">{{ $school->email }}</a></p>@endif
                 @if(!$school->phone && !$school->email)<p class="directory-muted">{{ __('Contact information is unavailable.') }}</p>@endif
+                @include('learner.school-source', ['school' => $school])
+                <p><a href="{{ route('learn.report', ['school', $school->id]) }}">{{ __('Report incorrect school information') }}</a></p>
             </section>
             <section class="school-profile-section">
                 <h3 class="school-staff-heading">{{ __('Instructors') }}</h3>

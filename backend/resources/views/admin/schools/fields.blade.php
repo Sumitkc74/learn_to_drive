@@ -15,6 +15,13 @@
         <span class="ltd-field-help">{{ __('How many learners can book the same class time. Capped by the instructor/vehicle pairs available; the school page shows the effective seats. Leave blank to use instructor/vehicle availability.') }}</span>
     </div>
 </div></section>
+<section class="ltd-form-section"><h2 class="ltd-form-section__title">{{ __('Listing source') }}</h2>
+<span class="ltd-field-help">{{ __('Where these school details came from and when they were last checked. Shown on the public listing; leave blank if not recorded yet.') }}</span>
+<div class="row">
+    <div class="col-md-6 form-group"><label for="school-source-name" class="ltd-field-label">{{ __('Source name') }}</label><input id="school-source-name" class="form-control" name="source_name" maxlength="160" value="{{ old('source_name', $school?->source_name) }}"></div>
+    <div class="col-md-6 form-group"><label for="school-source-url" class="ltd-field-label">{{ __('Source link') }}</label><input id="school-source-url" class="form-control" type="url" name="source_url" maxlength="2048" value="{{ old('source_url', $school?->source_url) }}" placeholder="https://..."></div>
+    <div class="col-md-6 form-group"><label for="school-last-verified" class="ltd-field-label">{{ __('Last verified date') }}</label><input id="school-last-verified" class="form-control" type="date" name="last_verified_at" value="{{ old('last_verified_at', $school?->last_verified_at?->format('Y-m-d')) }}"></div>
+</div></section>
 <section class="ltd-form-section"><h2 class="ltd-form-section__title">{{ __('Map location') }}</h2>
 <span class="ltd-field-help">{{ __('Enter both coordinates to show an approved school on the public map. Leave both blank if its location is not confirmed.') }}</span>
 <div class="row">

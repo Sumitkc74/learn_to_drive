@@ -36,8 +36,9 @@ class SupportController extends \App\Http\Controllers\Controller {
     }
     public function report(Request $request,string $type,int $id) {
         $item=ReportableContent::visible($type,$id);abort_unless($item,404);
-        $data=$request->validate(['message'=>'required|string|max:5000']);
-        $ticket=SupportTicket::create($data+['user_id'=>$request->user()->id,'type'=>'Content report','subject'=>\Illuminate\Support\Str::limit('Report: '.$item->{ReportableContent::TYPES[$type][2]},190),'status'=>'New','content_type'=>$type,'content_id'=>$id]);
-        return redirect()->route('learn.support.show',$ticket)->with('success',__('Thank you. The admin team can now review this content.'));
+        $data=$request->validate(['message'=>'required|string|max:5000','email'=>'nullable|email|max:255']);
+        $ticket=SupportTicket::create(['message'=>$data['message'],'user_id'=>$request->user()?->id,'requester_email'=>$request->user() ? null : ($data['email'] ?? null),'type'=>'Content report','subject'=>\Illuminate\Support\Str::limit('Report: '.$item->{ReportableContent::TYPES[$type][2]},190),'status'=>'New','content_type'=>$type,'content_id'=>$id]);
+        if($request->user()) return redirect()->route('learn.support.show',$ticket)->with('success',__('Thank you. The admin team can now review this content.'));
+        return back()->with('success',__('Thank you. Your report has been sent and the admin team will check it.'));
     }
 }

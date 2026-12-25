@@ -220,4 +220,66 @@ public function test_school_dialog_carousel_starts_with_main_photo_and_has_dots(
         $this->assertNull($school->fresh()->latitude);
         $this->assertNull($school->fresh()->longitude);
     }
+
+    public function test_map_tiles_mobile_filters_and_shareable_search_link(): void
+    {
+        DrivingSchool::create(['name' => 'Lakeside Academy', 'status' => 'Approved',
+            'address' => 'Lakeside, Pokhara', 'latitude' => 28.2, 'longitude' => 83.9,
+            'package_14_price_paisa' => 1000000]);
+        DrivingSchool::create(['name' => 'Capital Academy', 'status' => 'Approved',
+            'address' => 'Thamel, Kathmandu', 'package_14_price_paisa' => 800000]);
+
+        // A shared link carries every filter in the URL and reopens
+        // with the same search applied and shown in the form.
+        $params = ['q' => 'Lakeside', 'sort' => 'desc', 'location' => 'Pokhara',
+            'min_price' => 8000, 'max_price' => 15000];
+        $content = $this->get(route('learn.schools', $params))->assertOk()
+            ->assertSee('Lakeside Academy')->assertDontSee('Capital Academy')
+            ->getContent();
+        $this->assertStringContainsString('value="Lakeside"', $content);
+        $this->assertStringContainsString('value="desc"', $content);
+        $this->assertMatchesRegularExpression('/<option value="Pokhara" selected>/', $content);
+        $this->assertMatchesRegularExpression('/<option value="8000" selected>/', $content);
+        $this->assertMatchesRegularExpression('/<option value="15000" selected>/', $content);
+        // The sort toggle keeps location and price filters too.
+        $this->assertMatchesRegularExpression('/href="[^"]*sort=asc[^"]*location=Pokhara[^"]*min_price=8000[^"]*max_price=15000/', $content);
+        // Copy link button with plain-English feedback, plus the
+        // mobile filters toggle (active filters start open, counted).
+        $this->assertStringContainsString('data-copy-school-link', $content);
+        $this->assertStringContainsString('Copy link', $content);
+        $this->assertStringContainsString('Link copied. Anyone opening it will see this school search.', $content);
+        $this->assertStringContainsString('data-copy-link-status', $content);
+        $this->assertStringContainsString('data-filters-toggle', $content);
+        $this->assertStringContainsString('aria-controls="school-filters-more"', $content);
+        $this->assertStringContainsString('aria-expanded="true"', $content);
+        $this->assertStringContainsString('school-filters-more is-open', $content);
+        // Map failure note starts hidden and sits outside the panel,
+        // so hiding a broken map cannot hide the message.
+        $this->assertStringContainsString('id="school-map-alert"', $content);
+        $this->assertStringContainsString('The map could not load. You can still use the school list below.', $content);
+        $this->assertLessThan(strpos($content, 'school-layout'), strpos($content, 'school-map-alert'));
+
+        // Correct CARTO basemaps URL (no API key), OSM fallback, and
+        // a tileerror path that surfaces the note and keeps the list.
+        $mapJs = file_get_contents(public_path('js/school-map.js'));
+        $this->assertStringContainsString('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', $mapJs);
+        $this->assertStringContainsString('carto.com/attributions', $mapJs);
+        $this->assertStringNotContainsString('api_key', $mapJs);
+        $this->assertStringContainsString("'tileerror'", $mapJs);
+        $this->assertStringContainsString('https://tile.openstreetmap.org/{z}/{x}/{y}.png', $mapJs);
+        $this->assertStringContainsString('school-map-alert', $mapJs);
+        $this->assertStringContainsString('alert.hidden = false', $mapJs);
+
+        // Copy link is built from the current form values; filters
+        // collapse only on small screens with JS on.
+        $directoryJs = file_get_contents(public_path('js/school-directory.js'));
+        $this->assertStringContainsString('data-copy-school-link', $directoryJs);
+        $this->assertStringContainsString('new FormData(searchForm)', $directoryJs);
+        $this->assertStringContainsString('navigator.clipboard', $directoryJs);
+        $this->assertStringContainsString('data-filters-toggle', $directoryJs);
+        $css = file_get_contents(public_path('css/learner.css'));
+        $this->assertStringContainsString('.school-filters-more{display:contents}', $css);
+        $this->assertStringContainsString('html.js .school-filters-more{display:none}', $css);
+        $this->assertStringContainsString('html.js .school-filters-more.is-open{display:flex;', $css);
+    }
 }

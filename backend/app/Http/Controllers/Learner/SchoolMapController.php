@@ -56,7 +56,7 @@ class SchoolMapController extends Controller
                     ->where('driving_lessons.cancelled', false)
                     ->where('driving_lessons.starts_at', '>', now())))
                 ->with('media')
-                ->orderBy('name', $sort)->orderBy('id', $sort)->paginate(24, ['id', 'name', 'address', 'phone', 'email', 'latitude', 'longitude', 'booking_mode', 'enrollment_fee_paisa', 'status'])
+                ->orderBy('name', $sort)->orderBy('id', $sort)->paginate(24, ['id', 'name', 'address', 'phone', 'email', 'latitude', 'longitude', 'booking_mode', 'enrollment_fee_paisa', 'status', 'source_name', 'source_url', 'last_verified_at'])
                 ->withQueryString());
         // Staff is public data, so it rides the same 10-minute
         // public cache as the list instead of two fresh DB queries

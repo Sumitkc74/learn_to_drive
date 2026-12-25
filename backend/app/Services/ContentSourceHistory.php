@@ -14,6 +14,26 @@ class ContentSourceHistory {
         return $query->get()->keyBy('source');
     }
 
+    /**
+     * When a source last synced successfully (finished_at of its most
+     * recent Success run), or null if it has never succeeded. This is
+     * the honest "last synced" date: a failed check or a later edit
+     * to an imported row must not make stale content look fresh.
+     */
+    public function lastSuccessfulSync(string $source): ?\Illuminate\Support\Carbon {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('content_source_runs')) return null;
+        $finished = DB::table('content_source_runs')
+            ->where('source', $source)->where('status', 'Success')
+            ->max('finished_at');
+        return $finished ? \Illuminate\Support\Carbon::parse($finished) : null;
+    }
+
+    /** True when the last successful sync is over a week old (or never ran). */
+    public function isStale(string $source, int $days = 7): bool {
+        $last = $this->lastSuccessfulSync($source);
+        return $last === null || $last->lt(now()->subDays($days));
+    }
+
     public function run(string $source, callable $fetch): array {
         $id=DB::table('content_source_runs')->insertGetId(['source'=>$source,'status'=>'Running','started_at'=>now()]);
         try {

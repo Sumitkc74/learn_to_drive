@@ -50,6 +50,10 @@ Route::prefix('learn')->name('learn.')->group(function () {
     Route::get('sign-flashcards',[LibraryController::class,'flashcards'])->name('flashcards');
     Route::get('library/{type}',[LibraryController::class,'index'])->name('library');
     Route::get('library/{type}/{id}',[LibraryController::class,'show'])->whereNumber('id')->name('detail');
+    // Public accuracy reports (question, school, notice, ...):
+    // guests may report without an account; submissions are throttled.
+    Route::get('report/{type}/{id}',[SupportController::class,'reportForm'])->whereNumber('id')->name('report');
+    Route::post('report/{type}/{id}',[SupportController::class,'report'])->whereNumber('id')->middleware('throttle:10,10');
     Route::get('practice',[PracticeController::class,'index'])->name('practice');
     Route::get('login',[AuthController::class,'loginForm'])->name('login');
     Route::post('login',[AuthController::class,'login'])->middleware('throttle:api-login');
@@ -153,8 +157,6 @@ Route::prefix('learn')->name('learn.')->group(function () {
         Route::post('support',[SupportController::class,'store'])->middleware('throttle:10,10');
         Route::get('support/{id}',[SupportController::class,'show'])->whereNumber('id')->name('support.show');
         Route::post('support/{id}',[SupportController::class,'reply'])->whereNumber('id')->middleware('throttle:10,10');
-        Route::get('report/{type}/{id}',[SupportController::class,'reportForm'])->whereNumber('id')->name('report');
-        Route::post('report/{type}/{id}',[SupportController::class,'report'])->whereNumber('id')->middleware('throttle:10,10');
     });
 });
 

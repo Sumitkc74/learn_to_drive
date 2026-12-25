@@ -626,3 +626,19 @@ html:not([data-theme=dark]) .brand-tag{font-size:10px;color:#4b5563}
 @media(max-width:900px){html.js .nav-actions .theme-toggle{width:44px;height:44px}}
 .auth-panel .google-signin{min-height:48px}
 .main-nav>a{display:inline-flex;align-items:center;min-height:44px}
+
+/* School directory: collapsible filters on small screens, copy-link
+   feedback, and a map-failure message that stays visible even when
+   the map panel itself is hidden. Desktop layout is unchanged: the
+   extra-filters wrapper is display:contents and its toggle is hidden. */
+.school-filters-more{display:contents}
+.school-filters-toggle{display:none}
+.school-copy-status,.school-map-alert{margin:10px 0 0;color:var(--muted)}
+.school-copy-status[hidden],.school-map-alert[hidden]{display:none}
+@media(max-width:700px){
+  html.js .school-filters-toggle{display:inline-flex;flex:none;white-space:nowrap}
+  html.js .school-filters-more{display:none}
+  html.js .school-filters-more.is-open{display:flex;flex-wrap:wrap;gap:10px;align-items:center;flex:1 1 100%}
+  .school-filters-more select,.school-filters-more .price-range{flex:1 1 140px;min-width:0}
+  .directory-toolbar-actions{flex-wrap:wrap;justify-content:flex-end}
+}

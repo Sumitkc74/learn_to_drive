@@ -63,7 +63,8 @@ class DrivingSchool extends Model implements HasMedia
         'commission_percent', 'enrollment_fee_paisa', 'proposed_commission_percent', 'proposed_enrollment_fee_paisa',
         'rates_declined_at', 'rates_declined_reason', 'rates_declined_by', 'booking_mode',
         'package_14_price_paisa', 'package_30_price_paisa', 'class_seats',
-        'class_start_time', 'class_end_time', 'class_breaks'];
+        'class_start_time', 'class_end_time', 'class_breaks',
+        'source_name', 'source_url', 'last_verified_at'];
 
     // Proposed rates and decline details are platform/school
     // negotiation state: never serialized by default (any member
@@ -77,7 +78,8 @@ class DrivingSchool extends Model implements HasMedia
         'commission_percent' => 'integer', 'enrollment_fee_paisa' => 'integer',
         'proposed_commission_percent' => 'integer', 'proposed_enrollment_fee_paisa' => 'integer',
         'rates_declined_at' => 'datetime', 'rates_declined_by' => 'integer',
-        'package_14_price_paisa' => 'integer', 'package_30_price_paisa' => 'integer', 'class_seats' => 'integer', 'class_breaks' => 'array'];
+        'package_14_price_paisa' => 'integer', 'package_30_price_paisa' => 'integer', 'class_seats' => 'integer', 'class_breaks' => 'array',
+        'last_verified_at' => 'datetime'];
 
     // Agreed rates are per school. A null agreed value means the school
     // uses the platform default from config — the platform cannot change

@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import 'package:learn_to_drive/Services/learner_api.dart';
 import 'package:learn_to_drive/Services/safe_links.dart';
 
-Widget learnerImage(dynamic url) {
+Widget learnerImage(dynamic url, {dynamic semanticLabel}) {
   if (url is! String || SafeLinks.parse(url, media: true) == null) {
     return const SizedBox.shrink();
   }
@@ -12,6 +12,9 @@ Widget learnerImage(dynamic url) {
     url,
     height: 220,
     fit: BoxFit.contain,
+    semanticLabel: semanticLabel is String && semanticLabel.isNotEmpty
+        ? semanticLabel
+        : null,
     errorBuilder: (_, __, ___) => Text('Image unavailable'.tr),
   );
 }

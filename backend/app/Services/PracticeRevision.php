@@ -8,7 +8,7 @@ class PracticeRevision {
         if($category)$mistakes=$mistakes->where('category',$category);
         if($mistakes->isEmpty())return collect();
         $selected=$mistakes->shuffle()->take((int)ceil($count/2));
-        $related=Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])
+        $related=Question::where('status','Published')->whereIn('correctOption',['A','B','C','D'])->servableInPractice()
             ->when($language,fn($query)=>$query->where('language',$language))
             ->whereIn('category',$mistakes->pluck('category')->unique())
             ->whereNotIn('id',$mistakes->pluck('id'))->inRandomOrder()->limit($count-$selected->count())->get();
@@ -22,7 +22,7 @@ class PracticeRevision {
                 if(!isset($latest[$saved['id']]))$latest[$saved['id']]=['saved'=>$saved,'answer'=>$attempt->answers[$saved['id']] ?? null];
             }
         }
-        return Question::with('media')->where('status','Published')->whereIn('id',array_keys($latest))->get()->filter(function($question)use($latest){
+        return Question::with('media')->where('status','Published')->servableInPractice()->whereIn('id',array_keys($latest))->get()->filter(function($question)use($latest){
             $item=$latest[$question->id];
             $hash=hash('sha256',json_encode($question->only(['question','option1','option2','option3','option4','correctOption','explanation'])));
             return isset($item['saved']['hash']) && hash_equals($item['saved']['hash'],$hash) && $item['answer']!==$question->correctOption;

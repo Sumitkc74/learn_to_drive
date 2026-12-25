@@ -10,7 +10,9 @@
 </div>
 @if($type==='traffic-sign')@include('learner.sign-source')@endif
 @if($type==='question-bank')@include('learner.question-source')@endif
-@if($type==='notice')<p><a href="{{ config('services.dotm.notices_url', 'https://dotm.gov.np/') }}" target="_blank" rel="noopener">{{ __('See the latest notices on the Department of Transport Management official website') }}</a></p>@endif
+@if($type==='notice')<p><a href="{{ config('services.dotm.notices_url', 'https://dotm.gov.np/') }}" target="_blank" rel="noopener">{{ __('See the latest notices on the Department of Transport Management official website') }}</a></p>
+@if($noticeStale ?? false)<p class="alert" role="status">{{ __('These notices may be out of date. We have not checked the official website in over a week, so please confirm important details there.') }}</p>@endif
+@endif
 
 <form class="filters" method="get">
     <label>{{ __('Search') }}<input name="q" value="{{ request('q') }}" maxlength="100" placeholder="{{ __('Search resources') }}"></label>
@@ -20,6 +22,9 @@
     @if($type==='notice')
         <label>{{ __('Category') }}<select name="category"><option value="">{{ __('All categories') }}</option>@foreach(['Exam','Licence','Renewal','Vehicle','General'] as $cat)<option value="{{ $cat }}" @selected(request('category')===$cat)>{{ __($cat) }}</option>@endforeach</select></label>
         <label>{{ __('Published') }}<select name="period"><option value="">{{ __('Any time') }}</option><option value="30d" @selected(request('period')==='30d')>{{ __('Last 30 days') }}</option><option value="year" @selected(request('period')==='year')>{{ __('This year') }}</option></select></label>
+        @if(($noticeOffices ?? collect())->isNotEmpty())<label>{{ __('Transport office') }}<select name="office"><option value="">{{ __('All transport offices') }}</option>@foreach($noticeOffices as $office)<option value="{{ $office }}" @selected(request('office')===$office)>{{ $office }}</option>@endforeach</select></label>@endif
+        @if(($noticeDistricts ?? collect())->isNotEmpty())<label>{{ __('District') }}<select name="district"><option value="">{{ __('All districts') }}</option>@foreach($noticeDistricts as $district)<option value="{{ $district }}" @selected(request('district')===$district)>{{ $district }}</option>@endforeach</select></label>@endif
+        <label>{{ __('Province, district or transport office') }}<input type="search" name="location" value="{{ request('location') }}" maxlength="100" placeholder="{{ __('All locations') }}" aria-label="{{ __('Search by province, district or transport office') }}"></label>
     @endif
     @if($type==='traffic-sign')
         <label>{{ __('Category') }}<select name="category"><option value="">{{ __('All categories') }}</option>@foreach(['Mandatory','Prohibitory','Warning','Information'] as $cat)<option value="{{ $cat }}" @selected(request('category')===$cat)>{{ __($cat) }}</option>@endforeach</select></label>
@@ -46,6 +51,8 @@
             <a class="notice-list-row" href="{{ route('learn.detail',[$type,$item->id]) }}">
                 <span class="notice-list-title">{{ \App\Support\LearnerContent::text($item,$field) }}</span>
                 <span class="notice-list-snippet">{{ \Illuminate\Support\Str::limit(strip_tags(\App\Support\LearnerContent::text($item,'description')),140) }}</span>
+                @if($item->transport_office || $item->district)<span class="notice-list-snippet">{{ collect([$item->transport_office, $item->district])->filter()->implode(' · ') }}</span>@endif
+                @include('learner.notice-dates', ['item' => $item, 'compact' => true])
             </a>
         @empty
             <div class="empty">{{ __('No resources found. Try another search or visit again soon.') }}</div>

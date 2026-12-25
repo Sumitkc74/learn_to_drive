@@ -129,6 +129,8 @@ class NoticeController extends Controller
             'status' => ['required', 'in:Draft,Published,Archived'],
             'publish_at' => ['nullable', 'date'],
             'expires_at' => ['nullable', 'date'],
+            'transport_office' => ['nullable', 'string', 'max:120'],
+            'district' => ['nullable', 'string', 'max:120'],
         ];
     }
 
