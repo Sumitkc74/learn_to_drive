@@ -41,7 +41,17 @@ use Illuminate\Support\Facades\Storage;
  * 19 = fragment questions (extraction tails such as B204 "Category B
  * before the test is terminated?", mid-citation openings, option
  * bleed) and genuine duplicate/conflicting official rows held as
- * Draft, trailing "N Question" page artifacts cleaned) or new rows
+ * Draft, trailing "N Question" page artifacts cleaned);
+ * 20 = the 20 held rows reviewed against the official DoTM 2082/83
+ * English PDFs (giwmscdnone.gov.np/media/files/Category%20AK%202082-83
+ * %20English%20(1)_jfsw4vq.pdf and Category%20B%202082-83%20English
+ * %20(1)_4bgzjog.pdf, checked 2026-12-25): extraction had duplicated
+ * the next question into the previous number (A/K 151/210/350,
+ * B 136/172/189/191/193/194/212) and truncated fragments
+ * (A/K 177, B 204/211/220/251); those rows now carry the PDF's own
+ * wording/options/key for their number and publish. B336 is a
+ * genuine repeat of B79 in the PDF, so it stays Draft as the later
+ * exact duplicate. Bumping is required or new rows
  * will never seed.
  * A deleted row is likewise not restored until the version is bumped.
  *
@@ -70,7 +80,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 19;
+    public const VERSION = 20;
 
     public function run(): void
     {
@@ -256,7 +266,8 @@ class RealContentSeeder extends Seeder
             // firstOrCreate; apply cleaned text to official rows only.
             $textChanged = !$model->wasRecentlyCreated && ($model->question !== $row['question']
                 || $model->option1 !== $row['options'][0] || $model->option2 !== $row['options'][1]
-                || $model->option3 !== $row['options'][2] || $model->option4 !== $row['options'][3]);
+                || $model->option3 !== $row['options'][2] || $model->option4 !== $row['options'][3]
+                || $model->correctOption !== $row['correct']);
             if ($textChanged) {
                 $model->forceFill([
                     'question' => $row['question'], 'option1' => $row['options'][0],

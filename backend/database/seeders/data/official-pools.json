@@ -1953,12 +1953,12 @@
   "licence_category": "A/K",
   "number": 151,
   "subject": "Vehicle Acts and Rules",
-  "question": "If the vehicle registration certificate is not renewed within how many years of expiry, it is automatically canceled?",
+  "question": "What is the punishment for driving an unregistered vehicle under the Motor Vehicles and Transport Management Act, 2049?",
   "options": [
-   "3 years",
-   "5 years",
-   "7 years",
-   "10 years"
+   "Fine from Rs. 500 to 1,000",
+   "Fine from Rs. 1,000 to 5,000",
+   "One-month imprisonment",
+   "All of the above"
   ],
   "correct": "B"
  },
@@ -2291,7 +2291,7 @@
   "licence_category": "A/K",
   "number": 177,
   "subject": "Vehicle Acts and Rules",
-  "question": "2049 and Rules, 2054, what kind of vehicle transfer of ownership cannot be done??",
+  "question": "According to the Vehicle and Transport Management Act, 2049 and Rules, 2054, what kind of vehicle transfer of ownership cannot be done?",
   "options": [
    "Damaged due to an accident",
    "Condition where both engine and chassis are broken and useless",
@@ -2720,12 +2720,12 @@
   "licence_category": "A/K",
   "number": 210,
   "subject": "Vehicle Acts and Rules",
-  "question": "209 Act, what is meant by \"public place\"?",
+  "question": "According to the Driving License Examination Guidelines, 2077 B.S., what type of vehicle should be used in the practical exam for motorcycle, scooter, or moped?",
   "options": [
-   "Bridge",
-   "Road",
-   "Footpath",
-   "All of the above"
+   "Unregistered vehicle",
+   "Vehicle with an updated registration certificate (Bluebook)",
+   "Vehicle with engine capacity above 250 cc",
+   "None of the above"
   ],
   "correct": "B"
  },
@@ -4540,12 +4540,12 @@
   "licence_category": "A/K",
   "number": 350,
   "subject": "Accident Awareness",
-  "question": "What is the first aid kit kept with the driver called? 349",
+  "question": "Why is first aid given?",
   "options": [
-   "First aid box",
-   "Primary box",
-   "Health care box",
-   "Secondary box"
+   "To prevent future accidents",
+   "To prevent other diseases",
+   "To prevent worsening of the injured person's condition",
+   "All of the above"
   ],
   "correct": "C"
  },
@@ -8258,12 +8258,12 @@
   "licence_category": "B",
   "number": 136,
   "subject": "Vehicle Acts and Rules",
-  "question": "What is the maximum speed limit in densely populated areas?",
+  "question": "Which office handles vehicle ownership transfers?",
   "options": [
-   "40 km/h",
-   "50 km/h",
-   "60 km/h",
-   "70 km/h"
+   "Traffic Police Office",
+   "District Police Office",
+   "Transport Management Office",
+   "None of the above"
   ],
   "correct": "C"
  },
@@ -8726,12 +8726,12 @@
   "licence_category": "B",
   "number": 172,
   "subject": "Vehicle Acts and Rules",
-  "question": "If a person is expelled from the written exam center for misconduct, how long are they barred from taking the exam 173. again?",
+  "question": "Under which conditions can a driver's license be canceled?",
   "options": [
-   "1 year",
-   "2 months",
-   "3 months",
-   "None of the above"
+   "If disqualified under the Act",
+   "In case of the driver's death",
+   "If voluntarily requested for cancellation",
+   "All of the above"
   ],
   "correct": "D"
  },
@@ -8947,12 +8947,12 @@
   "licence_category": "B",
   "number": 189,
   "subject": "Vehicle Acts and Rules",
-  "question": "What discount percentage is offered on fares for senior citizens on 190. public vehicles?",
+  "question": "What distance defines a local road?",
   "options": [
-   "5%",
-   "50%",
-   "15%",
-   "20%"
+   "Up to 150 kilometers",
+   "Up to 50 kilometers",
+   "Up to 25 kilometers",
+   "More than 250 kilometers"
   ],
   "correct": "C"
  },
@@ -8973,12 +8973,12 @@
   "licence_category": "B",
   "number": 191,
   "subject": "Vehicle Acts and Rules",
-  "question": "After how many years of failure to renew is a vehicle registration 192. considered for re-registration?",
+  "question": "Which statement is true regarding your driver's license?",
   "options": [
-   "3 years",
-   "15 years",
-   "7 years",
-   "5 years"
+   "Should not renew on time",
+   "Should not let others drive using it",
+   "Do not carry while driving",
+   "All of the above"
   ],
   "correct": "B"
  },
@@ -8999,12 +8999,12 @@
   "licence_category": "B",
   "number": 193,
   "subject": "Vehicle Acts and Rules",
-  "question": "When must a vehicle registration certificate be renewed?",
+  "question": "Who determines vehicle speed limits and passenger capacity?",
   "options": [
-   "Within 9 months after expiry",
-   "Within 6 months after expiry",
-   "Within 3 months after expiry",
-   "Within 1 month after expiry"
+   "Department of Transport Management",
+   "District Administration Office",
+   "Traffic Police",
+   "Anyone authorized"
   ],
   "correct": "A"
  },
@@ -9012,12 +9012,12 @@
   "licence_category": "B",
   "number": 194,
   "subject": "Vehicle Acts and Rules",
-  "question": "For which vehicles is helmet use not mandatory?",
+  "question": "When must a vehicle registration certificate be renewed?",
   "options": [
-   "Jeep/Van",
-   "Motorcycle",
-   "Scooter",
-   "All of the above"
+   "Within 9 months after expiry",
+   "Within 6 months after expiry",
+   "Within 3 months after expiry",
+   "Within 1 month after expiry"
   ],
   "correct": "A"
  },
@@ -9142,7 +9142,7 @@
   "licence_category": "B",
   "number": 204,
   "subject": "Vehicle Acts and Rules",
-  "question": "Category B before the test is terminated?",
+  "question": "How many times can the engine stop during the practical test for Category B before the test is terminated?",
   "options": [
    "1 time",
    "2 times",
@@ -9233,7 +9233,7 @@
   "licence_category": "B",
   "number": 211,
   "subject": "Vehicle Acts and Rules",
-  "question": "2049 B.S., what is meant by “public place”?",
+  "question": "According to the Motor Vehicle and Transport Management Act, 2049 B.S., what is meant by “public place”?",
   "options": [
    "Bridge",
    "Road",
@@ -9246,14 +9246,14 @@
   "licence_category": "B",
   "number": 212,
   "subject": "Vehicle Acts and Rules",
-  "question": "What is the color of the number plate for tourist vehicles in the embossed number plate system?",
+  "question": "By when must the road tax be paid for a private vehicle?",
   "options": [
-   "green",
-   "white",
-   "yellow",
-   "black"
+   "End of Ashar (mid-July)",
+   "End of Chaitra (mid-April)",
+   "End of Asoj (mid-October)",
+   "Within 3 months after the expiry date"
   ],
-  "correct": "C"
+  "correct": "D"
  },
  {
   "licence_category": "B",
@@ -9350,14 +9350,14 @@
   "licence_category": "B",
   "number": 220,
   "subject": "Vehicle Acts and Rules",
-  "question": "(B) If the marked line is touched (C) Both",
+  "question": "In the garage parking test for Category B, under what condition is the candidate declared failed?",
   "options": [
-   "and",
-   "(d) None of the above 23 3. Technical and Mechanical Knowledge of Vehicles 221.",
-   "driver",
-   "transport management office 222."
+   "If the vehicle moves slightly forward while reversing once",
+   "If the marked line is touched",
+   "Both (A) and (B)",
+   "None of the above"
   ],
-  "correct": "B"
+  "correct": "C"
  },
  {
   "licence_category": "B",
@@ -9757,8 +9757,8 @@
   "options": [
    "Tire diameter",
    "Tire width",
-   "Depth of tire grooves (C) None of the above 252.",
-   "When the vehicle is moved backward 253."
+   "Depth of tire grooves",
+   "None of the above"
   ],
   "correct": "C"
  },

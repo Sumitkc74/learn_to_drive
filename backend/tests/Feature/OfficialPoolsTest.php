@@ -27,15 +27,15 @@ class OfficialPoolsTest extends TestCase
             $this->assertSame(60, (clone $pool)->where('category', 'Accident Awareness')->count());
             $this->assertSame(110, (clone $pool)->where('category', 'Traffic Signals')->count());
             // All 170 sign questions have diagrams (25 custom
-            // illustrative), so Draft rows are only the unservable
-            // ones: fragment questions, later copies of exact
-            // duplicates, and every copy of a conflicting duplicate
-            // (same question/options, different correct answer).
-            // A/K: fragments 177, 210; exact-duplicate copy 151;
-            // conflicting 349, 350. B: fragments 204, 211, 220, 251;
-            // exact-duplicate copies 195, 213, 336; conflicting
-            // 136, 137, 172, 173, 189, 190, 191, 192.
-            $draft = $category === 'A/K' ? 5 : 15;
+            // illustrative). The 20 rows once held as fragments /
+            // duplicates / conflicting keys were reviewed against
+            // the official DoTM 2082/83 English PDFs (2026-12-25):
+            // extraction had duplicated the next question into the
+            // previous number and truncated fragments, so those
+            // rows now carry the PDF wording for their number and
+            // publish. Only B336 stays Draft: the PDF genuinely
+            // repeats B79 there, so it is the later exact duplicate.
+            $draft = $category === 'A/K' ? 0 : 1;
             $this->assertSame($draft, (clone $pool)->where('status', 'Draft')->count());
             $this->assertSame(500 - $draft, (clone $pool)->where('status', 'Published')->count());
         }
@@ -55,17 +55,21 @@ class OfficialPoolsTest extends TestCase
 
         $byNumber = fn (string $category, int $number) => Question::where('source', 'dotm-2082-83')
             ->where('licence_category', $category)->where('source_number', $number)->sole();
-        // The B204 fragment has no full wording anywhere in the repo,
-        // so it is held as Draft, never served or rewritten.
-        $this->assertSame('Draft', $byNumber('B', 204)->status);
-        $this->assertSame('Category B before the test is terminated?', $byNumber('B', 204)->question);
-        // Exact duplicate: first copy serves, later copy is held.
+        // B204's full wording is in the official PDF; repaired.
+        $this->assertSame('Published', $byNumber('B', 204)->status);
+        $this->assertSame('How many times can the engine stop during the practical test for Category B before the test is terminated?', $byNumber('B', 204)->question);
+        $this->assertSame('A', $byNumber('B', 204)->correctOption);
+        // Rows extraction had overwritten with the next question now
+        // carry their own PDF question; the following row keeps its.
+        $this->assertSame('Which office handles vehicle ownership transfers?', $byNumber('B', 136)->question);
+        $this->assertSame('C', $byNumber('B', 136)->correctOption);
+        $this->assertSame('Published', $byNumber('B', 137)->status);
+        $this->assertSame('A', $byNumber('B', 137)->correctOption);
         $this->assertSame('Published', $byNumber('B', 212)->status);
-        $this->assertSame('Draft', $byNumber('B', 213)->status);
-        // Conflicting duplicate: neither copy serves, because the
-        // repo data cannot say which answer key is right.
-        $this->assertSame('Draft', $byNumber('B', 136)->status);
-        $this->assertSame('Draft', $byNumber('B', 137)->status);
+        $this->assertSame('Published', $byNumber('B', 213)->status);
+        // Genuine repeat in the PDF: first copy serves, later held.
+        $this->assertSame('Published', $byNumber('B', 79)->status);
+        $this->assertSame('Draft', $byNumber('B', 336)->status);
         // Trailing page artifacts are cleaned and the rows publish.
         $this->assertSame("For how long can a driver's license be suspended?", $byNumber('B', 153)->question);
         $this->assertSame('Published', $byNumber('B', 153)->status);
