@@ -1,7 +1,7 @@
 @isset($revenue)
 <div class="ltd-panel mb-4">
     <div class="ltd-panel__title">Revenue breakdown</div>
-    <p class="text-muted mb-2">Real completed payments only. Demo accounts and simulated/practice payments are not counted as revenue.</p>
+    <p class="text-muted mb-2">Real completed payments only. Demo and test accounts and simulated/practice payments are not counted as revenue.</p>
     <ul class="mb-0">
         <li>Premium — manual: Rs {{ number_format(($revenue['premium_manual_paisa'] ?? 0) / 100) }}</li>
         <li>Premium — eSewa: Rs {{ number_format(($revenue['premium_esewa_paisa'] ?? 0) / 100) }}</li>

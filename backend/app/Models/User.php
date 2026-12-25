@@ -121,6 +121,28 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         return $query->where(fn ($q) => $q->where('is_demo', false)->orWhereNull('is_demo'));
     }
 
+    /**
+     * Accounts whose payments may count as real revenue: not demo
+     * accounts, and not test accounts either. Test accounts are
+     * recognised by test/demo/example markers in the email or name
+     * (e.g. test@…, demo-…@…, …@example.com, "Test User"), because
+     * manual test payments are recorded live and would otherwise
+     * inflate revenue (Rs 1,000 of test Premium payments, Dec 2026).
+     */
+    public function scopeNotDemoOrTestAccount($query)
+    {
+        $table = $query->getModel()->getTable();
+
+        return $query
+            ->where(fn ($q) => $q->where($table.'.is_demo', false)->orWhereNull($table.'.is_demo'))
+            ->whereRaw("COALESCE(LOWER({$table}.email), '') NOT LIKE ?", ['%test%'])
+            ->whereRaw("COALESCE(LOWER({$table}.email), '') NOT LIKE ?", ['%demo%'])
+            ->whereRaw("COALESCE(LOWER({$table}.email), '') NOT LIKE ?", ['%@example.%'])
+            ->whereRaw("COALESCE(LOWER({$table}.name), '') NOT LIKE ?", ['%test%'])
+            ->whereRaw("COALESCE(LOWER({$table}.name), '') NOT LIKE ?", ['%demo%'])
+            ->whereRaw("COALESCE(LOWER({$table}.name), '') NOT LIKE ?", ['%example%']);
+    }
+
     /** Active non-admin users who currently have Premium access (same rule as hasPremium, minus Admin). */
     public function scopeWithPremiumAccess($query)
     {

@@ -109,23 +109,32 @@ class DashboardController extends Controller
 
     /**
      * Real revenue only: completed (Paid) live payments from real
-     * accounts. Demo accounts and simulated/practice payments
-     * (live = false) never count; their total is reported separately,
-     * labelled simulated. Booking gross is split into platform
-     * commission (revenue) and school payout (not revenue); total is
-     * Premium + commission + enrollment fees. Refunded payments have status Refunded, so
+     * accounts. Demo and test accounts (User::notDemoOrTestAccount)
+     * never count in any revenue row — premium, bookings, private
+     * sessions, commission, payout or enrollment — and neither do
+     * simulated/practice payments (live = false); the simulated
+     * total is reported separately, labelled simulated. Booking
+     * gross is split into platform commission (revenue) and school
+     * payout (not revenue); total is Premium + commission +
+     * enrollment fees. Refunded payments have status Refunded, so
      * the Paid filter already excludes them.
      */
     private function revenue(): array
     {
+        // Base closures keep the old notDemo rule for the separate
+        // simulated row; revenue rows use the stricter closures that
+        // also exclude test accounts.
         $premium = fn () => PremiumPayment::where('status', 'Paid')->whereHas('user', fn ($q) => $q->notDemo());
         $bookings = fn () => SchoolLessonPayment::where('status', 'Paid')
             ->whereHas('booking.learner', fn ($q) => $q->notDemo());
-        $byGateway = fn (string $gateway) => (int) $premium()->where('live', true)->where('gateway', $gateway)->sum('amount_paisa');
+        $premiumReal = fn () => PremiumPayment::where('status', 'Paid')->whereHas('user', fn ($q) => $q->notDemoOrTestAccount());
+        $bookingsReal = fn () => SchoolLessonPayment::where('status', 'Paid')
+            ->whereHas('booking.learner', fn ($q) => $q->notDemoOrTestAccount());
+        $byGateway = fn (string $gateway) => (int) $premiumReal()->where('live', true)->where('gateway', $gateway)->sum('amount_paisa');
         $manual = $byGateway('manual');
         $esewa = $byGateway('esewa');
         $khalti = $byGateway('khalti');
-        $liveBookings = fn () => $bookings()->where('live', true)
+        $liveBookings = fn () => $bookingsReal()->where('live', true)
             ->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live'));
         // An accepted private-session request creates its own lesson +
         // booking (PrivateLessonRequest.driving_lesson_id), so that link
@@ -144,9 +153,8 @@ class DashboardController extends Controller
         // learners (ledger entries arise when a fee is charged).
         $enrollment = \Illuminate\Support\Facades\Schema::hasTable('school_enrollment_fee_ledger')
             ? (int) \Illuminate\Support\Facades\DB::table('school_enrollment_fee_ledger as ledger')
-                ->join('users', 'users.id', '=', 'ledger.user_id')
                 ->join('driving_schools', 'driving_schools.id', '=', 'ledger.driving_school_id')
-                ->where(fn ($q) => $q->where('users.is_demo', false)->orWhereNull('users.is_demo'))
+                ->whereIn('ledger.user_id', User::notDemoOrTestAccount()->select('users.id'))
                 ->where('driving_schools.booking_mode', 'live')
                 ->sum('ledger.amount_paisa')
             : 0;
