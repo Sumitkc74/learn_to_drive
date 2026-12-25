@@ -135,7 +135,7 @@ class AdminLessonsTest extends TestCase
         @$dom->loadHTML($response->getContent());
         $xpath = new \DOMXPath($dom);
         $links = $xpath->query('//a[div[@class="ltd-stat-card"]]');
-        $this->assertSame(6, $links->length);
+        $this->assertSame(8, $links->length);
 
         $hrefs = [];
         foreach ($links as $link) {
@@ -148,6 +148,8 @@ class AdminLessonsTest extends TestCase
             route('admin.schools.index'),
             route('admin.schools.index', ['status' => 'Pending']),
             route('admin.lesson-bookings.index'),
+            route('allUser', ['demo' => '1']),
+            route('admin.premium-payments.index'),
         ], $hrefs);
     }
 

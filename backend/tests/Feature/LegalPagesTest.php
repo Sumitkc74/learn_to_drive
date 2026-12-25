@@ -139,11 +139,8 @@ class LegalPagesTest extends TestCase
         config(['payments.manual.enabled' => true, 'payments.manual.demo' => false]);
 
         $this->get(route('learn.premium'))->assertOk()
-            ->assertSee('Online checkout is coming soon')
-            ->assertSee('You can pay manually after creating an account')
-            ->assertSee('Rs 500, a one-time payment for lifetime access')
-            ->assertSee('no automatic renewal')
-            ->assertSee('we will look into a refund')
+            ->assertSee('Request a manual upgrade after signup. Online checkout is coming soon.')
+            ->assertSee('Rs 500, one-time, lifetime')
             ->assertDontSee('Try the Premium payment demo')
             ->assertDontSee('You can simulate a payment');
     }
