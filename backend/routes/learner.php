@@ -7,7 +7,7 @@ Route::get('sitemap.xml', function () {
         '/learn/library/traffic-sign', '/learn/library/question-bank', '/learn/library/exam-information',
         '/learn/library/tutorial', '/learn/library/vision-test', '/learn/library/notice',
         '/learn/sign-flashcards', '/learn/premium', '/learn/private-lessons', '/learn/demo',
-        '/learn/privacy', '/learn/terms', '/learn/cookies', '/learn/data-deletion'];
+        '/learn/privacy', '/learn/terms', '/learn/cookies', '/learn/data-deletion', '/learn/changelog'];
     foreach (\App\Models\DrivingSchool::where('status', 'Approved')->pluck('id') as $id) {
         $urls[] = '/learn/schools/'.$id;
     }
@@ -38,6 +38,7 @@ Route::prefix('learn')->name('learn.')->group(function () {
     Route::get('reset-password/{token}',[\App\Http\Controllers\Learner\EmailSecurityController::class,'resetForm'])->name('password.reset');
     Route::post('reset-password',[\App\Http\Controllers\Learner\EmailSecurityController::class,'reset'])->middleware('throttle:5,1,learner-reset')->name('password.update');
     Route::view('demo','learner.demo')->name('demo');
+    Route::view('changelog','learner.changelog')->name('changelog');
     Route::post('demo-login/student',[\App\Http\Controllers\Learner\DemoLoginController::class,'student'])->middleware('throttle:10,1')->name('demo-login.student');
     Route::post('demo-login/admin',[\App\Http\Controllers\Learner\DemoLoginController::class,'admin'])->middleware('throttle:10,1')->name('demo-login.admin');
     Route::get('offline',[\App\Http\Controllers\Learner\OfflinePackController::class,'page'])->name('offline');

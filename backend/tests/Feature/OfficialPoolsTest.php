@@ -26,11 +26,16 @@ class OfficialPoolsTest extends TestCase
             $this->assertSame(30, (clone $pool)->where('category', 'Environmental Pollution')->count());
             $this->assertSame(60, (clone $pool)->where('category', 'Accident Awareness')->count());
             $this->assertSame(110, (clone $pool)->where('category', 'Traffic Signals')->count());
-            // Sign questions with a matched diagram publish; the rest
-            // stay Draft and are not served (A/K 18, B 11). Malformed
-            // extraction rows also stay Draft: A/K 1 duplicate-option
-            // row, B 16 empty-question rows.
-            $draft = 0; // all 170 sign questions have diagrams (25 custom illustrative)
+            // All 170 sign questions have diagrams (25 custom
+            // illustrative), so Draft rows are only the unservable
+            // ones: fragment questions, later copies of exact
+            // duplicates, and every copy of a conflicting duplicate
+            // (same question/options, different correct answer).
+            // A/K: fragments 177, 210; exact-duplicate copy 151;
+            // conflicting 349, 350. B: fragments 204, 211, 220, 251;
+            // exact-duplicate copies 195, 213, 336; conflicting
+            // 136, 137, 172, 173, 189, 190, 191, 192.
+            $draft = $category === 'A/K' ? 5 : 15;
             $this->assertSame($draft, (clone $pool)->where('status', 'Draft')->count());
             $this->assertSame(500 - $draft, (clone $pool)->where('status', 'Published')->count());
         }
@@ -47,6 +52,24 @@ class OfficialPoolsTest extends TestCase
         $first = Question::where('source', 'dotm-2082-83')->where('licence_category', 'B')->where('source_number', 1)->first();
         $this->assertSame('D', $first->correctOption);
         $this->assertSame('pedestrian', $first->option4);
+
+        $byNumber = fn (string $category, int $number) => Question::where('source', 'dotm-2082-83')
+            ->where('licence_category', $category)->where('source_number', $number)->sole();
+        // The B204 fragment has no full wording anywhere in the repo,
+        // so it is held as Draft, never served or rewritten.
+        $this->assertSame('Draft', $byNumber('B', 204)->status);
+        $this->assertSame('Category B before the test is terminated?', $byNumber('B', 204)->question);
+        // Exact duplicate: first copy serves, later copy is held.
+        $this->assertSame('Published', $byNumber('B', 212)->status);
+        $this->assertSame('Draft', $byNumber('B', 213)->status);
+        // Conflicting duplicate: neither copy serves, because the
+        // repo data cannot say which answer key is right.
+        $this->assertSame('Draft', $byNumber('B', 136)->status);
+        $this->assertSame('Draft', $byNumber('B', 137)->status);
+        // Trailing page artifacts are cleaned and the rows publish.
+        $this->assertSame("For how long can a driver's license be suspended?", $byNumber('B', 153)->question);
+        $this->assertSame('Published', $byNumber('B', 153)->status);
+        $this->assertSame('3 months imprisonment', $byNumber('B', 187)->option1);
     }
 
     public function test_mock_draws_25_from_chosen_licence_category_only(): void

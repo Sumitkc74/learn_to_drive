@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Question;
+use App\Support\QuestionCompleteness;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -13,7 +14,9 @@ use Illuminate\Support\Facades\Schema;
  * too under --strict).
  *
  * Errors are problems on Published rows a learner can hit: duplicate
- * or conflicting copies, image-dependent questions with no diagram
+ * or conflicting copies, incomplete fragment questions (extraction
+ * tails with no interrogative, mid-citation openings, option bleed),
+ * image-dependent questions with no diagram
  * attached, an invalid/missing correct answer (or empty/duplicate
  * options), and a language column that disagrees with the script of
  * the question text. The same problems on Draft/Archived rows are
@@ -68,6 +71,11 @@ class ValidateQuestions extends Command
                 $add($severity($q), 'invalid_answer', $q, 'options are not all distinct');
             }
 
+            $fragment = QuestionCompleteness::fragmentReason($q->question, $options);
+            if ($fragment !== null && trim((string) $q->question) !== '') {
+                $add($severity($q), 'fragment', $q, $fragment);
+            }
+
             if (($q->requiresImage() || $needsDiagram->has($q->id)) && $q->media->isEmpty()) {
                 $add($severity($q), 'missing_image', $q, 'image-dependent question has no diagram attached');
             }
@@ -82,15 +90,23 @@ class ValidateQuestions extends Command
             }
         }
 
-        // Duplicates/conflicts on normalized text, within one language
-        // and licence pool (the A/K and B pools legitimately overlap).
-        // Rows pointing at different diagrams are different sign
-        // questions even when the wording is identical, so the image
-        // file name is part of the identity.
+        // Duplicates/conflicts on normalized text AND option set,
+        // within one language and licence pool (the A/K and B pools
+        // legitimately overlap). The official pools repeat the same
+        // sign wording (and a few plain questions) with different
+        // distractors; those are distinct questions, not duplicates.
+        // Rows pointing at different diagrams are likewise different
+        // sign questions, so the image file name is part of the
+        // identity. A group with at most one Published row is already
+        // resolved (the copies are held as Draft), so it only warns;
+        // two or more Published copies are an error.
         $groups = [];
         foreach ($questions as $q) {
+            $options = array_map(fn ($o) => self::normalize($o),
+                [$q->option1, $q->option2, $q->option3, $q->option4]);
+            sort($options);
             $key = implode('|', [$q->language, $q->licence_category ?? '', self::normalize($q->question),
-                $q->media->first()?->file_name ?? '']);
+                implode(',', $options), $q->media->first()?->file_name ?? '']);
             $groups[$key][] = $q;
         }
         foreach ($groups as $rows) {
@@ -99,11 +115,13 @@ class ValidateQuestions extends Command
             }
             $answers = array_unique(array_map(fn ($q) => self::normalize(self::correctText($q)), $rows));
             $ids = implode(', ', array_map(fn ($q) => '#'.$q->id, $rows));
+            $published = count(array_filter($rows, fn ($q) => $q->status === 'Published'));
             foreach ($rows as $q) {
+                $rowSeverity = ($published > 1 && $q->status === 'Published') ? 'error' : 'warning';
                 if (count($answers) > 1) {
-                    $add($severity($q), 'conflicting_duplicate', $q, "same question text as {$ids} but a different correct answer");
+                    $add($rowSeverity, 'conflicting_duplicate', $q, "same question text and options as {$ids} but a different correct answer");
                 } else {
-                    $add($severity($q), 'duplicate', $q, "same normalized question text and correct answer as {$ids}");
+                    $add($rowSeverity, 'duplicate', $q, "same normalized question text, options and correct answer as {$ids}");
                 }
             }
         }
@@ -170,9 +188,7 @@ class ValidateQuestions extends Command
 
     private static function normalize(?string $text): string
     {
-        $text = mb_strtolower(trim((string) $text));
-
-        return trim(preg_replace('/[^\p{L}\p{M}\p{N}]+/u', ' ', $text));
+        return QuestionCompleteness::normalize($text);
     }
 
     private static function correctText(Question $q): ?string

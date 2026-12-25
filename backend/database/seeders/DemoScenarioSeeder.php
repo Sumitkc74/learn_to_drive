@@ -114,7 +114,10 @@ class DemoScenarioSeeder extends Seeder
      * (Sumit, Dec 23 2026: "look for online and add them. its a demo").
      * Names, addresses and phones are publicly listed (school sites /
      * Google Business listings via hamronepal.co guides, checked
-     * Dec 23 2026; source per row). Practice bookings stay simulated
+     * Dec 23 2026; source per row). That check is recorded on each
+     * school as source_name + last_verified_at 2026-12-23 (filled only
+     * where blank, so an admin's own source/date is never overwritten;
+     * schools outside this list get neither). Practice bookings stay simulated
      * (booking_mode practice) and no real seat is reserved. Instructor
      * and car are demo staff like the Kathmandu schools. Idempotent by
      * school name; an existing school's own details are never
@@ -122,62 +125,67 @@ class DemoScenarioSeeder extends Seeder
      */
     private function ensureRegionalSchools(): void
     {
-        // name, address, phone, lat, lng, instructor, email slug, car, registration, transmission, image
+        // name, address, phone, lat, lng, instructor, email slug, car, registration, transmission, image, source
+        // (source transcribed from the per-row comment above each school;
+        // no full source URL was recorded for any of them, so source_url
+        // stays empty rather than inventing one)
         $schools = [
             // Source: public listing, Mahendra Pul Rd, Pokhara.
-            ['ABC Driving and Pre-Test Center', 'Mahendra Pul Road, Pokhara', '9846040789', 28.219688, 83.998577, 'Ramesh Gurung', 'abc-pokhara', 'Suzuki Alto', 'GA-1-CHA-5101', 'Manual', 'kantipur.jpg'],
+            ['ABC Driving and Pre-Test Center', 'Mahendra Pul Road, Pokhara', '9846040789', 28.219688, 83.998577, 'Ramesh Gurung', 'abc-pokhara', 'Suzuki Alto', 'GA-1-CHA-5101', 'Manual', 'kantipur.jpg', 'Public listing, Mahendra Pul Rd, Pokhara'],
             // Source: school Facebook page, Bagar, Pokhara-1.
-            ['Dahal Driving School', 'Bhim Kali Patan Marga, Bagar, Pokhara', '9846028442', 28.241106, 83.988904, 'Sita Dahal', 'dahal-pokhara', 'Hyundai i10', 'GA-1-CHA-5102', 'Automatic', 'himalayan.jpg'],
+            ['Dahal Driving School', 'Bhim Kali Patan Marga, Bagar, Pokhara', '9846028442', 28.241106, 83.988904, 'Sita Dahal', 'dahal-pokhara', 'Hyundai i10', 'GA-1-CHA-5102', 'Automatic', 'himalayan.jpg', 'School Facebook page, Bagar, Pokhara-1'],
             // Source: hamronepal.co Biratnagar guide (Google listing).
-            ['Ayush Piyush Motor Driving Centre', 'Munal Path, Biratnagar', '9827388823', 26.4525, 87.2718, 'Bikash Yadav', 'ayush-piyush-biratnagar', 'Maruti Swift', 'KO-1-CHA-5201', 'Manual', 'manandhar.jpg'],
+            ['Ayush Piyush Motor Driving Centre', 'Munal Path, Biratnagar', '9827388823', 26.4525, 87.2718, 'Bikash Yadav', 'ayush-piyush-biratnagar', 'Maruti Swift', 'KO-1-CHA-5201', 'Manual', 'manandhar.jpg', 'hamronepal.co Biratnagar guide (Google listing)'],
             // Source: newchitwandriving.com.np / public listing, Bharatpur Height.
-            ['New Chitwan Driving Center', 'Bharatpur Height, Bharatpur, Chitwan', '056-518289', 27.687615, 84.428279, 'Anita Sharma', 'new-chitwan-bharatpur', 'Hyundai Grand i10', 'BA-2-CHA-5301', 'Manual', 'valley-top.jpg'],
+            ['New Chitwan Driving Center', 'Bharatpur Height, Bharatpur, Chitwan', '056-518289', 27.687615, 84.428279, 'Anita Sharma', 'new-chitwan-bharatpur', 'Hyundai Grand i10', 'BA-2-CHA-5301', 'Manual', 'valley-top.jpg', 'newchitwandriving.com.np / public listing, Bharatpur Height'],
             // Source: school Facebook page, Shankarnagar, Butwal.
-            ['Mayalu Driving Training Center', 'Shankarnagar, Butwal', '9857039400', 27.6800, 83.5100, 'Prakash Thapa', 'mayalu-butwal', 'Suzuki Celerio', 'LU-1-CHA-5401', 'Manual', 'budhathoki.jpg'],
+            ['Mayalu Driving Training Center', 'Shankarnagar, Butwal', '9857039400', 27.6800, 83.5100, 'Prakash Thapa', 'mayalu-butwal', 'Suzuki Celerio', 'LU-1-CHA-5401', 'Manual', 'budhathoki.jpg', 'School Facebook page, Shankarnagar, Butwal'],
             // Source: hamronepal.co Dharan guide (Google listing).
-            ['Dharan Smart Driving School', 'Chatara Road, Dharan', '9807099696', 26.8120, 87.2830, 'Mina Rai', 'dharan-smart', 'Hyundai Santro', 'KO-2-CHA-5501', 'Automatic', 'kantipur.jpg'],
+            ['Dharan Smart Driving School', 'Chatara Road, Dharan', '9807099696', 26.8120, 87.2830, 'Mina Rai', 'dharan-smart', 'Hyundai Santro', 'KO-2-CHA-5501', 'Automatic', 'kantipur.jpg', 'hamronepal.co Dharan guide (Google listing)'],
             // Source: school Instagram/Facebook, Karkando, Nepalgunj.
-            ['MW Driving Institute', 'Karkando, Nepalgunj', '9868085700', 28.0500, 81.6200, 'Suresh Chaudhary', 'mw-nepalgunj', 'Maruti Baleno', 'BHE-1-CHA-5601', 'Manual', 'himalayan.jpg'],
+            ['MW Driving Institute', 'Karkando, Nepalgunj', '9868085700', 28.0500, 81.6200, 'Suresh Chaudhary', 'mw-nepalgunj', 'Maruti Baleno', 'BHE-1-CHA-5601', 'Manual', 'himalayan.jpg', 'School Instagram/Facebook, Karkando, Nepalgunj'],
             // Source: school Facebook page, Hetauda-8 Rajpani.
-            ['Makawanpur Driving Institute', 'Hetauda-8, Rajpani, Hetauda', '9855077632', 27.4280, 85.0320, 'Kabita Koirala', 'makawanpur-hetauda', 'Kia Picanto', 'BA-3-CHA-5701', 'Automatic', 'manandhar.jpg'],
+            ['Makawanpur Driving Institute', 'Hetauda-8, Rajpani, Hetauda', '9855077632', 27.4280, 85.0320, 'Kabita Koirala', 'makawanpur-hetauda', 'Kia Picanto', 'BA-3-CHA-5701', 'Automatic', 'manandhar.jpg', 'School Facebook page, Hetauda-8 Rajpani'],
             // Source: hamronepal.co Janakpur guide + school Facebook (phone), Bhanapura, Janakpur.
-            ['Janakpur Driving Center', 'Bhanapura Bus Stop, Ring Road, Janakpur', '9819882880', 26.7280, 85.9260, 'Rajesh Sah', 'janakpur-center', 'Suzuki Alto', 'JA-1-CHA-5801', 'Manual', 'valley-top.jpg'],
+            ['Janakpur Driving Center', 'Bhanapura Bus Stop, Ring Road, Janakpur', '9819882880', 26.7280, 85.9260, 'Rajesh Sah', 'janakpur-center', 'Suzuki Alto', 'JA-1-CHA-5801', 'Manual', 'valley-top.jpg', 'hamronepal.co Janakpur guide + school Facebook (phone), Bhanapura, Janakpur'],
             // Source: public listing opposite Narayani Licence Office, Birgunj.
-            ['Dahal Driving and Training Center', 'Opposite Narayani Licence Office, Birgunj', '9811889689', 27.028468, 84.893511, 'Sunita Dahal', 'dahal-birgunj', 'Hyundai i10', 'NA-1-CHA-5901', 'Manual', 'budhathoki.jpg'],
+            ['Dahal Driving and Training Center', 'Opposite Narayani Licence Office, Birgunj', '9811889689', 27.028468, 84.893511, 'Sunita Dahal', 'dahal-birgunj', 'Hyundai i10', 'NA-1-CHA-5901', 'Manual', 'budhathoki.jpg', 'Public listing opposite Narayani Licence Office, Birgunj'],
             // Source: public listing, Utter Behadi-4, Dhangadhi.
-            ['Gayashwor Driving Center', 'Utter Behadi-4, Dhangadhi', '9868456525', 28.712365, 80.573706, 'Deepak Chaudhary', 'gayashwor-dhangadhi', 'Maruti Swift', 'SE-1-CHA-6001', 'Manual', 'kantipur.jpg'],
+            ['Gayashwor Driving Center', 'Utter Behadi-4, Dhangadhi', '9868456525', 28.712365, 80.573706, 'Deepak Chaudhary', 'gayashwor-dhangadhi', 'Maruti Swift', 'SE-1-CHA-6001', 'Manual', 'kantipur.jpg', 'Public listing, Utter Behadi-4, Dhangadhi'],
             // Source: hamronepal.co Itahari guide (Google listing), Itahari-2 Bargachhi.
-            ['Khoku Chhintang Driving School', 'Taal-Talaiya Road, Bargachhi, Itahari', '9810462998', 26.694077, 87.276559, 'Mina Rai', 'khoku-itahari', 'Suzuki Wagon R', 'KO-3-CHA-6101', 'Automatic', 'himalayan.jpg'],
+            ['Khoku Chhintang Driving School', 'Taal-Talaiya Road, Bargachhi, Itahari', '9810462998', 26.694077, 87.276559, 'Mina Rai', 'khoku-itahari', 'Suzuki Wagon R', 'KO-3-CHA-6101', 'Automatic', 'himalayan.jpg', 'hamronepal.co Itahari guide (Google listing), Itahari-2 Bargachhi'],
             // Source: hamronepal.co Damak guide (Google listing), Kanchanjunga Tole, Damak-4.
-            ['Falgunanda Driving Training Center', 'Kanchanjunga Tole, Damak-4, Damak', '9817973636', 26.6600, 87.7000, 'Bikash Limbu', 'falgunanda-damak', 'Hyundai Santro', 'ME-1-CHA-6201', 'Manual', 'manandhar.jpg'],
+            ['Falgunanda Driving Training Center', 'Kanchanjunga Tole, Damak-4, Damak', '9817973636', 26.6600, 87.7000, 'Bikash Limbu', 'falgunanda-damak', 'Hyundai Santro', 'ME-1-CHA-6201', 'Manual', 'manandhar.jpg', 'hamronepal.co Damak guide (Google listing), Kanchanjunga Tole, Damak-4'],
             // Source: school Instagram/Facebook, Birendranagar, Surkhet.
-            ['Karnali Motor Driving Center', 'Birendranagar, Surkhet', '9767495688', 28.6000, 81.6330, 'Suresh Shahi', 'karnali-surkhet', 'Suzuki Celerio', 'BHE-2-CHA-6301', 'Manual', 'valley-top.jpg'],
+            ['Karnali Motor Driving Center', 'Birendranagar, Surkhet', '9767495688', 28.6000, 81.6330, 'Suresh Shahi', 'karnali-surkhet', 'Suzuki Celerio', 'BHE-2-CHA-6301', 'Manual', 'valley-top.jpg', 'School Instagram/Facebook, Birendranagar, Surkhet'],
             // Source: school Facebook page, Tulsipur-6 Gaider, Dang.
-            ['Buddha Driving Center', 'Tulsipur-6, Gaider, Dang', '9857824473', 28.1300, 82.3000, 'Anita KC', 'buddha-tulsipur', 'Maruti Baleno', 'RA-1-CHA-6401', 'Manual', 'budhathoki.jpg'],
+            ['Buddha Driving Center', 'Tulsipur-6, Gaider, Dang', '9857824473', 28.1300, 82.3000, 'Anita KC', 'buddha-tulsipur', 'Maruti Baleno', 'RA-1-CHA-6401', 'Manual', 'budhathoki.jpg', 'School Facebook page, Tulsipur-6 Gaider, Dang'],
             // Source: school Facebook page, Shital Tole Dumergaun, Ghorahi.
-            ['Best Driving Center', 'Shital Tole, Dumergaun, Ghorahi, Dang', '9845307141', 28.056146, 82.482720, 'Prakash Oli', 'best-ghorahi', 'Kia Picanto', 'RA-2-CHA-6501', 'Automatic', 'kantipur.jpg'],
+            ['Best Driving Center', 'Shital Tole, Dumergaun, Ghorahi, Dang', '9845307141', 28.056146, 82.482720, 'Prakash Oli', 'best-ghorahi', 'Kia Picanto', 'RA-2-CHA-6501', 'Automatic', 'kantipur.jpg', 'School Facebook page, Shital Tole Dumergaun, Ghorahi'],
             // Source: hamronepal.co Banepa guide (Google listing), Banepa.
-            ['Buda Mahakal Driving School', 'Banepa, Kavrepalanchok', '9851208059', 27.6300, 85.5200, 'Kabita Shrestha', 'buda-mahakal-banepa', 'Suzuki Alto', 'BA-4-CHA-6601', 'Manual', 'himalayan.jpg'],
+            ['Buda Mahakal Driving School', 'Banepa, Kavrepalanchok', '9851208059', 27.6300, 85.5200, 'Kabita Shrestha', 'buda-mahakal-banepa', 'Suzuki Alto', 'BA-4-CHA-6601', 'Manual', 'himalayan.jpg', 'hamronepal.co Banepa guide (Google listing), Banepa'],
             // Source: school Facebook page, Ekantakuna, Lalitpur.
-            ['Suzuki Driving School', 'Ekantakuna, Lalitpur', '9801130375', 27.6660, 85.3100, 'Ramesh Maharjan', 'suzuki-lalitpur', 'Suzuki Alto', 'BA-5-CHA-6701', 'Manual', 'manandhar.jpg'],
+            ['Suzuki Driving School', 'Ekantakuna, Lalitpur', '9801130375', 27.6660, 85.3100, 'Ramesh Maharjan', 'suzuki-lalitpur', 'Suzuki Alto', 'BA-5-CHA-6701', 'Manual', 'manandhar.jpg', 'School Facebook page, Ekantakuna, Lalitpur'],
             // Source: public listing, Nala Road, Bhaktapur-9.
-            ['Khwopa Motor Driving Training Center', 'Nala Road, Bhaktapur', '9851044049', 27.673608, 85.440941, 'Sita Shrestha', 'khwopa-bhaktapur', 'Hyundai i10', 'BA-6-CHA-6801', 'Automatic', 'valley-top.jpg'],
+            ['Khwopa Motor Driving Training Center', 'Nala Road, Bhaktapur', '9851044049', 27.673608, 85.440941, 'Sita Shrestha', 'khwopa-bhaktapur', 'Hyundai i10', 'BA-6-CHA-6801', 'Automatic', 'valley-top.jpg', 'Public listing, Nala Road, Bhaktapur-9'],
             // Source: nearif.com public listing, Tansen, Palpa.
-            ['Shree Kanyadevi Driving Trail Centre', 'Tansen, Palpa', '9860083993', 27.8670, 83.5500, 'Mina Thapa', 'kanyadevi-tansen', 'Maruti Swift', 'LU-2-CHA-6901', 'Manual', 'budhathoki.jpg'],
+            ['Shree Kanyadevi Driving Trail Centre', 'Tansen, Palpa', '9860083993', 27.8670, 83.5500, 'Mina Thapa', 'kanyadevi-tansen', 'Maruti Swift', 'LU-2-CHA-6901', 'Manual', 'budhathoki.jpg', 'nearif.com public listing, Tansen, Palpa'],
             // Source: school Facebook page, Galkot, Baglung.
-            ['Galkot Driving School', 'Galkot, Baglung', '9840149137', 28.220031, 83.420645, 'Deepak KC', 'galkot-baglung', 'Suzuki Wagon R', 'GA-2-CHA-7001', 'Manual', 'kantipur.jpg'],
+            ['Galkot Driving School', 'Galkot, Baglung', '9840149137', 28.220031, 83.420645, 'Deepak KC', 'galkot-baglung', 'Suzuki Wagon R', 'GA-2-CHA-7001', 'Manual', 'kantipur.jpg', 'School Facebook page, Galkot, Baglung'],
             // Source: public listing, Birtamod, Jhapa.
-            ['Gadtoula Motor Driving School', 'Birtamod, Jhapa', '9852672830', 26.642661, 87.986600, 'Bikash Rai', 'gadtoula-birtamod', 'Hyundai Grand i10', 'ME-2-CHA-7101', 'Manual', 'himalayan.jpg'],
+            ['Gadtoula Motor Driving School', 'Birtamod, Jhapa', '9852672830', 26.642661, 87.986600, 'Bikash Rai', 'gadtoula-birtamod', 'Hyundai Grand i10', 'ME-2-CHA-7101', 'Manual', 'himalayan.jpg', 'Public listing, Birtamod, Jhapa'],
         ];
         $configuredPassword = config('demo.scenarios_password');
-        foreach ($schools as [$name, $address, $phone, $lat, $lng, $instructorName, $slug, $car, $registration, $transmission, $image]) {
+        foreach ($schools as [$name, $address, $phone, $lat, $lng, $instructorName, $slug, $car, $registration, $transmission, $image, $source]) {
             $school = DrivingSchool::firstOrCreate(['name' => $name], [
                 'address' => $address, 'phone' => $phone, 'status' => 'Approved',
                 'latitude' => $lat, 'longitude' => $lng, 'booking_mode' => 'practice',
                 'package_14_price_paisa' => 800000, 'package_30_price_paisa' => 1500000,
+                'source_name' => $source, 'last_verified_at' => '2026-12-23',
             ]);
             $fill = [];
-            foreach (['address' => $address, 'phone' => $phone, 'latitude' => $lat, 'longitude' => $lng] as $field => $value) {
+            foreach (['address' => $address, 'phone' => $phone, 'latitude' => $lat, 'longitude' => $lng,
+                'source_name' => $source, 'last_verified_at' => '2026-12-23'] as $field => $value) {
                 if (empty($school->{$field})) $fill[$field] = $value;
             }
             if ($fill) $school->forceFill($fill)->save();

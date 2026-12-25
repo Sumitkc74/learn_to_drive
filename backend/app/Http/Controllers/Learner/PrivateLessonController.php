@@ -130,6 +130,11 @@ class PrivateLessonController extends Controller
         $record = DB::transaction(function () use ($request, $data) {
             User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
             $school = DrivingSchool::where('status', 'Approved')->lockForUpdate()->findOrFail($data['driving_school_id']);
+            // Demo accounts are isolated: practice requests only,
+            // never a real request at a live school.
+            if (($request->user()->is_demo ?? false) && !$school->isPracticeBooking()) {
+                throw ValidationException::withMessages(['driving_school_id' => __('Demo accounts can only make practice requests. This school takes live bookings, so a demo account cannot request a real session.')]);
+            }
             $instructor = User::where('is_active', true)->lockForUpdate()->findOrFail($data['instructor_id']);
             abort_if($instructor->id === $request->user()->id, 403);
             if (!$instructor->schoolMemberships()->where('role', 'Instructor')->where('driving_school_id', $school->id)->exists()) {
@@ -169,10 +174,12 @@ class PrivateLessonController extends Controller
             ]);
             // The instructor must still propose a price in the demo
             // flow, so a practice request is labelled as practice
-            // instead of looking like a real reservation request.
-            \App\Services\SchoolNotifications::send($instructor->id, $record->isPracticeBooking()
-                ? 'Practice request: a learner requested a simulated private session. No real seat is reserved.'
-                : 'A learner requested a private session. Check your lesson schedule.');
+            // instead of looking like a real reservation request. A
+            // demo account's request never notifies the instructor.
+            if (!($request->user()->is_demo ?? false))
+                \App\Services\SchoolNotifications::send($instructor->id, $record->isPracticeBooking()
+                    ? 'Practice request: a learner requested a simulated private session. No real seat is reserved.'
+                    : 'A learner requested a private session. Check your lesson schedule.');
             return $record;
         });
         return redirect()->route('learn.private-lessons')->with('success', __('Request sent.'));

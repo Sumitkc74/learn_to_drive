@@ -729,6 +729,12 @@ class SchoolMapController extends Controller
                 throw ValidationException::withMessages(['days' =>
                     __('Verified payment is required before a live class package can be booked. Online package payment is not available yet; contact the school.')]);
             }
+            // Demo accounts are isolated: practice packages only,
+            // never real seats at a live school.
+            if (($user->is_demo ?? false) && !$school->isPracticeBooking()) {
+                throw ValidationException::withMessages(['days' =>
+                    __('Demo accounts can only book practice packages. This school takes live bookings, so a demo account cannot reserve real seats.')]);
+            }
             $capacity = $this->packageCapacity($school);
             if ($capacity < 1) {
                 throw ValidationException::withMessages(['daily_time' => __('No instructor or vehicle is available at this school yet.')]);
@@ -1199,6 +1205,12 @@ class SchoolMapController extends Controller
                 throw ValidationException::withMessages(['school' =>
                     __('Verified payment is required before live enrollment can be activated. Online enrollment payment is not available yet; contact the school.')]);
             }
+            // Demo accounts are isolated: practice enrollment only,
+            // never a real membership at a live school.
+            if (($user->is_demo ?? false) && !$school->isPracticeBooking()) {
+                throw ValidationException::withMessages(['school' =>
+                    __('Demo accounts can only enroll in practice mode. This school takes live enrollments, so a demo account cannot join it for real.')]);
+            }
             // Direct enrolment supersedes any pending join request or
             // invitation, so neither can later re-apply stale terms.
             \App\Services\SchoolEnrollment::clearPending($school->id, $user->id);
@@ -1210,7 +1222,10 @@ class SchoolMapController extends Controller
                  'booking_mode' => $school->isPracticeBooking() ? 'practice' : 'live',
                  'enrollment_fee_paisa' => $fee]
             );
-            \App\Services\SchoolEnrollment::recordFee($membership, $fee, 'discovery');
+            // A demo enrollment is simulated: no fee-ledger row and
+            // no staff notification on the school's records.
+            if (!($user->is_demo ?? false))
+                \App\Services\SchoolEnrollment::recordFee($membership, $fee, 'discovery');
             \App\Services\SchoolNotifications::send(
                 $user->id,
                 ($membership->isPracticeBooking() ? 'Practice enrollment confirmed at ' : 'Enrollment confirmed at ')
@@ -1219,9 +1234,10 @@ class SchoolMapController extends Controller
                 'enrollment',
                 route('learn.account')
             );
-            \App\Services\SchoolEnrollment::notifyStaff($school->id,
-                ($membership->isPracticeBooking() ? 'Practice enrollment: ' : '')
-                .$user->name.' enrolled at '.$school->name.'.');
+            if (!($user->is_demo ?? false))
+                \App\Services\SchoolEnrollment::notifyStaff($school->id,
+                    ($membership->isPracticeBooking() ? 'Practice enrollment: ' : '')
+                    .$user->name.' enrolled at '.$school->name.'.');
             return false;
         });
         if ($alreadyActive)

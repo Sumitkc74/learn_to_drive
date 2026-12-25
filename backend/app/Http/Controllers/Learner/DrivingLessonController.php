@@ -139,6 +139,11 @@ class DrivingLessonController extends Controller
             if ($slot->vehicle->instructor_id === $request->user()->id) {
                 throw ValidationException::withMessages(['lesson' => __('You can\'t book a lesson you\'re teaching.')]);
             }
+            // Demo accounts are isolated: they may only make practice
+            // bookings, never hold a real seat at a live school.
+            if (($request->user()->is_demo ?? false) && !$slot->vehicle->school->isPracticeBooking()) {
+                throw ValidationException::withMessages(['lesson' => __('Demo accounts can only make practice bookings. This school takes live bookings, so a demo account cannot reserve a real seat.')]);
+            }
             if ($slot->cancelled || !$slot->starts_at->isFuture() || $slot->bookings()->where('status', 'Booked')->exists()) {
                 throw ValidationException::withMessages(['lesson' => __('This course is no longer available.')]);
             }

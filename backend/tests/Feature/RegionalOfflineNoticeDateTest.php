@@ -18,6 +18,9 @@ class RegionalOfflineNoticeDateTest extends TestCase
     public function test_regional_schools_seeded_once_with_practice_courses(): void
     {
         config(['demo.scenarios_enabled' => true, 'demo.scenarios_password' => null]);
+        // School logo conversions are queued image jobs; they are not
+        // what this test checks (and need JPEG support in GD).
+        \Illuminate\Support\Facades\Queue::fake();
         $this->seed(DemoScenarioSeeder::class);
         $this->seed(DemoScenarioSeeder::class);
 
@@ -30,9 +33,46 @@ class RegionalOfflineNoticeDateTest extends TestCase
         $this->assertSame('9846040789', $pokhara->phone);
         $this->assertSame('practice', $pokhara->booking_mode);
         $this->assertSame(1, DrivingSchool::where('name', 'ABC Driving and Pre-Test Center')->count());
+        // Source provenance from the seeder's recorded per-row
+        // comments, checked Dec 23 2026: all 22 regional schools
+        // carry source_name + that date, none carries a source_url
+        // (no full URL was recorded), and non-regional schools get
+        // neither.
+        $this->assertSame('Public listing, Mahendra Pul Rd, Pokhara', $pokhara->source_name);
+        $this->assertSame('2026-12-23', $pokhara->last_verified_at->format('Y-m-d'));
+        $this->assertNull($pokhara->source_url);
+        $this->assertSame(22, DrivingSchool::whereNotNull('source_name')->count());
+        $this->assertSame(22, DrivingSchool::whereDate('last_verified_at', '2026-12-23')->count());
+        $this->assertSame(0, DrivingSchool::whereNotNull('source_url')->count());
+        $chitwan = DrivingSchool::where('name', 'New Chitwan Driving Center')->sole();
+        $this->assertSame('newchitwandriving.com.np / public listing, Bharatpur Height', $chitwan->source_name);
+        $this->assertNull(DrivingSchool::where('name', 'Kathmandu Driving Academy')->sole()->source_name);
+
         // Practice course exists for the regional school too.
         $this->assertTrue(\App\Models\LessonVehicle::where('driving_school_id', $pokhara->id)
             ->whereHas('lessons', fn ($q) => $q->where('scenario_key', 'practice-course'))->exists());
+    }
+
+    public function test_regional_school_source_fills_blanks_without_overwriting_admin_values(): void
+    {
+        config(['demo.scenarios_enabled' => true, 'demo.scenarios_password' => null]);
+        \Illuminate\Support\Facades\Queue::fake();
+        // A school already live from before source fields existed,
+        // and one an admin has since sourced themselves.
+        DrivingSchool::create(['name' => 'Dahal Driving School', 'status' => 'Approved', 'address' => 'Bagar, Pokhara']);
+        DrivingSchool::create(['name' => 'ABC Driving and Pre-Test Center', 'status' => 'Approved',
+            'address' => 'Mahendra Pul Road, Pokhara', 'source_name' => 'Admin checked listing',
+            'source_url' => 'https://example.test/listing', 'last_verified_at' => '2026-12-24']);
+
+        $this->seed(DemoScenarioSeeder::class);
+
+        $dahal = DrivingSchool::where('name', 'Dahal Driving School')->sole();
+        $this->assertSame('School Facebook page, Bagar, Pokhara-1', $dahal->source_name);
+        $this->assertSame('2026-12-23', $dahal->last_verified_at->format('Y-m-d'));
+        $abc = DrivingSchool::where('name', 'ABC Driving and Pre-Test Center')->sole();
+        $this->assertSame('Admin checked listing', $abc->source_name);
+        $this->assertSame('https://example.test/listing', $abc->source_url);
+        $this->assertSame('2026-12-24', $abc->last_verified_at->format('Y-m-d'));
     }
 
     public function test_offline_pack_downloads_public_content_only(): void

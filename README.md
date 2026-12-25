@@ -266,6 +266,11 @@ The full post-deploy checklist (page checks, school directory, manual spot check
 
 Feature and operational guides are available in [docs/](docs/). Open [learn-to-drive.code-workspace](learn-to-drive.code-workspace) in VS Code to work with the backend, mobile client, and documentation together.
 
+- [Architecture](docs/architecture.md) — system diagram, auth, caching, scheduler, and external integrations.
+- [Engineering case study](docs/case-study.md) — real problems hit (map tiles, Apache `/icons`, PostgreSQL camelCase search, revenue exclusion, offline diagrams, WebP variants) and their fixes.
+- [Quality and benchmark methodology](docs/quality.md) — dated, measured coverage, Lighthouse, and response-time numbers with how each was measured.
+- [Changelog](docs/CHANGELOG.md) — major changes with recorded dates; public version at `/learn/changelog`.
+
 ## Security
 
 Never commit `.env` files, application keys, database credentials, payment secrets, or provider tokens. Client applications and compiled assets are public; server-side validation and authorization remain mandatory for protected actions.

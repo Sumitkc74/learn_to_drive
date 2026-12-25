@@ -37,8 +37,12 @@ use Illuminate\Support\Facades\Storage;
  * rows (empty question, duplicate/empty options, bad answer letter)
  * held as Draft and unpublished if already live; 12 = PDF extraction
  * artifacts (page headers, previous options, stray question numbers)
- * cleaned from official question/option text) or new rows will
- * never seed.
+ * cleaned from official question/option text);
+ * 19 = fragment questions (extraction tails such as B204 "Category B
+ * before the test is terminated?", mid-citation openings, option
+ * bleed) and genuine duplicate/conflicting official rows held as
+ * Draft, trailing "N Question" page artifacts cleaned) or new rows
+ * will never seed.
  * A deleted row is likewise not restored until the version is bumped.
  *
  * Media repair is NOT version-gated: seeded sign diagrams live on the
@@ -66,7 +70,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 18;
+    public const VERSION = 19;
 
     public function run(): void
     {
@@ -168,11 +172,13 @@ class RealContentSeeder extends Seeder
      * re-seeding never duplicates them, and identical question texts
      * across categories (or the repeated sign questions) stay distinct.
      * Sign-image questions ("What does this traffic sign indicate?")
-     * need the sign diagram or they are unanswerable. 141 of the 170
-     * are matched to a Nepal Department of Roads diagram (Wikimedia
-     * Commons, public domain) in official-sign-images.json and seed
-     * Published with the diagram attached; the 29 without a confident
-     * match stay Draft until an admin attaches an image.
+     * need the sign diagram or they are unanswerable. All 170 are
+     * matched to a diagram in official-sign-images.json (Nepal
+     * Department of Roads diagrams via Wikimedia Commons, public
+     * domain, plus custom illustrative ones) and seed Published with
+     * the diagram attached; a future unmatched one would stay Draft
+     * until an admin attaches an image. Fragment and genuine
+     * duplicate/conflicting rows (below) also stay Draft.
      * Nepali pools are not seeded: DoTM publishes no 2082-83 Nepali
      * PDF, and the older Kalanki Nepali PDFs extract as garbled text.
      */
@@ -187,14 +193,28 @@ class RealContentSeeder extends Seeder
             return;
         }
         $signImages = $this->officialSignImages();
+        // Clean every row up front so duplicate/conflict detection
+        // compares the same text that will be seeded. Genuine
+        // duplicates are identical question + option set within one
+        // licence pool (the pools also repeat sign wording with
+        // different distractors; those are distinct questions). An
+        // exact duplicate keeps its first copy Published and holds
+        // later copies as Draft. A conflicting duplicate (same
+        // question and options, different correct answer) holds every
+        // copy as Draft: the repo data cannot say which answer key
+        // belongs to the question, and inventing one is not an option.
+        foreach ($rows as &$cleanRow) {
+            $cleanRow['question'] = $this->cleanOfficialText((string) ($cleanRow['question'] ?? ''), (int) $cleanRow['number']);
+            $cleanRow['options'] = array_map(fn ($o) => $this->cleanOfficialText((string) $o, (int) $cleanRow['number']), $cleanRow['options'] ?? []);
+        }
+        unset($cleanRow);
+        $duplicateHold = $this->officialDuplicateHolds($rows, $signImages);
         foreach ($rows as $row) {
             // Import validation: a row with an empty question, missing
             // or duplicate options, or an answer letter outside A-D is
             // malformed extraction output. Hold it as Draft (and
             // unpublish it if an earlier seed already served it) until
             // the source text is repaired; never serve it to learners.
-            $row['question'] = $this->cleanOfficialText((string) ($row['question'] ?? ''), (int) $row['number']);
-            $row['options'] = array_map(fn ($o) => $this->cleanOfficialText((string) $o, (int) $row['number']), $row['options'] ?? []);
             $options = array_map(fn ($o) => trim((string) $o), $row['options'] ?? []);
             $questionText = trim((string) ($row['question'] ?? ''));
             $allText = $questionText.' '.implode(' ', $options);
@@ -204,9 +224,10 @@ class RealContentSeeder extends Seeder
                 || count(array_unique($options)) !== 4
                 || !in_array($row['correct'] ?? null, ['A', 'B', 'C', 'D'], true)
                 // Fragment tails and leftover PDF extraction artifacts
-                // are not servable questions.
-                || (bool) preg_match('/^[a-z]/u', $questionText)
-                || mb_strlen($questionText) < 15
+                // are not servable questions (shared with
+                // questions:validate so both judge completeness the
+                // same way).
+                || \App\Support\QuestionCompleteness::fragmentReason($questionText, $options) !== null
                 || (bool) preg_match('/Q\.?No?\.|Correct (?:Question|Answer)/', $allText);
             // Image-dependent questions publish only with a matched
             // diagram; without one they stay Draft (excluded).
@@ -214,6 +235,8 @@ class RealContentSeeder extends Seeder
             $svg = $signImages[$row['licence_category'].':'.$row['number']] ?? null;
             $path = $svg ? database_path('seeders/data/traffic-signs/'.$svg) : null;
             $matched = $signImage && $path && is_file($path);
+            $holdDraft = $malformed || ($signImage && !$matched)
+                || isset($duplicateHold[$row['licence_category'].':'.$row['number']]);
             $model = Question::firstOrCreate(
                 ['source' => 'dotm-2082-83', 'licence_category' => $row['licence_category'], 'source_number' => $row['number']],
                 [
@@ -226,7 +249,7 @@ class RealContentSeeder extends Seeder
                     'category' => $row['subject'],
                     'difficulty' => 'Medium',
                     'explanation' => 'From the Department of Transport Management 2082-83 question collection for Category '.$row['licence_category'].'.',
-                    'status' => ($malformed || ($signImage && !$matched)) ? 'Draft' : 'Published',
+                    'status' => $holdDraft ? 'Draft' : 'Published',
                 ]
             );
             // Existing rows keep their first-seeded text through
@@ -243,10 +266,10 @@ class RealContentSeeder extends Seeder
             }
             // A repaired row held as Draft only for malformed text
             // publishes once its text is fixed in the source data.
-            if ($textChanged && !$malformed && !$signImage && $model->status === 'Draft') {
+            if ($textChanged && !$holdDraft && $model->status === 'Draft') {
                 $model->forceFill(['status' => 'Published'])->saveQuietly();
             }
-            if (($malformed || ($signImage && !$matched)) && $model->status !== 'Draft') {
+            if ($holdDraft && $model->status !== 'Draft') {
                 $model->forceFill(['status' => 'Draft'])->saveQuietly();
             }
             if ($matched) {
@@ -256,11 +279,60 @@ class RealContentSeeder extends Seeder
                 if ($model->getMedia('question-images')->isEmpty()) {
                     $model->addMedia($path)->preservingOriginal()->toMediaCollection('question-images');
                 }
-                if ($model->status === 'Draft') {
+                if (!$holdDraft && $model->status === 'Draft') {
                     $model->forceFill(['status' => 'Published'])->saveQuietly();
                 }
             }
         }
+    }
+
+    /**
+     * Official rows to hold as Draft for duplication, keyed by
+     * "licence_category:number": later copies of an exact duplicate,
+     * and every copy of a conflicting duplicate (same question and
+     * options, different correct answer text). Sign questions are
+     * distinguished by their matched diagram, so repeated sign
+     * wording with a different diagram or distractors never groups.
+     *
+     * @param  array<int, array<string, mixed>>  $rows  cleaned rows
+     * @param  array<string, string>  $signImages
+     * @return array<string, true>
+     */
+    private function officialDuplicateHolds(array $rows, array $signImages): array
+    {
+        $groups = [];
+        foreach ($rows as $row) {
+            $options = array_map(
+                fn ($o) => \App\Support\QuestionCompleteness::normalize((string) $o),
+                $row['options'] ?? []
+            );
+            sort($options);
+            $key = implode('|', [
+                $row['licence_category'],
+                \App\Support\QuestionCompleteness::normalize((string) ($row['question'] ?? '')),
+                implode(',', $options),
+                $signImages[$row['licence_category'].':'.$row['number']] ?? '',
+            ]);
+            $groups[$key][] = $row;
+        }
+        $hold = [];
+        foreach ($groups as $group) {
+            if (count($group) < 2) {
+                continue;
+            }
+            $answers = array_unique(array_map(function ($row) {
+                $index = ['A' => 0, 'B' => 1, 'C' => 2, 'D' => 3][$row['correct'] ?? ''] ?? null;
+
+                return $index === null ? '' : \App\Support\QuestionCompleteness::normalize((string) ($row['options'][$index] ?? ''));
+            }, $group));
+            foreach ($group as $index => $row) {
+                if (count($answers) > 1 || $index > 0) {
+                    $hold[$row['licence_category'].':'.$row['number']] = true;
+                }
+            }
+        }
+
+        return $hold;
     }
 
     /**
@@ -278,6 +350,8 @@ class RealContentSeeder extends Seeder
         $text = preg_replace('/\s*\d*\s*(?:Q\.?No?\.?\s+)?Correct (?:Question|Answer)(?:\s+Answer)?\s+(?:Q\.?No?\.?\s+)?(?:Question\s+)?A\s+B\s+C\s+D\s*/', ' ', $text);
         $text = preg_replace('/^(?:.*?\b)?Correct (?:Question|Answer)(?:\s+Answer)?\s+A\s+B(?:\s+C\s+D)?\s+/', '', $text);
         $text = preg_replace('/\s+Correct Answer\s*$/', '', $text);
+        // Page-footer bleed: "...? 16 Question", "3 months imprisonment 19 Question".
+        $text = preg_replace('/\s+\d+\s+Question\s*$/', '', $text);
         $text = preg_replace('/^\([A-Da-d]\)\s.*?\([Dd]\)\s+[^?]*?\s(?=[A-Z][a-z])/', '', $text);
         foreach ([$number, $number + 1, $number - 1] as $artifact) {
             $text = preg_replace('/(?<!Rs\. )(?<!NPR )(?<!to )\s+'.preg_quote((string) $artifact, '/').'\.?$/', '', $text);

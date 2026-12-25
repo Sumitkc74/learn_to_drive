@@ -35,6 +35,10 @@ class PaymentController extends \App\Http\Controllers\Controller {
         ]);
         $reference=trim($data['reference']);
         if($this->normalizeReference($reference)==='')throw ValidationException::withMessages(['reference'=>__('Enter the transaction reference from your payment.')]);
+        // A demo account's simulated reference is stored prefixed, so
+        // it cannot burn (unique provider_id) a reference a real
+        // learner really paid with.
+        if($r->user()->is_demo ?? false)$reference='DEMO-'.$reference;
         // Fast pre-checks before storing any screenshot; the locked
         // transaction below re-checks them so concurrent submissions
         // cannot create two pending payments or reuse one reference.
@@ -59,8 +63,10 @@ class PaymentController extends \App\Http\Controllers\Controller {
                 if($existing)return $existing;
                 if($this->referenceTaken($reference,true))throw ValidationException::withMessages(['reference'=>__('This transaction reference has already been submitted.')]);
                 // Demo (practice) submissions are not live payments;
-                // real receiving details mean real money, so live.
-                return PremiumPayment::create(['id'=>$id,'user_id'=>$r->user()->id,'gateway'=>'manual','live'=>!config('payments.manual.demo'),'amount_paisa'=>config('payments.amount_paisa'),'access_days'=>$accessDays,'provider_id'=>$reference,'manual_method'=>$data['method'],'manual_sender'=>$data['sender'],'manual_sender_name'=>$data['sender_name'],'manual_screenshot_path'=>$screenshotPath,'manual_note'=>$data['note']??null]);
+                // real receiving details mean real money, so live —
+                // except a demo account's simulation, which is never
+                // live money even when real details are configured.
+                return PremiumPayment::create(['id'=>$id,'user_id'=>$r->user()->id,'gateway'=>'manual','live'=>!config('payments.manual.demo') && !($r->user()->is_demo ?? false),'amount_paisa'=>config('payments.amount_paisa'),'access_days'=>$accessDays,'provider_id'=>$reference,'manual_method'=>$data['method'],'manual_sender'=>$data['sender'],'manual_sender_name'=>$data['sender_name'],'manual_screenshot_path'=>$screenshotPath,'manual_note'=>$data['note']??null]);
             });
         } catch (\Throwable $e) {
             if($screenshotPath){try{Storage::disk('learning-content')->delete($screenshotPath);}catch(\Throwable $ignored){}}

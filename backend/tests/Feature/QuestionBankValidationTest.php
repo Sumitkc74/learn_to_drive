@@ -145,6 +145,59 @@ class QuestionBankValidationTest extends TestCase
             ->expectsOutputToContain('Question bank validation FAILED.');
     }
 
+    public function test_validate_flags_fragment_questions(): void
+    {
+        // Extraction tail with no interrogative (the official B204).
+        $this->question(['question' => 'Category B before the test is terminated?']);
+        // Mid-citation opening and option-marker bleed.
+        $this->question(['question' => '2049 B.S., what is meant by "public place"?']);
+        $this->question(['question' => '(B) If the marked line is touched (C) Both']);
+        // Complete questions are not fragments: yes/no opening,
+        // fill-in colon, and a short complete question.
+        $this->question(['question' => 'Is a helmet required for a pillion rider?']);
+        $this->question(['question' => 'Road designated for the operation of public vehicles:']);
+        $this->question(['question' => 'What is a wiper?']);
+
+        $exit = \Illuminate\Support\Facades\Artisan::call('questions:validate', ['--json' => true]);
+        $this->assertSame(1, $exit);
+        $report = json_decode(\Illuminate\Support\Facades\Artisan::output(), true);
+        $fragments = array_values(array_filter($report['errors'], fn ($e) => $e['type'] === 'fragment'));
+        $this->assertCount(3, $fragments);
+        $this->assertStringContainsString('Category B before the test is terminated?', $fragments[0]['question']);
+    }
+
+    public function test_validate_repeated_sign_wording_with_different_options_is_not_a_duplicate(): void
+    {
+        Storage::fake('protected-media');
+        Storage::fake('public');
+        // The official pools repeat this wording with different
+        // distractors for the same diagram: distinct questions.
+        $a = $this->question(['question' => 'What does this traffic sign indicate?', 'category' => 'Road Signs',
+            'option1' => 'No entry', 'option2' => 'No parking', 'option3' => 'Parking area', 'option4' => 'Hospital',
+            'correctOption' => 'C']);
+        $this->attachImage($a, 'parking.svg');
+        $b = $this->question(['question' => 'What does this traffic sign indicate?', 'category' => 'Road Signs',
+            'option1' => 'Stop', 'option2' => 'Go straight', 'option3' => 'Parking area', 'option4' => 'Turn left',
+            'correctOption' => 'C']);
+        $this->attachImage($b, 'parking.svg');
+
+        $this->artisan('questions:validate')->assertExitCode(0)
+            ->expectsOutputToContain('Question bank validation passed.');
+    }
+
+    public function test_validate_duplicate_held_as_draft_only_warns(): void
+    {
+        // Exact duplicate resolved by holding the later copy as
+        // Draft: reported as a warning, validation still passes.
+        $this->question(['question' => 'When must you stop at a crossing?']);
+        $this->question(['question' => 'When must you stop at a crossing?', 'status' => 'Draft']);
+
+        $this->artisan('questions:validate', ['--limit' => 0])->assertExitCode(0)
+            ->expectsOutputToContain('[duplicate]')
+            ->expectsOutputToContain('Question bank validation passed.');
+        $this->artisan('questions:validate', ['--strict' => true])->assertExitCode(1);
+    }
+
     public function test_validate_draft_problems_warn_and_only_fail_under_strict(): void
     {
         $this->question([
