@@ -35,17 +35,18 @@
 
     map = L.map(container, {scrollWheelZoom: false}).setView([28.3949, 84.1240], 7);
     const fallback = status.textContent;
-    // OpenStreetMap tiles. CARTO basemaps were tried first, but its
-    // tiles now return HTTP 200 with an "API KEY REQUIRED" image
-    // instead of map tiles, so tileerror never fires and the
-    // fallback below never triggers — do not switch back to CARTO.
+    // Map tiles: OpenStreetMap Germany server first, Esri World
+    // Street Map as fallback. Do not use CARTO basemaps (returns
+    // HTTP 200 with an "API KEY REQUIRED" image, so tileerror never
+    // fires) or the main OSM tile host (returns a 403 blocked image
+    // in the browser) — both look like successful tiles to Leaflet.
     // If a run of tiles fails (blocked network, provider error),
-    // fall back once to the OpenStreetMap Germany tile server; if
-    // those fail too, hide the broken map and keep the school list
-    // usable.
+    // fall back once to Esri; if those fail too, hide the broken
+    // map and keep the school list usable.
     let tileErrors = 0;
     let fellBack = false;
     const osmAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+    const esriAttribution = 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012';
     const addTiles = (url, attribution) => L.tileLayer(url, {
         maxZoom: 19,
         subdomains: 'abcd',
@@ -60,12 +61,12 @@
             fellBack = true;
             tileErrors = 0;
             map.removeLayer(tiles);
-            tiles = addTiles('https://tile.openstreetmap.de/{z}/{x}/{y}.png', osmAttribution);
+            tiles = addTiles('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', esriAttribution);
             return;
         }
         mapFailed();
     }).addTo(map);
-    let tiles = addTiles('https://tile.openstreetmap.org/{z}/{x}/{y}.png', osmAttribution);
+    let tiles = addTiles('https://tile.openstreetmap.de/{z}/{x}/{y}.png', osmAttribution);
 
     const points = [];
     directory.querySelectorAll('[data-school-marker][data-lat][data-lng]').forEach(card => {

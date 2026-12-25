@@ -259,17 +259,20 @@ public function test_school_dialog_carousel_starts_with_main_photo_and_has_dots(
         $this->assertStringContainsString('The map could not load. You can still use the school list below.', $content);
         $this->assertLessThan(strpos($content, 'school-layout'), strpos($content, 'school-map-alert'));
 
-        // OpenStreetMap tiles are primary, with the OSM Germany tile
-        // server as the tileerror fallback. CARTO must not come back:
-        // its tiles return HTTP 200 with an "API KEY REQUIRED" image,
-        // so tileerror never fires and no fallback can trigger.
+        // OSM Germany tiles are primary, Esri World Street Map is the
+        // tileerror fallback. CARTO must not come back (HTTP 200 with
+        // an "API KEY REQUIRED" image, so tileerror never fires), and
+        // tile.openstreetmap.org must not either (403 blocked image
+        // in the browser).
         $mapJs = file_get_contents(public_path('js/school-map.js'));
         $this->assertStringNotContainsString('cartocdn.com', $mapJs);
         $this->assertStringNotContainsString('api_key', $mapJs);
+        $this->assertStringNotContainsString('tile.openstreetmap.org', $mapJs);
         $this->assertStringContainsString("'tileerror'", $mapJs);
-        $this->assertStringContainsString('https://tile.openstreetmap.org/{z}/{x}/{y}.png', $mapJs);
         $this->assertStringContainsString('https://tile.openstreetmap.de/{z}/{x}/{y}.png', $mapJs);
+        $this->assertStringContainsString('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', $mapJs);
         $this->assertStringContainsString('openstreetmap.org/copyright', $mapJs);
+        $this->assertStringContainsString('Tiles &copy; Esri', $mapJs);
         $this->assertStringContainsString('school-map-alert', $mapJs);
         $this->assertStringContainsString('alert.hidden = false', $mapJs);
 
