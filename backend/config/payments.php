@@ -21,6 +21,9 @@ return [
     // and premium_until is set 100 years out — there is no separate
     // lifetime column, and hasPremium() already only checks isFuture().
     'lifetime'=>(bool)env('PREMIUM_LIFETIME',false),
+    // Accounts whose payments never count as revenue (owner's own
+    // account is a plain User, so role checks miss it). Comma-separated.
+    'revenue_excluded_emails'=>array_values(array_filter(array_map(fn($e)=>strtolower(trim($e)), explode(',', (string)env('REVENUE_EXCLUDED_EMAILS','sumitkc74@gmail.com'))))),
     'pending_manual_expiry_days'=>(int)env('PREMIUM_PENDING_MANUAL_EXPIRY_DAYS',7),
     'pending_gateway_expiry_hours'=>(int)env('PREMIUM_PENDING_GATEWAY_EXPIRY_HOURS',24),
     'khalti_key'=>env('KHALTI_SECRET_KEY'),

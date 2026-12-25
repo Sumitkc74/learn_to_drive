@@ -122,8 +122,10 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     }
 
     /**
-     * Accounts whose payments may count as real revenue: not demo
-     * accounts, and not test accounts either. Test accounts are
+     * Accounts whose payments may count as real revenue: not demo,
+     * test, admin or owner (seed admin) accounts. The platform
+     * owner's own Premium payment is not revenue either. Test
+     * accounts are
      * recognised by test/demo/example markers in the email or name
      * (e.g. test@…, demo-…@…, …@example.com, "Test User"), because
      * manual test payments are recorded live and would otherwise
@@ -135,12 +137,15 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
 
         return $query
             ->where(fn ($q) => $q->where($table.'.is_demo', false)->orWhereNull($table.'.is_demo'))
+            ->where(fn ($q) => $q->whereRaw("COALESCE(LOWER({$table}.role), '') != ?", ['admin'])
+                ->where(fn ($s) => $s->where($table.'.is_seed_admin', false)->orWhereNull($table.'.is_seed_admin')))
             ->whereRaw("COALESCE(LOWER({$table}.email), '') NOT LIKE ?", ['%test%'])
             ->whereRaw("COALESCE(LOWER({$table}.email), '') NOT LIKE ?", ['%demo%'])
             ->whereRaw("COALESCE(LOWER({$table}.email), '') NOT LIKE ?", ['%@example.%'])
             ->whereRaw("COALESCE(LOWER({$table}.name), '') NOT LIKE ?", ['%test%'])
             ->whereRaw("COALESCE(LOWER({$table}.name), '') NOT LIKE ?", ['%demo%'])
-            ->whereRaw("COALESCE(LOWER({$table}.name), '') NOT LIKE ?", ['%example%']);
+            ->whereRaw("COALESCE(LOWER({$table}.name), '') NOT LIKE ?", ['%example%'])
+            ->where(fn ($q) => $q->whereRaw("COALESCE(LOWER({$table}.email), '') NOT IN (".implode(',', array_fill(0, max(1, count((array) config('payments.revenue_excluded_emails', []))), '?')).")", (array) config('payments.revenue_excluded_emails', []) ?: ['']));
     }
 
     /** Active non-admin users who currently have Premium access (same rule as hasPremium, minus Admin). */

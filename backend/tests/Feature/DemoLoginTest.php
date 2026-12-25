@@ -88,6 +88,11 @@ class DemoLoginTest extends TestCase {
             User::factory()->create(['name' => 'Deepak KC', 'email' => 'demo-deepak@learntodrive.invalid']),
             User::factory()->create(['name' => 'Test Learner', 'email' => 'learner.two@gmail.com']),
             User::factory()->create(['name' => 'Elina Gurung', 'email' => 'elina.gurung@gmail.com', 'is_demo' => true]),
+            // Admin and owner (seed admin) accounts: their own payments are not revenue.
+            User::factory()->create(['name' => 'Farhan Ali', 'email' => 'farhan.ali@gmail.com', 'role' => 'Admin']),
+            User::factory()->create(['name' => 'Gita KC', 'email' => 'gita.kc@gmail.com', 'role' => 'PremiumUser', 'is_seed_admin' => true]),
+            // Owner account: plain User role, excluded by config email (case-insensitive).
+            User::factory()->create(['name' => 'Sumit KC', 'email' => 'SumitKC74@Gmail.com', 'role' => 'User']),
         ];
         foreach ($excluded as $user) {
             foreach (['manual', 'esewa', 'khalti'] as $gateway) {
@@ -106,7 +111,7 @@ class DemoLoginTest extends TestCase {
             $payment = new SchoolLessonPayment;
             $payment->forceFill(['id' => (string) Str::uuid(), 'lesson_booking_id' => $booking->id, 'amount_paisa' => $amount, 'commission_paisa' => intdiv($amount, 10), 'school_payout_paisa' => $amount - intdiv($amount, 10), 'gateway' => 'manual', 'live' => true, 'status' => 'Paid', 'paid_at' => now()])->save();
         };
-        foreach ([$excluded[0], $excluded[4]] as $user) {
+        foreach ([$excluded[0], $excluded[4], $excluded[5], $excluded[6], $excluded[7]] as $user) {
             $book($user, 100000, false);
             $book($user, 150000, true);
             \Illuminate\Support\Facades\DB::table('school_enrollment_fee_ledger')->insert(['driving_school_id' => $school->id, 'user_id' => $user->id, 'amount_paisa' => 20000, 'source' => 'discovery', 'created_at' => now(), 'updated_at' => now()]);
@@ -114,7 +119,7 @@ class DemoLoginTest extends TestCase {
         $book($real, 100000, false);
         \Illuminate\Support\Facades\DB::table('school_enrollment_fee_ledger')->insert(['driving_school_id' => $school->id, 'user_id' => $real->id, 'amount_paisa' => 20000, 'source' => 'discovery', 'created_at' => now(), 'updated_at' => now()]);
         $this->actingAs($admin)->get(route('adminDashboard'))->assertOk()
-            ->assertSee('Demo and test accounts and simulated/practice payments are not counted as revenue.')
+            ->assertSee('Demo, test and admin/owner accounts and simulated/practice payments are not counted as revenue.')
             // Only the real account counts: Premium manual 500 +
             // commission 100 + enrollment 200 = Rs 800 total; live
             // test/demo payments are not moved into simulated either.
