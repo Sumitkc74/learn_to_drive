@@ -6,6 +6,8 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: backend
@@ -17,7 +19,9 @@ jobs:
           extensions: mbstring, xml, curl, zip, gd, intl, pdo_sqlite, pcov
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
-      - run: php -d memory_limit=512M vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml --log-junit=junit.xml | tee coverage.txt
+      - run: |
+          set -o pipefail
+          php -d memory_limit=512M vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml --log-junit=junit.xml | tee coverage.txt
       - name: Test and coverage summary
         if: always()
         run: |
@@ -56,4 +60,93 @@ jobs:
         with:
           name: test-results
           path: backend/junit.xml
+          if-no-files-found: ignore
+      - name: Commit test metrics
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master'
+        working-directory: .
+        run: |
+          mkdir -p .github
+          python3 - <<'PY'
+          import json, os
+          import xml.etree.ElementTree as ET
+          metrics = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0, "passed": 0}
+          try:
+              root = ET.parse("backend/junit.xml").getroot()
+              suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
+              top = suites[0] if suites else root
+              for key in ("tests", "failures", "errors", "skipped"):
+                  metrics[key] = int(top.get(key, 0))
+              metrics["passed"] = metrics["tests"] - metrics["failures"] - metrics["errors"] - metrics["skipped"]
+              metrics["time_seconds"] = float(top.get("time", 0))
+          except Exception as e:
+              metrics["error"] = str(e)
+          metrics["sha"] = os.environ.get("GITHUB_SHA", "")
+          metrics["run_id"] = os.environ.get("GITHUB_RUN_ID", "")
+          with open(".github/test-metrics.json", "w") as f:
+              json.dump(metrics, f, indent=2)
+              f.write("\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/test-metrics.json
+          if git diff --cached --quiet; then
+            echo "No test metrics changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: update test metrics [skip ci]"
+          git push
+  backend-postgres:
+    name: Backend tests (PostgreSQL)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: learn_to_drive_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_DATABASE: learn_to_drive_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, curl, zip, gd, intl, pdo_pgsql, pgsql
+      - run: composer install --no-interaction --prefer-dist
+      - run: |
+          cp .env.example .env
+          sed -i "s/^DB_CONNECTION=.*/DB_CONNECTION=pgsql/" .env
+          sed -i "s/^DB_HOST=.*/DB_HOST=127.0.0.1/" .env
+          sed -i "s/^DB_PORT=.*/DB_PORT=5432/" .env
+          sed -i "s/^DB_DATABASE=.*/DB_DATABASE=learn_to_drive_test/" .env
+          sed -i "s/^DB_USERNAME=.*/DB_USERNAME=postgres/" .env
+          sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=postgres/" .env
+          php artisan key:generate
+      - run: php artisan migrate --force
+      - run: |
+          set -o pipefail
+          php -d memory_limit=512M vendor/bin/phpunit --log-junit=junit-postgres.xml 2>&1 | tee test-output-postgres.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-postgres
+          path: backend/junit-postgres.xml
           if-no-files-found: ignore
