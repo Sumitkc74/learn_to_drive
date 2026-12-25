@@ -209,41 +209,36 @@ class DemoIsolationTest extends TestCase
         $this->assertSame('live', LessonBooking::where('learner_id', $real->id)->sole()->booking_mode);
     }
 
-    public function test_demo_student_payment_simulation_is_never_live_and_does_not_block_real_reference(): void
+    public function test_demo_student_cannot_start_premium_payment(): void
     {
-        // Real receiving details configured (manual.demo off): a real
-        // submission would be a live payment, a demo one must not be.
-        config(['payments.enabled' => false, 'payments.live' => true, 'payments.amount_paisa' => 50000,
+        config(['payments.enabled' => true, 'payments.live' => true, 'payments.amount_paisa' => 50000,
             'payments.days' => 0, 'payments.lifetime' => true, 'payments.manual.enabled' => true,
-            'payments.manual.demo' => false, 'payments.manual.esewa_id' => 'ESEWA-OWNER-1']);
+            'payments.manual.demo' => false, 'payments.manual.esewa_id' => 'ESEWA-OWNER-1',
+            'payments.khalti_secret' => 'khalti-secret', 'payments.khalti_public' => 'khalti-public']);
         $demo = $this->demoStudent();
 
+        // Manual submission and gateway checkout are both refused in
+        // plain English; no payment row is created either way.
         $this->post(route('learn.payments.manual'), [
             'method' => 'esewa', 'sender_name' => 'Demo Student', 'sender' => '9800000001', 'reference' => 'TXN-SHARED-1',
-        ])->assertRedirect();
-        $payment = PremiumPayment::where('user_id', $demo->id)->sole();
-        $this->assertFalse((bool) $payment->live);
-        $this->assertSame('Pending', $payment->status);
-        $this->assertSame('DEMO-TXN-SHARED-1', $payment->provider_id);
+        ])->assertRedirect(route('learn.premium'))->assertSessionHas('error', 'Demo accounts already have Premium, so payments are turned off for them. Create a real account to pay.');
+        $this->post(route('learn.payments.checkout'), ['gateway' => 'khalti'])
+            ->assertRedirect(route('learn.premium'))->assertSessionHas('error');
+        $this->assertSame(0, PremiumPayment::where('user_id', $demo->id)->count());
 
-        // It can never become revenue: with real details configured,
-        // approving a non-live manual payment is refused, so it
-        // stays Pending and dashboard revenue stays at zero.
-        $admin = User::factory()->create(['role' => 'Admin', 'is_active' => true]);
-        $this->actingAs($admin)->post(route('admin.payments.manual-approve', $payment))
-            ->assertRedirect()->assertSessionHas('error');
-        $this->assertSame('Pending', $payment->fresh()->status);
-        $this->actingAs($admin)->get(route('adminDashboard'))->assertOk()
-            ->assertViewHas('revenue', fn ($r) => $r['total_paisa'] === 0 && $r['premium_manual_paisa'] === 0);
+        // API checkout (mobile) refuses too.
+        $token = $demo->createToken('demo')->plainTextToken;
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/payment', ['gateway' => 'khalti'])
+            ->assertForbidden()->assertJsonPath('message', 'Demo accounts already have Premium, so payments are turned off for them. Create a real account to pay.');
+        $this->assertSame(0, PremiumPayment::where('user_id', $demo->id)->count());
 
-        // The demo submission must not burn the transaction reference
-        // for a real learner who really paid with it.
+        // A real learner can still submit the same reference.
         $real = User::factory()->create(['is_active' => true, 'name' => 'Chitra Rai', 'email' => 'chitra.rai@gmail.com']);
         $this->actingAs($real)->post(route('learn.payments.manual'), [
             'method' => 'esewa', 'sender_name' => 'Chitra Rai', 'sender' => '9800000002', 'reference' => 'TXN-SHARED-1',
         ])->assertRedirect()->assertSessionHasNoErrors();
-        $realPayment = PremiumPayment::where('user_id', $real->id)->sole();
-        $this->assertTrue((bool) $realPayment->live);
+        $this->assertTrue((bool) PremiumPayment::where('user_id', $real->id)->sole()->live);
     }
 
     public function test_demo_student_cannot_touch_real_learner_records_or_admin_areas(): void

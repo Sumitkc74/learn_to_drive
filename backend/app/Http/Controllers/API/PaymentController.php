@@ -18,6 +18,9 @@ class PaymentController extends Controller
     // POST learner/payments/{id}/verify, exactly as the web return does.
     public function payment(Request $request, PremiumGateway $gateway): JsonResponse
     {
+        if ($request->user()->is_demo ?? false) {
+            return response()->json(['message' => __('Demo accounts already have Premium, so payments are turned off for them. Create a real account to pay.')], 403);
+        }
         $data = $request->validate(['gateway' => 'required|in:khalti,esewa']);
         abort_unless($gateway->ready($data['gateway']), 503, __('This payment option is not configured.'));
         app(\App\Services\PaymentExpiry::class)->expireStalePremium($request->user()->id, 'gateway');

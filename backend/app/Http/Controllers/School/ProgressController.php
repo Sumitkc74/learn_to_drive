@@ -75,13 +75,13 @@ class ProgressController extends StudentRecordController {
         // recorded fee dated by membership creation. The snapshot is
         // labelled as such and ignores the selected period.
         $ledgerFees=\Illuminate\Support\Facades\Schema::hasTable('school_enrollment_fee_ledger')
-            ? DB::table('school_enrollment_fee_ledger')->where('driving_school_id',$school)->whereBetween('created_at',[$start,$end])->sum('amount_paisa') : 0;
-        $legacyFees=DB::table('school_memberships')->where('driving_school_id',$school)->where('role','Student')
+            ? DB::table('school_enrollment_fee_ledger')->where('driving_school_id',$school)->whereIn('user_id',\App\Models\User::notDemo()->select('users.id'))->whereBetween('created_at',[$start,$end])->sum('amount_paisa') : 0;
+        $legacyFees=DB::table('school_memberships')->where('driving_school_id',$school)->where('role','Student')->whereIn('user_id',\App\Models\User::notDemo()->select('users.id'))
             ->whereIn('enrollment_source',['discovery','role-change'])->whereBetween('created_at',[$start,$end])
             ->when(\Illuminate\Support\Facades\Schema::hasTable('school_enrollment_fee_ledger'),
                 fn($q)=>$q->whereNotExists(fn($x)=>$x->selectRaw('1')->from('school_enrollment_fee_ledger as led')->whereColumn('led.school_membership_id','school_memberships.id')))
             ->sum('enrollment_fee_paisa');
-        $feesSnapshot=DB::table('school_memberships')->where('driving_school_id',$school)->where('role','Student')
+        $feesSnapshot=DB::table('school_memberships')->where('driving_school_id',$school)->where('role','Student')->whereIn('user_id',\App\Models\User::notDemo()->select('users.id'))
             ->whereIn('enrollment_source',['discovery','role-change'])
             ->where(fn($q)=>$q->where('enrollment_status','Active')->orWhereNull('enrollment_status'))
             ->sum('enrollment_fee_paisa');
