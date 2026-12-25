@@ -31,7 +31,7 @@
     toggle.addEventListener('click', () => setOpen(!isOpen()));
     overlay.addEventListener('click', () => setOpen(false));
     nav.addEventListener('click', event => {
-        if (event.target.closest('a')) setOpen(false);
+        if (event.target.closest?.('a')) setOpen(false);
     });
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && isOpen()) {

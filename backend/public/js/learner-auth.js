@@ -1,5 +1,5 @@
 document.addEventListener('click', (event) => {
-    const opener = event.target.closest('[data-auth-open]');
+    const opener = event.target.closest?.('[data-auth-open]');
     if (opener) {
         const dialog = document.getElementById('auth-' + opener.dataset.authOpen);
         if (!dialog || typeof dialog.showModal !== 'function') return;
@@ -8,8 +8,8 @@ document.addEventListener('click', (event) => {
         syncPremiumFlag(dialog, opener);
         dialog.showModal();
     }
-    const close = event.target.closest('[data-auth-close]');
-    if (close) close.closest('dialog').close();
+    const close = event.target.closest?.('[data-auth-close]');
+    if (close) close.closest('dialog')?.close();
 });
 
 // Carry a `premium` query param from the clicked link into the dialog's

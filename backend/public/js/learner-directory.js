@@ -1,10 +1,10 @@
 (() => {
     document.addEventListener('click', async event => {
-        const opener = event.target.closest('[data-open-dialog]');
-        const closer = event.target.closest('[data-close-dialog]');
-        const share = event.target.closest('[data-share-url]');
+        const opener = event.target.closest?.('[data-open-dialog]');
+        const closer = event.target.closest?.('[data-close-dialog]');
+        const share = event.target.closest?.('[data-share-url]');
         if (opener) document.getElementById(opener.dataset.openDialog)?.showModal();
-        if (closer) closer.closest('dialog').close();
+        if (closer) closer.closest('dialog')?.close();
         if (!share) return;
 
         const url = share.dataset.shareUrl;
@@ -14,7 +14,7 @@
                 return;
             }
             await navigator.clipboard.writeText(url);
-            share.closest('.school-profile, .notice-reading').querySelector('[role=status]').textContent = share.dataset.copied;
+            const statusEl = share.closest('.school-profile, .notice-reading')?.querySelector('[role=status]'); if (statusEl) statusEl.textContent = share.dataset.copied;
         } catch (error) {
             if (error.name !== 'AbortError') window.prompt(share.getAttribute('aria-label') || share.textContent.trim(), url);
         }

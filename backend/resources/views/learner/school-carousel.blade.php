@@ -19,7 +19,7 @@
                 @if($slide['video'])
                 <video src="{{ $slide['url'] }}" controls preload="none"></video>
                 @else
-                <img src="{{ $slide['url'] }}" alt="" width="1024" height="768" @if(($eagerCarousel ?? false) && $loop->first) loading="eager" fetchpriority="high" @else loading="lazy" @endif>
+                <img src="{{ $slide['url'] }}" alt="" width="1024" height="768" decoding="async" @if(($eagerCarousel ?? false) && $loop->first) loading="eager" fetchpriority="high" @else loading="lazy" @endif>
                 @endif
             </div>
             @empty

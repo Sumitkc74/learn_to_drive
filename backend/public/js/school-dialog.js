@@ -20,7 +20,7 @@
     };
 
     document.addEventListener('click', (event) => {
-        const opener = event.target.closest('[data-open-school-dialog]');
+        const opener = event.target.closest?.('[data-open-school-dialog]');
         if (opener) {
             event.preventDefault();
             openDialog(document.getElementById(opener.dataset.openSchoolDialog), opener);
@@ -28,15 +28,15 @@
         }
         // Section chips (Lessons / Contact) must scroll inside the
         // dialog, not navigate the page behind it.
-        const chip = event.target.closest('.school-dialog a[href^="#school-"]');
+        const chip = event.target.closest?.('.school-dialog a[href^="#school-"]');
         if (chip) {
             event.preventDefault();
             document.getElementById(chip.getAttribute('href').slice(1))?.scrollIntoView({behavior: 'smooth', block: 'start'});
             return;
         }
-        const close = event.target.closest('[data-school-close]');
+        const close = event.target.closest?.('[data-school-close]');
         if (close) {
-            close.closest('dialog').close();
+            close.closest('dialog')?.close();
             return;
         }
         // Backdrop click: the click target is the dialog element itself.
@@ -77,9 +77,9 @@
         carouselGo(carousel, Number(carousel.dataset.carouselIndex || 0) + delta);
 
     document.addEventListener('click', (event) => {
-        const prev = event.target.closest('[data-carousel-prev]');
-        const next = event.target.closest('[data-carousel-next]');
-        const dot = event.target.closest('[data-carousel-dot]');
+        const prev = event.target.closest?.('[data-carousel-prev]');
+        const next = event.target.closest?.('[data-carousel-next]');
+        const dot = event.target.closest?.('[data-carousel-dot]');
         const control = prev || next || dot;
         if (!control) return;
         const carousel = control.closest('[data-school-carousel]');
@@ -102,7 +102,7 @@
     let swipeCarousel = null;
     document.addEventListener('pointerdown', (event) => {
         const viewport = event.target.closest?.('.school-carousel-viewport');
-        if (!viewport || event.target.closest('button, video')) return;
+        if (!viewport || event.target.closest?.('button, video')) return;
         swipeCarousel = viewport.closest('[data-school-carousel]');
         swipeStartX = event.clientX;
     });

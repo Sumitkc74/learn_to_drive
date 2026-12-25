@@ -15,6 +15,7 @@
         toggle.setAttribute('aria-expanded', String(visible));
         if (visible && map) map.invalidateSize();
     };
+    if (!panel || !status || !toggle) return;
     toggle.hidden = false;
     toggle.addEventListener('click', () => showMap(panel.hidden));
     showMap(Boolean(window.L) && !window.matchMedia('(max-width: 700px)').matches);
@@ -56,7 +57,7 @@
     directory.querySelectorAll('[data-school-marker][data-lat][data-lng]').forEach(card => {
         const point = [Number(card.dataset.lat), Number(card.dataset.lng)];
         if (!point.every(Number.isFinite) || Math.abs(point[0]) > 90 || Math.abs(point[1]) > 180) return;
-        const name = card.querySelector('[data-school-name]').textContent;
+        const name = card.querySelector('[data-school-name]')?.textContent || '';
         const icon = L.divIcon({className: 'school-marker', html: '<span></span>', iconSize: [28, 28]});
         L.marker(point, {title: name, alt: name, icon}).addTo(map)
             .on('click', () => window.openSchoolDialog?.(card.dataset.schoolId));
