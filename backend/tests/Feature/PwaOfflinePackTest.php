@@ -101,4 +101,25 @@ class PwaOfflinePackTest extends TestCase
         $this->assertStringNotContainsString('Distinctive Pack Learner', $body);
         $this->assertStringNotContainsString('distinctive-pack-learner@example.test', $body);
     }
+
+    public function test_offline_pack_and_public_question_api_exclude_imageless_image_questions(): void
+    {
+        $base = ['option1' => 'Stop', 'option2' => 'Go', 'option3' => 'Wait', 'option4' => 'Turn',
+            'correctOption' => 'A', 'category' => 'Road Signs', 'difficulty' => 'Easy', 'status' => 'Published'];
+        Question::create($base + ['question' => 'What does a red light mean?']);
+        // Published but its diagram was never attached: unanswerable
+        // anywhere, so neither the pack nor the public API may serve it.
+        Question::create($base + ['question' => 'What does this traffic sign indicate?']);
+
+        $pack = $this->get(route('learn.offline-pack.json'))->assertOk()->json();
+        $this->assertSame(['What does a red light mean?'], array_column($pack['questions'], 'question'));
+        $this->assertSame(1, $pack['counts']['questions']);
+
+        $apiPack = $this->getJson('/api/learner/offline-pack')->assertOk()->json('data');
+        $this->assertSame(['What does a red light mean?'], array_column($apiPack['questions'], 'question'));
+
+        $api = $this->getJson('/api/question')->assertOk();
+        $this->assertSame(['What does a red light mean?'], array_column($api->json('data.questions'), 'question'));
+        $this->assertSame(1, $api->json('data.pagination.total'));
+    }
 }

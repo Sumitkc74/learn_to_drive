@@ -112,12 +112,12 @@ JS
     private function meta(): array
     {
         $counts = [
-            'questions' => Question::where('status', 'Published')->count(),
+            'questions' => Question::where('status', 'Published')->servableInPractice()->count(),
             'signs' => TrafficSign::count(),
             'notices' => Notice::visibleToLearners()->count(),
         ];
         $latest = collect([
-            Question::where('status', 'Published')->max('updated_at'),
+            Question::where('status', 'Published')->servableInPractice()->max('updated_at'),
             TrafficSign::max('updated_at'),
             Notice::visibleToLearners()->max('updated_at'),
         ])->filter()->max();
@@ -131,7 +131,10 @@ JS
 
     private function pack(): array
     {
-        $questions = Question::where('status', 'Published')
+        // Same guard as practice: an image-dependent question whose
+        // diagram is missing is unanswerable in the pack, so it is
+        // left out until the diagram is attached.
+        $questions = Question::where('status', 'Published')->servableInPractice()
             ->orderBy('licence_category')->orderBy('source_number')->orderBy('id')
             ->get(['question', 'option1', 'option2', 'option3', 'option4', 'correctOption', 'category', 'licence_category', 'explanation'])
             ->map(fn ($q) => [

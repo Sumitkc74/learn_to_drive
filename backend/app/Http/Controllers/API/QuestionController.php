@@ -7,7 +7,10 @@ class QuestionController extends Controller
 {
     public function index(Request $request){
         try {
-            $page = Question::where('status', 'Published')->orderBy('id')
+            // Same guard as practice: never serve an image-dependent
+            // question whose diagram is missing (image_url would be
+            // null and the question unanswerable).
+            $page = Question::where('status', 'Published')->servableInPractice()->orderBy('id')
                 ->paginate(min(100, max(1, (int) $request->query('per_page', 50))));
             $items = $page->getCollection()->map(fn ($q) => $q->only(['id','question','option1','option2','option3','option4','category','difficulty','language','image_url']));
             return response()->json(['status' => true, 'data' => [
