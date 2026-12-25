@@ -30,6 +30,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && a2enmod rewrite headers expires \
     && rm -rf /var/lib/apt/lists/*
 
+# Debian's Apache ships a built-in `Alias /icons/ "/usr/share/apache2/icons/"`
+# (mods-available/alias.conf), which shadows this app's public/icons/
+# PWA icons: /icons/icon-192.png 404s from Apache itself even though
+# the file is in the image, while /css/... (no alias) serves fine.
+# Drop that one alias so the app's icons are served.
+RUN sed -i '\|Alias /icons/|d' /etc/apache2/mods-available/alias.conf \
+    && ! grep -q 'Alias /icons/' /etc/apache2/mods-available/alias.conf
+
 # Postgres backup needs pg_dump at least as new as the database server.
 # The image is Debian trixie (13), which ships the PostgreSQL 17 client,
 # while Aiven runs PostgreSQL 18 — and pg_dump refuses servers newer than

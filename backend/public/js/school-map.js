@@ -35,13 +35,14 @@
 
     map = L.map(container, {scrollWheelZoom: false}).setView([28.3949, 84.1240], 7);
     const fallback = status.textContent;
-    // CARTO basemaps (OSM data) — tile.openstreetmap.org blocks some
-    // browsing environments with 403 tiles. If tiles still fail, hide
-    // the broken map and keep the school list usable.
-    // No API key is required for CARTO basemaps. If its tiles fail
-    // (blocked network, provider error), fall back once to plain
-    // OpenStreetMap tiles; if those fail too, hide the map and keep
-    // the school list usable.
+    // OpenStreetMap tiles. CARTO basemaps were tried first, but its
+    // tiles now return HTTP 200 with an "API KEY REQUIRED" image
+    // instead of map tiles, so tileerror never fires and the
+    // fallback below never triggers — do not switch back to CARTO.
+    // If a run of tiles fails (blocked network, provider error),
+    // fall back once to the OpenStreetMap Germany tile server; if
+    // those fail too, hide the broken map and keep the school list
+    // usable.
     let tileErrors = 0;
     let fellBack = false;
     const osmAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
@@ -59,13 +60,12 @@
             fellBack = true;
             tileErrors = 0;
             map.removeLayer(tiles);
-            tiles = addTiles('https://tile.openstreetmap.org/{z}/{x}/{y}.png', osmAttribution);
+            tiles = addTiles('https://tile.openstreetmap.de/{z}/{x}/{y}.png', osmAttribution);
             return;
         }
         mapFailed();
     }).addTo(map);
-    let tiles = addTiles('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-        osmAttribution + ' &copy; <a href="https://carto.com/attributions">CARTO</a>');
+    let tiles = addTiles('https://tile.openstreetmap.org/{z}/{x}/{y}.png', osmAttribution);
 
     const points = [];
     directory.querySelectorAll('[data-school-marker][data-lat][data-lng]').forEach(card => {

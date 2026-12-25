@@ -48,6 +48,13 @@ class PwaOfflinePackTest extends TestCase
         $this->assertContains(192, $pngSizes);
         $this->assertContains(512, $pngSizes);
         $this->assertContains('maskable', $purposes);
+
+        // Debian Apache's built-in `Alias /icons/` shadows
+        // public/icons/ in production (Apache 404s the PWA icons
+        // even though the files are in the image), so the Dockerfile
+        // must remove that alias.
+        $dockerfile = file_get_contents(base_path('Dockerfile'));
+        $this->assertStringContainsString("sed -i '\\|Alias /icons/|d' /etc/apache2/mods-available/alias.conf", $dockerfile);
     }
 
     public function test_service_worker_exists_and_is_registered_on_learner_pages(): void

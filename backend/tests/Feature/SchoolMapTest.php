@@ -259,14 +259,17 @@ public function test_school_dialog_carousel_starts_with_main_photo_and_has_dots(
         $this->assertStringContainsString('The map could not load. You can still use the school list below.', $content);
         $this->assertLessThan(strpos($content, 'school-layout'), strpos($content, 'school-map-alert'));
 
-        // Correct CARTO basemaps URL (no API key), OSM fallback, and
-        // a tileerror path that surfaces the note and keeps the list.
+        // OpenStreetMap tiles are primary, with the OSM Germany tile
+        // server as the tileerror fallback. CARTO must not come back:
+        // its tiles return HTTP 200 with an "API KEY REQUIRED" image,
+        // so tileerror never fires and no fallback can trigger.
         $mapJs = file_get_contents(public_path('js/school-map.js'));
-        $this->assertStringContainsString('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', $mapJs);
-        $this->assertStringContainsString('carto.com/attributions', $mapJs);
+        $this->assertStringNotContainsString('cartocdn.com', $mapJs);
         $this->assertStringNotContainsString('api_key', $mapJs);
         $this->assertStringContainsString("'tileerror'", $mapJs);
         $this->assertStringContainsString('https://tile.openstreetmap.org/{z}/{x}/{y}.png', $mapJs);
+        $this->assertStringContainsString('https://tile.openstreetmap.de/{z}/{x}/{y}.png', $mapJs);
+        $this->assertStringContainsString('openstreetmap.org/copyright', $mapJs);
         $this->assertStringContainsString('school-map-alert', $mapJs);
         $this->assertStringContainsString('alert.hidden = false', $mapJs);
 
