@@ -7,6 +7,8 @@ use App\Models\Notice;
 use App\Models\Question;
 use App\Models\TrafficSign;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * Downloadable offline learning pack (Sumit, Dec 23 2026).
@@ -22,9 +24,26 @@ use Illuminate\Http\Request;
  * the downloaded file's browser storage and can be exported to a
  * small JSON file and imported on another device — simple manual
  * sync, no account and no server copy.
+ *
+ * Sign diagrams are embedded as base64 data URIs in a deduped
+ * `images` dictionary (questions/signs reference a key), so sign
+ * questions are answerable with no internet. The 99 seeded sign
+ * SVGs total ~406 KB, so the whole dictionary is ~544 KB encoded.
+ * A diagram that cannot be embedded (missing file, unsupported
+ * type, over the size caps) excludes its question when the
+ * question text needs the diagram; otherwise the question stays
+ * without the image.
  */
 class OfflinePackController extends Controller
 {
+    /** Per-diagram cap: seeded sign SVGs are at most ~14 KB. */
+    private const MAX_IMAGE_BYTES = 262144;
+
+    /** Whole-dictionary cap (raw bytes, before base64). */
+    private const MAX_TOTAL_IMAGE_BYTES = 4194304;
+
+    private const IMAGE_MIMES = ['image/svg+xml', 'image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+
     /** Offline page with the current pack version/date/counts. */
     public function page()
     {
@@ -46,7 +65,7 @@ class OfflinePackController extends Controller
     public function html(Request $request)
     {
         $pack = $this->pack();
-        $json = json_encode($pack, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+        $json = json_encode($pack, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
         $title = __('Learn to Drive offline pack');
         $note = __('Downloaded study pack. Works without internet: open this file in any browser.');
         $html = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
@@ -54,7 +73,8 @@ class OfflinePackController extends Controller
             .'<title>'.e($title).'</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;line-height:1.5}'
             .'button{display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer}'
             .'.ok{background:#e6f4ea}.bad{background:#fdecea}.card{border:1px solid #ddd;border-radius:12px;padding:16px;margin:16px 0}'
-            .'.tools button{display:inline-block;width:auto;margin-right:8px}</style></head><body>'
+            .'.tools button{display:inline-block;width:auto;margin-right:8px}'
+            .'.diagram{display:block;max-width:220px;max-height:220px;margin:12px auto}.sign-img{display:block;max-width:160px;max-height:160px;margin:8px 0}</style></head><body>'
             .'<h1>'.e($title).'</h1><p>'.e($note).'</p><p id="meta"></p>'
             .'<p class="tools"><button id="export" type="button">Export progress</button>'
             .'<button id="import" type="button">Import progress</button>'
@@ -74,6 +94,7 @@ function show(){
   if(state.i>=PACK.questions.length){app.innerHTML="<div class=card><h2>Done</h2><p>Score: "+state.score+" / "+PACK.questions.length+"</p></div>";return;}
   const q=PACK.questions[state.i];
   app.innerHTML="<div class=card><p><strong>"+(state.i+1)+" / "+PACK.questions.length+"</strong> "+esc(q.category)+"</p><p>"+esc(q.question)+"</p>"
+    +(q.image&&PACK.images[q.image]?"<img class=diagram src=\""+PACK.images[q.image]+"\" alt=\""+esc(q.image_alt||"Question illustration")+"\">":"")
     +q.options.map((o,n)=>"<button data-n="+n+">"+esc(o)+"</button>").join("")+"<p id=why></p></div>";
   app.querySelectorAll("button").forEach(b=>b.onclick=()=>{
     const n=+b.dataset.n,right="ABCD"[n]===q.correct;
@@ -96,7 +117,7 @@ file.onchange=()=>{const f=file.files[0];if(!f)return;f.text().then(t=>{
     state={i:Math.min(p.i,PACK.questions.length),score:p.score,answered:p.answered||{}};save();show();
   }catch(e){alert("That file is not a Learn to Drive progress file.");}
 });};
-document.getElementById("signs").innerHTML="<h2>Traffic signs</h2>"+PACK.signs.map(s=>"<div class=card><strong>"+esc(s.name)+"</strong>"+(s.nepali_name?" · "+esc(s.nepali_name):"")+"<p>"+esc(s.description)+"</p></div>").join("");
+document.getElementById("signs").innerHTML="<h2>Traffic signs</h2>"+PACK.signs.map(s=>"<div class=card><strong>"+esc(s.name)+"</strong>"+(s.nepali_name?" · "+esc(s.nepali_name):"")+(s.image&&PACK.images[s.image]?"<img class=sign-img src=\""+PACK.images[s.image]+"\" alt=\""+esc(s.name)+"\">":"")+"<p>"+esc(s.description)+"</p></div>").join("");
 document.getElementById("notices").innerHTML="<h2>Notices</h2>"+PACK.notices.map(n=>"<div class=card><strong>"+esc(n.title)+"</strong><p>"+esc(n.description)+"</p></div>").join("");
 show();
 JS
@@ -120,6 +141,11 @@ JS
             Question::where('status', 'Published')->servableInPractice()->max('updated_at'),
             TrafficSign::max('updated_at'),
             Notice::visibleToLearners()->max('updated_at'),
+            // A replaced diagram changes the pack even when the
+            // question row itself is untouched.
+            Media::whereIn('collection_name', ['question-images', 'default'])
+                ->whereIn('model_type', [(new Question)->getMorphClass(), (new TrafficSign)->getMorphClass()])
+                ->max('updated_at'),
         ])->filter()->max();
 
         return $counts + [
@@ -133,20 +159,51 @@ JS
     {
         // Same guard as practice: an image-dependent question whose
         // diagram is missing is unanswerable in the pack, so it is
-        // left out until the diagram is attached.
-        $questions = Question::where('status', 'Published')->servableInPractice()
+        // left out until the diagram is attached. Diagrams that are
+        // attached are embedded (see embedImages), so the question
+        // stays answerable offline.
+        $questionRows = Question::where('status', 'Published')->servableInPractice()
+            ->with(['media' => fn ($m) => $m->where('collection_name', 'question-images')])
             ->orderBy('licence_category')->orderBy('source_number')->orderBy('id')
-            ->get(['question', 'option1', 'option2', 'option3', 'option4', 'correctOption', 'category', 'licence_category', 'explanation'])
-            ->map(fn ($q) => [
+            ->get(['id', 'question', 'option1', 'option2', 'option3', 'option4', 'correctOption', 'category', 'licence_category', 'explanation']);
+        $signRows = TrafficSign::with('media')->orderBy('name')
+            ->get(['id', 'name', 'nepaliSignName', 'description', 'category']);
+
+        $mediaByOwner = [];
+        foreach ($questionRows as $q) {
+            $mediaByOwner['q'.$q->id] = $q->media->first();
+        }
+        foreach ($signRows as $sign) {
+            $mediaByOwner['s'.$sign->id] = $sign->media->first();
+        }
+        [$images, $imageKeyByOwner] = $this->embedImages($mediaByOwner);
+
+        $questions = [];
+        foreach ($questionRows as $q) {
+            $image = $imageKeyByOwner['q'.$q->id] ?? null;
+            if ($image === null && $q->media->isNotEmpty() && $q->requiresImage()) {
+                // Diagram exists but could not be embedded (missing
+                // file, unsupported type or over the caps): the
+                // question is unanswerable offline, so exclude it
+                // rather than ship it without its sign.
+                continue;
+            }
+            $questions[] = [
                 'question' => $q->question,
                 'options' => [$q->option1, $q->option2, $q->option3, $q->option4],
                 'correct' => $q->correctOption,
                 'category' => $q->category,
                 'licence_category' => $q->licence_category,
                 'explanation' => $q->explanation,
-            ])->all();
-        $signs = TrafficSign::orderBy('name')->get(['name', 'nepaliSignName', 'description', 'category'])
-            ->map(fn ($s) => ['name' => $s->name, 'nepali_name' => $s->nepaliSignName, 'description' => $s->description, 'category' => $s->category])->all();
+                'image' => $image,
+                'image_alt' => $image ? $q->imageAltText() : null,
+            ];
+        }
+        $signs = $signRows->map(fn ($sign) => [
+            'name' => $sign->name, 'nepali_name' => $sign->nepaliSignName,
+            'description' => $sign->description, 'category' => $sign->category,
+            'image' => $imageKeyByOwner['s'.$sign->id] ?? null,
+        ])->all();
         $notices = Notice::visibleToLearners()->orderByRaw('COALESCE(publish_at, created_at) DESC')->limit(50)
             ->get(['title', 'description', 'link', 'publish_at', 'created_at'])
             ->map(fn ($n) => [
@@ -167,7 +224,65 @@ JS
             'questions' => $questions,
             'signs' => $signs,
             'notices' => $notices,
+            // Deduped diagram dictionary: key => data URI. Rendered
+            // only through <img src>, so embedded SVG cannot run
+            // script in the pack page.
+            'images' => $images,
         ];
+    }
+
+    /**
+     * Embed each owner's first diagram as a base64 data URI, deduped
+     * twice over: media rows that are copies of the same file (same
+     * name, size and type — the EN/NE sign questions and the sign
+     * library all attach copies of one SVG) are read once, and
+     * identical bytes share one dictionary entry keyed by content
+     * hash. Returns [key => data URI, owner => key|null]; a null key
+     * means no diagram or one that could not be embedded.
+     */
+    private function embedImages(array $mediaByOwner): array
+    {
+        $images = [];
+        $keyByOwner = [];
+        $keyByFile = [];
+        $totalBytes = 0;
+
+        foreach ($mediaByOwner as $owner => $media) {
+            $keyByOwner[$owner] = null;
+            if (! $media instanceof Media
+                || ! in_array($media->mime_type, self::IMAGE_MIMES, true)
+                || (int) $media->size > self::MAX_IMAGE_BYTES) {
+                continue;
+            }
+            $fileKey = $media->disk.'|'.$media->file_name.'|'.$media->size.'|'.$media->mime_type;
+            if (array_key_exists($fileKey, $keyByFile)) {
+                $keyByOwner[$owner] = $keyByFile[$fileKey];
+                continue;
+            }
+            $keyByFile[$fileKey] = null;
+
+            try {
+                $bytes = Storage::disk($media->disk)->get($media->getPathRelativeToRoot());
+            } catch (\Throwable) {
+                continue;
+            }
+            if (! is_string($bytes) || $bytes === '' || strlen($bytes) > self::MAX_IMAGE_BYTES
+                || ($media->mime_type === 'image/svg+xml' && stripos($bytes, '<svg') === false)) {
+                continue;
+            }
+            $key = substr(sha1($bytes), 0, 12);
+            if (! isset($images[$key])) {
+                if ($totalBytes + strlen($bytes) > self::MAX_TOTAL_IMAGE_BYTES) {
+                    continue;
+                }
+                $totalBytes += strlen($bytes);
+                $images[$key] = 'data:'.$media->mime_type.';base64,'.base64_encode($bytes);
+            }
+            $keyByFile[$fileKey] = $key;
+            $keyByOwner[$owner] = $key;
+        }
+
+        return [$images, $keyByOwner];
     }
 
     /** Signed-in offline progress sync: load this user's saved progress. */

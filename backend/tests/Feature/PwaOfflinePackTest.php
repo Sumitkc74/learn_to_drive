@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Question;
+use App\Models\TrafficSign;
+use Illuminate\Support\Facades\Storage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -90,7 +92,7 @@ class PwaOfflinePackTest extends TestCase
         $this->assertSame($guest['version'], $signedIn->json('version'));
         $this->assertMatchesRegularExpression('/^[0-9a-f]{8}$/', $guest['version']);
         $this->assertSame(
-            ['version', 'generated_at', 'counts', 'questions', 'signs', 'notices'],
+            ['version', 'generated_at', 'counts', 'questions', 'signs', 'notices', 'images'],
             array_keys($guest)
         );
         $this->assertSame(count($guest['questions']), $guest['counts']['questions']);
@@ -121,5 +123,65 @@ class PwaOfflinePackTest extends TestCase
         $api = $this->getJson('/api/question')->assertOk();
         $this->assertSame(['What does a red light mean?'], array_column($api->json('data.questions'), 'question'));
         $this->assertSame(1, $api->json('data.pagination.total'));
+    }
+
+    public function test_offline_pack_embeds_sign_diagrams_deduped(): void
+    {
+        Storage::fake('protected-media');
+        Storage::fake('public');
+        $base = ['option1' => 'Stop', 'option2' => 'Go', 'option3' => 'Wait', 'option4' => 'Turn',
+            'correctOption' => 'A', 'category' => 'Road Signs', 'difficulty' => 'Easy', 'status' => 'Published'];
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>';
+
+        // EN + NE copies of the same sign file, plus the sign library
+        // entry: one dictionary entry must serve all three.
+        $en = Question::create($base + ['question' => 'What does this traffic sign indicate?']);
+        $en->addMediaFromString($svg)->usingFileName('Nepal_road_sign_A1.svg')->toMediaCollection('question-images');
+        $ne = Question::create($base + ['question' => 'यो ट्राफिक चिन्हले के जनाउँछ?']);
+        $ne->addMediaFromString($svg)->usingFileName('Nepal_road_sign_A1.svg')->toMediaCollection('question-images');
+        $sign = TrafficSign::create(['name' => 'Stop', 'nepaliSignName' => 'रोक्नुहोस्',
+            'description' => 'Stop.', 'image' => '', 'category' => 'Prohibitory']);
+        $sign->addMediaFromString($svg)->usingFileName('Nepal_road_sign_A1.svg')->toMediaCollection();
+        Question::create($base + ['question' => 'What does a red light mean?']);
+
+        $pack = $this->get(route('learn.offline-pack.json'))->assertOk()->json();
+        $this->assertCount(3, $pack['questions']);
+        $this->assertCount(1, $pack['images'], 'identical diagrams must dedupe to one entry');
+        $key = array_key_first($pack['images']);
+        $this->assertStringStartsWith('data:image/svg+xml;base64,', $pack['images'][$key]);
+        $this->assertSame($svg, base64_decode(substr($pack['images'][$key], strlen('data:image/svg+xml;base64,'))));
+        $byQuestion = array_column($pack['questions'], null, 'question');
+        $this->assertSame($key, $byQuestion['What does this traffic sign indicate?']['image']);
+        $this->assertSame($key, $byQuestion['यो ट्राफिक चिन्हले के जनाउँछ?']['image']);
+        $this->assertNotEmpty($byQuestion['What does this traffic sign indicate?']['image_alt']);
+        $this->assertNull($byQuestion['What does a red light mean?']['image']);
+        $this->assertSame($key, $pack['signs'][0]['image']);
+
+        // The HTML pack renders the embedded diagram in the quiz.
+        $this->get(route('learn.offline-pack'))->assertOk()
+            ->assertSee('PACK.images[q.image]', false)
+            ->assertSee('data:image/svg+xml;base64,', false);
+    }
+
+    public function test_offline_pack_excludes_sign_question_whose_diagram_cannot_embed(): void
+    {
+        Storage::fake('protected-media');
+        $base = ['option1' => 'Stop', 'option2' => 'Go', 'option3' => 'Wait', 'option4' => 'Turn',
+            'correctOption' => 'A', 'category' => 'Road Signs', 'difficulty' => 'Easy', 'status' => 'Published'];
+        Question::create($base + ['question' => 'What does a red light mean?']);
+        // Diagram row exists (so practice would serve it) but the file
+        // is gone from storage: unanswerable offline, exclude it.
+        $broken = Question::create($base + ['question' => 'What does this traffic sign indicate?']);
+        $media = $broken->addMediaFromString('<svg xmlns="http://www.w3.org/2000/svg"></svg>')
+            ->usingFileName('gone.svg')->toMediaCollection('question-images');
+        Storage::disk('protected-media')->delete($media->getPathRelativeToRoot());
+        // Oversized diagram on an image-dependent question: same rule.
+        $huge = Question::create($base + ['question' => 'What does the following sign mean?']);
+        $huge->addMediaFromString('<svg xmlns="http://www.w3.org/2000/svg">'.str_repeat('x', 300000).'</svg>')
+            ->usingFileName('huge.svg')->toMediaCollection('question-images');
+
+        $pack = $this->get(route('learn.offline-pack.json'))->assertOk()->json();
+        $this->assertSame(['What does a red light mean?'], array_column($pack['questions'], 'question'));
+        $this->assertSame([], $pack['images']);
     }
 }
