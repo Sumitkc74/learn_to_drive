@@ -92,4 +92,14 @@ class LighthouseFixesTest extends TestCase
         $js = file_get_contents(public_path('js/school-map.js'));
         $this->assertStringContainsString("classList.toggle('school-map-open', visible)", $js);
     }
+
+    public function test_login_cls_and_target_css(): void
+    {
+        $css = file_get_contents(public_path('css/learner.css'));
+        $this->assertStringContainsString('scrollbar-gutter:stable', $css);
+        $this->assertStringContainsString('input[type=password]{padding-right:2.6rem}', $css);
+        $this->assertStringContainsString('.theme-toggle{width:44px;height:44px}', $css);
+        $this->get('/learn/login')->assertOk()
+            ->assertSee('Sign in to Learn to Drive to continue', false);
+    }
 }
