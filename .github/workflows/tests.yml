@@ -15,15 +15,45 @@ jobs:
         with:
           php-version: '8.3'
           extensions: mbstring, xml, curl, zip, gd, intl, pdo_sqlite, pcov
-          ini-values: max_execution_time=0
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
-      - run: php -d memory_limit=512M vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml | tee coverage.txt
-      - name: Coverage summary
+      - run: php -d memory_limit=512M vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml --log-junit=junit.xml | tee coverage.txt
+      - name: Test and coverage summary
         if: always()
-        run: grep -A2 "Summary:" coverage.txt >> "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          {
+            echo "## Tests"
+            python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          try:
+              root = ET.parse("junit.xml").getroot()
+              suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
+              top = suites[0] if suites else root
+              tests = int(top.get("tests", 0))
+              failures = int(top.get("failures", 0))
+              errors = int(top.get("errors", 0))
+              skipped = int(top.get("skipped", 0))
+              passed = tests - failures - errors - skipped
+              print(f"- Passed: {passed}")
+              print(f"- Failed: {failures}")
+              print(f"- Errors: {errors}")
+              print(f"- Skipped: {skipped}")
+              print(f"- Total: {tests}")
+          except Exception as exc:
+              print(f"- JUnit report unavailable: {exc}")
+          PY
+            echo
+            echo "## Coverage"
+            grep -A2 "Summary:" coverage.txt || true
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: coverage
           path: backend/coverage.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: backend/junit.xml
+          if-no-files-found: ignore
