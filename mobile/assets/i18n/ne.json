@@ -1490,5 +1490,20 @@
   "Accept seat offer": "सिट प्रस्ताव स्वीकार गर्नुहोस्",
   "Reviewing the demo?": "डेमो समीक्षा गर्दै हुनुहुन्छ?",
   "A practice course is kept bookable for reviewers, with simulated payments and no real seat reserved. If the sample data looks used, an administrator can reset it from the admin dashboard.": "समीक्षकहरूका लागि एउटा अभ्यास कोर्स बुक गर्न मिल्ने गरी राखिएको छ, भुक्तानी अनुकरण गरिएको छ र वास्तविक सिट सुरक्षित हुँदैन। नमुना डेटा प्रयोग भइसकेको देखिएमा प्रशासकले एडमिन ड्यासबोर्डबाट रिसेट गर्न सक्छन्।",
-  "See bookable practice courses": "बुक गर्न मिल्ने अभ्यास कोर्सहरू हेर्नुहोस्"
+  "See bookable practice courses": "बुक गर्न मिल्ने अभ्यास कोर्सहरू हेर्नुहोस्",
+  "Online checkout is available after signup.": "साइनअप गरेपछि अनलाइन चेकआउट उपलब्ध छ।",
+  "Try the Premium payment demo after signup. No real money is required.": "साइनअप गरेपछि प्रिमियम भुक्तानी डेमो प्रयास गर्नुहोस्। वास्तविक पैसा आवश्यक छैन।",
+  "After creating your account, you can pay for Premium online.": "खाता बनाएपछि तपाईं प्रिमियमको लागि अनलाइन भुक्तानी गर्न सक्नुहुन्छ।",
+  "After creating your account, you can try the Premium payment demo. No real money is required.": "खाता बनाएपछि तपाईं प्रिमियम भुक्तानी डेमो प्रयास गर्न सक्नुहुन्छ। वास्तविक पैसा आवश्यक छैन।",
+  "Payments: Premium can be paid online through Khalti or eSewa where the Premium page shows checkout; they see the payment details needed to complete that payment. Manual and practice-mode payments collect no card or wallet details here.": "भुक्तानी: प्रिमियम पृष्ठमा चेकआउट देखाइएको ठाउँमा खल्ती वा इसेवाबाट अनलाइन भुक्तानी गर्न सकिन्छ; उनीहरूले त्यो भुक्तानी पूरा गर्न चाहिने विवरण देख्छन्। म्यानुअल र अभ्यास-मोड भुक्तानीमा यहाँ कार्ड वा वालेट विवरण सङ्कलन गरिँदैन।",
+  "Payments: Premium payment is not available right now, so no card or wallet details are collected for it. School practice-mode payments are simulated.": "भुक्तानी: प्रिमियम भुक्तानी अहिले उपलब्ध छैन, त्यसैले त्यसका लागि कार्ड वा वालेट विवरण सङ्कलन गरिँदैन। विद्यालयका अभ्यास-मोड भुक्तानी सिमुलेट गरिएका हुन्।",
+  "Backend line coverage (share of code lines run by the tests).": "ब्याकेन्ड लाइन कभरेज (परीक्षणले चलाएका कोड लाइनहरूको हिस्सा)।",
+  "lines.": "लाइन।",
+  "Test and coverage figures are a dated snapshot from :date, not a live count. CI publishes newer figures when it runs.": "परीक्षण र कभरेजका अङ्क :date को मिति तोकिएको स्न्यापसट हुन्, प्रत्यक्ष गणना होइनन्। CI चल्दा नयाँ अङ्क प्रकाशित हुन्छन्।",
+  "Test and coverage figures published by CI on :date.": "CI ले :date मा प्रकाशित गरेका परीक्षण र कभरेजका अङ्क।",
+  "Question corrections: the full DoTM question-bank review is complete, with 1,116 published questions. The 17 previously malformed questions were repaired from the DoTM bank or replaced, and malformed extractions are now held as Draft instead of publishing.": "प्रश्न सच्याइ: DoTM प्रश्न-बैंकको पूर्ण समीक्षा सकिएको छ, १,११६ प्रकाशित प्रश्नसहित। पहिले बिग्रिएका १७ प्रश्न DoTM बैंकबाट सच्याइए वा प्रतिस्थापन गरिए, र बिग्रिएका निकालिएका प्रश्न अब प्रकाशनको सट्टा ड्राफ्टमा राखिन्छन्।",
+  "Demo isolation: one click creates your own isolated demo account, so reviewers cannot see or affect each other or real users. The demo admin is read-only, demo accounts cannot make real payments, and demo data never counts as real users or revenue.": "डेमो पृथकीकरण: एक क्लिकले तपाईंको आफ्नै छुट्टै डेमो खाता बनाउँछ, त्यसैले समीक्षकहरूले एकअर्कालाई वा वास्तविक प्रयोगकर्तालाई देख्न वा असर गर्न सक्दैनन्। डेमो एडमिन पढ्न मात्र मिल्ने हो, डेमो खाताबाट वास्तविक भुक्तानी गर्न मिल्दैन, र डेमो डेटा कहिल्यै वास्तविक प्रयोगकर्ता वा आम्दानीमा गनिँदैन।",
+  "Plans and payment demo": "योजना र भुक्तानी डेमो",
+  "Plans and manual payment": "योजना र म्यानुअल भुक्तानी",
+  "View Premium plans": "प्रिमियम योजनाहरू हेर्नुहोस्"
 }

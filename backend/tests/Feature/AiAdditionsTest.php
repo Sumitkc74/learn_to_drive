@@ -53,4 +53,18 @@ class AiAdditionsTest extends TestCase {
         $this->assertSame(8,$report['refusals_correct']);
         $this->artisan('chat:evaluate')->assertExitCode(0);
     }
+    public function test_chat_evaluation_real_without_key_fails_and_writes_no_report(): void {
+        config(['pdf-translation.gemini_key'=>null,'filesystems.disks.learning-content.bucket'=>null]);
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->artisan('chat:evaluate',['--real'=>true])->assertExitCode(1);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing('chat-evaluation/report.json');
+    }
+    public function test_chat_evaluation_limit_is_capped_and_covers_refusals(): void {
+        $report=app(ChatEvaluator::class)->run(false,10);
+        $this->assertSame(10,$report['total']);
+        $this->assertSame(40,$report['dataset_total']);
+        $this->assertSame(4,$report['refusals_total']);
+        $this->artisan('chat:evaluate',['--limit'=>41])->assertExitCode(1);
+        $this->artisan('chat:evaluate',['--limit'=>0])->assertExitCode(1);
+    }
 }

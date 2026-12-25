@@ -1,0 +1,140 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Question;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/**
+ * Slice D item 13: a local restore drill. A backup is created from
+ * the test database with the production LocalBackup service, then
+ * restored the way docs/backup-restore.md describes — extract the
+ * archive into a new private scratch directory, open the extracted
+ * database.sqlite as its own database, and prove integrity, row
+ * counts and bundled-file bytes match the source. Nothing here
+ * touches a real deployment: the source is the in-memory test DB
+ * and every disk is faked. The measured drill on a seeded scratch
+ * database is recorded in docs/backup-restore-drill.md.
+ */
+class BackupRestoreDrillTest extends TestCase
+{
+    use DatabaseMigrations;
+
+    public function test_backup_restores_into_scratch_sqlite_with_matching_counts_and_files(): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped('ZIP extension required.');
+        }
+        foreach (['public', 'protected-media', 'learning-content'] as $disk) {
+            Storage::fake($disk);
+        }
+        Storage::disk('public')->put('drill/example.txt', 'drill file bytes');
+        Storage::disk('learning-content')->put('drill/source.pdf', "%PDF-drill\n");
+
+        User::factory()->count(3)->create(['is_active' => true]);
+        foreach (['Red light?', 'Green light?'] as $text) {
+            Question::create(['question' => $text, 'option1' => 'Stop', 'option2' => 'Go',
+                'option3' => 'Wait', 'option4' => 'Turn', 'correctOption' => 'A',
+                'category' => 'Traffic Signals', 'difficulty' => 'Easy', 'status' => 'Published']);
+        }
+        $sourceCounts = [];
+        foreach (['users', 'questions', 'media', 'notices'] as $table) {
+            $sourceCounts[$table] = DB::table($table)->count();
+        }
+
+        $backup = new class extends \App\Services\LocalBackup
+        {
+            private ?string $folder = null;
+
+            public function root(): string
+            {
+                if (! $this->folder) {
+                    $this->folder = storage_path('framework/testing/drill-backup-'.Str::uuid());
+                    mkdir($this->folder, 0700, true);
+                }
+
+                return $this->folder;
+            }
+        };
+
+        $scratch = storage_path('framework/testing/drill-restore-'.Str::uuid());
+        mkdir($scratch, 0700, true);
+        try {
+            $started = microtime(true);
+            $info = $backup->create();
+            $createSeconds = microtime(true) - $started;
+            $this->assertSame('Verified', $info['status']);
+            $this->assertSame('sqlite', $info['driver'] ?? 'sqlite');
+
+            // Restore: extract into the scratch directory only.
+            $restoreStarted = microtime(true);
+            $zip = new \ZipArchive();
+            $this->assertTrue($zip->open($backup->root().'/'.$info['id'].'.zip'));
+            $this->assertTrue($zip->extractTo($scratch));
+            $zip->close();
+            $restoreSeconds = microtime(true) - $restoreStarted;
+
+            // Every manifest hash must match the extracted bytes.
+            $manifest = json_decode(file_get_contents($scratch.'/manifest.json'), true);
+            $this->assertIsArray($manifest);
+            $this->assertArrayHasKey('database.sqlite', $manifest);
+            foreach ($manifest as $file => $hash) {
+                if (! is_string($hash)) {
+                    continue;
+                }
+                $this->assertFileExists($scratch.'/'.$file, "restored file {$file} missing");
+                $this->assertSame($hash, hash_file('sha256', $scratch.'/'.$file),
+                    "restored file {$file} does not match its manifest hash");
+            }
+            $this->assertSame('drill file bytes',
+                file_get_contents($scratch.'/files/public/drill/example.txt'));
+
+            // The extracted database stands on its own: integrity and
+            // foreign keys pass, and row counts match the source.
+            $pdo = new \PDO('sqlite:'.$scratch.'/database.sqlite');
+            $this->assertSame('ok', $pdo->query('PRAGMA integrity_check')->fetchColumn());
+            $this->assertSame([], $pdo->query('PRAGMA foreign_key_check')->fetchAll());
+            foreach ($sourceCounts as $table => $count) {
+                $this->assertSame($count,
+                    (int) $pdo->query("SELECT COUNT(*) FROM \"{$table}\"")->fetchColumn(),
+                    "restored {$table} count differs from source");
+            }
+            $this->assertSame(['Green light?', 'Red light?'],
+                $pdo->query('SELECT question FROM questions ORDER BY question')
+                    ->fetchAll(\PDO::FETCH_COLUMN));
+            $pdo = null;
+
+            // The source database is untouched by create + restore.
+            $this->assertSame($sourceCounts['questions'], DB::table('questions')->count());
+
+            // Generous ceiling: this pins "a drill-sized restore is
+            // seconds, not minutes", it is not a performance gate.
+            // Measured figures live in docs/backup-restore-drill.md.
+            $this->assertLessThan(30, $createSeconds + $restoreSeconds,
+                'backup create + scratch restore took over 30s');
+        } finally {
+            $this->deleteTree($scratch);
+            $this->deleteTree($backup->root());
+        }
+    }
+
+    private function deleteTree(string $dir): void
+    {
+        if (! is_dir($dir)) {
+            return;
+        }
+        foreach (scandir($dir) ?: [] as $entry) {
+            if ($entry === '.' || $entry === '..') {
+                continue;
+            }
+            $path = $dir.'/'.$entry;
+            is_dir($path) ? $this->deleteTree($path) : unlink($path);
+        }
+        rmdir($dir);
+    }
+}

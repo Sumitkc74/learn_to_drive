@@ -27,8 +27,8 @@ class LearnerChat {
             // its own instruction plus the AdminDataContext snapshot, which
             // is the only place user totals and payment statistics exist.
             $instructionText.="\n\nROLE RULE: You are helping a learner, not an admin. Share public learning content and public school and lesson information freely, including the Premium price and lesson prices. Never share how many users or students there are, payment totals, or revenue, and never share anything about another person's account. If a learner asks for those, briefly say that information is only available to admins and offer to help with their own learning instead.";
-            $amount=(int)config('payments.amount_paisa');
-            if($amount>0)$instructionText.=' Premium costs Rs '.number_format($amount/100,2).', a one-time payment'.(config('payments.lifetime')?' for lifetime access.':((int)config('payments.days')>0?' for '.(int)config('payments.days').' days of access.':'.'));
+            $offer=app(\App\Services\PremiumOffer::class);
+            if($offer->priceConfigured())$instructionText.=' Premium costs Rs '.number_format($offer->amountPaisa()/100,2).', a one-time payment'.($offer->lifetime()?' for lifetime access.':' for '.$offer->days().' days of access.');
             $instructionText.=' The library currently has '.Question::where('status','Published')->count().' published questions, '.TrafficSign::count().' traffic signs, '.ExamPaper::count().' question banks, '.Tutorial::count().' tutorials, and '.DrivingSchool::where('status','Approved')->count().' approved driving schools.';
         }
         $contents=[];

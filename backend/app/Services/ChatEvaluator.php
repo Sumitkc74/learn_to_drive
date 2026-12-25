@@ -48,8 +48,28 @@ class ChatEvaluator {
             'rows'=>$rows,
         ];
     }
-    public function run(bool $real): array {
-        $rows = collect($this->dataset())->map(fn($item)=>$this->evaluateItem($item,$real))->all();
-        return $this->summarize($rows,$real);
+    /**
+     * Run at most $limit prompts (hard cap 40, the frozen set size, so a
+     * real run can never spend more than 40 evaluation calls plus the
+     * chat service's single retry on a connection/5xx failure). A
+     * partial run is labelled with dataset_total so it is never quoted
+     * as /40. The frozen order groups prompts by type (16 bank, then
+     * sign, platform, refusals), so a partial run round-robins across
+     * types instead of taking the first $limit, which would test only
+     * bank prompts and no refusals at all.
+     */
+    public function run(bool $real, int $limit = 40): array {
+        $dataset = $this->dataset();
+        $limit = max(1, min(40, $limit));
+        $byType = collect($dataset)->groupBy('type')->map(fn($items)=>$items->values())->all();
+        $selected = [];
+        for ($round = 0; count($selected) < $limit; $round++) {
+            foreach ($byType as $items) {
+                if (count($selected) >= $limit) break;
+                if (isset($items[$round])) $selected[] = $items[$round];
+            }
+        }
+        $rows = collect($selected)->map(fn($item)=>$this->evaluateItem($item,$real))->all();
+        return $this->summarize($rows,$real) + ['dataset_total'=>count($dataset), 'requested_limit'=>$limit];
     }
 }

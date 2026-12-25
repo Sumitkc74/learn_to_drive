@@ -43,7 +43,9 @@ class Handler extends ExceptionHandler
     public function register(): void
     {
         $this->reportable(function (Throwable $e) {
-            //
+            // Structured copy on the `errors` channel for the admin
+            // health page; the default stack logging still happens.
+            app(\App\Services\Monitoring::class)->error($e);
         });
     }
 }

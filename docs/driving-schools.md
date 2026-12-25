@@ -78,6 +78,48 @@ separate invoice ledger and never grants Premium access. The platform's configur
 merchant collects payment; automatic school payouts/commission settlement are
 not implemented. Arrange school settlements outside this application.
 
+## Seeded directory validation (29 schools)
+
+The demo directory is seeded by `DemoScenarioSeeder`: 22 regional
+schools found in public listings (school sites/Facebook pages and
+hamronepal.co guides, checked Dec 23, 2026; the source listing is
+recorded per row as `source_name` with `last_verified_at`
+2026-12-23) plus the 7 original Kathmandu schools (AutomobileHive's
+Kathmandu list for six, Babal.Review for Nepal Driving Center,
+verified Dec 25, 2026, with source URLs). Practice bookings stay
+simulated; instructors and cars are demo staff.
+
+Sanity-check the seed data without booting Laravel:
+
+```powershell
+php scripts/validate-schools.php --strict
+php scripts/validate-schools.php --list
+```
+
+It checks all 29 rows for missing name/address/phone/source, missing,
+zero or swapped coordinates, coordinates outside Nepal's bounding box
+(lat 26.35–30.45, lng 80.05–88.20 — a sanity box, not the border),
+and duplicate names, phones or exact coordinates. Warnings cover
+rounded (area-centre) coordinates, schools under 500 m apart, unusual
+phone shapes, and sources recorded without a URL. `--strict` exits
+non-zero on errors only.
+
+Result on Dec 25, 2026: **29 schools checked (22 regional,
+7 Kathmandu), 0 errors, 30 warnings** — every coordinate is inside
+Nepal, with no duplicate name, phone or exact point and no pair under
+500 m apart. The warnings are provenance/precision gaps, not wrong
+places: all 22 regional sources have no recorded URL (the listing
+name was kept, its URL was not, and none is invented), and 8 regional
+schools carry rounded area-centre coordinates (Mayalu Butwal, MW
+Nepalgunj, Falgunanda Damak, Karnali Surkhet, Buddha Tulsipur, Buda
+Mahakal Banepa, Suzuki Lalitpur, Shree Kanyadevi Tansen). The 7
+Kathmandu coordinates are also area centres by design (4-decimal,
+from the address area), so map pins are neighbourhood-accurate, not
+door-accurate, until an admin verifies exact coordinates. The live
+schools list showed 24 + 5 = 29 schools on Dec 25, 2026, matching the
+seeders; the script checks seed data only, so an admin edit in the
+live database is outside what it can see.
+
 ## Setup and verification
 
 From `backend/` run `php artisan migrate`. This creates the school, lesson,

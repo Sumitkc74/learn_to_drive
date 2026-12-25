@@ -6,6 +6,17 @@ Implemented using [Khalti Web Checkout](https://docs.khalti.com/khalti-epayment/
 
 Payments default to disabled. No real payment has been made or verified during development. Price and duration are deliberately unset until the owner selects them.
 
+Premium messaging follows the actual configuration only
+(`App\Services\PremiumOffer` is the single gate used by the web
+pages, the learner API/catalog, the mobile app and the study-chat
+prompt): a price is shown only when an amount of at least NPR 10
+and an access period (lifetime or days) are configured; online
+checkout is offered only for gateways that are enabled and
+credentialed; manual payment only when enabled, priced and at
+least one receiving method is configured; and the simulated/demo
+payment only inside that same manual gate. When nothing is
+configured, no price, checkout, manual or demo action is shown.
+
 ## Configuration
 
 Set these in `.env`:

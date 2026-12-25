@@ -53,8 +53,38 @@ return [
     'channels' => [
         'stack' => [
             'driver' => 'stack',
+            // Reported exceptions get a structured copy on the
+            // `errors` channel via Exceptions\Handler (not the stack,
+            // which would double-log every exception).
             'channels' => ['single'],
             'ignore_exceptions' => false,
+        ],
+
+        // Structured monitoring channels (JSON lines, one file each).
+        // Written only through App\Services\Monitoring, which drops
+        // credential-shaped context keys before logging.
+        'errors' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/errors.log'),
+            'level' => 'error',
+            'days' => 14,
+            'formatter' => \Monolog\Formatter\JsonFormatter::class,
+        ],
+
+        'jobs' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/jobs.log'),
+            'level' => 'error',
+            'days' => 14,
+            'formatter' => \Monolog\Formatter\JsonFormatter::class,
+        ],
+
+        'external' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/external.log'),
+            'level' => 'error',
+            'days' => 14,
+            'formatter' => \Monolog\Formatter\JsonFormatter::class,
         ],
 
         'single' => [

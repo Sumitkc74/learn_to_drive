@@ -59,6 +59,14 @@ class AppServiceProvider extends ServiceProvider
         // scheme here instead of trusting APP_URL's scheme; other
         // environments keep the scheme from APP_URL.
         \Illuminate\Support\Facades\URL::forceScheme(app()->environment('production') ? 'https' : (parse_url(config('app.url'), PHP_URL_SCHEME) ?: 'https'));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Queue\Events\JobFailed::class, function (\Illuminate\Queue\Events\JobFailed $event) {
+            app(\App\Services\Monitoring::class)->jobFailed(
+                $event->job->resolveName(),
+                $event->connectionName,
+                $event->job->getQueue(),
+                $event->exception,
+            );
+        });
         Queue::looping(function (Looping $event) {
             if ($event->connectionName === 'pdf-extraction') {
                 app(AdminSystemHealth::class)->heartbeat();

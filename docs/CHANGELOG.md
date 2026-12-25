@@ -8,6 +8,16 @@ recorded date are listed. The public version of this page is at
 
 ## December 24, 2026
 
+- Question corrections: the full DoTM question-bank review is
+  complete, with 1,116 published questions. The 17 previously
+  malformed questions were repaired from the DoTM bank or replaced,
+  and malformed extractions are held as Draft instead of publishing.
+- Demo isolation: one click creates an isolated demo account per
+  reviewer (fresh user every click, never shared), so reviewers
+  cannot see or affect each other or real users. The demo admin is
+  read-only, demo accounts cannot make real payments, demo data
+  never counts as real users or revenue, and demo accounts are
+  pruned after 7 days.
 - Lighthouse mobile scores recorded for the schools page
   (99 / 100 / 96 / 100) and the demo page (100 in each category);
   methodology in [quality.md](quality.md).

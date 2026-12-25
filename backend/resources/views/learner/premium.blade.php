@@ -3,32 +3,31 @@
 @section('description', __('See what Learn to Drive Premium includes and choose a plan.'))
 @section('content')
 @php($premium=auth()->check() && auth()->user()->hasPremium())
+@php($offer=app(\App\Services\PremiumOffer::class))
 @guest
 @include('learner.tier-comparison')
-@if(config('payments.enabled') || config('payments.manual.enabled'))<p class="muted">{{ __('Request a manual upgrade after signup. Online checkout is coming soon.') }}</p>@endif
+@if($offer->checkoutAvailable())<p class="muted">{{ __('Online checkout is available after signup.') }}</p>@elseif($offer->manualReal())<p class="muted">{{ __('Request a manual upgrade after signup. Online checkout is coming soon.') }}</p>@elseif($offer->manualDemo())<p class="muted">{{ __('Try the Premium payment demo after signup. No real money is required.') }}</p>@endif
 @else
 <div class="page-heading"><p class="eyebrow">{{ __('LEARN FROM EVERY MISTAKE') }}</p><h1>{{ __('A little extra support.') }}<br>{{ __('A clearer way forward.') }}</h1><p class="lead">{{ __('Premium brings your difficult topics together and gives you a study assistant to help explain them.') }}</p></div>
 @if($premium)<p class="badge">{{ __('Premium access active') }}</p>@endif
 @endguest
 @auth
-@unless(config('payments.enabled'))
 @if($premium)
 <p class="muted">{{ __('You already have Premium.') }}</p>
-@else
+@elseif($offer->priceConfigured())
 <p class="muted">@include('learner.premium-price')
-@if(config('payments.manual.enabled'))
-@auth
-{{ __(config('payments.manual.demo') ? 'You can simulate a payment below.' : 'You can pay manually below.') }}
-@else
-{{ __(config('payments.manual.demo') ? 'You can simulate a payment after creating an account.' : 'You can pay manually after creating an account.') }}
-@endauth
+@if($offer->manualDemo())
+{{ __('You can simulate a payment below.') }}
+@elseif($offer->manualReal())
+{{ __('You can pay manually below.') }}
 @endif
-@if(config('payments.manual.enabled') && !config('payments.manual.demo'))
+@if($offer->manualReal() || ($offer->checkoutAvailable() && config('payments.live')))
 {{ __('If something goes wrong with a payment, contact support and we will look into a refund.') }}
 @endif
 </p>
+@else
+<p class="muted">{{ __('Premium pricing is not available right now. The price and access period will be shown before you pay.') }}</p>
 @endif
-@endunless
 @endauth
 <p class="muted">{{ __('Students enrolled at an approved driving school get Premium while they are enrolled — no separate payment needed.') }}</p>
 @auth

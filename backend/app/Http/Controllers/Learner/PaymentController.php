@@ -23,7 +23,7 @@ class PaymentController extends \App\Http\Controllers\Controller {
     // here; Premium activates when an admin approves it.
     public function manual(Request $r,PremiumGateway $gateway){
         if($refusal=$this->demoRefusal($r))return $refusal;
-        abort_unless(config('payments.manual.enabled') && (int)config('payments.amount_paisa')>=1000,503,__('Manual payment is not available yet.'));
+        abort_unless(app(\App\Services\PremiumOffer::class)->manualAvailable(),503,__('Manual payment is not available yet.'));
         // Block only a lifetime paid holder. Enrolment or timed
         // Premium may still buy (timed access stacks), matching the
         // gateway checkout rule.
@@ -58,6 +58,7 @@ class PaymentController extends \App\Http\Controllers\Controller {
             try {
                 $screenshotPath=$r->file('screenshot')->storeAs('manual-payment-proofs/'.$id, 'proof.'.$r->file('screenshot')->extension(), 'learning-content');
             } catch (\Throwable $e) {
+                app(\App\Services\Monitoring::class)->externalFailure('storage','manual_payment_screenshot',$e);
                 report($e);
                 return redirect()->back()->withInput()->with('error',__('Your screenshot could not be saved. Try again, or submit without it.'));
             }
@@ -101,11 +102,7 @@ class PaymentController extends \App\Http\Controllers\Controller {
     }
     // Only payment methods with receiving details configured are offered.
     public function manualMethods():array {
-        $methods=[];
-        if(config('payments.manual.esewa_id'))$methods[]='esewa';
-        if(config('payments.manual.khalti_id'))$methods[]='khalti';
-        if(config('payments.manual.bank_details'))$methods[]='bank';
-        return $methods;
+        return app(\App\Services\PremiumOffer::class)->manualMethods();
     }
     public function checkout(Request $r,PremiumGateway $gateway){
         if($refusal=$this->demoRefusal($r))return $refusal;
@@ -119,7 +116,7 @@ class PaymentController extends \App\Http\Controllers\Controller {
         try {
             if($p->gateway==='khalti')return redirect()->away($gateway->startKhalti($p));
             return response()->view('learner.checkout',['payment'=>$p]+$gateway->esewaForm($p))->header('Cache-Control','private, no-store');
-        }catch(\Throwable $e){$p->update(['status'=>'Initiation failed']);return redirect()->route('learn.payments.show',$p)->with('error',__('Checkout could not start. No Premium access has been added.'));}
+        }catch(\Throwable $e){app(\App\Services\Monitoring::class)->externalFailure($p->gateway,'premium_checkout',$e);$p->update(['status'=>'Initiation failed']);return redirect()->route('learn.payments.show',$p)->with('error',__('Checkout could not start. No Premium access has been added.'));}
     }
     public function show(Request $r,string $id){return view('learner.payment',['payment'=>PremiumPayment::where('user_id',$r->user()->id)->findOrFail($id)]);}
     public function verify(Request $r,string $id,PremiumGateway $gateway){
@@ -128,7 +125,7 @@ class PaymentController extends \App\Http\Controllers\Controller {
             if($r->expectsJson())return response()->json(['paid'=>$p->status==='Paid','status'=>$p->status]);
             return redirect()->route('learn.payments.show',$p)->with('error',__('Your manual payment is waiting for review.'));
         }
-        try{$paid=$gateway->verify($p);}catch(\Throwable $e){
+        try{$paid=$gateway->verify($p);}catch(\Throwable $e){app(\App\Services\Monitoring::class)->externalFailure($p->gateway,'premium_verify',$e);
             if($r->expectsJson())return response()->json(['paid'=>false,'status'=>$p->status],200);
             return redirect()->route('learn.payments.show',$p)->with('error',__('Payment could not be verified yet. If money was deducted, do not pay again; check the status later or contact support.'));
         }

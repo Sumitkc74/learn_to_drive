@@ -284,6 +284,7 @@ Feature and operational guides are available in [docs/](docs/). Open [learn-to-d
 - [Engineering case study](docs/case-study.md) — real problems hit (map tiles, Apache `/icons`, PostgreSQL camelCase search, revenue exclusion, offline diagrams, WebP variants) and their fixes.
 - [Quality and benchmark methodology](docs/quality.md) — dated, measured coverage, Lighthouse, and response-time numbers with how each was measured.
 - [Changelog](docs/CHANGELOG.md) — major changes with recorded dates; public version at `/learn/changelog`.
+- [Monitoring and admin health](docs/monitoring.md) — structured error/job/external log channels and the `/admin/health` page.
 
 ## Security
 

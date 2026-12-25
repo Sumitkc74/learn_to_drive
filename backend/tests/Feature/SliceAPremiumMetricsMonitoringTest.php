@@ -1,0 +1,268 @@
+<?php
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Services\Monitoring;
+use App\Services\PremiumOffer;
+use App\Services\TestMetrics;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class SliceAPremiumMetricsMonitoringTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function unconfigured(): void
+    {
+        config(['payments.enabled' => false, 'payments.live' => false, 'payments.amount_paisa' => 0,
+            'payments.days' => 0, 'payments.lifetime' => false, 'payments.khalti_key' => null,
+            'payments.esewa_code' => null, 'payments.esewa_secret' => null,
+            'payments.manual.enabled' => true, 'payments.manual.demo' => true,
+            'payments.manual.esewa_id' => '9806800001', 'payments.manual.khalti_id' => '9800000000',
+            'payments.manual.bank_details' => 'Demo Bank — Account 0000000000']);
+    }
+
+    // Item 1: pricing/checkout/manual/demo only when actually configured.
+    public function test_unconfigured_offer_shows_no_price_checkout_manual_or_demo_action(): void
+    {
+        $this->unconfigured();
+        $offer = app(PremiumOffer::class);
+        $this->assertFalse($offer->priceConfigured());
+        $this->assertSame([], $offer->gateways());
+        $this->assertSame([], $offer->manualMethods());
+        $this->assertFalse($offer->manualDemo());
+        $this->assertNull($offer->summary()['amount_paisa']);
+
+        $this->get(route('learn.premium'))->assertOk()
+            ->assertSee('Premium price is not set yet')
+            ->assertSee('Premium — coming soon')
+            ->assertDontSee('Create an account to request Premium')
+            ->assertDontSee('Try the Premium payment demo')
+            ->assertDontSee('Request a manual upgrade after signup')
+            ->assertDontSee('9806800001');
+
+        $user = User::factory()->create(['is_active' => true]);
+        $this->actingAs($user)->get(route('learn.premium'))->assertOk()
+            ->assertSee('Premium pricing is not available right now.')
+            ->assertDontSee('Simulate a payment')
+            ->assertDontSee('Pay manually')
+            ->assertDontSee('Pay with')
+            ->assertDontSee('Online checkout (Khalti / eSewa) is coming soon.')
+            ->assertDontSee('9806800001');
+
+        // The manual endpoint itself refuses, not just the page.
+        $this->actingAs($user)->post(route('learn.payments.manual'),
+            ['method' => 'esewa', 'sender_name' => 'A', 'sender' => '9800000001', 'reference' => 'X1'])
+            ->assertStatus(503);
+    }
+
+    public function test_price_without_period_and_period_without_price_are_not_offers(): void
+    {
+        $this->unconfigured();
+        config(['payments.amount_paisa' => 50000]); // no lifetime, no days
+        $this->assertFalse(app(PremiumOffer::class)->priceConfigured());
+        $this->get(route('learn.premium'))->assertDontSee('Rs 500.00');
+
+        config(['payments.amount_paisa' => 0, 'payments.lifetime' => true]);
+        $this->assertFalse(app(PremiumOffer::class)->priceConfigured());
+        $this->get(route('learn.premium'))->assertDontSee('Lifetime access');
+    }
+
+    public function test_demo_manual_only_when_priced_and_real_manual_and_checkout_are_distinct(): void
+    {
+        $this->unconfigured();
+        config(['payments.amount_paisa' => 50000, 'payments.lifetime' => true]);
+        $offer = app(PremiumOffer::class);
+        $this->assertTrue($offer->manualDemo());
+        $this->assertFalse($offer->manualReal());
+        $this->get(route('learn.premium'))->assertSee('Try the Premium payment demo after signup.');
+
+        config(['payments.manual.demo' => false]);
+        $this->assertTrue(app(PremiumOffer::class)->manualReal());
+        $this->get(route('learn.premium'))
+            ->assertSee('Request a manual upgrade after signup. Online checkout is coming soon.')
+            ->assertDontSee('Try the Premium payment demo');
+
+        // No receiving method configured: no manual action at all.
+        config(['payments.manual.esewa_id' => null, 'payments.manual.khalti_id' => null,
+            'payments.manual.bank_details' => null]);
+        $this->assertFalse(app(PremiumOffer::class)->manualAvailable());
+        $this->get(route('learn.premium'))->assertDontSee('Request a manual upgrade after signup');
+
+        // Gateway ready: checkout messaging replaces manual/coming-soon.
+        config(['payments.enabled' => true, 'payments.khalti_key' => 'test-key']);
+        $this->assertSame(['khalti'], app(PremiumOffer::class)->gateways());
+        $this->get(route('learn.premium'))
+            ->assertSee('Online checkout is available after signup.')
+            ->assertDontSee('Online checkout is coming soon');
+    }
+
+    public function test_catalog_api_premium_summary_is_null_when_unconfigured(): void
+    {
+        $this->unconfigured();
+        $this->getJson('/api/learner/catalog')->assertOk()
+            ->assertJsonPath('data.premium.pricing_configured', false)
+            ->assertJsonPath('data.premium.amount_paisa', null)
+            ->assertJsonPath('data.premium.checkout_gateways', [])
+            ->assertJsonPath('data.premium.manual_available', false);
+
+        config(['payments.amount_paisa' => 50000, 'payments.lifetime' => true]);
+        $this->getJson('/api/learner/catalog')->assertOk()
+            ->assertJsonPath('data.premium.pricing_configured', true)
+            ->assertJsonPath('data.premium.amount_paisa', 50000)
+            ->assertJsonPath('data.premium.manual_demo', true);
+    }
+
+    // Item 14: generated metrics file, labelled dated fallback.
+    public function test_demo_page_publishes_metrics_from_generated_file(): void
+    {
+        $path = storage_path('app/test-metrics-generated.json');
+        file_put_contents($path, json_encode(['generated_at' => '2026-12-24', 'source' => 'CI',
+            'tests' => ['total' => 1300, 'passed' => 1299, 'failed' => 0, 'skipped' => 1],
+            'coverage' => ['line_percent' => 90.5, 'lines_covered' => 9000, 'lines_total' => 9945]]));
+        config(['quality.test_metrics_path' => $path]);
+        try {
+            $metrics = app(TestMetrics::class)->current();
+            $this->assertFalse($metrics['is_fallback']);
+            $this->get(route('learn.demo'))->assertOk()
+                ->assertSee('1,300')->assertSee('90.50%')
+                ->assertSee('Test and coverage figures published by CI on')
+                ->assertDontSee('dated snapshot');
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_demo_page_labels_dated_snapshot_fallback(): void
+    {
+        config(['quality.test_metrics_path' => storage_path('app/no-such-metrics.json')]);
+        $metrics = app(TestMetrics::class)->current();
+        $this->assertTrue($metrics['is_fallback']);
+        $this->get(route('learn.demo'))->assertOk()
+            ->assertSee(number_format($metrics['tests']['total']))
+            ->assertSee('dated snapshot')
+            ->assertSee('not a live count');
+
+        // Invalid generated file also falls back, never invents numbers.
+        $path = storage_path('app/test-metrics-invalid.json');
+        file_put_contents($path, '{"tests":{"total":"many"}}');
+        config(['quality.test_metrics_path' => $path]);
+        try {
+            $this->assertTrue(app(TestMetrics::class)->current()['is_fallback']);
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_metrics_writer_script_parses_junit_and_clover(): void
+    {
+        $dir = storage_path('app/test-metrics-script');
+        @mkdir($dir, 0777, true);
+        file_put_contents($dir.'/junit.xml', '<?xml version="1.0"?><testsuites><testsuite tests="10" failures="1" errors="0" skipped="1"></testsuite></testsuites>');
+        file_put_contents($dir.'/coverage.xml', '<?xml version="1.0"?><coverage><project><metrics statements="200" coveredstatements="180"/></project></coverage>');
+        $output = $dir.'/out.json';
+        exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg(base_path('scripts/write-test-metrics.php'))
+            .' '.escapeshellarg($dir.'/junit.xml').' '.escapeshellarg($dir.'/coverage.xml')
+            .' '.escapeshellarg($output).' 2>&1', $lines, $code);
+        $this->assertSame(0, $code, implode("\n", $lines));
+        $data = json_decode(file_get_contents($output), true);
+        $this->assertSame(['total' => 10, 'passed' => 8, 'failed' => 1, 'skipped' => 1], $data['tests']);
+        $this->assertEqualsWithDelta(90.0, $data['coverage']['line_percent'], 0.001);
+        $this->assertSame('CI', $data['source']);
+        foreach (glob($dir.'/*') as $file) {
+            unlink($file);
+        }
+        rmdir($dir);
+    }
+
+    // Item 15: changelog latest question corrections + demo isolation.
+    public function test_changelog_lists_question_corrections_and_demo_isolation(): void
+    {
+        $this->get(route('learn.changelog'))->assertOk()
+            ->assertSee('Question corrections')
+            ->assertSee('1,116 published questions')
+            ->assertSee('17 previously malformed questions')
+            ->assertSee('Demo isolation')
+            ->assertSee('isolated demo account')
+            ->assertSee('demo admin is read-only');
+        $ne = json_decode(file_get_contents(lang_path('ne.json')), true);
+        foreach (array_keys($ne) as $key) {
+            if (str_starts_with($key, 'Question corrections') || str_starts_with($key, 'Demo isolation')) {
+                $this->assertNotSame($key, $ne[$key]);
+            }
+        }
+    }
+
+    // Item 17: structured channels, sanitization, admin health page.
+    public function test_monitoring_channels_exist_and_sanitize_secrets(): void
+    {
+        foreach (['errors', 'jobs', 'external'] as $channel) {
+            $this->assertSame('daily', config("logging.channels.{$channel}.driver"));
+            $this->assertSame(\Monolog\Formatter\JsonFormatter::class, config("logging.channels.{$channel}.formatter"));
+        }
+        $clean = app(Monitoring::class)->sanitize([
+            'service' => 'khalti', 'api_key' => 'should-not-log', 'password' => 'nope',
+            'nested' => ['token' => 'nope', 'operation' => 'verify'],
+            'message' => str_repeat('x', 900),
+        ]);
+        $this->assertArrayNotHasKey('api_key', $clean);
+        $this->assertArrayNotHasKey('password', $clean);
+        $this->assertSame(['operation' => 'verify'], $clean['nested']);
+        $this->assertSame(500, mb_strlen($clean['message']));
+    }
+
+    public function test_monitoring_writes_and_reads_back_structured_entries(): void
+    {
+        $dir = storage_path('app/monitoring-test');
+        @mkdir($dir, 0777, true);
+        foreach (['errors', 'jobs', 'external'] as $channel) {
+            config(["logging.channels.{$channel}.path" => $dir.'/'.$channel.'.log',
+                "logging.channels.{$channel}.driver" => 'single']);
+        }
+        app()->forgetInstance('log');
+        $monitoring = app(Monitoring::class);
+        $monitoring->externalFailure('khalti', 'premium_verify', new \RuntimeException('Lookup failed'), ['api_key' => 'secret-value']);
+        $monitoring->jobFailed('App\\Jobs\\Example', 'database', 'default', new \RuntimeException('Boom'));
+        $monitoring->error(new \RuntimeException('Unhandled thing'));
+
+        $external = $monitoring->recent('external');
+        $this->assertSame('khalti', $external[0]['context']['service']);
+        $this->assertSame('premium_verify', $external[0]['context']['operation']);
+        $this->assertStringNotContainsString('secret-value', file_get_contents($dir.'/external.log'));
+        $this->assertSame('App\\Jobs\\Example', $monitoring->recent('jobs')[0]['context']['job']);
+        $this->assertSame('Unhandled thing', $monitoring->recent('errors')[0]['context']['message']);
+        foreach (glob($dir.'/*') as $file) {
+            unlink($file);
+        }
+        rmdir($dir);
+    }
+
+    public function test_admin_health_page_shows_failed_jobs_and_no_secrets(): void
+    {
+        config(['pdf-translation.gemini_key' => 'gemini-secret-value-123',
+            'payments.khalti_key' => 'khalti-secret-value-456']);
+        DB::table('failed_jobs')->insert([
+            'uuid' => (string) Str::uuid(), 'connection' => 'database', 'queue' => 'default',
+            'payload' => json_encode(['displayName' => 'App\\Jobs\\CheckSourceRevision']),
+            'exception' => "RuntimeException: Source check failed\n#0 /secret/path.php(1)",
+            'failed_at' => now(),
+        ]);
+
+        $learner = User::factory()->create(['is_active' => true]);
+        $this->actingAs($learner)->get(route('admin.health'))->assertForbidden();
+
+        $admin = User::factory()->create(['role' => 'Admin', 'is_active' => true]);
+        $this->actingAs($admin)->get(route('admin.health'))->assertOk()
+            ->assertSee('Health')
+            ->assertSee('Failed jobs')
+            ->assertSee('App\\Jobs\\CheckSourceRevision')
+            ->assertSee('Source check failed')
+            ->assertSee('External services')
+            ->assertSee('Gemini (study chat / translation)')
+            ->assertDontSee('gemini-secret-value-123')
+            ->assertDontSee('khalti-secret-value-456')
+            ->assertDontSee('/secret/path.php');
+    }
+}

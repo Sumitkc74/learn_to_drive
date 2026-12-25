@@ -111,6 +111,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/admin/chat-evaluation/start', [\App\Http\Controllers\Admin\ChatEvaluationController::class, 'start'])->middleware('throttle:3,10')->name('admin.chat-evaluation.start');
     Route::post('/admin/chat-evaluation/{run}/chunk', [\App\Http\Controllers\Admin\ChatEvaluationController::class, 'chunk'])->whereUuid('run')->middleware('throttle:30,10')->name('admin.chat-evaluation.chunk');
     Route::get('/admin/ai-usage', [\App\Http\Controllers\Admin\AiUsageController::class, 'index'])->name('admin.ai-usage');
+    Route::get('/admin/health', [\App\Http\Controllers\Admin\HealthController::class, 'index'])->name('admin.health');
     Route::get('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatController::class, 'index'])->name('admin.ai-chat');
     Route::post('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatController::class, 'send'])->middleware('throttle:10,1,admin-ai-chat')->name('admin.ai-chat.send');
     Route::get('/admin/premium-payments', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'index'])->name('admin.premium-payments.index');

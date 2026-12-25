@@ -6,6 +6,8 @@
 <div class="card"><div class="prose">
 <h2 class="legal-heading">{{ __('December 24, 2026') }}</h2>
 <ul>
+<li>{{ __('Question corrections: the full DoTM question-bank review is complete, with 1,116 published questions. The 17 previously malformed questions were repaired from the DoTM bank or replaced, and malformed extractions are now held as Draft instead of publishing.') }}</li>
+<li>{{ __('Demo isolation: one click creates your own isolated demo account, so reviewers cannot see or affect each other or real users. The demo admin is read-only, demo accounts cannot make real payments, and demo data never counts as real users or revenue.') }}</li>
 <li>{{ __('Lighthouse mobile scores recorded for the schools page (99 / 100 / 96 / 100) and the demo page (100 in each category).') }}</li>
 </ul>
 <h2 class="legal-heading">{{ __('December 23, 2026') }}</h2>

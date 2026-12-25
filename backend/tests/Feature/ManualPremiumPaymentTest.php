@@ -51,13 +51,14 @@ class ManualPremiumPaymentTest extends TestCase {
         $user=User::factory()->create(['is_active'=>true]);
         config(['payments.amount_paisa'=>0]);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
-            ->assertSee('The price is not available right now. Please try again later.')
+            ->assertSee('Premium pricing is not available right now.')
+            ->assertDontSee('Simulate a payment')->assertDontSee('Submit demo payment')
             ->assertDontSee('NPR 0.00')->assertDontSee('eSewa ID:')->assertDontSee('ESEWA-OWNER-1');
     }
     public function test_premium_page_shows_configured_price():void {
         $user=User::factory()->create(['is_active'=>true]);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
-            ->assertSee('Simulate a Rs 500.00 payment')->assertDontSee('The price is not available right now.');
+            ->assertSee('Simulate a Rs 500.00 payment')->assertDontSee('Premium pricing is not available right now.');
     }
     public function test_real_payment_copy_shown_when_demo_off():void {
         $user=User::factory()->create(['is_active'=>true]);

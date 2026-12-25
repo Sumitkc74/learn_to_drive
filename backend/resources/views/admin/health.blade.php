@@ -1,0 +1,62 @@
+@extends('admin.layout.master')
+@section('title', 'Health')
+@section('content')
+<div class="ltd-page-header">
+    <div><span class="ltd-page-header__eyebrow">Monitoring</span><h1>Health</h1>
+    <p class="text-muted mb-0">Queue failures, recent errors and external-service status. Configuration is shown as configured / not configured only — no secret values are displayed.</p></div>
+</div>
+
+<h2>Queue</h2>
+<p>Default connection: <strong>{{ $health['queue']['connection'] }}</strong>
+· Pending jobs: <strong>{{ $health['queue']['pending'] ?? '—' }}</strong>
+· PDF extraction queued: <strong>{{ $health['queue']['pdf_pending'] ?? '—' }}</strong>
+· Failed jobs: <strong>{{ $health['queue']['failed_count'] }}</strong></p>
+<table class="table"><thead><tr><th>Failed at</th><th>Job</th><th>Connection / queue</th><th>Exception</th></tr></thead><tbody>
+@forelse($health['queue']['failed'] as $job)
+    <tr><td>{{ $job['failed_at'] }}</td><td>{{ $job['job'] }}</td><td>{{ $job['connection'] }} / {{ $job['queue'] }}</td><td>{{ $job['exception'] }}</td></tr>
+@empty<tr><td colspan="4">No failed jobs recorded.</td></tr>@endforelse
+</tbody></table>
+
+<h2>External services</h2>
+<table class="table"><thead><tr><th>Service</th><th>Status</th><th>Last recorded failure</th></tr></thead><tbody>
+@foreach($health['external']['services'] as $service)
+    <tr><td>{{ $service['name'] }}</td>
+    <td>{{ $service['configured'] ? 'Configured' : 'Not configured' }}</td>
+    <td>@if($service['last_failure_at']){{ $service['last_failure_at'] }} — {{ $service['last_failure'] }}@else None recorded @endif</td></tr>
+@endforeach
+</tbody></table>
+
+@if($health['system'])
+<h2>Workers and sources</h2>
+<p>PDF worker: <strong>{{ $health['system']['worker_status'] }}</strong>
+· Failed extractions: <strong>{{ $health['system']['failed'] }}</strong>
+· Stalled extractions: <strong>{{ $health['system']['stalled'] }}</strong>
+· Storage writable: <strong>{{ $health['system']['storage_writable'] ? 'Yes' : 'No' }}</strong></p>
+<table class="table"><thead><tr><th>Official source</th><th>Status</th><th>Checked at</th></tr></thead><tbody>
+@forelse($health['system']['sources'] as $source)
+    <tr><td>{{ $source['name'] }}</td><td>{{ $source['status'] }}</td><td>{{ $source['checked_at'] ?? '—' }}</td></tr>
+@empty<tr><td colspan="3">No official sources configured.</td></tr>@endforelse
+</tbody></table>
+@endif
+
+<h2>Recent errors</h2>
+<table class="table"><thead><tr><th>When</th><th>Level</th><th>Exception</th><th>Message</th></tr></thead><tbody>
+@forelse($health['recent_errors'] as $entry)
+    <tr><td>{{ $entry['datetime'] }}</td><td>{{ $entry['level'] }}</td><td>{{ $entry['context']['exception'] ?? $entry['message'] }}</td><td>{{ $entry['context']['message'] ?? '' }}</td></tr>
+@empty<tr><td colspan="4">No errors recorded on the errors channel.</td></tr>@endforelse
+</tbody></table>
+
+<h2>Recent job failures</h2>
+<table class="table"><thead><tr><th>When</th><th>Job</th><th>Queue</th><th>Message</th></tr></thead><tbody>
+@forelse($health['recent_job_failures'] as $entry)
+    <tr><td>{{ $entry['datetime'] }}</td><td>{{ $entry['context']['job'] ?? '—' }}</td><td>{{ $entry['context']['queue'] ?? '—' }}</td><td>{{ $entry['context']['message'] ?? '' }}</td></tr>
+@empty<tr><td colspan="4">No job failures recorded on the jobs channel.</td></tr>@endforelse
+</tbody></table>
+
+<h2>Recent external failures</h2>
+<table class="table"><thead><tr><th>When</th><th>Service</th><th>Operation</th><th>Message</th></tr></thead><tbody>
+@forelse($health['external']['recent_failures'] as $entry)
+    <tr><td>{{ $entry['datetime'] }}</td><td>{{ $entry['context']['service'] ?? '—' }}</td><td>{{ $entry['context']['operation'] ?? '—' }}</td><td>{{ $entry['context']['message'] ?? '' }}</td></tr>
+@empty<tr><td colspan="4">No external failures recorded on the external channel.</td></tr>@endforelse
+</tbody></table>
+@endsection

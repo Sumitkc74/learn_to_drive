@@ -1,0 +1,90 @@
+# Backup restore drill — measured local run (item 13)
+
+Companion to [backup-restore.md](backup-restore.md) (procedure,
+encryption, R2 copy). This file records an actual restore drill and
+the resulting RTO/RPO figures, with their limits stated plainly.
+**Production was never touched**: the drill ran against a synthetic
+scratch SQLite database and scratch storage disks on the build VM.
+
+## Drill run — 25 Dec 2026
+
+Setup: fresh migrations into a scratch SQLite file, then synthetic
+seed data at roughly production content scale (1,200 questions,
+300 users, 100 notices, 200 traffic signs, 1 referenced media file,
+plus one upload on each of the public / protected-media /
+learning-content disks). Backup created with the production
+`App\Services\LocalBackup::create()` (create + verify), age
+encryption disabled for the drill so the archive could be opened
+locally. Restore followed the documented procedure: extract into a
+new private scratch directory, verify every SHA-256 manifest hash
+against the extracted bytes, open the extracted `database.sqlite`
+as its own database, run `PRAGMA integrity_check` and
+`PRAGMA foreign_key_check`, and compare row counts with the source.
+Restore was repeated three times into fresh directories.
+
+Results (PHP 8.3.24, build VM):
+
+| Measure | Value |
+| --- | --- |
+| Source database | 1,404,928 bytes |
+| Backup archive | 86,096 bytes, 3 files, 0 missing referenced files |
+| Backup status | Verified |
+| Backup create + verify | 0.207 s |
+| Restore (extract + hash check + integrity + counts), 3 runs | 0.041 s, 0.042 s, 0.046 s |
+| Restore median | **0.042 s** |
+| Integrity / foreign keys / counts | `ok` / none / exact match on all 3 runs |
+
+The archive is small because the seed data is repetitive and
+compresses well; treat the timings as a floor for the mechanics, not
+a production estimate. Migration + seeding setup took ~64 s and is
+not part of restore time.
+
+The same drill is pinned as an automated test —
+`backend/tests/Feature/BackupRestoreDrillTest.php` — which creates a
+backup from the test database, restores it into a scratch directory,
+and asserts manifest hashes, integrity, foreign keys, row counts and
+file bytes, with a generous 30 s ceiling. It runs in the normal
+suite, so the restore path cannot silently rot.
+
+## RPO (how much data a restore can lose)
+
+- App backup (`backup:r2`, scheduler in `app/Console/Kernel.php`):
+  weekly, Sundays 22:45 Asia/Kathmandu, keep 7 copies on R2.
+  Restoring from it alone can lose **up to 7 days** of changes.
+- The production database provider's own automated daily backups
+  (see backup-restore.md) bound database loss to **up to ~24 hours**,
+  but they do not include the uploaded files the app backup carries.
+- There is no continuous/WAL shipping, so RPO is never near zero.
+  Anything created since the last backup of whichever copy is used
+  must be recreated or accepted as lost.
+
+## RTO (how long recovery takes)
+
+- Measured here: the mechanical restore of a drill-sized archive is
+  well under a second (0.042 s median), and creating + verifying a
+  fresh backup is ~0.2 s at this scale.
+- A real recovery is dominated by steps this drill did not measure:
+  downloading the archive from R2, decrypting it with the owner's
+  age private key, provisioning/repairing the host, restoring files
+  to the real disks, clearing caches, and the smoke tests in
+  backup-restore.md step 4. Budget **tens of minutes of operator
+  time**, not the sub-second figure above, and only if the age
+  private key and R2 access are at hand.
+- If the age private key is lost, encrypted backups cannot be
+  restored at all — that is a key-custody risk, not a timing one.
+
+## Limits / not proven by this drill
+
+- Production runs Postgres (Aiven); this drill restored SQLite.
+  `LocalBackup` dumps Postgres with `pg_dump` and verifies the dump
+  structurally (completion marker, per-table row counts), setting
+  `restore_verified=false` because no Postgres server is available
+  to test-restore into. **A scratch-Postgres restore of a real
+  `database.sql` dump has not been done** — it needs a disposable
+  Postgres instance and is the obvious next drill.
+- Age-encrypted restore was covered by `LocalBackupTest`
+  (encrypt → decrypt → verified zip), not re-measured here.
+- No application-level smoke test ran against the restored database
+  in this drill (the automated test checks data, not pages). The
+  isolated-copy smoke test in backup-restore.md step 4 remains a
+  manual step before any production switch.

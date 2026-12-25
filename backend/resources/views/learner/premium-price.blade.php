@@ -1,7 +1,7 @@
 @php($premiumAmountPaisa = (int) config('payments.amount_paisa'))
 @php($premiumPrice = number_format($premiumAmountPaisa / 100, 2))
 @php($premiumDays = (int) config('payments.days'))
-@php($premiumConfigured = $premiumAmountPaisa > 0 && (config('payments.lifetime') || $premiumDays > 0))
+@php($premiumConfigured = app(\App\Services\PremiumOffer::class)->priceConfigured())
 @php($premiumPriceVariant = $variant ?? 'sentence')
 @if($premiumPriceVariant === 'card')
 @if($premiumConfigured)<p><strong>{{ __('Rs :amount', ['amount' => $premiumPrice]) }}</strong> @if(config('payments.lifetime')){{ __('· Lifetime access') }}@else{{ __('for :days days', ['days' => $premiumDays]) }}@endif</p>@else<p><strong>{{ __('Premium price is not set yet') }}</strong></p><p>{{ __('Checkout will be available once configured.') }}</p>@endif

@@ -22,7 +22,7 @@
 </div>
 <p class="muted">{{ __('Booking rules — seats, instructor and vehicle conflicts, waitlists, swaps and package appointments — run in service classes with database transactions, covered by the automated test suite.') }}</p></div></section>
 
-<section class="section"><div class="card"><h2>{{ __('Practice mode, honestly labelled') }}</h2><p>{{ __('School details are real; bookings and payments in practice mode are simulated and do not contact a school or reserve a seat.') }} @include('learner.premium-price') {{ __('The Premium page labels whether payment is manual, simulated, or online checkout.') }}</p>
+<section class="section"><div class="card"><h2>{{ __('Practice mode, honestly labelled') }}</h2><p>{{ __('School details are real; bookings and payments in practice mode are simulated and do not contact a school or reserve a seat.') }} @include('learner.premium-price') @if(app(\App\Services\PremiumOffer::class)->anyActionAvailable()){{ __('The Premium page labels whether payment is manual, simulated, or online checkout.') }}@endif</p>
 <div class="actions"><a class="button" href="{{ route('learn.lessons') }}">{{ __('See bookable practice courses') }}</a><a class="button secondary" href="{{ route('learn.premium') }}">{{ __('Guest, free and Premium compared') }}</a></div></div></section>
 <section class="section"><h2>{{ __('Inside the app') }}</h2>
 <div class="grid">
@@ -47,6 +47,10 @@
 <div class="grid">
 <article class="card"><h3>0.57–0.88s</h3><p>{{ __('Schools page server response, down from about 4.6s after fixing a media N+1.') }}</p></article>
 <article class="card"><h3>45.9s → under 1s</h3><p>{{ __('School detail response after replacing 560+ seat queries with about 15.') }}</p></article>
-<article class="card"><h3>1,100+</h3><p>{{ __('Automated backend tests covering booking rules, payments, practice and content imports.') }}</p></article>
-</div></section>
+@php($metrics=app(\App\Services\TestMetrics::class)->current())
+<article class="card"><h3>{{ number_format($metrics['tests']['total']) }}</h3><p>{{ __('Automated backend tests covering booking rules, payments, practice and content imports.') }}</p></article>
+<article class="card"><h3>{{ number_format($metrics['coverage']['line_percent'], 2) }}%</h3><p>{{ __('Backend line coverage (share of code lines run by the tests).') }}@if($metrics['coverage']['lines_covered'] !== null && $metrics['coverage']['lines_total'] !== null) {{ number_format($metrics['coverage']['lines_covered']) }} / {{ number_format($metrics['coverage']['lines_total']) }} {{ __('lines.') }}@endif</p></article>
+</div>
+<p class="muted">@if($metrics['is_fallback']){{ __('Test and coverage figures are a dated snapshot from :date, not a live count. CI publishes newer figures when it runs.', ['date' => \Illuminate\Support\Carbon::parse($metrics['generated_at'])->locale(app()->getLocale())->translatedFormat('d M Y')]) }}@else{{ __('Test and coverage figures published by CI on :date.', ['date' => \Illuminate\Support\Carbon::parse($metrics['generated_at'])->locale(app()->getLocale())->translatedFormat('d M Y')]) }}@endif</p>
+</section>
 @endsection

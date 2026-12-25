@@ -25,7 +25,8 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertSee('Create a free account')
             ->assertSee('Create an account to request Premium')
             ->assertSee('Create an account')
-            ->assertSee('Request a manual upgrade after signup. Online checkout is coming soon.')
+            ->assertSee('Online checkout is available after signup.')
+            ->assertDontSee('Request a manual upgrade after signup.')
             ->assertSee('/learn/register?premium=1',false)
             ->assertSee('Rs 499.00')
             ->assertDontSee('data-open-upgrade-dialog',false)
@@ -40,6 +41,7 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertDontSee('You need an account first');
     }
     public function test_guest_sees_create_account_button_when_only_manual_payment_is_open(): void {
+        config(['payments.amount_paisa'=>50000,'payments.lifetime'=>true,'payments.manual.enabled'=>true,'payments.manual.demo'=>false,'payments.manual.esewa_id'=>'9800000001']);
         $this->get(route('learn.premium'))->assertOk()
             ->assertSee('Start free. Grow with Premium.')
             ->assertSee('REGISTERED (FREE)')
@@ -71,7 +73,7 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertDontSee('Create an account to request Premium');
     }
     public function test_guest_points_to_payment_demo_after_creating_an_account(): void {
-        config(['payments.manual.enabled'=>true,'payments.manual.demo'=>true]);
+        config(['payments.amount_paisa'=>50000,'payments.lifetime'=>true,'payments.manual.enabled'=>true,'payments.manual.demo'=>true,'payments.manual.esewa_id'=>'9806800001']);
         $this->get(route('learn.premium'))->assertOk()
             // Dedupe: the tier card already says this once for guests.
             ->assertSee('Try the Premium payment demo. No real money is required.')
@@ -81,7 +83,7 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertDontSee('we will look into a refund');
     }
     public function test_signed_in_user_points_to_payment_demo_below(): void {
-        config(['payments.manual.enabled'=>true,'payments.manual.demo'=>true]);
+        config(['payments.amount_paisa'=>50000,'payments.lifetime'=>true,'payments.manual.enabled'=>true,'payments.manual.demo'=>true,'payments.manual.esewa_id'=>'9806800001']);
         $user=User::factory()->create(['is_active'=>true]);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
             ->assertSee('You can simulate a payment below.')
@@ -137,6 +139,7 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertSee('name="premium" value="1"', false);
     }
     public function test_register_page_with_premium_flag_explains_manual_upgrade(): void {
+        config(['payments.amount_paisa'=>50000,'payments.lifetime'=>true,'payments.manual.enabled'=>true,'payments.manual.demo'=>false,'payments.manual.esewa_id'=>'9800000001']);
         $this->get(route('learn.register', ['premium' => 1]))->assertOk()
             ->assertSee('After creating your account, you will need to request a manual upgrade')
             ->assertSee('online checkout is coming soon');

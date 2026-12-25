@@ -49,5 +49,11 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<!-- Required by image_picker (profile photo from gallery,
+	     setting_controller.dart). Without this key iOS terminates
+	     the app when the picker opens. Gallery only: no camera key
+	     is declared because the app never opens the camera. -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a profile photo from your photo library.</string>
 </dict>
 </plist>

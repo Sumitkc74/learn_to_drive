@@ -81,6 +81,7 @@ class PremiumController extends \App\Http\Controllers\Controller {
             // channel does not surface in the log view), so the admin
             // dashboard shows the last failures with their reason.
             $turn->update(['status'=>'Failed','error'=>Str::limit($e->getMessage(),1000)]);
+            app(\App\Services\Monitoring::class)->externalFailure('gemini','premium_chat',$e);
             report($e);
             if($request->expectsJson())return response()->json(['message'=>__('The chatbot could not respond. Please try again later.')],503);
             return redirect()->route('learn.premium.chat')->with('error',__('The chatbot could not respond. Please try again later.'));

@@ -136,7 +136,7 @@ class LegalPagesTest extends TestCase
 
     public function test_premium_page_shows_real_manual_and_refund_lines_to_guests_when_real_payments_enabled(): void
     {
-        config(['payments.manual.enabled' => true, 'payments.manual.demo' => false, 'payments.amount_paisa' => 50000, 'payments.lifetime' => true, 'payments.days' => 0]);
+        config(['payments.manual.enabled' => true, 'payments.manual.demo' => false, 'payments.manual.esewa_id' => '9800000001', 'payments.amount_paisa' => 50000, 'payments.lifetime' => true, 'payments.days' => 0]);
 
         $this->get(route('learn.premium'))->assertOk()
             ->assertSee('Request a manual upgrade after signup. Online checkout is coming soon.')

@@ -297,7 +297,8 @@ Widget premiumPage() => LearnerDataPage(
                 (premium ? 'Premium is active' : 'Upgrade to Premium').tr,
                 style: const TextStyle(fontSize: 22),
               ),
-              if ((plan['amount_paisa'] ?? 0) > 0)
+              if (plan['pricing_configured'] == true &&
+                  (plan['amount_paisa'] ?? 0) > 0)
                 Text(
                   plan['lifetime'] == true
                       ? 'NPR ${(plan['amount_paisa'] / 100).toStringAsFixed(2)} / Lifetime access'
@@ -323,7 +324,14 @@ Widget premiumPage() => LearnerDataPage(
         ),
       ],
       learnerTile(
-        'Plans and secure checkout',
+        (plan['checkout_gateways'] is List &&
+                (plan['checkout_gateways'] as List).isNotEmpty)
+            ? 'Plans and secure checkout'
+            : plan['manual_demo'] == true
+            ? 'Plans and payment demo'
+            : plan['manual_available'] == true
+            ? 'Plans and manual payment'
+            : 'View Premium plans',
         () => Session.isAuthenticated
             ? website('premium')
             : SafeLinks.open(
