@@ -100,8 +100,8 @@ class AdminCheckFixesTest extends TestCase
         DrivingSchool::create(['name' => 'Bagmati Driving Center', 'address' => 'Dyabu Marg', 'phone' => '+97714022567', 'status' => 'Approved']);
         $vehicle = LessonVehicle::create(['driving_school_id' => $school->id, 'instructor_id' => $admin->id, 'name' => 'Training sedan', 'registration' => 'BA 1 KHA 1234', 'transmission' => 'Manual']);
         $lesson = DrivingLesson::create(['lesson_vehicle_id' => $vehicle->id, 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHour(), 'price_npr' => 1500, 'meeting_point' => 'Chabahil']);
-        $booking = LessonBooking::create(['driving_lesson_id' => $lesson->id, 'learner_id' => $admin->id, 'status' => 'Booked']);
-        (new SchoolLessonPayment)->forceFill(['id' => (string) Str::uuid(), 'lesson_booking_id' => $booking->id, 'amount_paisa' => 150000, 'gateway' => 'khalti', 'live' => false, 'status' => 'Paid'])->save();
+        $booking = LessonBooking::create(['driving_lesson_id' => $lesson->id, 'learner_id' => $admin->id, 'status' => 'Booked', 'booking_mode' => 'live']);
+        (new SchoolLessonPayment)->forceFill(['id' => (string) Str::uuid(), 'lesson_booking_id' => $booking->id, 'amount_paisa' => 150000, 'gateway' => 'khalti', 'live' => true, 'status' => 'Paid'])->save();
 
         $this->actingAs($admin)->get(route('adminDashboard'))->assertOk()
             ->assertSee('Driving schools')

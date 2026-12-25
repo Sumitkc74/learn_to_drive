@@ -7,7 +7,7 @@
 
 <section class="section"><div class="section-heading"><div><p class="eyebrow">{{ __('TRY IT') }}</p><h2>{{ __('A short walkthrough') }}</h2></div></div>
 <div class="grid">
-<a class="card" href="{{ route('learn.practice') }}"><span class="badge">01</span><h3>{{ __('Mock examination') }}</h3><p>{{ __('25 questions from the official DoTM 2082-83 pool for your licence category, timed like the written exam, with explanations after.') }}</p><span class="text-link">{{ __('Open practice →') }}</span></a>
+<a class="card" href="{{ route('learn.practice') }}"><span class="badge">01</span><h3>{{ __('Mock examination') }}</h3><p>{{ __('25 timed questions with explanations after. Choose Category A/K or B for only that category’s official DoTM 2082-83 pool; All categories mixes both official pools with app-written general questions. Pass mark 60% (15 of 25); this is a study mock, not the official exam.') }}</p><span class="text-link">{{ __('Open practice →') }}</span></a>
 <a class="card" href="{{ route('learn.flashcards') }}"><span class="badge">02</span><h3>{{ __('Traffic sign flashcards') }}</h3><p>{{ __('Guess the sign, reveal the meaning. Diagrams are the Nepal Department of Roads signs.') }}</p><span class="text-link">{{ __('Try flashcards →') }}</span></a>
 <a class="card" href="{{ route('learn.schools') }}"><span class="badge">03</span><h3>{{ __('Driving schools') }}</h3><p>{{ __('Search schools, see instructors and cars, and check class-package availability. Practice bookings are simulated and never reserve a real seat.') }}</p><span class="text-link">{{ __('Browse schools →') }}</span></a>
 <a class="card" href="{{ route('learn.lessons') }}"><span class="badge">04</span><h3>{{ __('Book a lesson') }}</h3><p>{{ __('Available courses with car, instructor, Nepal time and price. A practice course is kept bookable for reviewers.') }}</p><span class="text-link">{{ __('See courses →') }}</span></a>
@@ -22,7 +22,7 @@
 </div>
 <p class="muted">{{ __('Booking rules — seats, instructor and vehicle conflicts, waitlists, swaps and package appointments — run in service classes with database transactions, covered by the automated test suite.') }}</p></div></section>
 
-<section class="section"><div class="card"><h2>{{ __('Practice mode, honestly labelled') }}</h2><p>{{ __('School details are real; bookings and payments in practice mode are simulated and do not contact a school or reserve a seat. Premium is Rs 500 one-time, lifetime, with manual payment until gateway keys are configured.') }}</p>
+<section class="section"><div class="card"><h2>{{ __('Practice mode, honestly labelled') }}</h2><p>{{ __('School details are real; bookings and payments in practice mode are simulated and do not contact a school or reserve a seat.') }} @include('learner.premium-price') {{ __('The Premium page labels whether payment is manual, simulated, or online checkout.') }}</p>
 <div class="actions"><a class="button" href="{{ route('learn.lessons') }}">{{ __('See bookable practice courses') }}</a><a class="button secondary" href="{{ route('learn.premium') }}">{{ __('Guest, free and Premium compared') }}</a></div></div></section>
 <section class="section"><h2>{{ __('Inside the app') }}</h2>
 <div class="grid">

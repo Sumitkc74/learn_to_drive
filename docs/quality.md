@@ -59,7 +59,9 @@ you do.
   PostgreSQL. Dataset at measurement time (December 2026): 7 schools,
   1,000 official-pool questions (500 A/K + 500 B), ~1,132 published
   practice questions. The "~" counts are the dataset sizes recorded
-  in the README at the time, not exact row counts.
+  in the README at the time, not exact row counts. Current seeded
+  content (counted from the seeders, Dec 25, 2026): 29 demo schools
+  and 1,116 seeded published questions.
 - Schools page: ~4.6s → 0.57–0.88s after fixing a media N+1
   (28 lazy queries per request) and enabling OPcache.
 - School detail page: 45.9s → 0.51–0.92s after replacing 560+

@@ -56,7 +56,7 @@ class _PracticeSetupPageState extends State<PracticeSetupPage> {
                 '${'Regular'.tr}: ${'choose 5, 10 or 20 questions and review each answer.'.tr}',
               ),
               Text(
-                '${'Mock'.tr}: ${'25 questions in 30 minutes. Score at least 60% (15 of 25) to pass.'.tr}',
+                '${'Mock'.tr}: ${'25 questions in 30 minutes. Score at least 60% (15 of 25) to pass. This is a study mock, not the official exam. Mobile mock mixes both licence categories with app-written general questions; use the website to choose Category A/K or B only.'.tr}',
               ),
               Text(
                 '${'Flashcards'.tr}: ${'reveal each traffic sign, then mark it Known or Still learning. Cards return for review over time.'.tr}',
@@ -260,6 +260,12 @@ class _PracticeAttemptPageState extends State<PracticeAttemptPage>
     final remaining = DateTime.parse(
       attempt!['expires_at'],
     ).difference(DateTime.now().add(serverOffset));
+    final mockTotal = (attempt!['questions'] as List).length;
+    final mockScore = (attempt!['score'] as num?)?.toInt() ?? 0;
+    final mockNeeded = (mockTotal * 0.6).ceil();
+    final mockPercent = mockTotal == 0
+        ? 0
+        : (mockScore / mockTotal * 100).round();
     return PopScope(
       canPop: !dirty && !busy,
       onPopInvokedWithResult: (didPop, result) async {
@@ -323,6 +329,24 @@ class _PracticeAttemptPageState extends State<PracticeAttemptPage>
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (completed && attempt!['mode'] == 'mock' && mockTotal > 0)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    (mockScore >= mockNeeded
+                            ? 'Mock result: Pass. You scored :score of :total (:percent%). The pass mark is 60% (:needed of :total). This is a study mock, not an official result.'
+                            : 'Mock result: Not yet. You scored :score of :total (:percent%). The pass mark is 60% (:needed of :total). This is a study mock, not an official result.')
+                        .trParams({
+                          'score': '$mockScore',
+                          'total': '$mockTotal',
+                          'percent': '$mockPercent',
+                          'needed': '$mockNeeded',
+                        }),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ),
             if (!completed && remaining.isNegative)
               Text('This session has expired. Start a new session.'.tr),
             if (!completed &&

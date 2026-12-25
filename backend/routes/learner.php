@@ -32,7 +32,7 @@ Route::prefix('learn')->name('learn.')->group(function () {
     Route::get('auth/google',[\App\Http\Controllers\Learner\GoogleLoginController::class,'redirect'])->middleware('throttle:10,1,google')->name('google');
     Route::get('auth/google/callback',[\App\Http\Controllers\Learner\GoogleLoginController::class,'callback'])->middleware('throttle:10,1,google')->name('google.callback');
     Route::get('auth/google/finish',[\App\Http\Controllers\Learner\GoogleLoginController::class,'finishForm'])->name('google.finish');
-    Route::post('auth/google/finish',[\App\Http\Controllers\Learner\GoogleLoginController::class,'finish'])->middleware('throttle:5,1,google-signup');
+    Route::post('auth/google/finish',[\App\Http\Controllers\Learner\GoogleLoginController::class,'finish'])->middleware('throttle:5,1,google-signup')->name('google.finish.submit');
     Route::get('forgot-password',[\App\Http\Controllers\Learner\EmailSecurityController::class,'forgot'])->name('password.request');
     Route::post('forgot-password',[\App\Http\Controllers\Learner\EmailSecurityController::class,'email'])->middleware('throttle:3,1,learner-recovery')->name('password.email');
     Route::get('reset-password/{token}',[\App\Http\Controllers\Learner\EmailSecurityController::class,'resetForm'])->name('password.reset');
@@ -54,12 +54,12 @@ Route::prefix('learn')->name('learn.')->group(function () {
     // Public accuracy reports (question, school, notice, ...):
     // guests may report without an account; submissions are throttled.
     Route::get('report/{type}/{id}',[SupportController::class,'reportForm'])->whereNumber('id')->name('report');
-    Route::post('report/{type}/{id}',[SupportController::class,'report'])->whereNumber('id')->middleware('throttle:10,10');
+    Route::post('report/{type}/{id}',[SupportController::class,'report'])->whereNumber('id')->middleware('throttle:10,10')->name('report.store');
     Route::get('practice',[PracticeController::class,'index'])->name('practice');
     Route::get('login',[AuthController::class,'loginForm'])->name('login');
-    Route::post('login',[AuthController::class,'login'])->middleware('throttle:api-login');
+    Route::post('login',[AuthController::class,'login'])->middleware('throttle:api-login')->name('login.submit');
     Route::get('register',[AuthController::class,'registerForm'])->name('register');
-    Route::post('register',[AuthController::class,'register'])->middleware('throttle:5,1');
+    Route::post('register',[AuthController::class,'register'])->middleware('throttle:5,1')->name('register.submit');
     Route::post('logout',[AuthController::class,'logout'])->name('logout');
     // The private-lessons page itself is public: guests can browse the
     // school, instructor, vehicles and usual times. Only submitting a
@@ -152,12 +152,12 @@ Route::prefix('learn')->name('learn.')->group(function () {
         Route::patch('practice/{id}/draft',[PracticeController::class,'saveDraft'])->whereNumber('id')->middleware('throttle:60,1')->name('practice.draft');
         Route::post('practice/start',[PracticeController::class,'start'])->middleware('throttle:10,1')->name('practice.start');
         Route::get('practice/{id}',[PracticeController::class,'show'])->whereNumber('id')->name('practice.attempt');
-        Route::post('practice/{id}',[PracticeController::class,'submit'])->whereNumber('id');
+        Route::post('practice/{id}',[PracticeController::class,'submit'])->whereNumber('id')->name('practice.submit');
         Route::post('practice/{id}/explain',[PracticeController::class,'explain'])->whereNumber('id')->middleware('throttle:10,1')->name('practice.explain');
         Route::get('support',[SupportController::class,'index'])->name('support');
-        Route::post('support',[SupportController::class,'store'])->middleware('throttle:10,10');
+        Route::post('support',[SupportController::class,'store'])->middleware('throttle:10,10')->name('support.store');
         Route::get('support/{id}',[SupportController::class,'show'])->whereNumber('id')->name('support.show');
-        Route::post('support/{id}',[SupportController::class,'reply'])->whereNumber('id')->middleware('throttle:10,10');
+        Route::post('support/{id}',[SupportController::class,'reply'])->whereNumber('id')->middleware('throttle:10,10')->name('support.reply');
     });
 });
 

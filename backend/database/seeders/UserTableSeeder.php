@@ -14,7 +14,16 @@ class UserTableSeeder extends Seeder
      */
     public function run(): void
     {
-        if (User::where('email', 'admin@admin.com')->exists()) return;
+        $existing = User::where('email', 'admin@admin.com')->first();
+        if ($existing) {
+            // Repair the old seed value: dist/img/avatar-160x160.png was
+            // never in the repo, so the admin avatar 404'd wherever the
+            // profileImage column is served (e.g. the API).
+            if ($existing->profileImage === 'dist/img/avatar-160x160.png') {
+                $existing->forceFill(['profileImage' => 'dist/img/avatar.png'])->save();
+            }
+            return;
+        }
         $password = config('seed-admin.password');
         if (!$password && !app()->environment('testing')) {
             $this->command?->warn('Set SEED_ADMIN_PASSWORD before creating the initial administrator.');
@@ -28,7 +37,7 @@ class UserTableSeeder extends Seeder
                 'role' => 'Admin',
                 'is_seed_admin' => true,
                 'phoneNumber' => '9800000000',
-                'profileImage' => 'dist/img/avatar-160x160.png',
+                'profileImage' => 'dist/img/avatar.png',
             ]
         );
     }

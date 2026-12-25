@@ -34,23 +34,75 @@ class PremiumPriceAndNoticesLinkTest extends TestCase
             ->assertDontSee('Department of Transport Management official website');
     }
 
-    public function test_guest_premium_page_shows_price(): void
+    public function test_guest_premium_page_shows_configured_price(): void
     {
+        config(['payments.amount_paisa' => 75000, 'payments.lifetime' => true, 'payments.days' => 0]);
+
         $this->get(route('learn.premium'))
             ->assertOk()
             ->assertSee('PREMIUM (PAID)')
-            ->assertSee('Rs 500, one-time, lifetime')
-            ->assertSee('Checkout will be available once configured.');
+            ->assertSee('Rs 750.00')
+            ->assertSee('Lifetime access')
+            ->assertDontSee('Rs 500');
     }
 
-    public function test_signed_in_premium_page_shows_price(): void
+    public function test_signed_in_premium_page_shows_configured_price(): void
     {
+        config(['payments.amount_paisa' => 75000, 'payments.lifetime' => true, 'payments.days' => 0]);
         $user = User::factory()->create(['is_active' => true]);
 
         $this->actingAs($user)->get(route('learn.premium'))
             ->assertOk()
-            ->assertSee('Rs 500')
-            ->assertSee('one-time payment for lifetime access')
-            ->assertSee('Online checkout (Khalti / eSewa) is coming soon.');
+            ->assertSee('Premium is Rs 750.00, a one-time payment for lifetime access')
+            ->assertSee('Online checkout (Khalti / eSewa) is coming soon.')
+            ->assertDontSee('Rs 500');
+    }
+
+    public function test_timed_premium_price_shows_configured_days(): void
+    {
+        config(['payments.amount_paisa' => 75000, 'payments.lifetime' => false, 'payments.days' => 30]);
+
+        $this->get(route('learn.premium'))
+            ->assertOk()
+            ->assertSee('Rs 750.00')
+            ->assertSee('for 30 days')
+            ->assertDontSee('Lifetime access');
+    }
+
+    public function test_unconfigured_premium_price_is_not_invented(): void
+    {
+        config(['payments.amount_paisa' => 0, 'payments.lifetime' => false, 'payments.days' => 0]);
+
+        $this->get(route('learn.premium'))
+            ->assertOk()
+            ->assertSee('Premium price is not set yet')
+            ->assertSee('Checkout will be available once configured.')
+            ->assertDontSee('Rs 500');
+
+        $user = User::factory()->create(['is_active' => true]);
+        $this->actingAs($user)->get(route('learn.premium'))
+            ->assertOk()
+            ->assertSee('Premium pricing is not available right now.')
+            ->assertDontSee('Rs 500');
+    }
+
+    public function test_terms_and_demo_show_configured_price_and_manual_flow(): void
+    {
+        config(['payments.amount_paisa' => 75000, 'payments.lifetime' => true, 'payments.days' => 0]);
+
+        $this->get(route('learn.terms'))
+            ->assertOk()
+            ->assertSee('Premium is a one-time payment of Rs 750.00 for lifetime access')
+            ->assertSee('Where manual payment is shown, pay to the account or wallet details on that page')
+            ->assertSee('Premium starts only after an admin reviews and approves a manual payment.')
+            ->assertSee('do not send real money')
+            ->assertDontSee('no payment is taken right now')
+            ->assertDontSee('Rs 500');
+
+        $this->get(route('learn.demo'))
+            ->assertOk()
+            ->assertSee('Premium is Rs 750.00, a one-time payment for lifetime access')
+            ->assertSee('All categories mixes both official pools with app-written general questions')
+            ->assertDontSee('Rs 500');
     }
 }

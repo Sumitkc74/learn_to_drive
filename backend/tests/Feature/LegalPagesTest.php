@@ -65,7 +65,7 @@ class LegalPagesTest extends TestCase
             ->assertSee('href="' . route('learn.privacy') . '"', false)
             ->assertSee('Read the Privacy Policy')
             ->assertSee('at least 16 years old')
-            ->assertSee('Online checkout is not available yet');
+            ->assertSee('Premium starts only after an admin reviews and approves a manual payment.');
     }
 
     public function test_footer_links_privacy_and_cookies_for_guests_and_signed_in_users(): void
@@ -136,11 +136,12 @@ class LegalPagesTest extends TestCase
 
     public function test_premium_page_shows_real_manual_and_refund_lines_to_guests_when_real_payments_enabled(): void
     {
-        config(['payments.manual.enabled' => true, 'payments.manual.demo' => false]);
+        config(['payments.manual.enabled' => true, 'payments.manual.demo' => false, 'payments.amount_paisa' => 50000, 'payments.lifetime' => true, 'payments.days' => 0]);
 
         $this->get(route('learn.premium'))->assertOk()
             ->assertSee('Request a manual upgrade after signup. Online checkout is coming soon.')
-            ->assertSee('Rs 500, one-time, lifetime')
+            ->assertSee('Rs 500.00')
+            ->assertSee('Lifetime access')
             ->assertDontSee('Try the Premium payment demo')
             ->assertDontSee('You can simulate a payment');
     }

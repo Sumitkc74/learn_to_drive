@@ -22,9 +22,9 @@
                 @csrf
                 <h3 class="h6">{{ __('Grant Premium free') }}</h3>
                 <p class="text-muted small">{{ __('For compensation or goodwill. Recorded as Rs 0 and never counted as revenue.') }}</p>
-                <input type="email" name="email" class="form-control form-control-sm mb-2" placeholder="{{ __('Learner email') }}" required>
-                <input type="number" name="access_days" class="form-control form-control-sm mb-2" min="0" max="3650" placeholder="{{ __('Access days (blank = standard, 0 = lifetime)') }}">
-                <input type="text" name="reason" class="form-control form-control-sm mb-2" maxlength="255" placeholder="{{ __('Reason') }}" required>
+                <input type="email" name="email" class="form-control form-control-sm mb-2" placeholder="{{ __('Learner email') }}" aria-label="{{ __('Learner email') }}" required>
+                <input type="number" name="access_days" class="form-control form-control-sm mb-2" min="0" max="3650" placeholder="{{ __('Access days (blank = standard, 0 = lifetime)') }}" aria-label="{{ __('Access days (blank = standard, 0 = lifetime)') }}">
+                <input type="text" name="reason" class="form-control form-control-sm mb-2" maxlength="255" placeholder="{{ __('Reason') }}" aria-label="{{ __('Reason') }}" required>
                 <button type="submit" class="btn btn-sm btn-primary">{{ __('Grant free Premium') }}</button>
             </form>
         </div>
@@ -33,17 +33,17 @@
                 @csrf
                 <h3 class="h6">{{ __('Record manual payment') }}</h3>
                 <p class="text-muted small">{{ __('Money received outside the app. Counts in revenue and activates Premium.') }}</p>
-                <input type="email" name="email" class="form-control form-control-sm mb-2" placeholder="{{ __('Learner email') }}" required>
+                <input type="email" name="email" class="form-control form-control-sm mb-2" placeholder="{{ __('Learner email') }}" aria-label="{{ __('Learner email') }}" required>
                 <div class="d-flex gap-2 mb-2">
-                    <input type="number" name="amount_rs" class="form-control form-control-sm" min="1" step="0.01" placeholder="{{ __('Amount (Rs)') }}" required>
-                    <select name="method" class="form-control form-control-sm">
+                    <input type="number" name="amount_rs" class="form-control form-control-sm" min="1" step="0.01" placeholder="{{ __('Amount (Rs)') }}" aria-label="{{ __('Amount (Rs)') }}" required>
+                    <select name="method" class="form-control form-control-sm" aria-label="{{ __('Payment method') }}">
                         <option value="bank">{{ __('Bank transfer') }}</option>
                         <option value="esewa">eSewa</option>
                         <option value="khalti">Khalti</option>
                     </select>
                 </div>
-                <input type="text" name="reference" class="form-control form-control-sm mb-2" maxlength="255" placeholder="{{ __('Transaction reference (optional)') }}">
-                <input type="text" name="note" class="form-control form-control-sm mb-2" maxlength="255" placeholder="{{ __('Note (optional)') }}">
+                <input type="text" name="reference" class="form-control form-control-sm mb-2" maxlength="255" placeholder="{{ __('Transaction reference (optional)') }}" aria-label="{{ __('Transaction reference (optional)') }}">
+                <input type="text" name="note" class="form-control form-control-sm mb-2" maxlength="255" placeholder="{{ __('Note (optional)') }}" aria-label="{{ __('Note (optional)') }}">
                 <button type="submit" class="btn btn-sm btn-success">{{ __('Record payment') }}</button>
             </form>
         </div>
@@ -128,7 +128,7 @@
                                 @csrf
                                 <input type="hidden" name="excluded" value="{{ $payment->excluded_from_revenue_at ? 0 : 1 }}">
                                 @unless($payment->excluded_from_revenue_at)
-                                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="{{ __('Reason (test, demo, owner, free…)') }}" maxlength="255" required style="min-width: 180px;">
+                                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="{{ __('Reason (test, demo, owner, free…)') }}" aria-label="{{ __('Reason (test, demo, owner, free…)') }}" maxlength="255" required style="min-width: 180px;">
                                 @endunless
                                 <button type="submit" class="btn btn-sm btn-outline-secondary">{{ $payment->excluded_from_revenue_at ? __('Include in revenue') : __('Exclude from revenue') }}</button>
                             </form>

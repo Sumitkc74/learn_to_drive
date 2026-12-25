@@ -12,7 +12,7 @@ Admins review the request under Support, then edit the learner under Users and c
 
 ## Revision modules
 
-Modules use the learner's latest 100 completed web practice sessions, taking the most recent answer for each question. Only currently published questions with unchanged content are eligible. Incorrect answers are grouped by category, show the correct option and the existing explanation if available, and can be retried in sets of up to 20. A correct retry removes that question from revision. Missing explanations are labelled rather than invented.
+Modules use all of the learner's completed web practice sessions (there is no 100-session cap in `PracticeRevision`), taking the most recent answer for each question. Only currently published questions with unchanged content are eligible. Incorrect answers are grouped by category, show the correct option and the existing explanation if available, and can be retried in sets of up to 20. A correct retry removes that question from revision. Missing explanations are labelled rather than invented.
 
 ## Study chatbot
 

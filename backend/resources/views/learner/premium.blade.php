@@ -15,7 +15,7 @@
 @if($premium)
 <p class="muted">{{ __('You already have Premium.') }}</p>
 @else
-<p class="muted">{{ __('Premium is Rs 500, a one-time payment for lifetime access, with no automatic renewal.') }}
+<p class="muted">@include('learner.premium-price')
 @if(config('payments.manual.enabled'))
 @auth
 {{ __(config('payments.manual.demo') ? 'You can simulate a payment below.' : 'You can pay manually below.') }}

@@ -83,8 +83,8 @@ class SchoolDetailPageTest extends TestCase
 
         $content = $this->get('/learn/schools/'.$school->id)->assertOk()->getContent();
         $this->assertStringContainsString('data-school-carousel', $content);
-        $this->assertLessThan(strpos($content, 'yard.png'), strpos($content, 'main.png'));
-        $this->assertLessThan(strpos($content, 'cabin.png'), strpos($content, 'yard.png'));
+        $this->assertLessThan(strpos($content, 'yard-card'), strpos($content, 'main-card'));
+        $this->assertLessThan(strpos($content, 'cabin-card'), strpos($content, 'yard-card'));
         $this->assertSame(3, substr_count($content, 'school-carousel-slide'));
         $this->assertSame(3, substr_count($content, 'data-carousel-dot='));
         $this->assertStringContainsString('data-carousel-prev', $content);

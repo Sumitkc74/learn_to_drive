@@ -21,12 +21,11 @@
             <i class="fas fa-expand-arrows-alt" aria-hidden="true"></i>
         </a>
 
-        <a href="{{ route('logout') }}" class="ltd-topbar__logout"
-            onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-            <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Logout
-        </a>
-        <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
+        <form id="logout-form" action="{{ route('logout') }}" method="POST">
             @csrf
+            <button type="submit" class="ltd-topbar__logout">
+                <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Logout
+            </button>
         </form>
     </div>
 </header>

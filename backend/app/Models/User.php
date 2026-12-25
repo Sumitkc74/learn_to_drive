@@ -112,7 +112,20 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
 
     public function getAvatarUrlAttribute(): string
     {
-        return $this->getFirstMediaUrl() ?: asset('dist/img/avatar.png');
+        $media = $this->getFirstMedia();
+        if ($media) {
+            $disk = \Illuminate\Support\Facades\Storage::disk($media->disk);
+            $driver = config("filesystems.disks.{$media->disk}.driver");
+            // Remote disks (R2/S3) are trusted as-is; checking them would
+            // add a network request to every page render. Local disks are
+            // checked because the container disk is ephemeral: after a
+            // wipe the media row remains but the file is gone.
+            if ($driver !== 'local' || $disk->exists($media->getPathRelativeToRoot())) {
+                return $media->getUrl();
+            }
+        }
+
+        return asset('dist/img/avatar.png');
     }
 
     /** Real accounts only: one-click demo admin/student accounts are for viewing, never counted as users. */

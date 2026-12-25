@@ -5,10 +5,23 @@ class StagingGuardTest extends TestCase {
     public function test_staging_forces_simulated_payments(): void {
         // Config files read APP_ENV directly, so re-require them with
         // staging + live flags set, as a copied production env would.
-        putenv('APP_ENV=staging'); $_ENV['APP_ENV']='staging'; $_SERVER['APP_ENV']='staging';
-        putenv('PREMIUM_PAYMENTS_LIVE=true'); $_ENV['PREMIUM_PAYMENTS_LIVE']='true';
-        putenv('SCHOOL_PAYMENTS_LIVE=true'); $_ENV['SCHOOL_PAYMENTS_LIVE']='true';
-        putenv('MANUAL_PAYMENT_ESEWA_ID=real-id'); $_ENV['MANUAL_PAYMENT_ESEWA_ID']='real-id';
+        // Save and restore every value: unsetting APP_ENV instead of
+        // restoring 'testing' left later tests outside the testing
+        // environment, so CSRF checks stopped being bypassed and
+        // unrelated POST tests failed with 419s.
+        $vars = [
+            'APP_ENV' => 'staging',
+            'PREMIUM_PAYMENTS_LIVE' => 'true',
+            'SCHOOL_PAYMENTS_LIVE' => 'true',
+            'MANUAL_PAYMENT_ESEWA_ID' => 'real-id',
+        ];
+        $saved = [];
+        foreach ($vars as $k => $value) {
+            $saved[$k] = [getenv($k), $_ENV[$k] ?? null, $_SERVER[$k] ?? null];
+            putenv("{$k}={$value}");
+            $_ENV[$k] = $value;
+            $_SERVER[$k] = $value;
+        }
         try {
             $payments = require config_path('payments.php');
             $schools = require config_path('schools.php');
@@ -17,10 +30,27 @@ class StagingGuardTest extends TestCase {
             $this->assertNotSame('real-id', $payments['manual']['esewa_id']);
             $this->assertFalse($schools['payments_live']);
         } finally {
-            foreach (['APP_ENV','PREMIUM_PAYMENTS_LIVE','SCHOOL_PAYMENTS_LIVE','MANUAL_PAYMENT_ESEWA_ID'] as $k) {
-                putenv($k); unset($_ENV[$k], $_SERVER[$k]);
+            foreach ($saved as $k => [$env, $envVar, $serverVar]) {
+                if ($env === false) {
+                    putenv($k);
+                } else {
+                    putenv("{$k}={$env}");
+                }
+                if ($envVar === null) {
+                    unset($_ENV[$k]);
+                } else {
+                    $_ENV[$k] = $envVar;
+                }
+                if ($serverVar === null) {
+                    unset($_SERVER[$k]);
+                } else {
+                    $_SERVER[$k] = $serverVar;
+                }
             }
         }
+        // APP_ENV is back to what phpunit.xml set ('testing'), not unset.
+        $this->assertSame($saved['APP_ENV'][0], getenv('APP_ENV'));
+        $this->assertSame($saved['APP_ENV'][1], $_ENV['APP_ENV'] ?? null);
     }
     public function test_carbon_is_patched(): void {
         $lock = json_decode(file_get_contents(base_path('composer.lock')), true);

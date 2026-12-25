@@ -10,7 +10,8 @@ Learn to Drive is a Nepal driving-licence preparation and driving-school platfor
 
 ## Screenshots
 
-Captured from the live demo at full desktop size (1920 × 1000).
+Dated snapshot: captured from the live demo in December 2026 at full
+desktop size (1920 × 1000). The live pages may have changed since.
 
 **Homepage**
 
@@ -88,7 +89,7 @@ Captured from the live demo at full desktop size (1920 × 1000).
 - **Frontend:** Blade templates with Vite-built assets; no SPA framework.
 - **Mobile:** Flutter / Dart (`mobile/`).
 - **Storage:** Cloudflare R2 for public media, protected learning content, and private backups; local disk fallback for development.
-- **Email:** Resend HTTP API transport (Render free tier blocks SMTP), with standard Laravel mailers also supported.
+- **Email:** Resend HTTP API transport (the free hosting tier blocks outbound SMTP), with standard Laravel mailers also supported.
 - **AI:** Google Gemini for study/admin chat, PDF translation, and content screening, behind per-user and global usage caps.
 - **Payments:** eSewa and Khalti gateway code plus a manual-payment review flow. Online checkout is gated off in the demo until merchant credentials are configured; demo receiving details are shown for manual payments.
 - **Hosting (demo):** Northflank (always-on container, auto-deploys on push), Aiven PostgreSQL, Cloudflare R2.
@@ -122,10 +123,17 @@ Methodology: server response time (TTFB) measured with repeated `curl`
 requests against the live Northflank deployment (0.2 vCPU / 512 MB,
 PostgreSQL) before and after each fix, warm cache, guest pages; query
 counts from Laravel query log in regression tests (detail page asserts
-<40 queries, guest detail 0). Dataset: 7 schools, 1,000 official-pool
+<40 queries, guest detail 0). Dataset at measurement time (a dated
+snapshot, not the current size): 7 schools, 1,000 official-pool
 questions (500 A/K + 500 B), ~1,132 published practice questions.
-Latest CI: see the badge above / Actions tab (backend PHPUnit, 1,121
-tests). Coverage: CI runs PHPUnit with PCOV (`--coverage-text`,
+Current seeded content (counted from the seeders, Dec 25, 2026):
+29 schools in the demo directory (7 original Kathmandu schools plus
+22 regional schools seeded by `DemoScenarioSeeder`) and 1,116 seeded
+published questions (998 of the 1,000 official-pool rows — A/K 415
+and the duplicate B 336 stay Draft — plus 118 authored English,
+Nepali and traffic-sign questions from `RealContentSeeder`). The
+live database can differ where an admin has edited content.
+Latest CI: see the badge above / Actions tab. Coverage: CI runs PHPUnit with PCOV (`--coverage-text`,
 `--coverage-clover=coverage.xml`, source = `backend/app` per
 `phpunit.xml`); the measured line-coverage % is printed in each CI
 run's summary and the Clover report is uploaded as the `coverage`
@@ -242,7 +250,13 @@ flutter analyze --no-pub
 flutter test --no-pub
 ```
 
-Current verified state: backend suite 1,121 tests passing (CI); Flutter web analyze/build and 22 widget tests passing. Native installed-app testing is done separately on a physical device/emulator.
+Current test counts (counted from the test files, Dec 25, 2026):
+backend PHPUnit suite 1,224 test cases (1,200 test methods plus
+24 data-provider cases); Flutter 30 test cases (28 `test`/
+`testWidgets` declarations, one looped over 3 screen sizes).
+Passing status is whatever the latest CI run shows (badge above);
+native installed-app testing is done separately on a physical
+device/emulator.
 
 ## AI-assisted development
 
@@ -250,11 +264,11 @@ I used AI-assisted development tools to help draft and expand parts of Learn to 
 
 ## Deployment notes
 
-- The demo runs on Render's free tier, which does not auto-deploy: each push needs a manual deploy. The entrypoint runs migrations and seeders on boot.
-- Local disk on Render is ephemeral, so media and backups live on Cloudflare R2; seeded sign diagrams and library PDFs are re-attached on boot if their files are missing.
+- The demo runs on Northflank (always-on container, auto-deploys on push; the Render service is suspended). The entrypoint runs migrations and seeders on boot. The old Render setup is kept only as a dated record in [docs/render-aiven-deployment.md](docs/render-aiven-deployment.md).
+- Local disk on the container is ephemeral, so media and backups live on Cloudflare R2; seeded sign diagrams and library PDFs are re-attached on boot if their files are missing.
 - A daily scheduled backup creates and verifies an age-encrypted archive and uploads it to the private R2 bucket, keeping the most recent copies.
-- Free-tier services sleep when idle, so the first request after a quiet period can take longer while the service wakes.
-- After each Manual Deploy, run the post-deploy smoke test for the public school directory. It first waits for the app to respond (up to about 2 minutes, so the wake-up window does not cause a false failure; pass `--no-wait` to skip), then checks that `/learn/schools` returns HTTP 200, that A–Z and Z–A sorting return opposite orders, and that search handles both a match and an empty result:
+- The Northflank container is always on, so there is no wake-up wait; the small free-tier size (0.2 vCPU / 512 MB) is the main limit.
+- After each deploy, run the post-deploy smoke test for the public school directory. It first waits for the app to respond (up to about 2 minutes, so a slow boot does not cause a false failure; pass `--no-wait` to skip), then checks that `/learn/schools` returns HTTP 200, that A–Z and Z–A sorting return opposite orders, and that search handles both a match and an empty result:
 
 ```powershell
 php scripts/smoke-school-directory.php

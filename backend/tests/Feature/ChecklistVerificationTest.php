@@ -24,15 +24,24 @@ class ChecklistVerificationTest extends TestCase
     {
         $rows = json_decode(file_get_contents(database_path('seeders/data/official-pools.json')), true);
         $this->assertCount(1000, $rows);
+        $duplicateOptions = [];
         foreach ($rows as $row) {
             $id = $row['licence_category'].':'.$row['number'];
             $this->assertGreaterThanOrEqual(15, mb_strlen(trim($row['question'])), $id);
             $this->assertDoesNotMatchRegularExpression('/^[a-z]/u', trim($row['question']), $id);
             $this->assertDoesNotMatchRegularExpression('/Q\.?No?\.|Correct (?:Question|Answer)/',
                 $row['question'].' '.implode(' ', $row['options']), $id);
-            $this->assertCount(4, array_unique($row['options']), $id);
+            if (count(array_unique($row['options'])) !== 4) {
+                $duplicateOptions[] = $id;
+            }
             $this->assertContains($row['correct'], ['A', 'B', 'C', 'D'], $id);
         }
+        // A/K415's options in the official DoTM PDF itself are
+        // Green/Red/Red/Black (checked 2026-12-25), so the seeder
+        // holds it Draft and it is never served. The raw pool keeps
+        // the PDF wording; inventing a fourth option would falsify
+        // the official question. Exactly this one row may duplicate.
+        $this->assertSame(['A/K:415'], $duplicateOptions);
     }
 
     public function test_practice_session_avoids_duplicate_questions(): void
@@ -99,6 +108,37 @@ class ChecklistVerificationTest extends TestCase
             ->assertSee('Regular practice')
             ->assertSee('Mock examination')
             ->assertSee('Traffic sign flashcards')
-            ->assertSee('Pass mark 60% (15 of 25)');
+            ->assertSee('Pass mark 60% (15 of 25)')
+            ->assertSee('This is a study mock, not the official exam.')
+            ->assertSee('All categories mixes both official pools with app-written general questions.')
+            ->assertSee('excludes the other category');
+    }
+
+    public function test_mock_result_shows_pass_and_fail_verdict_at_sixty_percent(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $questions = collect(range(1, 25))->map(fn ($i) => [
+            'id' => $i, 'text' => "Question $i?",
+            'options' => ['A' => 'Stop', 'B' => 'Rush', 'C' => 'Ignore', 'D' => 'Speed'],
+            'correct' => 'A', 'explanation' => 'Stop is safe.', 'image_url' => null,
+        ])->all();
+        $answers = collect(range(1, 25))->mapWithKeys(fn ($i) => [$i => 'A'])->all();
+
+        $pass = LearnerPracticeAttempt::create([
+            'user_id' => $user->id, 'mode' => 'mock', 'questions' => $questions,
+            'answers' => $answers, 'score' => 15,
+            'completed_at' => now(), 'expires_at' => now()->addMinutes(30),
+        ]);
+        $this->actingAs($user)->get(route('learn.practice.attempt', $pass))->assertOk()
+            ->assertSee('Mock result: Pass. You scored 15 of 25 (60%). The pass mark is 60% (15 of 25).')
+            ->assertSee('This is a study mock, not an official result.');
+
+        $fail = LearnerPracticeAttempt::create([
+            'user_id' => $user->id, 'mode' => 'mock', 'questions' => $questions,
+            'answers' => $answers, 'score' => 14,
+            'completed_at' => now(), 'expires_at' => now()->addMinutes(30),
+        ]);
+        $this->actingAs($user)->get(route('learn.practice.attempt', $fail))->assertOk()
+            ->assertSee('Mock result: Not yet. You scored 14 of 25 (56%). The pass mark is 60% (15 of 25).');
     }
 }

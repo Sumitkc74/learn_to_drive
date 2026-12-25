@@ -13,8 +13,10 @@ and save. Clear both to remove a map marker. Only approved schools are published
 Coordinates must be verified by the admin; no sample locations or automatic
 geocoding are used. Existing schools start without coordinates.
 
-The web map uses [Leaflet 1.9.4](https://leafletjs.com/examples/quick-start/) loaded
-with integrity checks, and attributed OpenStreetMap tiles. The list and external
+The web map uses [Leaflet 1.9.4](https://leafletjs.com/examples/quick-start/)
+self-hosted from `backend/public/vendor/leaflet/` (no CDN copy, so no
+Subresource Integrity hash applies), with attributed OpenStreetMap
+Germany tiles and an Esri World Street Map fallback. The list and external
 directions links remain available if external map services cannot load. No API
 key or automatic user-location permission is needed. For production traffic,
 follow the [OSM tile policy](https://operations.osmfoundation.org/policies/tiles/);

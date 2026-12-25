@@ -21,9 +21,9 @@ class AdminFoundationCompletionTest extends TestCase
         $dom = new \DOMDocument;
         @$dom->loadHTML($response->getContent());
         $xpath = new \DOMXPath($dom);
-        $this->assertSame(6, $xpath->query('//div[@class="ltd-stat-card"]')->length);
+        $this->assertSame(8, $xpath->query('//div[@class="ltd-stat-card"]')->length);
         $links = $xpath->query('//a[div[@class="ltd-stat-card"]]');
-        $this->assertSame(6, $links->length);
+        $this->assertSame(8, $links->length);
         $hrefs = [];
         foreach ($links as $link) {
             $hrefs[] = $link->getAttribute('href');
@@ -35,6 +35,8 @@ class AdminFoundationCompletionTest extends TestCase
             route('admin.schools.index'),
             route('admin.schools.index', ['status' => 'Pending']),
             route('admin.lesson-bookings.index'),
+            route('allUser', ['demo' => '1']),
+            route('admin.premium-payments.index'),
         ], $hrefs);
         $this->assertSame(1, $xpath->query('//main/div[last()][contains(@class,"ltd-activity")]')->length);
         $response->assertSee($question->question);

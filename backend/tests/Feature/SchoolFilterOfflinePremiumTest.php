@@ -81,6 +81,7 @@ class SchoolFilterOfflinePremiumTest extends TestCase
 
     public function test_premium_guest_sees_comparison_once(): void
     {
+        config(['payments.amount_paisa' => 50000, 'payments.lifetime' => true, 'payments.days' => 0]);
         $response = $this->get(route('learn.premium'))->assertOk()
             ->assertSee('Start free. Grow with Premium.')
             ->assertDontSee('compare-table', false);
@@ -91,11 +92,10 @@ class SchoolFilterOfflinePremiumTest extends TestCase
 
     public function test_demo_gallery_uses_existing_screenshots(): void
     {
-        $this->get(route('learn.demo'))->assertOk()
-            ->assertSee('docs/screenshots/schools.jpg', false)
-            ->assertSee('docs/screenshots/library.jpg', false)
-            ->assertSee('docs/screenshots/notices.png', false)
-            ->assertSee('docs/screenshots/question-banks.jpg', false)
-            ->assertSee('docs/screenshots/tutorials.jpg', false);
+        $response = $this->get(route('learn.demo'))->assertOk();
+        foreach (['schools', 'library', 'notices', 'question-banks', 'tutorials'] as $shot) {
+            $response->assertSee("images/demo/{$shot}.jpg", false);
+            $this->assertFileExists(public_path("images/demo/{$shot}.jpg"));
+        }
     }
 }

@@ -11,10 +11,14 @@ class PasswordToggleTest extends TestCase
 
     public function test_login_page_loads_password_toggle_assets(): void
     {
-        $this->get('/learn/login')
-            ->assertOk()
-            ->assertSee('css/password-toggle.css', false)
-            ->assertSee('js/password-toggle.js', false);
+        $response = $this->get('/learn/login')->assertOk();
+        // The learner layout inlines the toggle styles in <head>
+        // (no extra stylesheet request) and cache-busts the script.
+        $response->assertSee('.password-toggle{position:absolute', false);
+        $this->assertMatchesRegularExpression(
+            '/js\/password-toggle\.js\?v=\d+/',
+            $response->getContent()
+        );
     }
 
     public function test_toggle_script_and_styles_exist(): void

@@ -1,5 +1,10 @@
 # Demo deployment: Render (free web) + Aiven (free MySQL)
 
+> **Superseded (December 2026):** the live demo now runs on Northflank
+> (always-on container, auto-deploys on push) with Aiven PostgreSQL;
+> the Render service is suspended. This page is kept as a dated record
+> of the earlier setup, not current deployment instructions.
+
 This is the $0 demo setup for Learn to Drive. It is a demo, not production:
 the free web service sleeps after 15 minutes idle, uploads live on an
 ephemeral filesystem, scheduled jobs do not run (no free cron/worker), and

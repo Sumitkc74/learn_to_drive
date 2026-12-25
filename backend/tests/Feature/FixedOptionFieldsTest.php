@@ -11,21 +11,20 @@ class FixedOptionFieldsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_register_role_field_is_a_dropdown_with_the_system_roles(): void
+    public function test_dead_scaffold_auth_views_are_gone_and_learner_register_has_no_role_field(): void
     {
-        // The legacy auth/register view cannot be rendered: no `register`
-        // route is registered (only learn.register and api/auth/register
-        // exist), so the view is verified from its source instead.
-        $source = file_get_contents(resource_path('views/auth/register.blade.php'));
+        // The laravel/ui scaffold views referenced routes that do not
+        // exist here (register, password.confirm, verification.resend)
+        // and the register one offered a self-service Admin role. They
+        // were deleted; registration is the learner form, which must
+        // never let a visitor pick their own role.
+        foreach (['auth/register.blade.php', 'auth/verify.blade.php', 'auth/passwords/confirm.blade.php'] as $view) {
+            $this->assertFileDoesNotExist(resource_path('views/'.$view));
+        }
 
-        $this->assertStringContainsString('<select', $source);
-        $this->assertStringContainsString('name="role"', $source);
-        $this->assertStringContainsString('<option value="User"', $source);
-        $this->assertStringContainsString('<option value="PremiumUser"', $source);
-        $this->assertStringContainsString('<option value="Admin"', $source);
-        // The role field must not accept free text any more (name and phone
-        // stay text inputs, as they should).
-        $this->assertDoesNotMatchRegularExpression('/<input[^>]*name="role"/', $source);
+        $this->get(route('learn.register'))
+            ->assertOk()
+            ->assertDontSee('name="role"', false);
     }
 
     public function test_question_form_renders_fixed_fields_as_dropdowns(): void

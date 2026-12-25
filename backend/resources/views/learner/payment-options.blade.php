@@ -15,7 +15,7 @@
 <p class="alert">{{ __('The price is not available right now. Please try again later.') }}</p>
 @endif
 @else
-<p>{{ __('Online checkout (Khalti / eSewa) is coming soon. Premium is Rs 500, a one-time payment for lifetime access.') }}</p>
+<p>{{ __('Online checkout (Khalti / eSewa) is coming soon.') }} @include('learner.premium-price')</p>
 @unless($premium)@auth
 @if($pendingRequest)
 <p>{{ __('Your Premium request is with the admin team. No payment has been taken.') }} <a href="{{ route('learn.support.show',$pendingRequest) }}">{{ __('View status →') }}</a></p>

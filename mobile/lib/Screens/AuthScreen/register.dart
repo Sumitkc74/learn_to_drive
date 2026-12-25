@@ -118,7 +118,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       _confirmPassword = value;
                     },
                   ),
-                  const SizedBox(height: 30,),
+                  const SizedBox(height: 10,),
+
+                  // Registration requires both confirmations; without
+                  // these checkboxes the flags stayed false and every
+                  // sign-up was rejected.
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: const Text('I agree to the Terms and Conditions and Privacy Policy'),
+                    value: _termsAccepted,
+                    onChanged: (value) {
+                      setState(() { _termsAccepted = value ?? false; });
+                    },
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: const Text('I confirm I am 18 or older'),
+                    value: _ageConfirmed,
+                    onChanged: (value) {
+                      setState(() { _ageConfirmed = value ?? false; });
+                    },
+                  ),
+                  const SizedBox(height: 20,),
 
                   OutlinedButton.icon(onPressed:()=>Get.to(()=>const BrowserLoginPage()),icon:const Icon(Icons.account_circle_outlined),label:Text('Sign in with Google'.tr)),
                   Container(
