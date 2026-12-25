@@ -75,6 +75,40 @@ class RegionalOfflineNoticeDateTest extends TestCase
         $this->assertSame('2026-12-24', $abc->last_verified_at->format('Y-m-d'));
     }
 
+    public function test_original_kathmandu_schools_get_verified_source_without_overwriting_admin_values(): void
+    {
+        config(['demo.scenarios_enabled' => true, 'demo.scenarios_password' => null]);
+        \Illuminate\Support\Facades\Queue::fake();
+        $names = ['Bagmati Driving Center', 'Nepal Driving Center', 'Budhathoki Driving School',
+            'Himalayan Motor Driving School', 'Kantipur Driving Centre', 'Manandhar Driving Center',
+            'Valley Top Motor Driving Centre'];
+        foreach ($names as $name) {
+            DrivingSchool::create(['name' => $name, 'status' => 'Approved']);
+        }
+        // Admin-sourced school keeps its own values.
+        DrivingSchool::where('name', 'Kantipur Driving Centre')->sole()->forceFill([
+            'source_name' => 'Admin checked listing', 'source_url' => 'https://example.test/kantipur',
+            'last_verified_at' => '2026-12-24'])->save();
+
+        $this->seed(DemoScenarioSeeder::class);
+        $this->seed(DemoScenarioSeeder::class);
+
+        foreach ($names as $name) {
+            $school = DrivingSchool::where('name', $name)->sole();
+            $this->assertNotEmpty($school->source_name, $name);
+            $this->assertNotEmpty($school->source_url, $name);
+            $this->assertNotEmpty($school->address, $name);
+            $this->assertNotEmpty($school->phone, $name);
+        }
+        $nepal = DrivingSchool::where('name', 'Nepal Driving Center')->sole();
+        $this->assertSame('https://babal.review/entity/nepal-driving-center', $nepal->source_url);
+        $this->assertSame('2026-12-25', $nepal->last_verified_at->format('Y-m-d'));
+        $kantipur = DrivingSchool::where('name', 'Kantipur Driving Centre')->sole();
+        $this->assertSame('Admin checked listing', $kantipur->source_name);
+        $this->assertSame('2026-12-24', $kantipur->last_verified_at->format('Y-m-d'));
+        $this->assertSame(6, DrivingSchool::whereDate('last_verified_at', '2026-12-25')->count());
+    }
+
     public function test_offline_pack_downloads_public_content_only(): void
     {
         Question::create(['question' => 'What does a red light mean?', 'option1' => 'Stop',

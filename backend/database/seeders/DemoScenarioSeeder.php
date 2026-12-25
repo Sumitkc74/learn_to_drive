@@ -98,6 +98,7 @@ class DemoScenarioSeeder extends Seeder
 
             $this->resetPrivateProposal($school, $vehicle, $accounts['instructor'], $accounts['proposal']);
             $this->ensureRegionalSchools();
+            $this->ensureOriginalSchoolSources();
             $this->ensureSchoolStaff();
             $this->ensurePracticeCourses();
             $this->ensureSchoolImages();
@@ -211,6 +212,40 @@ class DemoScenarioSeeder extends Seeder
                     ->toMediaCollection(\App\Support\SchoolMedia::LOGO_COLLECTION);
                 $school->unsetRelation('media');
             }
+        }
+    }
+
+    /**
+     * Source provenance for the seven original Kathmandu schools,
+     * verified Dec 25 2026 against public listings (name + area +
+     * phone matched): AutomobileHive's Kathmandu driving-training
+     * list for six, Babal.Review for Nepal Driving Center. All
+     * seven were found, so none is replaced. Fills blanks only —
+     * an admin's own source/date/address/phone is never
+     * overwritten, and schools that do not exist are not created.
+     */
+    private function ensureOriginalSchoolSources(): void
+    {
+        $automobileHive = 'https://automobilehive.com/cars/driving-training-centre-in-kathmandu/';
+        // name => [address, phone, source_name, source_url]
+        $schools = [
+            'Bagmati Driving Center' => ['Dyabu Marg, Galkopakha, Thamel, Kathmandu', '01-4022567', 'AutomobileHive Kathmandu driving training list', $automobileHive],
+            'Nepal Driving Center' => ['Chabahil, Kathmandu', '01-4586995', 'Babal.Review listing', 'https://babal.review/entity/nepal-driving-center'],
+            'Budhathoki Driving School' => ['Miteri Marg, Mid-Baneshwor, Kathmandu', '9841234552', 'AutomobileHive Kathmandu driving training list', $automobileHive],
+            'Himalayan Motor Driving School' => ['Koteshwor, Kathmandu', '01-4476897', 'AutomobileHive Kathmandu driving training list', $automobileHive],
+            'Kantipur Driving Centre' => ['Putalisadak, Kathmandu', '01-4245716', 'AutomobileHive Kathmandu driving training list', $automobileHive],
+            'Manandhar Driving Center' => ['Kalimati, Kathmandu', '01-4277416', 'AutomobileHive Kathmandu driving training list', $automobileHive],
+            'Valley Top Motor Driving Centre' => ['Chuchepati, Kathmandu', '01-4484334', 'AutomobileHive Kathmandu driving training list', $automobileHive],
+        ];
+        foreach ($schools as $name => [$address, $phone, $source, $url]) {
+            $school = DrivingSchool::where('name', $name)->first();
+            if (! $school) continue;
+            $fill = [];
+            foreach (['address' => $address, 'phone' => $phone, 'source_name' => $source,
+                'source_url' => $url, 'last_verified_at' => '2026-12-25'] as $field => $value) {
+                if (empty($school->{$field})) $fill[$field] = $value;
+            }
+            if ($fill) $school->forceFill($fill)->save();
         }
     }
 
