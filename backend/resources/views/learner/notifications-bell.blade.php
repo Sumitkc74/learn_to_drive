@@ -1,5 +1,5 @@
 <details class="notice-bell">
-<summary aria-label="{{ __('Notifications') }}">@include('learner.icon',['icon'=>'bell'])@if(!is_null($learnerNotifications['unread']) && $learnerNotifications['unread'] > 0)<span class="notice-badge">{{ $learnerNotifications['unread'] > 99 ? '99+' : $learnerNotifications['unread'] }}</span>@endif</summary>
+<summary aria-label="{{ __('Notifications') }}@if(!is_null($learnerNotifications['unread']) && $learnerNotifications['unread'] > 0) — {{ trans_choice(':count unread notification|:count unread notifications', $learnerNotifications['unread'], ['count' => $learnerNotifications['unread']]) }}@endif">@include('learner.icon',['icon'=>'bell'])@if(!is_null($learnerNotifications['unread']) && $learnerNotifications['unread'] > 0)<span class="notice-badge">{{ $learnerNotifications['unread'] > 99 ? '99+' : $learnerNotifications['unread'] }}</span>@endif</summary>
 <div class="account-menu-panel notice-panel">
 <div class="notice-panel-head"><strong>{{ __('Notifications') }}</strong>@auth<form method="post" action="{{ route('learn.notifications.read-all') }}">@csrf<button type="submit">{{ __('Mark all as read') }}</button></form>@endauth</div>
 @auth

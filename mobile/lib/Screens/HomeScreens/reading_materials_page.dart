@@ -83,6 +83,7 @@ class _ReadingMaterialsPageState extends State<ReadingMaterialsPage> {
                               itemBuilder: (context,index){
                                Media media = examPaper.media![(chosenLanguage.value == 'English') ? 0 : 1];
                                 return IconButton(
+                                  tooltip: 'Open PDF'.tr,
                                   onPressed: (){
                                     Get.to(() => PdfReaderScreen(
                                       title: settingsController.checkLanguage(

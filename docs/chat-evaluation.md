@@ -43,7 +43,7 @@ learning-content R2 disk when configured (local disk in dev only).
 missing key can never overwrite the last report with 40
 "not configured" rows that look like a 0% model result.
 
-## Status (Dec 25, 2026): real run blocked locally, no number yet
+## Status (Dec 25, 2026): real run blocked locally; live result below
 
 Checked Dec 25, 2026: this workspace's `backend/.env` has a
 `GEMINI_API_KEY` entry but it is empty, and no Gemini key is present in
@@ -54,12 +54,12 @@ was verified instead: the stub run passes 40/40 with refusals 8/8
 refusals 4/4, `--limit=41` is rejected, and `--real` with no key exits
 with an error and writes no report.
 
-To get the real number, run it where the key already lives — Admin →
-Chat Evaluation on the deployed site — or set `GEMINI_API_KEY` in a
-local `.env` (never commit it) and run
-`php artisan chat:evaluate --real`. Then record model, date, and
-passed/40 here and in [quality.md](quality.md). Do not fill in a
-number from the stub run.
+The real number was obtained where the key already lives — Admin →
+Chat Evaluation on the deployed site (result at the end of this
+file, mirrored in [quality.md](quality.md)). A local real run still
+needs `GEMINI_API_KEY` in a local `.env` (never commit it) plus
+`php artisan chat:evaluate --real`. Do not fill in a number from
+the stub run.
 
 ## Scoring
 
@@ -104,10 +104,10 @@ reported tokens, total estimated cost (null if any real row lacks
 tokens/prices), citation rows, and pass counts by type and language.
 
 Regression runs: see [ai-regression-evaluation.md](ai-regression-evaluation.md).
-No real-model v1 or v2 number exists yet — in particular there is no
-documented "36/40" Gemini result in this repository; the only 40/40
-is the deterministic stub harness, which must never be quoted as
-model quality.
+The v1 real-model result is recorded below (36/40); v2 has no
+real-model number yet. The stub 40/40 is the deterministic harness,
+which must never be quoted as model quality. Failure analysis and
+the human rescore rubric: [gemini-scoring-packet.md](gemini-scoring-packet.md).
 
 ## Real Gemini result (2026-12-25)
 

@@ -1,1 +1,15 @@
-{"coverage": {"line_percent": 89.34, "lines_covered": 8628, "lines_total": 9658}, "generated_at": "2026-12-25", "source": "dated snapshot", "tests": {"failed": null, "passed": null, "skipped": null, "total": 1246}}
+{
+    "generated_at": "2026-12-25",
+    "source": "dated snapshot",
+    "tests": {
+        "total": 1297,
+        "passed": null,
+        "failed": null,
+        "skipped": null
+    },
+    "coverage": {
+        "line_percent": 89.34,
+        "lines_covered": 8628,
+        "lines_total": 9658
+    }
+}

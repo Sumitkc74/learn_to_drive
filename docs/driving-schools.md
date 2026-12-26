@@ -81,12 +81,24 @@ not implemented. Arrange school settlements outside this application.
 ## Seeded directory validation (29 schools)
 
 The demo directory is seeded by `DemoScenarioSeeder`: 22 regional
-schools found in public listings (school sites/Facebook pages and
-hamronepal.co guides, checked Dec 23, 2026; the source listing is
-recorded per row as `source_name` with `last_verified_at`
-2026-12-23) plus the 7 original Kathmandu schools (AutomobileHive's
-Kathmandu list for six, Babal.Review for Nepal Driving Center,
-verified Dec 25, 2026, with source URLs). Practice bookings stay
+schools found in public listings (school sites/Facebook pages,
+hamronepal.co guides, nearif.com and drivingnepal.com listings,
+first checked Dec 23, 2026) plus the 7 original Kathmandu schools
+(AutomobileHive's Kathmandu list for six, Babal.Review for Nepal
+Driving Center). On Dec 25, 2026 every one of the 22 regional
+schools was matched again by name plus its listed phone and/or
+address on a genuine public listing, and that listing's URL is now
+recorded per row as `source_url` alongside `source_name`, with
+`last_verified_at` 2026-12-25; no URL was guessed from a domain.
+Two honest caveats: Dahal Driving and Training Center (Birgunj)
+matched on drivingnepal.com's training-centres list page rather
+than an individual page, and four schools (MW Nepalgunj,
+Makawanpur Hetauda, Karnali Surkhet, Gadtoula Birtamod) matched on
+the school's own Facebook/Instagram page or post — social URLs rot
+faster than directory listings, so re-check those first. The seeder
+never overwrites an admin-set source URL, and only pairs the new
+source name/date onto rows still on the Dec 23 seeded check, so a
+later admin verification is preserved. Practice bookings stay
 simulated; instructors and cars are demo staff.
 
 Sanity-check the seed data without booting Laravel:
@@ -100,16 +112,17 @@ It checks all 29 rows for missing name/address/phone/source, missing,
 zero or swapped coordinates, coordinates outside Nepal's bounding box
 (lat 26.35–30.45, lng 80.05–88.20 — a sanity box, not the border),
 and duplicate names, phones or exact coordinates. Warnings cover
-rounded (area-centre) coordinates, schools under 500 m apart, unusual
-phone shapes, and sources recorded without a URL. `--strict` exits
-non-zero on errors only.
+rounded (area-centre) coordinates, schools under 500 m apart, and
+unusual phone shapes. A missing or non-http(s) source URL is now an
+error, not a warning, since all 29 seeded schools carry one.
+`--strict` exits non-zero on errors only.
 
-Result on Dec 25, 2026: **29 schools checked (22 regional,
-7 Kathmandu), 0 errors, 30 warnings** — every coordinate is inside
-Nepal, with no duplicate name, phone or exact point and no pair under
-500 m apart. The warnings are provenance/precision gaps, not wrong
-places: all 22 regional sources have no recorded URL (the listing
-name was kept, its URL was not, and none is invented), and 8 regional
+Result on Dec 25, 2026 (after the source-URL pass): **29 schools
+checked (22 regional, 7 Kathmandu), 0 errors, 8 warnings** — every
+coordinate is inside Nepal, with no duplicate name, phone or exact
+point and no pair under 500 m apart, and every school has a source
+name and http(s) source URL. The warnings are precision gaps, not
+wrong places: 8 regional
 schools carry rounded area-centre coordinates (Mayalu Butwal, MW
 Nepalgunj, Falgunanda Damak, Karnali Surkhet, Buddha Tulsipur, Buda
 Mahakal Banepa, Suzuki Lalitpur, Shree Kanyadevi Tansen). The 7
@@ -157,11 +170,18 @@ Every public school page and card now carries two plain-text labels
 
 Re-verification schedule: re-check each listed school against its
 source at least every 180 days (sooner when a learner reports wrong
-information via "Report incorrect school information"), update
-`source_name`/`source_url`/`last_verified_at` in Admin, and record
-the URL this time for the 22 regional listings that lack one. The
-29 seeded schools were checked Dec 23–25, 2026, so the first
-re-check round falls due around Jun 2027.
+information via "Report incorrect school information"), and update
+`source_name`/`source_url`/`last_verified_at` in Admin. All 29
+seeded schools were checked Dec 25, 2026, so the first re-check
+round falls due around Jun 2027.
+
+The same labels travel with the data: the mobile API school list,
+compare and detail payloads carry `is_partner`, `listing_type`
+(`partner`/`listed`), `verification_state`, `source_name`,
+`source_url` (http/https only — anything else is sent as null, never
+as a tappable link), `last_verified_at` and
+`next_reverification_due`; Admin → Schools shows a Partner/Listed
+column. `SliceBSchoolsBookingTest` pins all of this.
 
 Practice-mode schools label their demo data where it appears:
 instructors ("demo staff"), vehicles ("demo vehicles") and package
@@ -180,3 +200,33 @@ assigns the Owner role through the existing admin school management;
 only then does the label flip to Partner school. Partner schools
 cannot be claimed, duplicate open claims are rejected, and claims
 are throttled (3/hour).
+
+## Booking concurrency (Dec 25, 2026)
+
+Every booking path now takes row locks in one canonical order —
+**user row(s) first (in id order when two users are involved), then
+the school/lesson/request row** — so two racing requests cannot
+deadlock each other or both pass a "learner is free" check:
+
+- Lesson booking, waitlist join and reschedule lock the learner,
+  then the lesson(s); the unique `lesson_bookings.active_lesson_id`
+  claim is the backstop if two transactions race one seat.
+- Package booking locks the learner before the school, so the same
+  learner cannot double-book overlapping packages at two schools
+  (the school lock alone only serializes seat capacity).
+- Private-lesson requests lock learner + instructor before the
+  school; accepting a proposed price locks both users before the
+  request row, then re-checks overlaps.
+- Batch join locks the student before the school, matching the
+  order above (it previously took the school first).
+
+SQLite has no row locks, so the automated tests pin the lock order
+in source plus every invariant sequentially (second racer rejected,
+exactly one winner, retries idempotent) in
+`SliceBSchoolsBookingTest`. True parallel behaviour still needs
+judging on PostgreSQL (staging/CI), as noted in
+load-and-e2e-testing.md. Known residual: a few non-booking school
+actions (join-approve, batch-session scheduling) still lock the
+school before other users' rows; they cannot race a learner's own
+booking for a seat, but a staff action racing a student's booking
+could still deadlock and surface as a retryable error on Postgres.

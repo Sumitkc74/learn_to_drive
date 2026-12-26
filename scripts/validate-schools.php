@@ -16,9 +16,10 @@
 // box, not the border); duplicate names, phones or exact coordinates.
 // Warnings (never fail): coordinates rounded to 2 decimals or fewer
 // (area centre, not a surveyed point), two schools under 500 m apart,
-// a phone that is not a Nepali mobile/landline shape, and a source
-// with no URL (true for all 22 regional rows: the listing name was
-// recorded, its URL was not, and none is invented here).
+// and a phone that is not a Nepali mobile/landline shape. Every
+// seeded school now carries a source URL matched to a genuine public
+// listing (all 29 checked Dec 25 2026), so a missing or
+// non-http(s) source URL is an error, not a warning.
 $root = dirname(__DIR__);
 $seeder = file_get_contents($root.'/backend/database/seeders/DemoScenarioSeeder.php');
 $strict = in_array('--strict', $argv, true);
@@ -27,18 +28,18 @@ $list = in_array('--list', $argv, true);
 $schools = [];
 
 // Regional rows: ['Name', 'Address', 'phone', lat, lng, 'Instructor',
-// 'slug', 'Car', 'REG', 'Manual', 'image.jpg', 'Source listing']
+// 'slug', 'Car', 'REG', 'Manual', 'image.jpg', 'Source listing', 'https://source-url']
 $regional = substr($seeder, strpos($seeder, 'private function ensureRegionalSchools'));
 $regional = substr($regional, 0, strpos($regional, 'private function ensureOriginalSchoolSources'));
 preg_match_all(
-    "/\\['((?:[^']|\\\\')+)', '((?:[^']|\\\\')+)', '((?:[^']|\\\\')+)', ([0-9.]+), ([0-9.]+), '(?:[^']|\\\\')+', '(?:[^']|\\\\')+', '(?:[^']|\\\\')+', '(?:[^']|\\\\')+', '(?:[^']|\\\\')+', '(?:[^']|\\\\')+', '((?:[^']|\\\\')+)'\\]/",
+    "/\\['((?:[^']|\\\\')+)', '((?:[^']|\\\\')+)', '((?:[^']|\\\\')+)', ([0-9.]+), ([0-9.]+), '(?:[^']|\\\\')+', '(?:[^']|\\\\')+', '(?:[^']|\\\\')+', '(?:[^']|\\\\')+', '(?:[^']|\\\\')+', '(?:[^']|\\\\')+', '((?:[^']|\\\\')+)', '((?:[^']|\\\\')+)'\\]/",
     $regional,
     $matches,
     PREG_SET_ORDER
 );
 foreach ($matches as $m) {
     $schools[] = ['name' => $m[1], 'address' => $m[2], 'phone' => $m[3],
-        'lat' => $m[4], 'lng' => $m[5], 'source' => $m[6], 'source_url' => '',
+        'lat' => $m[4], 'lng' => $m[5], 'source' => $m[6], 'source_url' => $m[7] ?? '',
         'group' => 'regional'];
 }
 
@@ -94,8 +95,12 @@ foreach ($schools as $school) {
     if (!preg_match('/^(98|97)\d{8}$|^01-\d{7}$|^0\d{2}-\d{6}$/', trim($school['phone']))) {
         $warnings[] = "$name: phone {$school['phone']} is not a usual Nepali mobile/landline shape";
     }
-    if (trim($school['source_url']) === '') {
-        $warnings[] = "$name: source recorded without a URL ({$school['source']})";
+    $sourceUrl = trim((string) $school['source_url']);
+    if ($sourceUrl === '') {
+        $errors[] = "$name: source recorded without a URL ({$school['source']})";
+    } elseif (!in_array(strtolower(parse_url($sourceUrl, PHP_URL_SCHEME) ?? ''), ['http', 'https'], true)
+        || !parse_url($sourceUrl, PHP_URL_HOST)) {
+        $errors[] = "$name: source URL is not a valid http(s) URL ($sourceUrl)";
     }
 
     if ($school['lat'] === null || $school['lng'] === null) {

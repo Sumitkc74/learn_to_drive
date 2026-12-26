@@ -28,13 +28,29 @@ yet. Re-measure before quoting a figure as current.
 
 - Demo page figures: the test count and line coverage on
   `/learn/demo` are read from the generated
-  `backend/config/test-metrics.json`. On a green master run, CI
-  regenerates it from the JUnit + Clover reports
+  `backend/config/test-metrics.json` — the single source of truth.
+  There is no `.github/test-metrics.json` copy and no hard-coded
+  fallback figures in `App\Services\TestMetrics`, so the numbers
+  cannot drift between places. On a green master run, CI
+  regenerates the file from the JUnit + Clover reports
   (`backend/scripts/write-test-metrics.php`) and commits it back
   with `[skip ci]`, so the next deploy publishes the new figures.
   Until CI has published, the committed file is a dated snapshot
-  and the demo page labels it as one; a missing or invalid file
-  falls back to the dated snapshot in `App\Services\TestMetrics`.
+  (test count listed locally Dec 25, 2026 with
+  `phpunit --list-tests`: 1,297; coverage from the Dec 23 CI run
+  above) and the demo page labels it as one; a missing or invalid
+  file shows "not published yet" instead of stale numbers.
+- CI shape: `.github/workflows/tests.yml` is the canonical backend
+  workflow — secret scan + complexity guard, PHPUnit with coverage
+  on SQLite (`set -o pipefail`, so a failing suite cannot hide
+  behind `tee`), the same suite on a PostgreSQL 16 service (the
+  live database engine; `phpunit.xml` sets the SQLite env without
+  `force="true"`, so the job env wins, and a step fails loudly if
+  the driver is not `pgsql`), then the test-metrics publish.
+  `.github/workflows/ci.yml` only builds frontend assets and runs
+  the Flutter checks; the PHP suite no longer runs twice per push.
+  Note: workflow files are edited through the GitHub web UI when
+  the automation token lacks the Workflows permission.
 
 Coverage measures which lines ran during tests, not whether the
 assertions are strong. Behaviour is covered separately by feature
@@ -44,6 +60,36 @@ school-owner and admin roles (login destination, key pages return
 and read-only demo admin tests, offline-pack tests (public content
 only, version, no personal data), and PWA tests (manifest validity,
 192/512/maskable icons, service worker registration).
+
+## Secret scanning and complexity guard
+
+- `python scripts/check-secrets.py` scans every file a push could
+  carry (tracked plus untracked-but-not-ignored) for committed
+  `.env`/key filenames, provider token shapes (GitHub, Google, AWS,
+  Slack, Stripe, age, JWT, pasted private keys), and secret-looking
+  literal assignments; `.env.example` files must hold placeholders
+  only. Findings print file and line, never the value. It runs in
+  CI (`guards` job) and locally via the pre-push hook — enable once
+  per clone with `git config core.hooksPath .githooks`. Root and
+  `backend/` `.gitignore` both ignore `.env*` (except
+  `.env.example` / `.env.staging.example`), key material, and
+  signing files; the only tracked env file is
+  `backend/.env.example`. This is a safety net, not proof that no
+  secret exists; real values stay in `backend/.env` / host env
+  settings, set by the owner.
+- `python scripts/complexity-report.py` ranks `backend/app` PHP
+  files by a branch-keyword count (a cyclomatic-complexity proxy:
+  how many decision points a reader must hold in mind), lines, and
+  methods; `--check` fails CI only on a new outlier (over 1,400
+  lines or 120 branches). Measured Dec 25, 2026 over 290 files:
+  highest branch count is
+  `app/Http/Controllers/School/PartnerController.php` (105 branches,
+  507 lines, 5 methods), then `app/Services/LocalBackup.php`
+  (64 branches, 461 lines); the largest file is
+  `app/Http/Controllers/Learner/SchoolMapController.php`
+  (1,290 lines, 36 branches) — long but not branch-heavy. These
+  are the first refactor candidates; no file is over the guard
+  thresholds.
 
 ## Lighthouse / PageSpeed (mobile)
 
@@ -113,11 +159,15 @@ latency guarantee and not comparable to a load test.
   (v1, 2026-12-07): 16 question-bank, 8 traffic-sign, 8 platform-fact,
   4 out-of-scope refusal, 4 admin-only-data refusal. Method and
   scoring are in [chat-evaluation.md](chat-evaluation.md).
-- No real-model run result is recorded in this repository yet, so no
-  grounded-correct percentage is quoted here. The stub run
+- Real-model result (live Admin run, `gemini-3.5-flash-lite`,
+  finished 26 Dec 2026 06:40 Nepal time): **36/40 grounded-correct
+  (90%)**, refusals 8/8, 4 keyword-scorer hallucination flags
+  (bank-6, bank-16, platform-2, platform-4); previous run 33/40.
+  This is a keyword-smoke headline, not human grading — failure
+  analysis and rescore rubric in
+  [gemini-scoring-packet.md](gemini-scoring-packet.md). The stub run
   (`php artisan chat:evaluate`) validates the harness only and must
-  never be quoted as model quality. When a real Gemini run is done,
-  record the model name, date, and passed/40 here.
+  never be quoted as model quality.
 - Status Dec 25, 2026: the local workspace has no Gemini key
   (`GEMINI_API_KEY` present but empty in `backend/.env`), so the real
   run is blocked locally. The runner was verified that day instead:
@@ -132,6 +182,8 @@ latency guarantee and not comparable to a load test.
 | Measurement | Where | Tool |
 | --- | --- | --- |
 | Tests + coverage | GitHub Actions CI, every push | PHPUnit + PCOV |
+| Secret scan | CI `guards` job + local pre-push hook | `scripts/check-secrets.py` |
+| Complexity | CI `guards` job (`--check`) | `scripts/complexity-report.py` |
 | Lighthouse scores | Live site, mobile emulation | Google PageSpeed Insights |
 | TTFB before/after | Live Northflank demo (0.2 vCPU / 512 MB) | `curl`, Laravel query log |
 | Live page snapshot | Live site, 29 schools, Dec 25, 2026 | 5 guest `curl` runs per page |

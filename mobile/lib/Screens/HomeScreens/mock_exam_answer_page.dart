@@ -65,6 +65,7 @@ class MockExamAnswer extends StatelessWidget {
               : showResultDialog(context);
         },
         action: IconButton(
+          tooltip: 'Try again'.tr,
           onPressed: () {
             Get.off(() => const MockExam());
           },

@@ -713,6 +713,13 @@ class SchoolMapController extends Controller
         $this->validatePackageInput($data);
         $user = $request->user();
         $result = DB::transaction(function () use ($school, $user, $data, $request) {
+            // Serialize this learner first (user -> school, the same
+            // order as lesson booking and private requests): without
+            // it, two overlapping packages at different schools — or a
+            // package racing a lesson booking — could both pass the
+            // learner-busy check. The school lock then serializes
+            // seat capacity at this school.
+            \App\Models\User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
                 ->lockForUpdate()->firstOrFail();
             $this->requireEnrolledLearner($request, $school);

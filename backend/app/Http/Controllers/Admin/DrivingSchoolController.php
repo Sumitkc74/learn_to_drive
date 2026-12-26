@@ -23,7 +23,7 @@ class DrivingSchoolController extends Controller
             $request->merge(['status' => ucfirst(strtolower($status))]);
         }
         $data = $request->validate(['status' => ['nullable', Rule::in(['Pending', 'Approved', 'Suspended'])], 'search' => ['nullable', 'string', 'max:100']]);
-        $schools = DrivingSchool::withCount('memberships')
+        $schools = DrivingSchool::withCount(['memberships', 'partnerMemberships'])
             ->when($data['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($data['search'] ?? null, fn ($q, $search) => $q->where(fn ($b) => $b->where('name', \App\Support\SearchLike::operator($b), '%'.$search.'%')->orWhere('address', \App\Support\SearchLike::operator($b), '%'.$search.'%')->orWhere('email', \App\Support\SearchLike::operator($b), '%'.$search.'%')->orWhere('phone', \App\Support\SearchLike::operator($b), '%'.$search.'%')->when(ctype_digit($search), fn ($c) => $c->orWhere('driving_schools.id', $search))))
             ->latest('id')->paginate(20)->withQueryString();

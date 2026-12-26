@@ -137,6 +137,16 @@ class MobileDrivingController extends Controller
             'upcoming_courses_count' => $ctx['upcoming'][$s->id] ?? 0,
             'transmissions' => $ctx['transmissions'][$s->id] ?? [],
             'logo_url' => $s->logoUrl(),
+            // Partner vs listed + source provenance, same labels as
+            // web: partner = real staff manage the page here, listed
+            // = directory entry the school has not claimed.
+            'is_partner' => $s->isPartner(),
+            'listing_type' => $s->listingType(),
+            'verification_state' => $s->verificationState(),
+            'source_name' => $s->source_name,
+            'source_url' => $s->publicSourceUrl(),
+            'last_verified_at' => $s->last_verified_at?->toIso8601String(),
+            'next_reverification_due' => $s->nextReverificationDue()?->toIso8601String(),
             'member' => in_array($s->id, $ctx['member_ids'], true),
             'enrollment_status' => $ctx['enrollments'][$s->id]->enrollment_status ?? null,
             'enrollment_booking_mode' => $ctx['enrollments'][$s->id]->booking_mode ?? null,
@@ -211,7 +221,7 @@ class MobileDrivingController extends Controller
                     })
                     ->join('lesson_vehicles', 'lesson_vehicles.id', '=', 'driving_lessons.lesson_vehicle_id')
                     ->select('lesson_vehicles.driving_school_id')))
-            ->with('media')->orderBy('name')->orderBy('id')->paginate(24);
+            ->with('media')->withCount('partnerMemberships')->orderBy('name')->orderBy('id')->paginate(24);
         foreach ($schools as $s) $s->primeMediaUrlParents();
         $ctx = $this->schoolContext($request, $schools->pluck('id')->all());
         return response()->json(['data' => [
@@ -236,7 +246,7 @@ class MobileDrivingController extends Controller
         $data = $request->validate(['ids' => ['nullable', 'array', 'max:3'], 'ids.*' => ['integer']]);
         $ids = array_values(array_unique(array_map('intval', $data['ids'] ?? [])));
         $schools = \App\Models\DrivingSchool::where('status', 'Approved')->whereIn('id', $ids)
-            ->with('media')->get()
+            ->with('media')->withCount('partnerMemberships')->get()
             ->sortBy(fn ($s) => array_search($s->id, $ids))->values();
         foreach ($schools as $s) $s->primeMediaUrlParents();
         $ctx = $this->schoolContext($request, $schools->pluck('id')->all());
@@ -289,6 +299,13 @@ class MobileDrivingController extends Controller
                 'class_start_time' => $s->classWindowStart(),
                 'class_end_time' => $s->classWindowEnd(),
                 'class_breaks' => $s->classBreaksList(),
+                'is_partner' => $s->isPartner(),
+                'listing_type' => $s->listingType(),
+                'verification_state' => $s->verificationState(),
+                'source_name' => $s->source_name,
+                'source_url' => $s->publicSourceUrl(),
+                'last_verified_at' => $s->last_verified_at?->toIso8601String(),
+                'next_reverification_due' => $s->nextReverificationDue()?->toIso8601String(),
             ],
             'instructors' => $data['instructors']->map(fn ($i) => ['id' => $i->id, 'name' => $i->name])->values(),
             'vehicles' => $data['vehicles']->map(fn ($v) => [

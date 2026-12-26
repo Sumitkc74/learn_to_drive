@@ -1,7 +1,10 @@
 # Shared repository exclusions; each application also has its own .gitignore.
+# Secrets: real values live in .env files / host env settings only.
+# Patterns without a slash match at every depth (root, backend/, mobile/).
 .env
 .env.*
 !.env.example
+!.env.staging.example
 *.sqlite
 *.sqlite-*
 *.sql
@@ -11,6 +14,12 @@
 *.pfx
 *.jks
 *.keystore
+*.mobileprovision
+key.properties
+google-services.json
+GoogleService-Info.plist
+id_rsa*
+id_ed25519*
 *.log
 auth.json
 .phpunit.result.cache

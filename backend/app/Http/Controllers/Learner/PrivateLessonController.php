@@ -128,7 +128,13 @@ class PrivateLessonController extends Controller
             'note' => ['nullable', 'string', 'max:1000'],
         ]);
         $record = DB::transaction(function () use ($request, $data) {
-            User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+            // Lock both user rows in id order before the school:
+            // locking the instructor only after the school could
+            // deadlock against the instructor's own booking/request
+            // transaction holding their user row.
+            User::whereIn('id', [$request->user()->id, $data['instructor_id']])
+                ->orderBy('id')->lockForUpdate()->get(['id']);
+            User::whereKey($request->user()->id)->firstOrFail();
             $school = DrivingSchool::where('status', 'Approved')->lockForUpdate()->findOrFail($data['driving_school_id']);
             // Demo accounts are isolated: practice requests only,
             // never a real request at a live school.
@@ -203,11 +209,19 @@ class PrivateLessonController extends Controller
     public function acceptPrice(Request $request, int $privateRequest)
     {
         DB::transaction(function () use ($request, $privateRequest) {
+            $peek = PrivateLessonRequest::where('learner_id', $request->user()->id)->findOrFail($privateRequest);
+            // Serialize with the instructor publishing a lesson and
+            // with the learner's own other bookings (both lock the
+            // user row), so the overlap re-checks below cannot race
+            // a new lesson or a second overlapping booking. Users in
+            // id order first (as in store()), then the request row,
+            // then school/vehicle below. The request's learner,
+            // instructor, school and vehicle never change after
+            // creation, so locking by the peeked ids is safe; status
+            // is re-checked on the locked row below.
+            User::whereIn('id', [$peek->learner_id, $peek->instructor_id])
+                ->orderBy('id')->lockForUpdate()->get(['id']);
             $record = PrivateLessonRequest::where('learner_id', $request->user()->id)->lockForUpdate()->findOrFail($privateRequest);
-            // Serialize with the instructor publishing a lesson at the
-            // same time (that path locks the instructor row too), so the
-            // overlap re-check below cannot race a new lesson.
-            User::whereKey($record->instructor_id)->lockForUpdate()->firstOrFail();
             if ($record->status !== 'PriceProposed') {
                 throw ValidationException::withMessages(['request' => __('This request is no longer waiting for a price decision.')]);
             }

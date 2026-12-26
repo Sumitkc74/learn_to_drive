@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 class CustomPasswordFieldWidget extends StatefulWidget {
   final String label;
@@ -25,6 +26,7 @@ class _CustomPasswordFieldWidgetState extends State<CustomPasswordFieldWidget> {
         prefixIcon: const Icon(Icons.lock),
         hintText: widget.label,
         suffixIcon: IconButton(
+          tooltip: (_obscureText ? 'Show password' : 'Hide password').tr,
           icon: Icon(_obscureText ? Icons.visibility : Icons.visibility_off),
           onPressed: () {
             setState(() {

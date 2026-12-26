@@ -59,11 +59,18 @@ mobile projects):
 
 - `e2e/tests/student.spec.ts` — demo student: account, bookings,
   full practice session (start → answer → graded), admin denied.
-- `e2e/tests/school.spec.ts` — guest school browse/detail/compare,
-  lessons, school centre sign-in gate; staff-centre tests run only
+- `e2e/tests/school.spec.ts` — guest school browse/detail (including
+  the Partner/Listed label and listing source on cards and detail),
+  compare, lessons, school centre sign-in gate; staff tests run only
   when `E2E_SCHOOL_EMAIL` / `E2E_SCHOOL_PASSWORD` name a real
   school-staff account (the demo data has no such login) and skip
-  cleanly otherwise.
+  cleanly otherwise. Staff tests are read-only (sign in once, reuse
+  the session — login is rate-limited — and open pages; no form is
+  ever submitted): school centre → partner page, students and report
+  pages (needs `E2E_SCHOOL_ID`), instructor lessons page (skips for
+  Owner/Manager-only accounts, which get 403 there), and session
+  persistence across centre/instructor pages. Write flows stay in
+  PHPUnit so e2e cannot create real-looking school data.
 - `e2e/tests/admin.spec.ts` — read-only demo admin: dashboard,
   schools, lesson bookings, and a mutating POST refused with 403.
 
@@ -122,3 +129,12 @@ nothing more):
   mobile (Pixel 7) 8 passed / 1 skipped. The skip is the
   school-staff test, which needs `E2E_SCHOOL_EMAIL` /
   `E2E_SCHOOL_PASSWORD` for a real staff account.
+
+- Slice B local run (Dec 25, 2026): `school.spec.ts` against a
+  throwaway local instance (scratch SQLite, 1 partner school, Owner
+  + Instructor fixture accounts): **14 passed, 2 skipped** across
+  desktop + mobile (the skips are the instructor-lessons test under
+  the Owner fixture; run under the Instructor fixture it passed
+  2/2). Without `E2E_SCHOOL_EMAIL` the staff tests skip cleanly.
+  Note: the local server's `APP_URL` must match `E2E_BASE_URL`
+  (host and port) or in-page links leave the test instance.

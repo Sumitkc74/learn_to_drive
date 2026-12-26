@@ -1,0 +1,12 @@
+#!/bin/sh
+# Block a push that would carry a secret. Enable once per clone:
+#   git config core.hooksPath .githooks
+# CI runs the same scan (.github/workflows/tests.yml, secret-scan job),
+# so this hook is the early warning, not the only line of defence.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+if command -v python3 >/dev/null 2>&1; then
+    exec python3 scripts/check-secrets.py
+else
+    exec python scripts/check-secrets.py
+fi

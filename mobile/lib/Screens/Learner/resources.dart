@@ -256,6 +256,7 @@ class _ResourceListPageState extends State<ResourceListPage> {
               decoration: InputDecoration(
                   labelText: 'Search'.tr,
                   suffixIcon: IconButton(
+                      tooltip: 'Search'.tr,
                       onPressed: () => load(reset: true),
                       icon: const Icon(Icons.search))),
               onSubmitted: (_) => load(reset: true)),
@@ -278,6 +279,7 @@ class _ResourceListPageState extends State<ResourceListPage> {
               decoration: InputDecoration(
                   labelText: 'Location'.tr,
                   suffixIcon: IconButton(
+                      tooltip: 'Search'.tr,
                       onPressed: () => load(reset: true),
                       icon: const Icon(Icons.search))),
               onSubmitted: (_) => load(reset: true)),

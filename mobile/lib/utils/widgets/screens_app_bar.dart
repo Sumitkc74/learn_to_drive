@@ -112,6 +112,7 @@ class ScreensAppBar extends StatelessWidget implements PreferredSizeWidget {
       automaticallyImplyLeading: automaticallyImplyLeading,
       leading: automaticallyImplyLeading 
       ?  IconButton(
+        tooltip: 'Back'.tr,
         onPressed: onPressed,
         icon: const Icon(Icons.arrow_back),
       )

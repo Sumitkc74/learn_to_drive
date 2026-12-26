@@ -12,6 +12,7 @@ class NotificationBellButton extends StatelessWidget {
     return Stack(
       children: [
         IconButton(
+          tooltip: 'Notifications'.tr,
           icon: const Icon(
             Icons.notifications,
             size: 30,

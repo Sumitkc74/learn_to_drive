@@ -9,10 +9,10 @@
         <label>{{ __('Status') }}<select name="status" class="form-control"><option value="">{{ __('All') }}</option>@foreach(['Pending','Approved','Suspended'] as $status)<option @selected(request('status') === $status)>{{ $status }}</option>@endforeach</select></label>
         <button class="btn btn-primary">{{ __('Filter') }}</button>
     </form>
-    <div class="table-responsive"><table class="table"><th scope="col"ead><tr><th scope="col">{{ __('School name') }}</th><th scope="col">{{ __('Status') }}</th><th scope="col">{{ __('Members') }}</th><th scope="col">{{ __('Actions') }}</th></tr></thead><tbody>
+    <div class="table-responsive"><table class="table"><thead><tr><th scope="col">{{ __('School name') }}</th><th scope="col">{{ __('Status') }}</th><th scope="col">{{ __('Listing') }}</th><th scope="col">{{ __('Members') }}</th><th scope="col">{{ __('Actions') }}</th></tr></thead><tbody>
     @forelse($schools as $school)
-        <tr><td>{{ $school->name }}</td><td>{{ __($school->status) }}</td><td>{{ $school->memberships_count }}</td><td><a href="{{ route('admin.schools.edit', $school) }}">{{ __('Manage school') }}</a></td></tr>
-    @empty<tr><td colspan="4">{{ __('No schools found.') }}</td></tr>@endforelse
+        <tr><td>{{ $school->name }}</td><td>{{ __($school->status) }}</td><td>{{ $school->isPartner() ? __('Partner school') : __('Listed school') }}</td><td>{{ $school->memberships_count }}</td><td><a href="{{ route('admin.schools.edit', $school) }}">{{ __('Manage school') }}</a></td></tr>
+    @empty<tr><td colspan="5">{{ __('No schools found.') }}</td></tr>@endforelse
     </tbody></table></div>{{ $schools->links() }}
 </section>
 <details class="ltd-panel" @if($errors->any()) open @endif><summary>{{ __('Add a school') }}</summary>

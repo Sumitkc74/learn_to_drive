@@ -18,6 +18,14 @@
 *.key
 *.p12
 *.pfx
+*.jks
+*.keystore
+*.mobileprovision
+key.properties
+google-services.json
+GoogleService-Info.plist
+id_rsa*
+id_ed25519*
 /storage/*
 !/storage/app/
 !/storage/framework/

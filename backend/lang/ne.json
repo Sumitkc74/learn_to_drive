@@ -1915,6 +1915,7 @@
   "Payments: Premium payment is not available right now, so no card or wallet details are collected for it. School practice-mode payments are simulated.": "भुक्तानी: प्रिमियम भुक्तानी अहिले उपलब्ध छैन, त्यसैले त्यसका लागि कार्ड वा वालेट विवरण सङ्कलन गरिँदैन। विद्यालयका अभ्यास-मोड भुक्तानी सिमुलेट गरिएका हुन्।",
   "Backend line coverage (share of code lines run by the tests).": "ब्याकेन्ड लाइन कभरेज (परीक्षणले चलाएका कोड लाइनहरूको हिस्सा)।",
   "lines.": "लाइन।",
+  "Test and coverage figures are not published yet. CI publishes them when it runs.": "परीक्षण र कभरेजका अङ्क अहिलेसम्म प्रकाशित भएका छैनन्। CI चल्दा ती प्रकाशित हुन्छन्।",
   "Test and coverage figures are a dated snapshot from :date, not a live count. CI publishes newer figures when it runs.": "परीक्षण र कभरेजका अङ्क :date को मिति तोकिएको स्न्यापसट हुन्, प्रत्यक्ष गणना होइनन्। CI चल्दा नयाँ अङ्क प्रकाशित हुन्छन्।",
   "Test and coverage figures published by CI on :date.": "CI ले :date मा प्रकाशित गरेका परीक्षण र कभरेजका अङ्क।",
   "Question corrections: the full DoTM question-bank review is complete, with 1,116 published questions. The 17 previously malformed questions were repaired from the DoTM bank or replaced, and malformed extractions are now held as Draft instead of publishing.": "प्रश्न सच्याइ: DoTM प्रश्न-बैंकको पूर्ण समीक्षा सकिएको छ, १,११६ प्रकाशित प्रश्नसहित। पहिले बिग्रिएका १७ प्रश्न DoTM बैंकबाट सच्याइए वा प्रतिस्थापन गरिए, र बिग्रिएका निकालिएका प्रश्न अब प्रकाशनको सट्टा ड्राफ्टमा राखिन्छन्।",
@@ -1973,5 +1974,7 @@
   ":count known": ":count जानिएको",
   ":count still learning": ":count अझै सिक्दै",
   ":count due for review": ":count समीक्षा गर्ने समय भयो",
-  "At least 20 characters.": "कम्तीमा २० वर्ण लेख्नुहोस्।"
+  "At least 20 characters.": "कम्तीमा २० वर्ण लेख्नुहोस्।",
+  "Payment method": "भुक्तानी विधि",
+  ":count unread notification|:count unread notifications": ":count नपढिएको सूचना|:count नपढिएका सूचनाहरू"
 }

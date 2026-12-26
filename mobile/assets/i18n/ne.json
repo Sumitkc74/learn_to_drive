@@ -1505,5 +1505,10 @@
   "Demo isolation: one click creates your own isolated demo account, so reviewers cannot see or affect each other or real users. The demo admin is read-only, demo accounts cannot make real payments, and demo data never counts as real users or revenue.": "डेमो पृथकीकरण: एक क्लिकले तपाईंको आफ्नै छुट्टै डेमो खाता बनाउँछ, त्यसैले समीक्षकहरूले एकअर्कालाई वा वास्तविक प्रयोगकर्तालाई देख्न वा असर गर्न सक्दैनन्। डेमो एडमिन पढ्न मात्र मिल्ने हो, डेमो खाताबाट वास्तविक भुक्तानी गर्न मिल्दैन, र डेमो डेटा कहिल्यै वास्तविक प्रयोगकर्ता वा आम्दानीमा गनिँदैन।",
   "Plans and payment demo": "योजना र भुक्तानी डेमो",
   "Plans and manual payment": "योजना र म्यानुअल भुक्तानी",
-  "View Premium plans": "प्रिमियम योजनाहरू हेर्नुहोस्"
+  "View Premium plans": "प्रिमियम योजनाहरू हेर्नुहोस्",
+  "Back": "पछाडि",
+  "Download": "डाउनलोड गर्नुहोस्",
+  "Try again": "फेरि प्रयास गर्नुहोस्",
+  "Show password": "पासवर्ड देखाउनुहोस्",
+  "Hide password": "पासवर्ड लुकाउनुहोस्"
 }

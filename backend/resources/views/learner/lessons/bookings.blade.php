@@ -32,7 +32,7 @@
     <p>{{ __('Payment next: the school processes the refund. No action needed.') }}</p>
     @endif
     @elseif(! $practiceBooking && config('schools.payments_enabled') && $booking->status==='Booked' && $booking->lesson->price_npr>=10 && $booking->lesson->starts_at->isFuture())
-    <form method="post" action="{{ route('learn.lesson-payment.checkout',$booking->id) }}">@csrf<select name="gateway">@foreach(['khalti'=>'Khalti','esewa'=>'eSewa'] as $value=>$label)@if(app(\App\Services\SchoolLessonGateway::class)->ready($value))<option value="{{ $value }}">{{ $label }}</option>@endif @endforeach</select><button>{{ __('Pay online') }}</button></form>
+    <form method="post" action="{{ route('learn.lesson-payment.checkout',$booking->id) }}">@csrf<select name="gateway" aria-label="{{ __('Payment method') }}">@foreach(['khalti'=>'Khalti','esewa'=>'eSewa'] as $value=>$label)@if(app(\App\Services\SchoolLessonGateway::class)->ready($value))<option value="{{ $value }}">{{ $label }}</option>@endif @endforeach</select><button>{{ __('Pay online') }}</button></form>
     @endif
     @if(! $practiceBooking && $booking->lesson->vehicle->school->phone)<p>{{ __('School phone') }}: {{ $booking->lesson->vehicle->school->phone }}</p>@endif
     @if($booking->status === 'Booked' && $booking->lesson->starts_at->isFuture())

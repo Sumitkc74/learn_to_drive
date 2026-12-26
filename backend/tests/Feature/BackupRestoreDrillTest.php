@@ -152,6 +152,136 @@ class BackupRestoreDrillTest extends TestCase
         }
     }
 
+
+    // Slice B extension: restoring the same archive twice must give
+    // identical bytes/counts, and damage *inside* the archive must be
+    // caught even when the outer archive checksum in the metadata is
+    // updated to match the damaged file (i.e. verify() does not stop
+    // at the outer hash). A failed verify must also block download.
+    public function test_repeat_restore_is_identical_and_inner_damage_fails_verify(): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped('ZIP extension required.');
+        }
+        foreach (['public', 'protected-media', 'learning-content'] as $disk) {
+            Storage::fake($disk);
+        }
+        Storage::disk('public')->put('drill/example.txt', 'drill file bytes');
+        User::factory()->count(2)->create(['is_active' => true]);
+        Question::create(['question' => 'Red light?', 'option1' => 'Stop', 'option2' => 'Go',
+            'option3' => 'Wait', 'option4' => 'Turn', 'correctOption' => 'A',
+            'category' => 'Traffic Signals', 'difficulty' => 'Easy', 'status' => 'Published']);
+
+        $backup = $this->scratchBackup();
+        $dirs = [];
+        try {
+            $info = $backup->create();
+            $this->assertSame('Verified', $info['status']);
+            $archive = $backup->root().'/'.$info['id'].'.zip';
+
+            // Restore twice into separate scratch dirs: identical
+            // manifest hashes, file bytes and (SQLite) row counts.
+            $restores = [];
+            for ($i = 0; $i < 2; $i++) {
+                $dir = storage_path('framework/testing/drill-repeat-'.Str::uuid());
+                mkdir($dir, 0700, true);
+                $dirs[] = $dir;
+                $zip = new \ZipArchive();
+                $this->assertTrue($zip->open($archive));
+                $this->assertTrue($zip->extractTo($dir));
+                $zip->close();
+                $hashes = [];
+                foreach (json_decode(file_get_contents($dir.'/manifest.json'), true) as $file => $hash) {
+                    if (is_string($hash)) {
+                        $hashes[$file] = hash_file('sha256', $dir.'/'.$file);
+                    }
+                }
+                $counts = null;
+                if (DB::connection()->getDriverName() === 'sqlite') {
+                    $pdo = new \PDO('sqlite:'.$dir.'/database.sqlite');
+                    $this->assertSame('ok', $pdo->query('PRAGMA integrity_check')->fetchColumn());
+                    $this->assertSame([], $pdo->query('PRAGMA foreign_key_check')->fetchAll());
+                    $counts = [
+                        'users' => (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn(),
+                        'questions' => (int) $pdo->query('SELECT COUNT(*) FROM questions')->fetchColumn(),
+                        // A join, not just counts: restored rows relate.
+                        'joined' => (int) $pdo->query(
+                            'SELECT COUNT(*) FROM questions q JOIN users u ON 1=1')->fetchColumn(),
+                    ];
+                    $pdo = null;
+                }
+                $restores[] = ['hashes' => $hashes, 'counts' => $counts,
+                    'file' => file_get_contents($dir.'/files/public/drill/example.txt')];
+            }
+            $this->assertSame($restores[0], $restores[1], 'repeat restore differs from first restore');
+
+            // Tamper with a file inside the zip, then fix up the
+            // outer metadata checksum so only the inner manifest
+            // check can catch it.
+            $zip = new \ZipArchive();
+            $this->assertTrue($zip->open($archive));
+            $this->assertTrue($zip->addFromString('files/public/drill/example.txt', 'tampered bytes'));
+            $zip->close();
+            $this->refreshOuterChecksum($backup, $info['id']);
+            try {
+                $backup->verify($info['id']);
+                $this->fail('verify() accepted an archive with a tampered inner file');
+            } catch (\RuntimeException $e) {
+                $this->assertSame('Backup file checksum mismatch.', $e->getMessage());
+            }
+            $meta = json_decode(file_get_contents($backup->root().'/'.$info['id'].'.json'), true);
+            $this->assertSame('Verification failed', $meta['status']);
+            $this->assertNull($backup->downloadPath($info['id']),
+                'a backup that failed verification must not be downloadable');
+
+            // Deleting a manifest-listed entry is caught the same way.
+            $second = $backup->create();
+            $zip = new \ZipArchive();
+            $this->assertTrue($zip->open($backup->root().'/'.$second['id'].'.zip'));
+            $this->assertTrue($zip->deleteName('files/public/drill/example.txt'));
+            $zip->close();
+            $this->refreshOuterChecksum($backup, $second['id']);
+            try {
+                $backup->verify($second['id']);
+                $this->fail('verify() accepted an archive missing a manifest file');
+            } catch (\RuntimeException $e) {
+                $this->assertSame('Missing backup file.', $e->getMessage());
+            }
+            $this->assertNull($backup->downloadPath($second['id']));
+        } finally {
+            foreach ($dirs as $dir) {
+                $this->deleteTree($dir);
+            }
+            $this->deleteTree($backup->root());
+        }
+    }
+
+    private function scratchBackup(): \App\Services\LocalBackup
+    {
+        return new class extends \App\Services\LocalBackup
+        {
+            private ?string $folder = null;
+
+            public function root(): string
+            {
+                if (! $this->folder) {
+                    $this->folder = storage_path('framework/testing/drill-backup-'.Str::uuid());
+                    mkdir($this->folder, 0700, true);
+                }
+
+                return $this->folder;
+            }
+        };
+    }
+
+    private function refreshOuterChecksum(\App\Services\LocalBackup $backup, string $id): void
+    {
+        $path = $backup->root().'/'.$id.'.json';
+        $meta = json_decode(file_get_contents($path), true);
+        $meta['sha256'] = hash_file('sha256', $backup->root().'/'.$id.'.zip');
+        file_put_contents($path, json_encode($meta));
+    }
+
     private function deleteTree(string $dir): void
     {
         if (! is_dir($dir)) {

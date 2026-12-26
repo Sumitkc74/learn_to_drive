@@ -29,9 +29,10 @@ Kept current so portfolio claims never outrun the product.
 - The 210 corrected answer keys have not had independent human
   review (single reviewer), so they are not independently verified.
 - AI study chat answers can be wrong. The frozen 40-prompt evaluation
-  has no real-model result yet (stub run only, Dec 25, 2026); see
-  [chat-evaluation.md](chat-evaluation.md). No grounded-correct
-  percentage is quoted until a real run is recorded with model+date.
+  scored 36/40 (90%) on a real Gemini run (`gemini-3.5-flash-lite`,
+  26 Dec 2026, refusals 8/8), but scoring is keyword matching, not
+  human grading, and the 4 failures have not been human-rescored;
+  see [gemini-scoring-packet.md](gemini-scoring-packet.md).
 
 ## Product and operations
 

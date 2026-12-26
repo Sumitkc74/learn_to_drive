@@ -137,20 +137,33 @@ class SliceAPremiumMetricsMonitoringTest extends TestCase
 
     public function test_demo_page_labels_dated_snapshot_fallback(): void
     {
-        config(['quality.test_metrics_path' => storage_path('app/no-such-metrics.json')]);
+        // The committed file is the single source: a dated snapshot
+        // until CI overwrites it with source "CI", labelled either way.
         $metrics = app(TestMetrics::class)->current();
-        $this->assertTrue($metrics['is_fallback']);
+        $this->assertNotNull($metrics['tests']['total']);
+        $this->assertSame($metrics['source'] === 'dated snapshot', $metrics['is_fallback']);
         $this->get(route('learn.demo'))->assertOk()
             ->assertSee(number_format($metrics['tests']['total']))
-            ->assertSee('dated snapshot')
-            ->assertSee('not a live count');
+            ->assertSee($metrics['is_fallback'] ? 'dated snapshot' : 'published by CI');
 
-        // Invalid generated file also falls back, never invents numbers.
+        // No second copy may drift from it.
+        $this->assertFileDoesNotExist(base_path('../.github/test-metrics.json'));
+
+        // Missing/invalid file: figures are unpublished, never a
+        // hard-coded stale copy from code.
+        config(['quality.test_metrics_path' => storage_path('app/no-such-metrics.json')]);
+        $missing = app(TestMetrics::class)->current();
+        $this->assertTrue($missing['is_fallback']);
+        $this->assertNull($missing['tests']['total']);
+        $this->assertNull($missing['coverage']['line_percent']);
+        $this->get(route('learn.demo'))->assertOk()
+            ->assertSee('not published yet');
+
         $path = storage_path('app/test-metrics-invalid.json');
         file_put_contents($path, '{"tests":{"total":"many"}}');
         config(['quality.test_metrics_path' => $path]);
         try {
-            $this->assertTrue(app(TestMetrics::class)->current()['is_fallback']);
+            $this->assertNull(app(TestMetrics::class)->current()['tests']['total']);
         } finally {
             @unlink($path);
         }

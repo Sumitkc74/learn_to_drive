@@ -10,6 +10,10 @@ class BookingToolsController extends Controller {
     public function waitlist(Request $r,int $lesson){
         $d=$r->validate(['action'=>'required|in:join,leave']);
         DB::transaction(function()use($r,$lesson,$d){
+            // User -> lesson, same order as booking, so the
+            // learner-busy check cannot race the learner's own
+            // overlapping booking.
+            User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
             $slot=DrivingLesson::whereKey($lesson)->lockForUpdate()->firstOrFail();
             if($d['action']==='leave') {
                 $row=DB::table('lesson_waitlist')->where('driving_lesson_id',$lesson)->where('user_id',$r->user()->id)->first();

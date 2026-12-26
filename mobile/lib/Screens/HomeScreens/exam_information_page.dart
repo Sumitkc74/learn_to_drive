@@ -83,6 +83,7 @@ class _ExamInformationPageState extends State<ExamInformationPage> {
                               itemBuilder: (context,index){
                                Media media = examInformation.media![(chosenLanguage.value == 'English') ? 0 : 1];
                                 return IconButton(
+                                  tooltip: 'Open PDF'.tr,
                                   onPressed: (){
                                     Get.to(() => PdfReaderScreen(
                                       title: settingsController.checkLanguage(

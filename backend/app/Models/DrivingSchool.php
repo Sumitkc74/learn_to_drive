@@ -183,6 +183,22 @@ class DrivingSchool extends Model implements HasMedia
         return $this->partnerMemberships()->exists();
     }
 
+    // Machine-readable form of the Partner/Listed label, for the
+    // mobile API (web views render the plain-English label).
+    public function listingType(): string
+    {
+        return $this->isPartner() ? 'partner' : 'listed';
+    }
+
+    // Only an http(s) source link is ever shown or serialized: an
+    // admin-entered javascript:/data: value must not become a link.
+    public function publicSourceUrl(): ?string
+    {
+        $url = trim((string) $this->source_url);
+        return $url !== '' && in_array(strtolower(parse_url($url, PHP_URL_SCHEME) ?? ''), ['http', 'https'], true)
+            ? $url : null;
+    }
+
     // verified = checked within the re-verification window;
     // stale = checked, but longer ago than the window;
     // unrecorded = no check date on file. Never guessed.

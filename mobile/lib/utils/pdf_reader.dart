@@ -32,6 +32,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
               Get.back();
             },
             action: IconButton(
+              tooltip: 'Download'.tr,
               icon: const Icon(
                 Icons.download,
                 color: Colors.black,

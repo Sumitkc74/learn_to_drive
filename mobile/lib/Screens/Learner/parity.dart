@@ -458,6 +458,7 @@ class _LibrarySearchPageState extends State<LibrarySearchPage> {
             labelText: 'Search'.tr,
             border: const OutlineInputBorder(),
             suffixIcon: IconButton(
+              tooltip: 'Search'.tr,
               onPressed: busy ? null : search,
               icon: const Icon(Icons.search),
             ),

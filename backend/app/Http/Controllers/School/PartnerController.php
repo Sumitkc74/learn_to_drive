@@ -162,6 +162,11 @@ class PartnerController extends Controller
         $member=$this->membership($r,$school);
         $actionError=null;
         DB::transaction(function()use($r,$school,$action,$member,&$actionError){
+            // Batch join takes user -> school like the booking paths,
+            // so a student joining a batch cannot deadlock against
+            // their own lesson/package/private-request transaction
+            // (which holds the user row and waits for the school).
+            if($action==='join') User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
             $schoolModel=DrivingSchool::whereKey($school)->lockForUpdate()->firstOrFail();
             // Recheck membership after acquiring the school lock.
             $member=$this->membership($r,$school);
@@ -196,7 +201,7 @@ class PartnerController extends Controller
             if($action==='join') {
                 $d=$r->validate(['batch_id'=>'required|integer']); abort_unless($member->role==='Student',403);
                 abort_unless($member->isEnrollmentActive(),422,__('Your enrollment at this school has ended.'));
-                User::whereKey($r->user()->id)->lockForUpdate()->firstOrFail();
+                // User row already locked before the school lock above.
                 $batch=$this->batch($school,$d['batch_id']);
                 abort_if($batch->closed || $batch->ends_on < now('Asia/Kathmandu')->toDateString(),422);
                 if(DB::table('school_batch_members')->where('school_batch_id',$batch->id)->where('user_id',$r->user()->id)->exists()) return;

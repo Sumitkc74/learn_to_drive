@@ -46,6 +46,21 @@ and asserts manifest hashes, integrity, foreign keys, row counts and
 file bytes, with a generous 30 s ceiling. It runs in the normal
 suite, so the restore path cannot silently rot.
 
+Slice B extension (Dec 25, 2026, same test file): restoring the same
+archive twice into separate scratch directories must give identical
+manifest hashes, file bytes and row counts (including a join across
+restored tables), and damage *inside* the archive must fail
+`LocalBackup::verify()` even when the outer archive checksum in the
+metadata is updated to match the damaged file — a tampered inner
+file fails with "Backup file checksum mismatch." and a deleted
+manifest entry with "Missing backup file."; either failure sets the
+status to `Verification failed` and `downloadPath()` then refuses
+the archive. Both extension tests passed locally on Dec 25, 2026
+(2 tests, 41 assertions for the file). This still does not prove a
+Postgres restore: no Postgres server exists on the build VM
+(`pg_dump`/`psql`/`postgres` absent), so the scratch-Postgres drill
+below remains the open item.
+
 ## RPO (how much data a restore can lose)
 
 - App backup (`backup:r2`, scheduler in `app/Console/Kernel.php`):

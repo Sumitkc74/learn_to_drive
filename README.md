@@ -250,13 +250,18 @@ flutter analyze --no-pub
 flutter test --no-pub
 ```
 
-Current test counts (counted from the test files, Dec 25, 2026):
-backend PHPUnit suite 1,224 test cases (1,200 test methods plus
-24 data-provider cases); Flutter 30 test cases (28 `test`/
-`testWidgets` declarations, one looped over 3 screen sizes).
-Passing status is whatever the latest CI run shows (badge above);
-native installed-app testing is done separately on a physical
-device/emulator.
+Current test counts (Dec 25, 2026): backend PHPUnit suite 1,297
+test cases (`phpunit --list-tests` in `backend/`; the published
+figure lives in `backend/config/test-metrics.json`, the single
+source CI regenerates — see [docs/quality.md](docs/quality.md));
+Flutter 30 test cases (28 `test`/`testWidgets` declarations, one
+looped over 3 screen sizes). Passing status is whatever the latest
+CI run shows (badge above); native installed-app testing is done
+separately on a physical device/emulator. CI
+(`.github/workflows/tests.yml`) runs the suite on SQLite and on
+PostgreSQL, plus a secret scan and complexity guard
+(`scripts/check-secrets.py`, `scripts/complexity-report.py`);
+`ci.yml` builds frontend assets and runs the Flutter checks.
 
 ## AI-assisted development
 
@@ -289,7 +294,7 @@ Feature and operational guides are available in [docs/](docs/). Open [learn-to-d
 
 ## Security
 
-Never commit `.env` files, application keys, database credentials, payment secrets, or provider tokens. Client applications and compiled assets are public; server-side validation and authorization remain mandatory for protected actions.
+Never commit `.env` files, application keys, database credentials, payment secrets, or provider tokens. Root and `backend/` `.gitignore` ignore `.env*` (except the `.env.example` / `.env.staging.example` templates, which hold placeholders only) and key/signing material. `scripts/check-secrets.py` scans everything a push could carry for committed env/key files and provider token shapes; it runs in CI and, once enabled with `git config core.hooksPath .githooks`, as a pre-push hook. Real values stay in `backend/.env` or the host's environment settings. Client applications and compiled assets are public; server-side validation and authorization remain mandatory for protected actions.
 
 ## License
 
