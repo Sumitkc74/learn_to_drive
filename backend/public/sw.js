@@ -1,7 +1,7 @@
 // Network-first for pages. Only guest-safe public pages are cached for
 // offline use: a response is stored only when it shows no signed-in
 // markers, so personal HTML is never kept. Static assets cache-first.
-const CACHE = 'learn-to-drive-v3';
+const CACHE = 'learn-to-drive-v4';
 const STATIC = ['/css/learner.css', '/dist/img/logo.svg', '/learn/offline'];
 const CACHEABLE_PAGES = ['/learn/practice', '/learn/library', '/learn/sign-flashcards', '/learn/offline-pack.json'];
 self.addEventListener('install', event => {
@@ -12,10 +12,15 @@ self.addEventListener('activate', event => {
 });
 async function cacheIfGuestSafe(request, response) {
   if (!response.ok) return;
-  const text = await response.clone().text();
+  // Clone for the cache before reading the body: cloning after the
+  // page starts consuming the original throws "body already used",
+  // which silently left every cacheable page uncached (found by the
+  // 360/390 device-emulation audit, 25 Dec 2026).
+  const forCache = response.clone();
+  const text = await response.text();
   if (/Sign out|My account|demo-student|@example/.test(text)) return;
   const cache = await caches.open(CACHE);
-  await cache.put(request, response.clone());
+  await cache.put(request.url, forCache);
 }
 self.addEventListener('fetch', event => {
   const { request } = event;
@@ -24,7 +29,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== location.origin) return;
   if (request.mode === 'navigate' || CACHEABLE_PAGES.includes(url.pathname)) {
     event.respondWith(fetch(request).then(response => {
-      if (CACHEABLE_PAGES.includes(url.pathname)) event.waitUntil(cacheIfGuestSafe(request, response));
+      if (CACHEABLE_PAGES.includes(url.pathname)) event.waitUntil(cacheIfGuestSafe(request, response.clone()));
       return response;
     }).catch(async () => (await caches.match(request)) || caches.match('/learn/offline')));
     return;

@@ -113,7 +113,7 @@ class GuestReportOfflineA11yPwaTest extends TestCase
     private function assertLearnerHtml(string $html, string $page): void
     {
         $this->assertMatchesRegularExpression('/<html lang="(en|ne)">/', $html, "[$page] html lang missing");
-        $this->assertSame(1, substr_count($html, '<meta name="viewport" content="width=device-width, initial-scale=1">'),
+        $this->assertSame(1, substr_count($html, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'),
             "[$page] viewport meta missing or duplicated");
         $this->assertStringContainsString('class="skip" href="#main"', $html, "[$page] skip link missing");
         $this->assertStringContainsString('<main id="main"', $html, "[$page] main landmark missing");

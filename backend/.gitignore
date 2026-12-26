@@ -10,6 +10,7 @@
 .env.production
 .env.*
 !.env.example
+!.env.staging.example
 *.sqlite
 *.sqlite-*
 *.sql

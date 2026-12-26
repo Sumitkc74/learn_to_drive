@@ -13,7 +13,7 @@ prompts require a secure context; localhost is the only exception).
   `#292929`, PNG icons 192/512 plus a maskable 512, `lang: en`.
   The learner layout links the manifest, theme-color and the 180×180
   apple-touch-icon, and registers `/sw.js` on window load.
-- Service worker: `backend/public/sw.js`, cache `learn-to-drive-v3`.
+- Service worker: `backend/public/sw.js`, cache `learn-to-drive-v4`.
   Precaches `/css/learner.css`, `/dist/img/logo.svg`, `/learn/offline`.
   Network-first for navigations; only `/learn/practice`,
   `/learn/library`, `/learn/sign-flashcards` and
@@ -33,6 +33,11 @@ prompts require a secure context; localhost is the only exception).
   progress in its own browser storage keyed by pack version, and
   exports/imports progress as a small JSON file. Signed-in progress
   sync endpoints exist under `/learn/offline-progress` (auth required).
+
+Device-emulation evidence (360/390px, touch, offline) is in
+[device-emulation-audit.md](device-emulation-audit.md); it found and
+fixed a clone-after-read bug that had left every cacheable page
+uncached. It is a phone substitute, not hardware proof.
 
 ## Automated tests covering this
 

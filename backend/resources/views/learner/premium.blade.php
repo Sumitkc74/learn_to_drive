@@ -39,11 +39,11 @@
 <div class="compare-wrap"><table class="compare-table">
 <thead><tr><th scope="col"></th><th scope="col">{{ __('Guest') }}</th><th scope="col">{{ __('Free account') }}</th><th scope="col">Premium</th></tr></thead>
 <tbody>
-<tr><th scope="row">{{ __('Library, signs, flashcards, notices') }}</th><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><th scope="row">{{ __('Scored practice and mock exam') }}</th><td>{{ __('Samples') }}</td><td>✓</td><td>✓</td></tr>
-<tr><th scope="row">{{ __('Saved progress and streaks') }}</th><td>—</td><td>✓</td><td>✓</td></tr>
-<tr><th scope="row">{{ __('School booking') }}</th><td>—</td><td>✓</td><td>✓</td></tr>
-<tr><th scope="row">{{ __('AI study assistant and weak-topic revision') }}</th><td>—</td><td>—</td><td>✓</td></tr>
+<tr><th scope="row">{{ __('Library, signs, flashcards, notices') }}</th><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td></tr>
+<tr><th scope="row">{{ __('Scored practice and mock exam') }}</th><td>{{ __('Samples') }}</td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td></tr>
+<tr><th scope="row">{{ __('Saved progress and streaks') }}</th><td aria-label="{{ __('Not included') }}"><span aria-hidden="true">—</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td></tr>
+<tr><th scope="row">{{ __('School booking') }}</th><td aria-label="{{ __('Not included') }}"><span aria-hidden="true">—</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td></tr>
+<tr><th scope="row">{{ __('AI study assistant and weak-topic revision') }}</th><td aria-label="{{ __('Not included') }}"><span aria-hidden="true">—</span></td><td aria-label="{{ __('Not included') }}"><span aria-hidden="true">—</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td></tr>
 </tbody></table></div></section>
 @endauth
 <section class="section" aria-label="{{ __('Premium preview') }}">

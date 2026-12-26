@@ -13,7 +13,7 @@
     <div class="flashcard-mark" data-flashcard-mark="{{ $sign->id }}">
         <button class="button secondary" type="button" data-mark="known">{{ __('I know this') }}</button>
         <button class="button secondary" type="button" data-mark="learning">{{ __('Still learning') }}</button>
-        <span class="muted" data-mark-summary role="status"></span>
+        <span class="muted" data-mark-summary role="status" data-known-template="{{ __(':count known') }}" data-learning-template="{{ __(':count still learning') }}" data-due-template="{{ __(':count due for review') }}"></span>
     </div>
     <div class="flashcard-navigation">@if($signs->previousPageUrl())<a class="button secondary" href="{{ $signs->previousPageUrl() }}">{{ __('← Previous') }}</a>@endif @if($signs->nextPageUrl())<a class="button" href="{{ $signs->nextPageUrl() }}">{{ __('Next sign →') }}</a>@else<a class="button" href="{{ route('learn.flashcards') }}">{{ __('Start again ↻') }}</a>@endif</div>
     @unless($signs->hasMorePages())<p class="muted" data-flashcard-summary>{{ __('You’ve reached the last available card. Revisit any signs you want to remember.') }}</p>@endunless
@@ -33,7 +33,7 @@
     const known = Object.values(marks).filter(v => stateOf(v) === 'known').length;
     const learning = Object.values(marks).filter(v => stateOf(v) === 'learning').length;
     const due = Object.values(marks).filter(v => v && typeof v === 'object' && v.due <= Date.now()).length;
-    summary.textContent = known + learning ? known + ' known · ' + learning + ' still learning' + (due ? ' · ' + due + ' due for review' : '') : '';
+    summary.textContent = known + learning ? summary.dataset.knownTemplate.replace(':count', known) + ' · ' + summary.dataset.learningTemplate.replace(':count', learning) + (due ? ' · ' + summary.dataset.dueTemplate.replace(':count', due) : '') : '';
     box.querySelectorAll('[data-mark]').forEach(b => b.setAttribute('aria-pressed', stateOf(marks[id]) === b.dataset.mark ? 'true' : 'false'));
   };
   box.querySelectorAll('[data-mark]').forEach(button => button.addEventListener('click', () => {
@@ -57,7 +57,7 @@
     const known = Object.values(marks).filter(v => stateOf(v) === 'known').length;
     const learning = Object.values(marks).filter(v => stateOf(v) === 'learning').length;
     const due = Object.values(marks).filter(v => v && typeof v === 'object' && v.due <= Date.now()).length;
-    if (known + learning) summaryEl.textContent += ' ' + known + ' known · ' + learning + ' still learning.';
+    const markSummary = document.querySelector('[data-mark-summary]'); if (known + learning && markSummary) summaryEl.textContent += ' ' + markSummary.dataset.knownTemplate.replace(':count', known) + ' · ' + markSummary.dataset.learningTemplate.replace(':count', learning) + '.';
   }
 })();
 </script>

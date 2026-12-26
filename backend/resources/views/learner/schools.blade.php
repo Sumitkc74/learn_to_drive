@@ -68,18 +68,18 @@
                             <div class="school-result-details">
                                 <h2 data-school-name>{{ $school->name }}</h2>
                                 @if($school->address)<p class="directory-muted">{{ $school->address }}</p>@endif
-                                @if($school->phone)<p><a href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}">{{ $school->phone }}</a></p>@endif
+                                @if($school->phone)<p><a href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}" aria-label="{{ __('Call :school', ['school' => $school->name]) }}: {{ $school->phone }}">{{ $school->phone }}</a></p>@endif
                                 @include('learner.school-source', ['school' => $school])
                                 @if(isset($upcomingCourseCounts) && ($upcomingCourseCounts[$school->id] ?? 0) < 1)
                                 <p class="directory-muted" role="status">{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}.</p>
                                 @endif
                                 <div class="directory-actions">
                                     @if(!isset($upcomingCourseCounts) || ($upcomingCourseCounts[$school->id] ?? 0) > 0)
-                                    <a class="button" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('View available courses') }} &#8599;</a>
+                                    <a class="button" href="{{ route('learn.lessons', ['school' => $school->id]) }}" aria-label="{{ __('View available courses at :school', ['school' => $school->name]) }}">{{ __('View available courses') }} &#8599;</a>
                                     @else
-                                    <a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a>
+                                    <a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}" aria-label="{{ __('Request a private session at :school', ['school' => $school->name]) }}">{{ __('Request a private session') }}</a>
                                     @endif
-                                    <button class="directory-pill" type="button" data-open-school-dialog="school-{{ $school->id }}">{{ __('View details') }} &rarr;</button><label class="directory-check"><input type="checkbox" name="ids[]" value="{{ $school->id }}"> {{ __('Compare') }}</label>
+                                    <button class="directory-pill" type="button" data-open-school-dialog="school-{{ $school->id }}" aria-label="{{ __('View details for :school', ['school' => $school->name]) }}">{{ __('View details') }} &rarr;</button><label class="directory-check"><input type="checkbox" name="ids[]" value="{{ $school->id }}" aria-label="{{ __('Compare :school', ['school' => $school->name]) }}"> {{ __('Compare') }}</label>
                                 </div>
                             </div>
                         </article>

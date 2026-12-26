@@ -70,9 +70,10 @@ labelled unreviewed; existing Published rows were backfilled to
 Source references: questions have `source_document`, `source_page`,
 and `source_url` (editable in the question form, shown on preview).
 PDF-imported questions record the source document, physical PDF page,
-and asset URL from the import candidate. Official DoTM pool questions
-record the collection document; `official-pools.json` carries no page
-numbers, so their `source_page` stays empty rather than guessed.
+and asset URL from the import candidate. Official DoTM pool questions record the collection document and
+physical PDF page (4-58) from `official-source-pages.json`, extracted
+from the official giwmscdnone.gov.np PDFs by
+`scripts/extract-official-source-pages.py` (printed footer = physical - 3).
 
 Near-duplicates: `php scripts/find-semantic-duplicates.php
 --write-report` writes [semantic-duplicate-report.md](semantic-duplicate-report.md)

@@ -35,6 +35,54 @@ on boot and demo data would pollute real records (the EcoVate staging lesson).
    subdomain. The app shows a "Staging site for testing" banner on every
    learner page when `APP_ENV=staging`.
 
+## Separation checklist (verify before first boot, re-check after any env edit)
+
+Staging is only safe if every row below is separate or off. Copying
+production environment values wholesale is the failure mode — the
+`APP_ENV=staging` guards (payments forced simulated, staging banner)
+are a safety net, not a substitute for this list.
+
+- [ ] **Service**: separate Northflank service (`learn-to-drive-staging`),
+  its own URL/`APP_URL`; production service untouched.
+- [ ] **Database**: different host, database name and user than
+  production (separate Aiven/Neon free Postgres). Seeders run on boot,
+  so a shared database means demo rows in production. Never restore a
+  production backup into staging without scrubbing real user data first.
+- [ ] **`APP_KEY`**: freshly generated for staging, not production's
+  (a shared key makes staging cookies/sessions valid on production).
+- [ ] **Storage**: separate R2 buckets
+  (`learn-to-drive-staging-media`, `learn-to-drive-staging-private`)
+  with staging-only keys, or R2 left unset (ephemeral local disk).
+  Never production bucket names or keys — staging deletes/overwrites
+  would hit real media.
+- [ ] **Payments**: `PREMIUM_PAYMENTS_LIVE=false`,
+  `SCHOOL_PAYMENTS_LIVE=false`, gateway keys empty or sandbox-only,
+  manual eSewa/Khalti/bank details unset (demo details show instead).
+- [ ] **Mail**: `MAIL_MAILER=log` — staging must never email real people.
+- [ ] **Google sign-in**: separate OAuth client, or the staging redirect
+  URI only (`https://<staging-url>/learn/auth/google/callback`); never
+  add the staging URI to the production client. Leaving Google keys
+  empty (email/demo login only) is fine.
+- [ ] **AI / push quota**: `GEMINI_API_KEY` and VAPID keys empty or
+  staging-only — a copied production Gemini key lets staging tests eat
+  the production quota; copied VAPID keys let staging push to real
+  subscribers.
+- [ ] **Backups**: no backup schedule and no `BACKUP_AGE_PUBLIC_KEY`
+  copied from production; staging data is disposable demo data.
+- [ ] **Demo data**: `DEMO_SCENARIOS_ENABLED=true` on staging only;
+  demo passwords are staging-only values, not reused production ones.
+- [ ] **Banner + probe**: open the staging URL and confirm the
+  "Staging site for testing" banner on learner pages, then
+  `node scripts/uptime-check.mjs https://<staging-url>` returns UP
+  (own `--state-file`; separate webhook/channel from production —
+  see docs/monitoring.md).
+- [ ] **Smoke**: `node scripts/e2e-smoke.mjs https://<staging-url>`
+  passes; demo student/admin login works; a payment flow stays
+  simulated end to end.
+- [ ] **Teardown**: if staging was created only for one test round
+  (free Sandbox allowance), delete the service **and** its database/
+  buckets afterwards so no forgotten copy keeps running.
+
 ## What staging proves before a production push
 
 - Boot + migrations + seeders on a fresh database

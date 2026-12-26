@@ -32,14 +32,77 @@ secret values are never displayed.
 
 `GET /healthz` is the public uptime probe: `200 {"status":"ok"}` when
 the app booted and can reach its database, `503 {"status":"error"}`
-otherwise, throttled per IP, and it exposes no versions or counts.
-Point any external monitor at
-`https://learn-to-drive.sumitkc74.com.np/healthz` every 5 minutes
-with an alert after 2 consecutive failures (one failure can be a
-deploy restart). Creating that monitor account is an owner action;
-no code change is needed. The existing once-daily health check stays
-as the silent backstop, and `/admin/health` remains the detailed
-view (failed jobs, recent errors, external failures) once signed in.
-Alert rule of thumb: healthz down = site down; healthz up but
-external-failure entries rising = a provider (Gemini, gateway, mail,
-push) is failing while the site itself is fine.
+otherwise, throttled per IP (60/minute), and it exposes no versions
+or counts. Alert after 2 consecutive failures, not 1 — one failure
+can be a deploy restart. Alert rule of thumb: healthz down = site
+down; healthz up but external-failure entries rising on
+`/admin/health` = a provider (Gemini, gateway, mail, push) is failing
+while the site itself is fine. The existing once-daily health check
+stays as the silent backstop either way.
+
+There are two ways to watch it; neither needs a code change:
+
+### Option A — self-hosted check script (free, no signup; implemented)
+
+`scripts/uptime-check.mjs` (Node 18+, no dependencies) pings
+`/healthz`, counts consecutive failures in a state file, and POSTs a
+JSON alert to a webhook you control — once when the site goes down,
+once when it recovers, never every run. It must run **outside** the
+production container, on a machine you control (home computer,
+always-on mini-PC, another free host you already have): a checker
+inside the thing it checks cannot report that thing being down, and
+if the checker machine is asleep/off, no alert is sent — that is the
+honest limit of self-hosting.
+
+```bash
+# One-off check (exit 0 = up, 1 = down, 2 = usage error,
+# 3 = alert webhook delivery failed)
+node scripts/uptime-check.mjs
+
+# Verify the alert path before trusting it
+UPTIME_ALERT_WEBHOOK_URL='<your webhook URL>' \
+  node scripts/uptime-check.mjs --test-alert
+```
+
+Scheduled, every 5 minutes (Linux/macOS cron; keep the state file so
+the 2-failure threshold and once-per-outage alerting work across
+runs, and keep the webhook URL out of git — for most chat services
+the URL itself is a secret):
+
+```cron
+*/5 * * * * UPTIME_ALERT_WEBHOOK_URL='<your webhook URL>' node /path/to/scripts/uptime-check.mjs --state-file ~/.learn-to-drive-uptime.json >> ~/learn-to-drive-uptime.log 2>&1
+```
+
+On Windows, create a Task Scheduler task repeating every 5 minutes
+running `node C:\path\to\scripts\uptime-check.mjs --state-file
+C:\path\to\uptime-state.json`, with `UPTIME_ALERT_WEBHOOK_URL` set in
+the task's environment (or pass `--webhook`). Or keep it running in
+the foreground on an always-on machine:
+`node scripts/uptime-check.mjs --watch 300 --state-file <path>`.
+
+The webhook payload is plain JSON (`event: uptime.down` /
+`uptime.recovery` / `uptime.test`, URL, HTTP status, latency,
+consecutive failures, error) plus `text`/`content` fields so
+Slack/Discord-style webhooks render it as a message; a self-hosted
+receiver (for example an ntfy bridge or a home server) can read the
+structured fields. An optional bearer token goes in
+`UPTIME_ALERT_WEBHOOK_TOKEN`. If alert delivery fails, the script
+says so and retries on the next run instead of believing you were
+told. Point it at staging by passing the staging URL — with its own
+state file, and ideally a different webhook/channel so staging noise
+never looks like a production outage. Tests:
+`node --test scripts/uptime-check.test.mjs`.
+
+### Option B — external monitor service (owner signup, not done)
+
+A third-party uptime service pings
+`https://learn-to-drive.sumitkc74.com.np/healthz` from its own
+servers every 5 minutes and emails/messages you after 2 consecutive
+failures. Its advantage over Option A is independence: it still
+alerts when your own machine is off, and it sees DNS/host/network
+failures from outside. Its cost is another account (free tiers
+exist) holding your email and alert settings. Creating that account
+is an owner action and has **not** been done; the probe is already
+compatible, so it is a dashboard-only step whenever wanted. Options
+A and B can run together — A is the no-signup default, B is the
+independent backstop.

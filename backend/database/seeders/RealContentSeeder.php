@@ -60,8 +60,13 @@ use Illuminate\Support\Facades\Storage;
  * rows B138/154/166/379 duplicated a neighbour; paraphrases,
  * truncated options and trailing-number artifacts fixed).
  * A/K415's PDF options are Green/Red/Red/Black, so it holds
- * Draft as duplicate options. Bumping is required or new rows
- * will never seed.
+ * Draft as duplicate options;
+ * 22 = source_page filled for all 1,000 official rows from
+ * database/seeders/data/official-source-pages.json (physical PDF
+ * page, 4-58 in both 59-page documents; printed footer page is
+ * physical - 3), extracted and exactly-once-verified per question
+ * number by scripts/extract-official-source-pages.py. Bumping is
+ * required or new rows will never seed.
  * A deleted row is likewise not restored until the version is bumped.
  *
  * Media repair is NOT version-gated: seeded sign diagrams live on the
@@ -89,7 +94,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 21;
+    public const VERSION = 22;
 
     public function run(): void
     {
@@ -212,6 +217,7 @@ class RealContentSeeder extends Seeder
             return;
         }
         $signImages = $this->officialSignImages();
+        $sourcePages = $this->officialSourcePages();
         // Clean every row up front so duplicate/conflict detection
         // compares the same text that will be seeded. Genuine
         // duplicates are identical question + option set within one
@@ -271,10 +277,19 @@ class RealContentSeeder extends Seeder
                     'status' => $holdDraft ? 'Draft' : 'Published',
                     'review_state' => $holdDraft ? 'draft' : 'approved',
                     'source_document' => 'DoTM 2082-83 question collection, Category '.$row['licence_category'],
-                    // official-pools.json carries no page numbers, so
-                    // source_page stays null rather than being guessed.
+                    // Physical PDF page from official-source-pages.json
+                    // (extracted/verified by
+                    // scripts/extract-official-source-pages.py); null
+                    // only if that data file is missing an entry.
+                    'source_page' => $sourcePages[$row['licence_category']][$row['number'] - 1] ?? null,
                 ]
             );
+            // Rows seeded before source pages existed (or with a
+            // stale one) get the extracted page filled in.
+            $sourcePage = $sourcePages[$row['licence_category']][$row['number'] - 1] ?? null;
+            if ($sourcePage !== null && (int) $model->source_page !== $sourcePage) {
+                $model->forceFill(['source_page' => $sourcePage])->saveQuietly();
+            }
             // Existing rows keep their first-seeded text through
             // firstOrCreate; apply cleaned text to official rows only.
             $textChanged = !$model->wasRecentlyCreated && ($model->question !== $row['question']
@@ -398,6 +413,26 @@ class RealContentSeeder extends Seeder
      *
      * @return array<string, string>
      */
+    /**
+     * licence_category => physical PDF page per question number
+     * (index 0 is question 1) in the official DoTM 2082-83 English
+     * PDFs, from official-source-pages.json. Regenerate/verify with
+     * scripts/extract-official-source-pages.py (--check); it fails
+     * rather than guessing when a number is not located exactly once.
+     *
+     * @return array<string, array<int, int>>
+     */
+    private function officialSourcePages(): array
+    {
+        $path = database_path('seeders/data/official-source-pages.json');
+        if (!is_file($path)) {
+            return [];
+        }
+        $data = json_decode(file_get_contents($path), true);
+
+        return is_array($data['pages'] ?? null) ? $data['pages'] : [];
+    }
+
     private function officialSignImages(): array
     {
         $path = database_path('seeders/data/official-sign-images.json');

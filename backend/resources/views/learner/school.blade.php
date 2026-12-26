@@ -224,7 +224,7 @@
     <form method="post" action="{{ route('learn.schools.claim', $school->id) }}" class="stack">@csrf
         <label>{{ __('Your role at the school') }}<input type="text" name="claim_role" maxlength="80" required value="{{ old('claim_role') }}" autocomplete="organization-title"></label>
         <label>{{ __('Contact phone') }}<input type="tel" name="claim_phone" maxlength="30" required value="{{ old('claim_phone') }}" autocomplete="tel"></label>
-        <label>{{ __('How can we check you represent this school?') }}<textarea name="claim_proof" rows="3" minlength="20" maxlength="1000" required>{{ old('claim_proof') }}</textarea></label>
+        <label>{{ __('How can we check you represent this school?') }}<textarea name="claim_proof" rows="3" minlength="20" maxlength="1000" required aria-describedby="claim-proof-help">{{ old('claim_proof') }}</textarea><small class="field-help" id="claim-proof-help">{{ __('At least 20 characters.') }}</small></label>
         <p class="directory-muted">{{ __('For example: we can call the phone number on this listing, or you can show a registration document. Do not send passwords.') }}</p>
         <div><button class="button small" type="submit">{{ __('Claim this listing') }}</button></div>
     </form>

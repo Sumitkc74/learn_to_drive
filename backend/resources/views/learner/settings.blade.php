@@ -6,7 +6,7 @@
 <div class="settings-layout">
 <aside class="settings-sidebar">
 <div class="settings-identity"><span class="settings-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name,0,1)) }}</span><strong>{{ $user->name }}</strong><span>{{ __('Member since') }} {{ $user->created_at?->copy()->timezone('Asia/Kathmandu')->locale(app()->getLocale())->translatedFormat('M Y') }}</span></div>
-<nav aria-label="Account settings sections" class="settings-nav"><a href="#profile-photo">{{ __('Profile photo') }} <span aria-hidden="true">↗</span></a><a href="#personal-details">{{ __('Personal details') }} <span aria-hidden="true">↗</span></a><a href="#password-security">{{ __('Password & security') }} <span aria-hidden="true">↗</span></a><a href="#your-data">{{ __('Your data') }}</a><a href="#sign-in-options">{{ __('Connected accounts') }}</a><a href="#two-step-verification">{{ __('Two-step verification') }}</a></nav>
+<nav aria-label="{{ __('Account settings sections') }}" class="settings-nav"><a href="#profile-photo">{{ __('Profile photo') }} <span aria-hidden="true">↗</span></a><a href="#personal-details">{{ __('Personal details') }} <span aria-hidden="true">↗</span></a><a href="#password-security">{{ __('Password & security') }} <span aria-hidden="true">↗</span></a><a href="#your-data">{{ __('Your data') }}</a><a href="#sign-in-options">{{ __('Connected accounts') }}</a><a href="#two-step-verification">{{ __('Two-step verification') }}</a></nav>
 <p class="settings-note">{{ __('Your learning history stays with your account when you update these details.') }}</p>
 </aside>
 <div class="settings-sections">
