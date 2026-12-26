@@ -64,10 +64,10 @@ class DrivingLessonController extends Controller
             // An unknown id simply matches no course.
             ->when($data['car'] ?? null, fn ($q, $car) => $q->whereHas('vehicle', fn ($v) => ctype_digit($car)
                 ? $v->whereKey((int) $car)
-                : $v->where('name', 'like', '%'.$car.'%')))
+                : $v->where('name', \App\Support\SearchLike::operator($v), '%'.$car.'%')))
             ->when($data['instructor'] ?? null, fn ($q, $name) => $q->whereHas('vehicle', fn ($v) => ctype_digit($name)
                 ? $v->where('instructor_id', (int) $name)
-                : $v->whereHas('instructor', fn ($u) => $u->where('name', 'like', '%'.$name.'%'))))
+                : $v->whereHas('instructor', fn ($u) => $u->where('name', \App\Support\SearchLike::operator($u), '%'.$name.'%'))))
             // "Starting date": the Nepal date the course starts.
             ->when($data['date'] ?? null, function ($q, $date) {
                 $start = \Carbon\Carbon::parse($date, 'Asia/Kathmandu')->startOfDay()->utc();

@@ -23,7 +23,7 @@ class MediaLibraryController extends Controller {
         if (($data['format'] ?? '') === 'image') $query->whereIn('mime_type',['image/jpeg','image/png','image/webp']);
         if (($data['format'] ?? '') === 'pdf') $query->where('mime_type','application/pdf');
         if (!empty($data['search'])) $query->where(function ($q) use ($data) {
-            $q->where('file_name', 'like', '%'.$data['search'].'%');
+            $q->where('file_name', \App\Support\SearchLike::operator($q), '%'.$data['search'].'%');
             // A numeric search term also matches the media record ID exactly.
             if (ctype_digit($data['search'])) $q->orWhere('media.id', $data['search']);
         });

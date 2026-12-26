@@ -60,7 +60,8 @@ class LearnerController extends Controller
             'location'=>'nullable|string|max:100','period'=>'nullable|in:30d,year','days'=>'nullable|integer|min:1|max:365']);
         $query=$class::query();
         if($type==='notice')$query->visibleToLearners();else $query->with('media');
-        if(!empty($data['q']))$query->where($field,'like','%'.$data['q'].'%');
+        $like=\App\Support\SearchLike::operator($query);
+        if(!empty($data['q']))$query->where($field,$like,'%'.$data['q'].'%');
         if(in_array($type,['question-bank','exam-information']) && !empty($data['language']))$query->where('language',$data['language']);
         if($type==='traffic-sign' && $request->boolean('flashcards'))$query->whereHas('media');
         if($type==='traffic-sign' && !empty($data['category']))$query->where('category',$data['category']);
@@ -71,10 +72,10 @@ class LearnerController extends Controller
             if(($data['period'] ?? null)==='year')$query->whereRaw('COALESCE(publish_at, created_at) >= ?',[now()->startOfYear()]);
             if(!empty($data['days']))$query->whereRaw('COALESCE(publish_at, created_at) >= ?',[now()->subDays((int)$data['days'])]);
             if(!empty($data['category'])){
-                if($data['category']==='distribution')$query->where(fn($q)=>$q->where('title','like','%licence%')->orWhere('title','like','%distribution%')->orWhere('title','like','%printed%'));
+                if($data['category']==='distribution')$query->where(fn($q)=>$q->where('title',$like,'%licence%')->orWhere('title',$like,'%distribution%')->orWhere('title',$like,'%printed%'));
                 else $query->where('category',ucfirst($data['category']));
             }
-            if(!empty($data['location']))$query->where(fn($q)=>$q->where('title','like','%'.$data['location'].'%')->orWhere('description','like','%'.$data['location'].'%'));
+            if(!empty($data['location']))$query->where(fn($q)=>$q->where('title',$like,'%'.$data['location'].'%')->orWhere('description',$like,'%'.$data['location'].'%'));
             $query->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id');
         }else $query->latest('id');
         $page=$query->paginate(12);

@@ -17,10 +17,11 @@ class AdminTable
         $search = mb_substr(trim((string) $request->query('search', '')), 0, 100);
 
         if ($search !== '') {
-            $query->where(function (Builder $builder) use ($search, $searchable) {
+            $like = SearchLike::operator($query);
+            $query->where(function (Builder $builder) use ($search, $searchable, $like) {
                 foreach ($searchable as $index => $column) {
                     $method = $index === 0 ? 'where' : 'orWhere';
-                    $builder->{$method}($column, 'like', '%' . $search . '%');
+                    $builder->{$method}($column, $like, '%' . $search . '%');
                 }
                 // A numeric search term also matches the record ID exactly,
                 // so an admin can jump straight to a record by its ID. The

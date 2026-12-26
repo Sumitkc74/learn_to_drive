@@ -30,9 +30,10 @@ class LibraryController extends \App\Http\Controllers\Controller {
             foreach(self::TYPES as $type=>[$class,$title,$field,$intro]){
                 $query=$class::query();
                 if($type==='notice') $query->visibleToLearners();else $query->with('media');
-                $items=$query->where(fn($w)=>$w->where($field,'like','%'.$q.'%')
-                    ->when(in_array('description',(new $class)->getFillable(),true),fn($w)=>$w->orWhere('description','like','%'.$q.'%'))
-                    ->when(in_array('nepaliSignName',(new $class)->getFillable(),true),fn($w)=>$w->orWhere('nepaliSignName','like','%'.$q.'%'))
+                $like=\App\Support\SearchLike::operator($query);
+                $items=$query->where(fn($w)=>$w->where($field,$like,'%'.$q.'%')
+                    ->when(in_array('description',(new $class)->getFillable(),true),fn($w)=>$w->orWhere('description',$like,'%'.$q.'%'))
+                    ->when(in_array('nepaliSignName',(new $class)->getFillable(),true),fn($w)=>$w->orWhere('nepaliSignName',$like,'%'.$q.'%'))
                 // Quote the column through the grammar: camelCase fields
                 // (testNumber) fold to lowercase unquoted on PostgreSQL
                 // and 500. CAST keeps LOWER() valid on non-text columns.
@@ -56,7 +57,8 @@ class LibraryController extends \App\Http\Controllers\Controller {
         abort_unless(isset(self::TYPES[$type]),404);[$class,$title,$field,$intro]=self::TYPES[$type];
         $data=$request->validate(['q'=>['nullable','string','max:100'],'language'=>['nullable','in:English,Nepali'],'period'=>['nullable','in:30d,year'],'category'=>['nullable','in:Exam,Licence,Renewal,Vehicle,General,Mandatory,Prohibitory,Warning,Information,distribution,exam,licence,renewal,vehicle,general'],'location'=>['nullable','string','max:100'],'office'=>['nullable','string','max:120'],'district'=>['nullable','string','max:120'],'days'=>['nullable','integer','min:1','max:365']]);
         $query=$class::query();if($type==='notice') $query->visibleToLearners()->with('governmentImport');else $query->with('media');
-        if(!empty($data['q'])) $query->where($field,'like','%'.$data['q'].'%');
+        $like=\App\Support\SearchLike::operator($query);
+        if(!empty($data['q'])) $query->where($field,$like,'%'.$data['q'].'%');
         if(in_array($type,['question-bank','exam-information']) && !empty($data['language'])) $query->where('language',$data['language']);
         if($type==='traffic-sign' && !empty($data['category'])) $query->where('category',$data['category']);
         if($type==='question-bank'){
@@ -71,7 +73,7 @@ class LibraryController extends \App\Http\Controllers\Controller {
         if($type==='notice'){
             if(($data['period'] ?? null)==='30d') $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->subDays(30)]);
             if(!empty($data['category'])){
-                if($data['category']==='distribution') $query->where(fn($q)=>$q->where('title','like','%licence%')->orWhere('title','like','%distribution%')->orWhere('title','like','%printed%'));
+                if($data['category']==='distribution') $query->where(fn($q)=>$q->where('title',$like,'%licence%')->orWhere('title',$like,'%distribution%')->orWhere('title',$like,'%printed%'));
                 else $query->where('category',ucfirst($data['category']));
             }
             // Office/district filters match the recorded values; the
@@ -80,7 +82,7 @@ class LibraryController extends \App\Http\Controllers\Controller {
             // district has not been recorded yet are still findable.
             if(!empty($data['office'])) $query->where('transport_office',$data['office']);
             if(!empty($data['district'])) $query->where('district',$data['district']);
-            if(!empty($data['location'])) $query->where(fn($q)=>$q->where('title','like','%'.$data['location'].'%')->orWhere('description','like','%'.$data['location'].'%')->orWhere('nepaliTitle','like','%'.$data['location'].'%')->orWhere('nepaliDescription','like','%'.$data['location'].'%')->orWhere('transport_office','like','%'.$data['location'].'%')->orWhere('district','like','%'.$data['location'].'%'));
+            if(!empty($data['location'])) $query->where(fn($q)=>$q->where('title',$like,'%'.$data['location'].'%')->orWhere('description',$like,'%'.$data['location'].'%')->orWhere('nepaliTitle',$like,'%'.$data['location'].'%')->orWhere('nepaliDescription',$like,'%'.$data['location'].'%')->orWhere('transport_office',$like,'%'.$data['location'].'%')->orWhere('district',$like,'%'.$data['location'].'%'));
             if(!empty($data['days'])) $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->subDays((int)$data['days'])]);
             if(($data['period'] ?? null)==='year') $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->startOfYear()]);
             $query->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id');

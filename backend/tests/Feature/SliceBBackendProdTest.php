@@ -8,6 +8,7 @@ use App\Services\{PremiumGateway, WebPushSender};
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Cache, DB, Http};
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -117,7 +118,9 @@ class SliceBBackendProdTest extends TestCase
         // grant Premium and must surface a failure, not a false Paid.
         $user = User::factory()->create();
         $payment = \App\Models\PremiumPayment::create([
-            'id' => 'slice-b-payment-1', 'user_id' => $user->id, 'gateway' => 'khalti', 'status' => 'Pending',
+            // premium_payments.id is a uuid column: Postgres rejects
+            // a readable string id that SQLite happily stored.
+            'id' => (string) Str::uuid(), 'user_id' => $user->id, 'gateway' => 'khalti', 'status' => 'Pending',
             'amount_paisa' => 50000, 'access_days' => 0, 'provider_id' => 'pidx-1', 'live' => false,
         ]);
         config(['payments.khalti_key' => 'test-key']);

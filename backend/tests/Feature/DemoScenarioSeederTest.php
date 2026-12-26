@@ -237,10 +237,15 @@ class DemoScenarioSeederTest extends TestCase
         $this->assertSame(5, $schools->map(fn ($s) => $s->getFirstMedia(\App\Support\SchoolMedia::LOGO_COLLECTION)->file_name)->unique()->count());
 
         // Cards show the photo (not the fallback icon) and the page
-        // says plainly that details and bookings are not real.
-        $this->get(route('learn.schools'))->assertOk()
+        // says plainly that details and bookings are not real. The
+        // rendered file may be the original .jpg or a generated
+        // conversion (WebP where GD supports it, e.g. CI), so match
+        // the photo name with any image extension.
+        $content = $this->get(route('learn.schools'))->assertOk()
             ->assertSee('Real school details. Practice bookings are simulated and no real seat is reserved.')
-            ->assertSee('kantipur.jpg')->assertSee('budhathoki.jpg');
+            ->getContent();
+        $this->assertMatchesRegularExpression('/kantipur[^"\' ]*\.(?:jpg|jpeg|png|webp)/', $content);
+        $this->assertMatchesRegularExpression('/budhathoki[^"\' ]*\.(?:jpg|jpeg|png|webp)/', $content);
     }
 
     public function test_schools_get_locations_and_gallery_photos(): void

@@ -25,6 +25,36 @@ class QueryOptimizationSliceDTest extends TestCase
     /** @return array<string, list<string>> index name => columns, in order */
     private function indexesOf(string $table): array
     {
+        $driver = DB::connection()->getDriverName();
+        if ($driver === 'pgsql') {
+            // PRAGMA is SQLite-only. pg_indexes carries the CREATE
+            // INDEX statement; the column list is its final
+            // parenthesised part, in index order.
+            $indexes = [];
+            foreach (DB::select(
+                'SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = ? AND tablename = ?',
+                ['public', $table]) as $index) {
+                if (! preg_match('/\(([^()]*)\)\s*$/', $index->indexdef, $m)) {
+                    continue;
+                }
+                $indexes[$index->indexname] = array_map(
+                    fn ($column) => trim(explode(' ', trim($column))[0], '"'),
+                    explode(',', $m[1]));
+            }
+
+            return $indexes;
+        }
+        if ($driver === 'mysql') {
+            $indexes = [];
+            foreach (DB::select(
+                'SELECT INDEX_NAME AS name, COLUMN_NAME AS col FROM information_schema.STATISTICS'
+                .' WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY INDEX_NAME, SEQ_IN_INDEX',
+                [$table]) as $row) {
+                $indexes[$row->name][] = $row->col;
+            }
+
+            return $indexes;
+        }
         $indexes = [];
         foreach (DB::select("PRAGMA index_list('{$table}')") as $index) {
             $columns = [];

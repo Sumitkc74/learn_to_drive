@@ -37,9 +37,10 @@ class SearchController extends Controller
                 ['Lessons', DrivingLesson::class, 'admin.lessons.index', 'meeting_point', ['meeting_point']],
                 ['Lesson bookings', LessonBooking::class, 'admin.lesson-bookings.index', 'id', ['status']],
             ] as [$title, $model, $route, $label, $columns]) {
-                $query = $model::query()->where(function ($builder) use ($columns, $search) {
+                $like = \App\Support\SearchLike::operator($model::query());
+                $query = $model::query()->where(function ($builder) use ($columns, $search, $like) {
                     foreach ($columns as $column) {
-                        $builder->orWhere($column, 'like', '%'.$search.'%');
+                        $builder->orWhere($column, $like, '%'.$search.'%');
                     }
                 });
                 $count = $query->count();

@@ -123,8 +123,9 @@ class LearnerChat {
 
     private function retrieveModel(&$records,$query,array $fields,string $type,array $terms): void
     {
-        $query->where(function($builder)use($fields,$terms){
-            foreach($terms as $term)foreach($fields as $field)$builder->orWhere($field,'like','%'.$term.'%');
+        $like=\App\Support\SearchLike::operator($query);
+        $query->where(function($builder)use($fields,$terms,$like){
+            foreach($terms as $term)foreach($fields as $field)$builder->orWhere($field,$like,'%'.$term.'%');
         })->limit(100)->get(array_merge(['id'],$fields))->each(function($item)use(&$records,$fields,$type,$terms){
             $search=collect($fields)->map(fn($field)=>(string)$item->{$field})->implode(' ');
             $record=$item->only(array_merge(['id'],$fields));

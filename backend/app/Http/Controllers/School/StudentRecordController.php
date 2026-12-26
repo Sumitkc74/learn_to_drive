@@ -57,8 +57,8 @@ class StudentRecordController extends Controller
         $studentQuery=$this->students($request,$school,$member)
             // Instructors never see emails, so they cannot search by
             // email either (that would leak it by oracle).
-            ->when($filters['q']??null,fn($q,$term)=>$q->whereHas('user',fn($u)=>$u->where(fn($x)=>$x->where('name','like','%'.$term.'%')
-                ->when($member->role!=='Instructor',fn($y)=>$y->orWhere('email','like','%'.$term.'%')))))
+            ->when($filters['q']??null,fn($q,$term)=>$q->whereHas('user',fn($u)=>$u->where(fn($x)=>$x->where('name',\App\Support\SearchLike::operator($x),'%'.$term.'%')
+                ->when($member->role!=='Instructor',fn($y)=>$y->orWhere('email',\App\Support\SearchLike::operator($y),'%'.$term.'%')))))
             ->orderBy('id');
         $students=(clone $studentQuery)->with('user:id,name,email')->paginate(20)->withQueryString();
         $students->getCollection()->each(fn($membership)=>$this->maskEmail($membership,$member,$request));

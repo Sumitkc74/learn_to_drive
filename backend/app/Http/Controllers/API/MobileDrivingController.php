@@ -184,10 +184,11 @@ class MobileDrivingController extends Controller
         $transmission = isset($data['transmission']) ? ucfirst(strtolower($data['transmission'])) : null;
         $availableOnly = $request->boolean('courses_available') || $request->boolean('available');
         $user = $request->user('sanctum');
+        $like = \App\Support\SearchLike::operator(\App\Models\DrivingSchool::query());
         $schools = \App\Models\DrivingSchool::where('status', 'Approved')
             ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
-                ->where('name', 'like', '%'.$search.'%')->orWhere('address', 'like', '%'.$search.'%')))
-            ->when($location !== '', fn ($query) => $query->where('address', 'like', '%'.$location.'%'))
+                ->where('name', $like, '%'.$search.'%')->orWhere('address', $like, '%'.$search.'%')))
+            ->when($location !== '', fn ($query) => $query->where('address', $like, '%'.$location.'%'))
             ->when($transmission, fn ($query) => $query->whereExists(fn ($sub) => $sub->select(\Illuminate\Support\Facades\DB::raw(1))
                 ->from('lesson_vehicles')
                 ->whereColumn('lesson_vehicles.driving_school_id', 'driving_schools.id')

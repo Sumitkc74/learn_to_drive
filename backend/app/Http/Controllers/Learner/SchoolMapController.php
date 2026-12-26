@@ -36,19 +36,20 @@ class SchoolMapController extends Controller
         // Public directory + map data cached; membership/enrolment
         // below are per-user and stay uncached. Sort is part of the
         // cache key so A-Z and Z-A results stay distinct.
+        $like = \App\Support\SearchLike::operator(DrivingSchool::query());
         $schools = \App\Support\PublicCache::remember('schools',
             'list2:'.md5($search.'|'.$sort.'|'.$transmission.'|'.($availableOnly ? 1 : 0).'|'.$maxPrice.'|'.$minPrice.'|'.$location.'|'.max(1, (int) $request->query('page', 1))),
             \App\Support\PublicCache::TTL_SCHOOLS,
             fn () => DrivingSchool::where('status', 'Approved')
                 ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
-                    ->where('name', 'like', '%'.$search.'%')->orWhere('address', 'like', '%'.$search.'%')))
+                    ->where('name', $like, '%'.$search.'%')->orWhere('address', $like, '%'.$search.'%')))
                 ->when($transmission, fn ($query) => $query->whereExists(fn ($sub) => $sub->select(DB::raw(1))
                     ->from('lesson_vehicles')
                     ->whereColumn('lesson_vehicles.driving_school_id', 'driving_schools.id')
                     ->where('lesson_vehicles.transmission', $transmission)))
                 ->when($maxPrice, fn ($query) => $query->whereNotNull('package_14_price_paisa')->where('package_14_price_paisa', '<=', $maxPrice * 100))
                 ->when($minPrice, fn ($query) => $query->whereNotNull('package_14_price_paisa')->where('package_14_price_paisa', '>=', $minPrice * 100))
-                ->when($location !== '', fn ($query) => $query->where('address', 'like', '%'.$location.'%'))
+                ->when($location !== '', fn ($query) => $query->where('address', $like, '%'.$location.'%'))
                 ->when($availableOnly, fn ($query) => $query->whereExists(fn ($sub) => $sub->select(DB::raw(1))
                     ->from('driving_lessons')
                     ->join('lesson_vehicles', 'lesson_vehicles.id', '=', 'driving_lessons.lesson_vehicle_id')
