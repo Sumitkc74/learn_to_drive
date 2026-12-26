@@ -79,4 +79,33 @@ class ChatEvaluationAdminTest extends TestCase
             ->postJson(route('admin.chat-evaluation.start'), ['mode' => 'real'])
             ->assertStatus(422);
     }
+
+    public function test_unfinished_run_offered_for_resume_and_keepalive(): void
+    {
+        Storage::fake('local');
+        config(['filesystems.disks.learning-content.bucket' => null]);
+        $admin = $this->admin();
+        $run = $this->actingAs($admin)->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub'])
+            ->assertOk()->json('run_id');
+        $this->postJson(route('admin.chat-evaluation.chunk', $run))->assertOk()
+            ->assertJson(['done_count' => 5, 'finished' => false]);
+        // Progress persisted on disk, page offers resume instead of restart.
+        $state = json_decode(Storage::disk('local')->get("chat-evaluation/runs/$run.json"), true);
+        $this->assertSame(5, $state['offset']);
+        $this->get(route('admin.chat-evaluation'))->assertOk()
+            ->assertSee('Resume stopped stub run (5 / 40 saved)');
+        $this->getJson(route('admin.chat-evaluation.keepalive'))->assertOk()
+            ->assertJsonStructure(['csrf']);
+    }
+
+    public function test_friendly_419_page_and_database_sessions(): void
+    {
+        $html = view('errors.419')->render();
+        $this->assertStringContainsString('This page expired', $html);
+        $this->assertStringContainsString('Reload page', $html);
+        $this->assertStringContainsString('Sign in', $html);
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasTable('sessions'));
+        $this->assertStringContainsString("'database'",
+            file_get_contents(config_path('session.php')));
+    }
 }

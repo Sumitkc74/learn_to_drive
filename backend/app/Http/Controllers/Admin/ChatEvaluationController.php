@@ -42,7 +42,32 @@ class ChatEvaluationController extends Controller
             'model' => config('premium.chat_model'),
             'configured' => (bool) config('pdf-translation.gemini_key'),
             'caps' => config('ai-usage.features.chat_evaluation'),
+            'resume' => $this->latestUnfinishedRun(count($evaluator->dataset())),
         ]);
+    }
+
+    /** Latest run that stopped before finishing (e.g. session expired
+     *  mid-run), so its saved progress can be resumed, not restarted. */
+    private function latestUnfinishedRun(int $total): ?array
+    {
+        $disk = Storage::disk($this->disk());
+        $best = null;
+        foreach ($disk->files('chat-evaluation/runs') as $file) {
+            $state = $this->readJson($file);
+            if (!$state || ($state['offset'] ?? 0) >= $total || ($state['offset'] ?? 0) === 0) continue;
+            $state['updated'] = $disk->lastModified($file);
+            if (!$best || $state['updated'] > $best['updated']) $best = $state;
+        }
+        return $best ? ['id' => $best['id'], 'mode' => $best['mode'],
+            'done' => $best['offset'], 'total' => $total] : null;
+    }
+
+    /** Touch the session and hand back the current CSRF token, so a long
+     *  chunked run never dies on a stale token. */
+    public function keepalive(Request $request)
+    {
+        $request->session()->put('chat_evaluation_keepalive', now()->timestamp);
+        return response()->json(['csrf' => csrf_token()]);
     }
 
     public function start(Request $request, ChatEvaluator $evaluator)
@@ -69,6 +94,9 @@ class ChatEvaluationController extends Controller
         foreach (array_slice($dataset, $state['offset'], self::CHUNK) as $item) {
             $state['rows'][] = $evaluator->evaluateItem($item, $real);
             $state['offset']++;
+            // Persist after every prompt: a timeout, restart or expired
+            // session mid-chunk loses at most the in-flight prompt.
+            $this->writeJson($path, $state);
         }
         $done = $state['offset'] >= count($dataset);
         $report = null;

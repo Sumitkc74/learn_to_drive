@@ -18,7 +18,9 @@ return [
     |
     */
 
-    'driver' => env('SESSION_DRIVER', 'file'),
+    // Database sessions survive container restarts/redeploys; file sessions
+    // on the ephemeral disk caused 419 Page Expired after every deploy.
+    'driver' => env('SESSION_DRIVER', 'database'),
 
     /*
     |--------------------------------------------------------------------------
