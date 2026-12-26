@@ -30,4 +30,26 @@ class PasswordToggleTest extends TestCase
             file_get_contents(public_path('js/password-toggle.js'))
         );
     }
+
+    public function test_toggle_uses_drawn_open_and_closed_eye_svgs(): void
+    {
+        $script = file_get_contents(public_path('js/password-toggle.js'));
+        // Drawn open eye (outline + iris) and closed eye (slash), swapped on toggle.
+        $this->assertStringContainsString('EYE_OPEN', $script);
+        $this->assertStringContainsString('<circle cx="12" cy="12" r="3"/>', $script);
+        $this->assertStringContainsString('EYE_CLOSED', $script);
+        $this->assertStringContainsString('<path d="M4 4l16 16"/>', $script);
+        $this->assertStringContainsString('stroke="currentColor"', $script);
+        $this->assertStringContainsString('button.innerHTML = show ? EYE_CLOSED : EYE_OPEN', $script);
+        // No emoji eye, and no line-through fake slash in either style copy.
+        $this->assertStringNotContainsString('👁', $script);
+        $this->assertStringNotContainsString(
+            'line-through',
+            file_get_contents(public_path('css/password-toggle.css'))
+        );
+        $this->assertStringContainsString(
+            '.password-toggle svg{display:block;width:1.25rem;height:1.25rem}',
+            file_get_contents(public_path('css/password-toggle.css'))
+        );
+    }
 }

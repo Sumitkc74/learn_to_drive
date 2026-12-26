@@ -118,5 +118,5 @@
 
         @yield('page-script')
         @stack('scripts')
-    <link rel="stylesheet" href="{{ asset('css/password-toggle.css') }}"><script src="{{ asset('js/password-toggle.js') }}" defer></script></body>
+    <link rel="stylesheet" href="{{ asset('css/password-toggle.css').'?v='.filemtime(public_path('css/password-toggle.css')) }}"><script src="{{ asset('js/password-toggle.js').'?v='.filemtime(public_path('js/password-toggle.js')) }}" defer></script></body>
 </html>
