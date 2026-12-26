@@ -1,10 +1,10 @@
 {
-  "tests": 1288,
-  "failures": 0,
+  "tests": 1303,
+  "failures": 4,
   "errors": 0,
   "skipped": 3,
-  "passed": 1285,
-  "time_seconds": 588.105151,
-  "sha": "2557825b4aa914b0dfa0a7c3b97d3781c3d39b9b",
-  "run_id": "51895228334"
+  "passed": 1296,
+  "time_seconds": 584.686177,
+  "sha": "c24945cbcc677c65f5b3f99216ea8dc908be1e62",
+  "run_id": "51902210067"
 }
