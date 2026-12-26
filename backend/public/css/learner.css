@@ -642,3 +642,44 @@ html:not([data-theme=dark]) .brand-tag{font-size:10px;color:#4b5563}
   .school-filters-more select,.school-filters-more .price-range{flex:1 1 140px;min-width:0}
   .directory-toolbar-actions{flex-wrap:wrap;justify-content:flex-end}
 }
+
+/* Spacing audit (Dec 2026): sibling cards and button clusters must
+   never touch. Cards outside a grid/stack had no margin, so stacked
+   cards (practice, account) rendered connected; buttons in a plain
+   paragraph (offline pack) touched when they wrapped. Same colours,
+   fonts and radii as before — only gaps/padding change. */
+.card + .card{margin-top:20px}
+.grid>.card+.card,.stack>.card+.card,.two-column>.card+.card,.engagement-grid>.card+.card,.settings-sections>.card+.card,.flip-grid>.card+.card{margin-top:0}
+main.container>.card,main.container>.two-column,main.container>.grid{margin-bottom:20px}
+main.container>nav.directory-chips{margin:16px 0}
+p:has(>.button){display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.directory-pagination>div{gap:8px}
+.settings-nav{gap:8px}
+.tabs{gap:8px}
+.directory-toolbar,.directory-actions,.directory-chips{gap:10px}
+main.container{padding-bottom:24px}
+/* Hamburger bars were white on the light header (invisible box). */
+html.js .nav-toggle{color:inherit;border-color:var(--line)}
+html.js .nav-toggle span{background:currentColor}
+@media(max-width:700px){
+  .directory-heading{flex-wrap:wrap;gap:12px}
+  .directory-toolbar{gap:10px}
+}
+@media(max-width:600px){
+  .card{padding:20px}
+  .section{padding:32px 0}
+  .tabs{gap:8px}
+  .tabs a{padding:8px 10px}
+  .actions{gap:14px}
+  .filters{gap:12px}
+  .notice-list-item{padding:16px 4px}
+  .school-result{padding:14px 4px 18px}
+  main.container{padding-bottom:88px}
+  .auth-panel{padding:24px 20px}
+  .settings-nav a{padding:12px}
+}
+.email-verification form{margin-top:14px}
+.settings-detail form .button{margin-top:6px}
+/* .stack{display:grid} on a form inside a closed <details> overrides
+   the browser's hiding, so collapsed settings rows showed their form. */
+.settings-detail:not([open])>*:not(summary){display:none!important}

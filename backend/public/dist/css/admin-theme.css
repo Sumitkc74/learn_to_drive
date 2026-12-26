@@ -1668,3 +1668,36 @@ body.ltd-body {
 .ltd-body.ltd-theme-dark .ltd-form-card__intro {
     background: linear-gradient(135deg, #2a2a2a, #3b3b3b);
 }
+
+/* Spacing audit (Dec 2026): admin blades use Bootstrap 5 gap-*
+   utilities, but AdminLTE here is Bootstrap 4, which has no gap
+   utilities — button rows (Download CSV/Excel/Import/Trash, bulk
+   delete, list headers) rendered connected, especially when they
+   wrapped on small screens. Define the utilities and give stacked
+   panels/cards a margin. Colours/fonts unchanged. */
+.ltd-body .gap-1 { gap: 0.25rem; }
+.ltd-body .gap-2 { gap: 0.5rem; }
+.ltd-body .gap-3 { gap: 1rem; }
+.ltd-body .d-flex.flex-wrap { row-gap: 0.5rem; }
+.ltd-panel + .ltd-panel { margin-top: 1.25rem; }
+.ltd-content > .card + .card { margin-top: 1rem; }
+.ltd-list-table .ltd-actions { gap: 0.5rem; }
+.ltd-form-actions { flex-wrap: wrap; }
+.ltd-body .pagination { flex-wrap: wrap; gap: 0.35rem; }
+@media (max-width: 640px) {
+    .ltd-content { padding: 1rem; }
+    .ltd-panel { padding: 1rem; }
+    .ltd-page-header { margin-bottom: 1rem; }
+    .ltd-stats { gap: 0.75rem; margin-bottom: 1rem; }
+    .ltd-dashboard-grid { gap: 1rem; }
+    .ltd-footer { padding: 1rem; }
+    .ltd-form-card__body { padding: 1.15rem; }
+    .ltd-settings-card__body { padding: 1rem; }
+    .ltd-management__grid, .ltd-admin-tools__grid, .ltd-quick-actions__grid { gap: 0.75rem; }
+}
+/* List-page header button cluster: plain inner div, mr-* only spaces
+   horizontally, so wrapped rows touched. Make it a wrapping flex row. */
+.ltd-panel .d-flex.justify-content-between > div { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.ltd-panel .d-flex.justify-content-between > div > .btn { margin-right: 0 !important; }
+.ltd-body .btn + .btn { margin-left: 0.5rem; }
+.ltd-list-table .ltd-actions .btn + .btn, .ltd-form-actions .btn + .btn, .ltd-panel .d-flex.justify-content-between > div > .btn + .btn { margin-left: 0; }
