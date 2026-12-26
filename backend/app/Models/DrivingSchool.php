@@ -162,6 +162,44 @@ class DrivingSchool extends Model implements HasMedia
         return $this->belongsTo(User::class, 'rates_declined_by');
     }
 
+    // A partner school has real (non-demo) Owner/Manager staff who
+    // manage it here. A listed-only school is a directory entry
+    // compiled from a public source: nobody from the school has
+    // claimed it, so its instructors/cars/prices are not confirmed
+    // by the school. Seeded demo instructors never make a partner.
+    public function partnerMemberships()
+    {
+        return $this->hasMany(SchoolMembership::class)
+            ->whereIn('role', ['Owner', 'Manager'])
+            ->whereHas('user', fn ($u) => $u->where('is_active', true)
+                ->where(fn ($q) => $q->where('is_demo', false)->orWhereNull('is_demo')));
+    }
+
+    public function isPartner(): bool
+    {
+        if (array_key_exists('partner_memberships_count', $this->attributes)) {
+            return (int) $this->attributes['partner_memberships_count'] > 0;
+        }
+        return $this->partnerMemberships()->exists();
+    }
+
+    // verified = checked within the re-verification window;
+    // stale = checked, but longer ago than the window;
+    // unrecorded = no check date on file. Never guessed.
+    public function verificationState(): string
+    {
+        if (!$this->last_verified_at) return 'unrecorded';
+        return $this->last_verified_at->copy()->addDays(
+            max(1, (int) config('schools.reverification_days', 180)))->isFuture()
+            ? 'verified' : 'stale';
+    }
+
+    public function nextReverificationDue(): ?\Carbon\Carbon
+    {
+        return $this->last_verified_at?->copy()->addDays(
+            max(1, (int) config('schools.reverification_days', 180)));
+    }
+
     public function memberships()
     {
         return $this->hasMany(SchoolMembership::class);

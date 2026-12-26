@@ -7,9 +7,13 @@
 @if($schools->count() < 2)
 <div class="empty"><h2>{{ __('Pick at least two schools.') }}</h2><p>{{ __('Tick Compare on up to three schools, then press Compare selected.') }}</p><a class="button" href="{{ route('learn.schools') }}">{{ __('Find your driving school.') }}</a></div>
 @else
-<div class="compare-wrap"><table class="compare-table">
+<p class="directory-muted">{{ __('Prices at practice-mode schools are demo prices and payment is simulated. Confirm real prices with the school.') }}</p>
+<div class="compare-wrap" tabindex="0" role="region" aria-label="{{ __('School comparison table') }}"><table class="compare-table"><caption class="directory-muted">{{ __('Comparing :count schools', ['count' => $schools->count()]) }}</caption>
 <thead><tr><th scope="col"></th>@foreach($schools as $school)<th scope="col"><a href="{{ route('learn.schools.show',$school->id) }}">{{ $school->name }}</a></th>@endforeach</tr></thead>
 <tbody>
+<tr><th scope="row">{{ __('Listing') }}</th>@foreach($schools as $school)<td>{{ $school->isPartner() ? __('Partner school') : __('Listed school') }}@if($school->isPracticeBooking()) · {{ __('Practice bookings (simulated)') }}@endif</td>@endforeach</tr>
+<tr><th scope="row">{{ __('Details checked') }}</th>@foreach($schools as $school)<td>@if($school->last_verified_at){{ $school->last_verified_at->copy()->timezone('Asia/Kathmandu')->format('j M Y') }}@if($school->verificationState() === 'stale') ({{ __('out of date') }})@endif @else{{ __('Not checked yet') }}@endif</td>@endforeach</tr>
+<tr><th scope="row">{{ __('Listing source') }}</th>@foreach($schools as $school)<td>@if($school->source_name){{ $school->source_name }}@if($school->source_url && in_array(strtolower(parse_url($school->source_url, PHP_URL_SCHEME) ?? ''), ['http','https'])) (<a href="{{ $school->source_url }}" target="_blank" rel="noopener noreferrer">{{ __('Open source') }} &#8599;</a>)@endif @else—@endif</td>@endforeach</tr>
 <tr><th scope="row">{{ __('Location') }}</th>@foreach($schools as $school)<td>{{ $school->address ?: '—' }}</td>@endforeach</tr>
 <tr><th scope="row">{{ __('Phone') }}</th>@foreach($schools as $school)<td>{{ $school->phone ?: '—' }}</td>@endforeach</tr>
 <tr><th scope="row">{{ __('Instructors') }}</th>@foreach($schools as $school)<td>{{ ($staff[$school->id]['instructors'] ?? collect())->count() }}</td>@endforeach</tr>

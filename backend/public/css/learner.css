@@ -683,3 +683,10 @@ html.js .nav-toggle span{background:currentColor}
 /* .stack{display:grid} on a form inside a closed <details> overrides
    the browser's hiding, so collapsed settings rows showed their form. */
 .settings-detail:not([open])>*:not(summary){display:none!important}
+
+/* Slice C: listing trust labels (partner/listed, verification). */
+.school-listing-badges{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 8px;font-size:13px}
+.school-source{margin:0 0 8px;font-size:13px}
+.compare-table caption{text-align:left;padding:0 0 10px}
+.compare-wrap:focus-visible,#school-results:focus-visible{outline:3px solid #a38b00;outline-offset:3px}
+@media (max-width:640px){.school-listing-badges{gap:4px 8px}.compare-table caption{font-size:13px}}

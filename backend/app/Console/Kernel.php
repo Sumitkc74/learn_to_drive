@@ -27,8 +27,11 @@ class Kernel extends ConsoleKernel
         $schedule->command('waitlist:advance-expired-holds')->hourly()->withoutOverlapping();
         $schedule->command('practice:finalize-expired-mocks')->cron('5,20,35,50 * * * *')->withoutOverlapping();
         $schedule->command('notices:dispatch-due-notifications')->cron('10,25,40,55 * * * *')->withoutOverlapping();
-        $schedule->command('schools:expire-enrollments')->dailyAt('02:40')->timezone('Asia/Kathmandu')->name('prune-demo-users')->withoutOverlapping();
+        $schedule->command('schools:expire-enrollments')->dailyAt('02:45')->timezone('Asia/Kathmandu')->name('expire-school-enrollments')->withoutOverlapping();
         $schedule->command('payments:expire-pending')->hourly()->withoutOverlapping();
+        // Privacy retention: expired tokens/sessions and old operational
+        // logs only (see config/retention.php); never money or audit rows.
+        $schedule->command('privacy:prune-retention')->dailyAt('02:50')->timezone('Asia/Kathmandu')->name('prune-retention')->withoutOverlapping();
         // Sunday 22:45 Nepal = Sunday 09:00 Pacific: before the 10:00-24:00
         // Pacific keep-alive window, late-evening Nepal, so the dump does
         // not compete with keep-alive traffic on the 1 GB database.

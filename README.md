@@ -10,7 +10,7 @@ Learn to Drive is a Nepal driving-licence preparation and driving-school platfor
 
 ## Screenshots
 
-Dated snapshot: captured from the live demo in December 2026 at full
+Honest limits: [docs/limitations.md](docs/limitations.md). Dated snapshot: captured from the live demo in December 2026 at full
 desktop size (1920 × 1000). The live pages may have changed since.
 
 **Homepage**

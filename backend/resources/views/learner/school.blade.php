@@ -47,6 +47,7 @@
     </section>
 <section class="school-detail-section">
     <h2 class="school-staff-heading">{{ __('Instructors') }}</h2>
+    @if($school->isPracticeBooking())<p class="directory-muted">{{ __('Practice mode: instructor names are demo staff for trying bookings. They are not confirmed by the school.') }}</p>@endif
     @if($instructors->isNotEmpty())
     <ul class="school-staff-list">
         @foreach($instructors as $instructor)
@@ -60,6 +61,7 @@
 </section>
 <section class="school-detail-section">
     <h2 class="school-staff-heading">{{ __('Vehicles') }}</h2>
+    @if($school->isPracticeBooking())<p class="directory-muted">{{ __('Practice mode: cars shown are demo vehicles, not the school\'s confirmed fleet.') }}</p>@endif
     @if($vehicles->isNotEmpty())
     <ul class="school-staff-list">
         @foreach($vehicles as $vehicle)
@@ -76,6 +78,7 @@
 </section>
 <section class="card stack">
     <h2>{{ __('Class packages') }}</h2>
+    @if($school->isPracticeBooking())<p class="directory-muted">{{ __('Practice mode: prices are demo prices. Payment is simulated and no real seat is reserved. Confirm the real price with the school.') }}</p>@endif
     <p>{{ __('14 days') }} — @if($school->packagePricePaisa(14) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(14) === 0){{ __('Free') }}@else Rs {{ rtrim(rtrim(number_format($school->packagePricePaisa(14) / 100, 2), '0'), '.') }}@endif
     · {{ __('30 days') }} — @if($school->packagePricePaisa(30) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(30) === 0){{ __('Free') }}@else Rs {{ rtrim(rtrim(number_format($school->packagePricePaisa(30) / 100, 2), '0'), '.') }}@endif</p>
     <p>{{ trans_choice(':count seat per class|:count seats per class', $effectiveSeats, ['count' => $effectiveSeats]) }} · {{ $school->classWindowStart() }}–{{ $school->classWindowEnd() }}@foreach($school->classBreaksList() as $break) · {{ __('Break') }} {{ $break['start'] }}–{{ $break['end'] }}@endforeach</p>
@@ -213,5 +216,22 @@
     <p><a href="{{ route('learn.login') }}">{{ __('Sign in to book a package') }}</a></p>
     @endauth
 </section>
+@unless($school->isPartner())
+<section class="card stack">
+    <h2>{{ __('Is this your school?') }}</h2>
+    <p>{{ __('This is a directory listing. If you run this school, claim it so you can manage its page, instructors, cars and prices. An admin checks your claim first; nothing changes until it is approved.') }}</p>
+    @auth
+    <form method="post" action="{{ route('learn.schools.claim', $school->id) }}" class="stack">@csrf
+        <label>{{ __('Your role at the school') }}<input type="text" name="claim_role" maxlength="80" required value="{{ old('claim_role') }}" autocomplete="organization-title"></label>
+        <label>{{ __('Contact phone') }}<input type="tel" name="claim_phone" maxlength="30" required value="{{ old('claim_phone') }}" autocomplete="tel"></label>
+        <label>{{ __('How can we check you represent this school?') }}<textarea name="claim_proof" rows="3" minlength="20" maxlength="1000" required>{{ old('claim_proof') }}</textarea></label>
+        <p class="directory-muted">{{ __('For example: we can call the phone number on this listing, or you can show a registration document. Do not send passwords.') }}</p>
+        <div><button class="button small" type="submit">{{ __('Claim this listing') }}</button></div>
+    </form>
+    @else
+    <p><a href="{{ route('learn.login') }}">{{ __('Sign in to claim this listing') }}</a></p>
+    @endauth
+</section>
+@endunless
 <script src="{{ asset('js/school-dialog.js').'?v='.filemtime(public_path('js/school-dialog.js')) }}" defer></script>
 @endsection

@@ -10,7 +10,7 @@ payments.
 node scripts/e2e-smoke.mjs https://learn-to-drive.sumitkc74.com.np
 ```
 
-Checks HTTP 200 and a marker string on: home, schools, lessons calendar,
+Checks HTTP 200 and a marker string on: `/healthz` (app + database), home, schools, lessons calendar,
 practice, library, library search (`?q=stop` — exercises every collection,
 including vision tests), premium, demo, offline page, and the PWA manifest.
 Exit code is non-zero if any check fails.

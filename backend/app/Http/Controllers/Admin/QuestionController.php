@@ -163,6 +163,9 @@ class QuestionController extends Controller
             'difficulty' => ['required', 'in:Easy,Medium,Hard'],
             'explanation' => ['nullable', 'string', 'max:2000'],
             'status' => ['required', 'in:Draft,Published,Archived'],
+            'source_document' => ['nullable', 'string', 'max:255'],
+            'source_page' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'source_url' => ['nullable', 'url:http,https', 'max:2048'],
             'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:'.AppSetting::imageLimitKb()],
         ];
     }

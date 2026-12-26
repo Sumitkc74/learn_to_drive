@@ -1,0 +1,330 @@
+# Semantic (near-duplicate) question report
+
+Generated 2026-12-26 by `php scripts/find-semantic-duplicates.php --threshold=0.72 --write-report`.
+Method: TF-IDF cosine similarity over normalized question + option tokens
+(`backend/app/Services/SemanticDuplicateFinder.php`). This is a lexical
+similarity signal, not an embedding model and not proof two questions are
+duplicates — each pair needs a human decision. Exact duplicates are already
+held as Draft by the seeder and reported by `questions:validate`; this finds
+reworded pairs those checks miss.
+
+830 questions checked, 170 image-dependent sign questions excluded
+(same wording, different diagram = different question).
+
+## Same-pool pairs (actionable): 87
+
+- **B:79 ~ B:336** similarity 1 — shared: vehicle, speed, reduced, school, zones, intersections, densely, populated, areas, all, above
+  - A: Where should vehicle speed be reduced? School zones Intersections Densely populated areas All of the above
+  - B: Where should vehicle speed be reduced? School zones Densely populated areas Intersections All of the above
+- **A/K:366 ~ A/K:404** similarity 0.988 — shared: traffic, signals, intended, drivers, pedestrians, both, none, above
+  - A: To whom are traffic signals intended for? Drivers Pedestrians Both A and B None of the above
+  - B: Whom are traffic signals intended for? Vehicle drivers Pedestrians Both A and B None of the above
+- **A/K:215 ~ A/K:216** similarity 0.962 — shared: according, driving, license, examination, operating, guidelines, 2077, many, marks, obtained, pass, exam
+  - A: According to the Driving License Examination Operating Guidelines, 2077 B.S., how many marks must be obtained to pass the written exam for motorcycles and scooters? 50 marks 80 marks 70 marks 60 marks
+  - B: According to the Driving License Examination Operating Guidelines, 2077 B.S., how many marks must be obtained to pass the practical exam for motorcycles, scooters, and cars? 50 marks 30 marks 80 marks 70 marks
+- **B:392 ~ B:394** similarity 0.956 — shared: done, vehicle, reaches, zebra, crossing, light, move, straight, ahead, stop, ready, position
+  - A: What should be done when a vehicle reaches a zebra crossing and the yellow light is on? Move straight ahead Stop the vehicle Be in a ready position to move forward All of the above
+  - B: What should be done when a vehicle reaches a zebra crossing and the red light is on? Move straight ahead Stop the vehicle Be in a ready position to move forward All of the above
+- **B:391 ~ B:392** similarity 0.953 — shared: done, vehicle, reaches, zebra, crossing, light, move, straight, ahead, stop, ready, position
+  - A: What should be done when a vehicle reaches a zebra crossing and the green light is on? Move straight ahead Stop the vehicle Be in a ready position to move forward All of the above
+  - B: What should be done when a vehicle reaches a zebra crossing and the yellow light is on? Move straight ahead Stop the vehicle Be in a ready position to move forward All of the above
+- **B:391 ~ B:394** similarity 0.953 — shared: done, vehicle, reaches, zebra, crossing, light, move, straight, ahead, stop, ready, position
+  - A: What should be done when a vehicle reaches a zebra crossing and the green light is on? Move straight ahead Stop the vehicle Be in a ready position to move forward All of the above
+  - B: What should be done when a vehicle reaches a zebra crossing and the red light is on? Move straight ahead Stop the vehicle Be in a ready position to move forward All of the above
+- **A/K:392 ~ A/K:394** similarity 0.938 — shared: light, zebra, crossing, move, forward, immediately, stop, vehicle, ready, all, above
+  - A: What should you do when the yellow light is on at a zebra crossing? Move forward immediately Stop the vehicle Be ready to move the vehicle All of the above
+  - B: What should you do when the red light is on at a zebra crossing? Move forward immediately Stop the vehicle Be ready to move the vehicle All of the above
+- **A/K:391 ~ A/K:392** similarity 0.934 — shared: light, zebra, crossing, move, forward, immediately, stop, vehicle, ready, all, above
+  - A: What should you do when the green light is on at a zebra crossing? Move forward immediately Stop the vehicle Be ready to move the vehicle All of the above
+  - B: What should you do when the yellow light is on at a zebra crossing? Move forward immediately Stop the vehicle Be ready to move the vehicle All of the above
+- **A/K:391 ~ A/K:394** similarity 0.934 — shared: light, zebra, crossing, move, forward, immediately, stop, vehicle, ready, all, above
+  - A: What should you do when the green light is on at a zebra crossing? Move forward immediately Stop the vehicle Be ready to move the vehicle All of the above
+  - B: What should you do when the red light is on at a zebra crossing? Move forward immediately Stop the vehicle Be ready to move the vehicle All of the above
+- **A/K:230 ~ A/K:248** similarity 0.907 — shared: speedometer, measures, speed, temperature, fuel
+  - A: What is the function of a speedometer? Measures speed Measures temperature Measures fuel All of the above
+  - B: What does a speedometer do? Measures fuel level Measures engine temperature Measures vehicle weight Measures vehicle speed
+- **B:141 ~ B:152** similarity 0.904 — shared: many, seats, reserved, public
+  - A: How many seats are reserved for women in public vehicles? 2 seats 3 seats 6 seats 5 seats
+  - B: How many seats are reserved for disabled persons in large local public transport? 2 seats 3 seats 4 seats 5 seats
+- **B:145 ~ B:148** similarity 0.901 — shared: fee, driver, license, npr, 500, 000
+  - A: What is the fee for adding heavy vehicle categories to a driver's license? NPR 500 NPR 1,000 NPR 1,500 NPR 2,000
+  - B: What is the renewal fee for a Category "B" driver’s license? NPR 1,500 NPR 2,000 NPR 2,500 NPR 3,000
+- **A/K:26 ~ A/K:49** similarity 0.881 — shared: done, turning, vehicle, right, turn, using, left, indicator, none, above
+  - A: What should be done when turning a vehicle to the right? Turn using the left indicator switch on the headlights and turn Turn using the right indicator None of the above
+  - B: What should be done when turning a vehicle to the left? Turn using the left indicator Turn on the headlight and turn Turn using the right indicator None of the above
+- **B:157 ~ B:162** similarity 0.875 — shared: vehicle, within, many, days
+  - A: If a vehicle registration certificate is lost or damaged, within how many days must a duplicate application be submitted? Within 3 days Within 7 days Within 15 days Within 30 days
+  - B: Within how many days of customs clearance must a vehicle be registered? Within 10 days Within 15 days Within 20 days Within 25 days
+- **A/K:103 ~ A/K:257** similarity 0.874 — shared: gear, petrol, motorcycle, neutral, first, reverse, second
+  - A: Which gear is not found on a petrol-powered motorcycle? Neutral First gear Reverse gear Second gear
+  - B: Which gear is used to reverse a petrol motorcycle? Reverse gear First gear Second gear Neutral
+- **B:162 ~ B:199** similarity 0.868 — shared: within, many, days, vehicle
+  - A: Within how many days of customs clearance must a vehicle be registered? Within 10 days Within 15 days Within 20 days Within 25 days
+  - B: If a vehicle registration certificate is suspended, within how many days must it be returned to the authorized official after an order? Within 7 days Within 15 days Within 35 days Within 21 days
+- **B:163 ~ B:165** similarity 0.867 — shared: according, weight, defines, vehicle, than, tons, less, ton
+  - A: According to weight, what defines a heavy vehicle? More than 10 tons 4 to 10 tons Less than 4 tons 1 ton
+  - B: According to weight, what defines a light vehicle? 10 tons Less than 4 tons Less than 1 ton 1 ton
+- **B:157 ~ B:199** similarity 0.866 — shared: vehicle, registration, certificate, within, many, days
+  - A: If a vehicle registration certificate is lost or damaged, within how many days must a duplicate application be submitted? Within 3 days Within 7 days Within 15 days Within 30 days
+  - B: If a vehicle registration certificate is suspended, within how many days must it be returned to the authorized official after an order? Within 7 days Within 15 days Within 35 days Within 21 days
+- **A/K:140 ~ A/K:141** similarity 0.864 — shared: many, violations, driving, license, suspended, times, more, than
+  - A: After how many violations of the rules can a driving license be suspended? 2 times 3 times More than 4 times More than 5 times
+  - B: After how many rule violations can a driving license be suspended? More than 3 times More than 4 times More than 5 times More than 1 time
+- **B:140 ~ B:162** similarity 0.855 — shared: within, many, days
+  - A: If a driver's address changes, within how many days must the concerned office be notified? Within 7 days Within 15 days Within 1 month Within 45 days
+  - B: Within how many days of customs clearance must a vehicle be registered? Within 10 days Within 15 days Within 20 days Within 25 days
+- **A/K:147 ~ A/K:201** similarity 0.847 — shared: under, level, government, operate, federal, provincial, local, none, above
+  - A: Under which level of government do Transport Management Offices operate? Federal government Provincial government Local government None of the above
+  - B: Under which level of government does the Vehicle Fitness Testing Center (VFTC) operate? Federal Government Provincial Government Local Government None of the above
+- **B:46 ~ B:334** similarity 0.846 — shared: vehicle, stopped, traffic, light, signals, stop, pedestrians, zebra, crossing, police, signal, all
+  - A: In which situations should a vehicle be stopped? When the traffic light signals to stop Where there are pedestrians at a zebra crossing When the traffic police signal to stop All of the above
+  - B: When should a vehicle be stopped? When traffic light signals to stop at intersections When pedestrians are crossing on a zebra crossing When the traffic police signal to stop All of the above
+- **B:160 ~ B:198** similarity 0.846 — shared: minimum, age, required, obtain, driver, license, years
+  - A: What is the minimum age required to obtain a heavy vehicle driver’s license under the Vehicle Act? 16 years 18 years 21 years 25 years
+  - B: What is the minimum age required to obtain a driver’s license for medium and light vehicles? 25 years 16 years 18 years 21 years
+- **A/K:95 ~ A/K:97** similarity 0.845 — shared: petrol, powered, motorcycle, foot, control, clutch, brake, accelerator
+  - A: In a petrol-powered motorcycle, what does the right foot control? Clutch Brake Accelerator All of the above
+  - B: What does the left foot control on a petrol-powered motorcycle? Clutch Brake Accelerator Gear
+- **B:205 ~ B:207** similarity 0.842 — shared: many, marks, deducted, category, practical, test
+  - A: How many marks are deducted if the driver starts driving without wearing a seatbelt in the Category B practical test? 2 marks 4 marks No marks deducted Declared as disqualified
+  - B: How many marks are deducted for not following traffic signals during the practical test for Category B? 10 marks 15 marks 20 marks No marks deducted
+- **A/K:259 ~ A/K:277** similarity 0.842 — shared: cylinder, capacity, brake, gearbox, above
+  - A: What does "CC" in vehicles refer to? Engine cylinder capacity Brake capacity Gearbox capacity All of the above
+  - B: In a vehicle, what does "cc" represent? Cylinder capacity Brake capacity Gearbox capacity None of the above
+- **B:142 ~ B:194** similarity 0.823 — shared: expiry, vehicle, registration, certificate, renewed, within, month, months
+  - A: How long after expiry can a vehicle registration certificate be renewed without a fine? Within 1 month Within 2 months Within 3 months Within 4 months
+  - B: When must a vehicle registration certificate be renewed? Within 9 months after expiry Within 6 months after expiry Within 3 months after expiry Within 1 month after expiry
+- **B:140 ~ B:157** similarity 0.823 — shared: within, many, days
+  - A: If a driver's address changes, within how many days must the concerned office be notified? Within 7 days Within 15 days Within 1 month Within 45 days
+  - B: If a vehicle registration certificate is lost or damaged, within how many days must a duplicate application be submitted? Within 3 days Within 7 days Within 15 days Within 30 days
+- **B:288 ~ B:290** similarity 0.82 — shared: compressed, diesel, engine, air, petrol, mobil, oil
+  - A: What is compressed in a diesel engine? Diesel Air Petrol Mobil oil
+  - B: What is compressed in a petrol engine? Diesel Air Mixture of petrol and air Mobil oil
+- **A/K:50 ~ A/K:84** similarity 0.819 — shared: light, turned, vehicle, fog, headlight, brake, side
+  - A: Which light should be turned on while turning a vehicle? Fog light Headlight Brake light Side indicator light
+  - B: During thick fog or mist, which light should be turned on to see the vehicle? Headlight Brake light Fog light Side light
+- **B:6 ~ B:351** similarity 0.819 — shared: side, done, right, left
+  - A: On which side is driving done in Nepal? Right side Left side Any side None of the above
+  - B: From which side should overtaking be done? From the left side From the right side From both sides From no side at all
+- **B:140 ~ B:199** similarity 0.817 — shared: within, many, days
+  - A: If a driver's address changes, within how many days must the concerned office be notified? Within 7 days Within 15 days Within 1 month Within 45 days
+  - B: If a vehicle registration certificate is suspended, within how many days must it be returned to the authorized official after an order? Within 7 days Within 15 days Within 35 days Within 21 days
+- **B:163 ~ B:164** similarity 0.816 — shared: according, weight, defines, vehicle, tons, ton
+  - A: According to weight, what defines a heavy vehicle? More than 10 tons 4 to 10 tons Less than 4 tons 1 ton
+  - B: According to weight, what defines a medium vehicle? 10 tons 1 to 4 tons 4 to 10 tons 1 ton
+- **A/K:102 ~ A/K:223** similarity 0.815 — shared: wheel, foot, brake, petrol, motorcycle, wheels, front, rear
+  - A: On which wheel does the foot brake work in a petrol- powered motorcycle? Both wheels Front wheel Rear wheel None of the above
+  - B: In a petrol-run motorcycle, which wheel does the foot brake operate? Front wheel Rear wheel All wheels No foot brake
+- **B:77 ~ B:361** similarity 0.809 — shared: vehicle, behind, trying, overtake, slow, down, give, way, increase, speed
+  - A: What should you do when a vehicle behind is trying to overtake you? Slow down and give way Increase speed Ignore it None of the above
+  - B: What should not be done when a vehicle behind is trying to overtake? Slow down and give way Increase speed Honk Both (B) and (C)
+- **A/K:24 ~ A/K:40** similarity 0.809 — shared: colors, used, white, black, yellow, blue
+  - A: What colors are used to paint a zebra crossing? White and black Yellow and white Black and yellow Yellow and blue
+  - B: Which colors are used for road markings? White, yellow, and black Green, black, and yellow Blue and red Black and yellow
+- **B:78 ~ B:382** similarity 0.807 — shared: vehicle, turn, headlight, right, indicator, left
+  - A: What signal should be given when starting and moving your vehicle? Turn on the headlight Turn on right indicator Turn on left indicator Turn on emergency lights
+  - B: What should be done while turning a vehicle to the right? Turn on the left indicator and turn Turn on the headlight and turn Turn on the right indicator and turn None of the above
+- **A/K:144 ~ A/K:157** similarity 0.806 — shared: minimum, age, obtain, driving, license, years
+  - A: What is the minimum age required to obtain a motorcycle driving license? 16 years 17 years 18 years 20 years
+  - B: According to the Act, what is the minimum age to obtain a driving license for category ‘B’ and category ‘C’ vehicles? 16 years 18 years 21 years 25 years
+- **B:162 ~ B:170** similarity 0.805 — shared: within, many, days
+  - A: Within how many days of customs clearance must a vehicle be registered? Within 10 days Within 15 days Within 20 days Within 25 days
+  - B: After passing the trial (practical) exam, within how many days must the license fee be paid? Within 18 months Within 5 years Within 15 days Within 90 days
+- **A/K:396 ~ A/K:398** similarity 0.802 — shared: traffic, sign, indicate, informative, cautionary, restrictive, all, above
+  - A: What does a triangular traffic sign indicate? Informative Cautionary Restrictive All of the above
+  - B: What does a circular traffic sign indicate? Informative Cautionary Restrictive All of the above
+- **B:396 ~ B:398** similarity 0.802 — shared: traffic, sign, indicate, informational, cautionary, prohibitory, all, above
+  - A: What does a triangular traffic sign indicate? Informational Cautionary Prohibitory All of the above
+  - B: What does a circular traffic sign indicate? Informational Cautionary Prohibitory All of the above
+- **B:133 ~ B:198** similarity 0.801 — shared: minimum, age, obtain, driver, license, years
+  - A: What is the minimum age requirement to obtain a car/jeep driver’s license? 16 years 17 years 18 years 20 years
+  - B: What is the minimum age required to obtain a driver’s license for medium and light vehicles? 25 years 16 years 18 years 21 years
+- **A/K:66 ~ A/K:257** similarity 0.799 — shared: gear, used, first, second, reverse
+  - A: Which gear should be used if the wheel is submerged in water? First gear Second gear Reverse gear Third gear
+  - B: Which gear is used to reverse a petrol motorcycle? Reverse gear First gear Second gear Neutral
+- **A/K:97 ~ A/K:100** similarity 0.797 — shared: left, control, petrol, powered, motorcycle, clutch, brake, accelerator
+  - A: What does the left foot control on a petrol-powered motorcycle? Clutch Brake Accelerator Gear
+  - B: What does the left hand control on a petrol-powered motorcycle? Clutch Brake Accelerator Both A and B
+- **B:146 ~ B:148** similarity 0.797 — shared: fee, driver, license, npr, 500
+  - A: What is the application fee for a driver’s license? NPR 100 NPR 500 NPR 300 NPR 400
+  - B: What is the renewal fee for a Category "B" driver’s license? NPR 1,500 NPR 2,000 NPR 2,500 NPR 3,000
+- **B:181 ~ B:186** similarity 0.795 — shared: within, many, days
+  - A: Within how many days must a road permit be renewed after it expires? 4 days 6 days 15 days 1 year
+  - B: Within how many days must a canceled driver's license be returned to the authorized officer? 7 days 14 days 35 days 15 days
+- **A/K:304 ~ A/K:313** similarity 0.795 — shared: pollution, caused, noise, air, above
+  - A: What types of pollution are caused by vehicles? Noise pollution Air pollution Both A and B None of the above
+  - B: What type of pollution is caused by vehicle smoke? Water pollution Noise pollution Air pollution All of the above
+- **B:403 ~ B:409** similarity 0.784 — shared: many, there, traffic, types
+  - A: How many colored lights are there in a traffic light? 2 types 3 types 4 types 5 types
+  - B: How many types of international traffic signs are there? Two types Three types Four types Not fixed
+- **A/K:4 ~ A/K:66** similarity 0.782 — shared: gear, used, first, second, third
+  - A: Which gear should be used while riding a motorcycle on a steep uphill? First gear Second gear Third gear Fourth gear
+  - B: Which gear should be used if the wheel is submerged in water? First gear Second gear Reverse gear Third gear
+- **B:133 ~ B:160** similarity 0.782 — shared: minimum, age, obtain, driver, license, years
+  - A: What is the minimum age requirement to obtain a car/jeep driver’s license? 16 years 17 years 18 years 20 years
+  - B: What is the minimum age required to obtain a heavy vehicle driver’s license under the Vehicle Act? 16 years 18 years 21 years 25 years
+- **B:140 ~ B:170** similarity 0.781 — shared: within, many, days
+  - A: If a driver's address changes, within how many days must the concerned office be notified? Within 7 days Within 15 days Within 1 month Within 45 days
+  - B: After passing the trial (practical) exam, within how many days must the license fee be paid? Within 18 months Within 5 years Within 15 days Within 90 days
+- **B:157 ~ B:170** similarity 0.775 — shared: within, many, days
+  - A: If a vehicle registration certificate is lost or damaged, within how many days must a duplicate application be submitted? Within 3 days Within 7 days Within 15 days Within 30 days
+  - B: After passing the trial (practical) exam, within how many days must the license fee be paid? Within 18 months Within 5 years Within 15 days Within 90 days
+- **B:145 ~ B:146** similarity 0.773 — shared: fee, driver, license, npr, 500
+  - A: What is the fee for adding heavy vehicle categories to a driver's license? NPR 500 NPR 1,000 NPR 1,500 NPR 2,000
+  - B: What is the application fee for a driver’s license? NPR 100 NPR 500 NPR 300 NPR 400
+- **B:186 ~ B:199** similarity 0.772 — shared: within, many, days, returned, authorized
+  - A: Within how many days must a canceled driver's license be returned to the authorized officer? 7 days 14 days 35 days 15 days
+  - B: If a vehicle registration certificate is suspended, within how many days must it be returned to the authorized official after an order? Within 7 days Within 15 days Within 35 days Within 21 days
+- **A/K:165 ~ A/K:190** similarity 0.769 — shared: period, driving, license, year, years
+  - A: What is the validity period of a driving license? 1 year 2 years 5 years 10 years
+  - B: What is the maximum period for renewal after a driving license expires? 1 year 2 years 3 years 5 years
+- **B:170 ~ B:199** similarity 0.769 — shared: within, many, days
+  - A: After passing the trial (practical) exam, within how many days must the license fee be paid? Within 18 months Within 5 years Within 15 days Within 90 days
+  - B: If a vehicle registration certificate is suspended, within how many days must it be returned to the authorized official after an order? Within 7 days Within 15 days Within 35 days Within 21 days
+- **A/K:5 ~ A/K:202** similarity 0.767 — shared: side, done, left, right, all, above
+  - A: From which side should overtaking be done? From the left side From the right side From both sides All of the above
+  - B: On which side of the road is driving done in Nepal? Right side Left side Either side All of the above
+- **B:148 ~ B:149** similarity 0.765 — shared: npr, 500, 000
+  - A: What is the renewal fee for a Category "B" driver’s license? NPR 1,500 NPR 2,000 NPR 2,500 NPR 3,000
+  - B: What is the required coverage amount for third-party vehicle insurance? NPR 200,000 NPR 300,000 NPR 400,000 NPR 500,000
+- **B:203 ~ B:207** similarity 0.761 — shared: many, marks, practical, test, category
+  - A: How many marks are awarded for correctly completing the figure- eight section without any mistakes during the practical test for Category B? 10 marks 20 marks 15 marks 25 marks
+  - B: How many marks are deducted for not following traffic signals during the practical test for Category B? 10 marks 15 marks 20 marks No marks deducted
+- **A/K:216 ~ A/K:217** similarity 0.757 — shared: many, marks, practical, exam, motorcycles, scooters
+  - A: According to the Driving License Examination Operating Guidelines, 2077 B.S., how many marks must be obtained to pass the practical exam for motorcycles, scooters, and cars? 50 marks 30 marks 80 marks 70 marks
+  - B: In the practical exam for motorcycles and scooters, how many marks are deducted for touching the marked line once during the figure-eight section? 10 marks 15 marks 5 marks 20 marks
+- **B:236 ~ B:296** similarity 0.754 — shared: gear, engine, 1st, 2nd, neutral
+  - A: Which gear should a vehicle be in when starting the engine? 1st gear 2nd gear 3rd gear Neutral
+  - B: In which gear is engine power highest? Neutral 1st gear 2nd gear All gears
+- **A/K:135 ~ A/K:150** similarity 0.753 — shared: many, years, not
+  - A: Up to how many years old public vehicles are not allowed to operate? 10 years 15 years 20 years 25 years
+  - B: If the vehicle registration certificate is not renewed within how many years of expiry, it is automatically canceled? 3 years 5 years 7 years 10 years
+- **A/K:215 ~ A/K:217** similarity 0.752 — shared: many, marks, exam, motorcycles, scooters
+  - A: According to the Driving License Examination Operating Guidelines, 2077 B.S., how many marks must be obtained to pass the written exam for motorcycles and scooters? 50 marks 80 marks 70 marks 60 marks
+  - B: In the practical exam for motorcycles and scooters, how many marks are deducted for touching the marked line once during the figure-eight section? 10 marks 15 marks 5 marks 20 marks
+- **B:186 ~ B:208** similarity 0.752 — shared: many, days
+  - A: Within how many days must a canceled driver's license be returned to the authorized officer? 7 days 14 days 35 days 15 days
+  - B: If a person injured in a road traffic accident dies after how many days, is the death considered to be caused by that accident? 10 days 15 days 21 days 25 days
+- **B:155 ~ B:169** similarity 0.751 — shared: renewed, within, many, years
+  - A: If a vehicle registration certificate is not renewed within how many years, will it be automatically canceled? 1 year 3 years 5 years 7 years
+  - B: After a driver's license expires, within how many years can it be renewed by paying a fine? 5 years 3 years 2 years 7 years
+- **B:156 ~ B:186** similarity 0.751 — shared: within, many, days
+  - A: In case of the death of the vehicle owner, within how many days must the heir submit an application for transfer of title? 15 days 30 days 35 days 45 days
+  - B: Within how many days must a canceled driver's license be returned to the authorized officer? 7 days 14 days 35 days 15 days
+- **A/K:44 ~ A/K:61** similarity 0.75 — shared: comes, behind, vehicle, stop, side, give, way, indicator, increase, speed, overtake
+  - A: What will you do if an ambulance comes behind your vehicle? Stop the vehicle Slowly pull to the side and give way with the indicator Increase speed Overtake
+  - B: What will you do if a fire truck comes behind your vehicle? Stop the vehicle Turn on the side indicator and give way Increase speed Overtake
+- **B:204 ~ B:210** similarity 0.748 — shared: many, times, practical, test, time
+  - A: How many times can the engine stop during the practical test for Category B before the test is terminated? 1 time 2 times 3 times 4 times
+  - B: After passing the written test once, how many attempts are allowed for the practical test at most? 1 time 2 times 3 times 4 times
+- **A/K:150 ~ A/K:166** similarity 0.748 — shared: not, renewed, years, automatically, canceled
+  - A: If the vehicle registration certificate is not renewed within how many years of expiry, it is automatically canceled? 3 years 5 years 7 years 10 years
+  - B: After how long will an expired driving license be automatically canceled if not renewed? 1 year 3 years 5 years 10 years
+- **B:70 ~ B:105** similarity 0.745 — shared: office, vehicle, traffic, police, transport, management, department
+  - A: Which office has the authority to change vehicle speed limits? Traffic Police Office Transport Management Office Department of Transport Management All of the above
+  - B: From which office is a driver’s license renewed? Transport Management Office Department of Transport Management Vehicle Testing Office Traffic Police Office
+- **B:153 ~ B:177** similarity 0.745 — shared: driver, license, months
+  - A: For how long can a driver's license be suspended? 3 months 5 months 6 months 8 months
+  - B: What is the trial petition for a driver’s license? 6 months 1 year 3 months 18 months
+- **B:113 ~ B:384** similarity 0.744 — shared: light, brake, side, fog, headlight
+  - A: Which light should turns on while turning a vehicle? Brake light Side light Fog light Headlight
+  - B: In case of heavy fog or mist, which light should be turned on when visibility is low? Headlight Brake light Fog light Side light
+- **B:105 ~ B:313** similarity 0.744 — shared: office, transport, management, vehicle, testing, traffic, police
+  - A: From which office is a driver’s license renewed? Transport Management Office Department of Transport Management Vehicle Testing Office Traffic Police Office
+  - B: Who certifies a vehicle's pollution test? Vehicle Testing Office Transport Management Office Traffic Police Office Both (A) and (B)
+- **B:145 ~ B:149** similarity 0.744 — shared: vehicle, npr, 500, 000
+  - A: What is the fee for adding heavy vehicle categories to a driver's license? NPR 500 NPR 1,000 NPR 1,500 NPR 2,000
+  - B: What is the required coverage amount for third-party vehicle insurance? NPR 200,000 NPR 300,000 NPR 400,000 NPR 500,000
+- **B:131 ~ B:186** similarity 0.743 — shared: within, many, days, driver, license
+  - A: Within how many days must the loss of a driver’s license be reported? 7 days 15 days 1 month 2 months
+  - B: Within how many days must a canceled driver's license be returned to the authorized officer? 7 days 14 days 35 days 15 days
+- **B:181 ~ B:208** similarity 0.743 — shared: many, days, road
+  - A: Within how many days must a road permit be renewed after it expires? 4 days 6 days 15 days 1 year
+  - B: If a person injured in a road traffic accident dies after how many days, is the death considered to be caused by that accident? 10 days 15 days 21 days 25 days
+- **B:155 ~ B:192** similarity 0.742 — shared: vehicle, registration, many, years
+  - A: If a vehicle registration certificate is not renewed within how many years, will it be automatically canceled? 1 year 3 years 5 years 7 years
+  - B: After how many years of failure to renew is a vehicle registration considered for re-registration? 3 years 15 years 7 years 5 years
+- **B:162 ~ B:181** similarity 0.739 — shared: within, many, days
+  - A: Within how many days of customs clearance must a vehicle be registered? Within 10 days Within 15 days Within 20 days Within 25 days
+  - B: Within how many days must a road permit be renewed after it expires? 4 days 6 days 15 days 1 year
+- **A/K:66 ~ A/K:103** similarity 0.738 — shared: gear, first, second, reverse
+  - A: Which gear should be used if the wheel is submerged in water? First gear Second gear Reverse gear Third gear
+  - B: Which gear is not found on a petrol-powered motorcycle? Neutral First gear Reverse gear Second gear
+- **B:162 ~ B:186** similarity 0.737 — shared: within, many, days
+  - A: Within how many days of customs clearance must a vehicle be registered? Within 10 days Within 15 days Within 20 days Within 25 days
+  - B: Within how many days must a canceled driver's license be returned to the authorized officer? 7 days 14 days 35 days 15 days
+- **B:156 ~ B:181** similarity 0.735 — shared: within, many, days
+  - A: In case of the death of the vehicle owner, within how many days must the heir submit an application for transfer of title? 15 days 30 days 35 days 45 days
+  - B: Within how many days must a road permit be renewed after it expires? 4 days 6 days 15 days 1 year
+- **B:198 ~ B:216** similarity 0.732 — shared: age, license, medium, vehicles, years
+  - A: What is the minimum age required to obtain a driver’s license for medium and light vehicles? 25 years 16 years 18 years 21 years
+  - B: At what age is a person no longer issued a driving license for medium or large public transport vehicles? 55 years 50 years 60 years 45 years
+- **B:169 ~ B:192** similarity 0.731 — shared: many, years
+  - A: After a driver's license expires, within how many years can it be renewed by paying a fine? 5 years 3 years 2 years 7 years
+  - B: After how many years of failure to renew is a vehicle registration considered for re-registration? 3 years 15 years 7 years 5 years
+- **B:132 ~ B:186** similarity 0.731 — shared: driver, license, days
+  - A: How long after expiry can a driver’s license be renewed without incurring a fine? 30 days 90 days 60 days 150 days
+  - B: Within how many days must a canceled driver's license be returned to the authorized officer? 7 days 14 days 35 days 15 days
+- **B:134 ~ B:204** similarity 0.728 — shared: many, times
+  - A: After how many violations of driver conditions can the license be suspended? 3 times 4 times 5 times 6 times
+  - B: How many times can the engine stop during the practical test for Category B before the test is terminated? 1 time 2 times 3 times 4 times
+- **B:156 ~ B:208** similarity 0.727 — shared: death, many, days
+  - A: In case of the death of the vehicle owner, within how many days must the heir submit an application for transfer of title? 15 days 30 days 35 days 45 days
+  - B: If a person injured in a road traffic accident dies after how many days, is the death considered to be caused by that accident? 10 days 15 days 21 days 25 days
+- **A/K:40 ~ A/K:400** similarity 0.721 — shared: used, road, markings, white, yellow, black, red
+  - A: Which colors are used for road markings? White, yellow, and black Green, black, and yellow Blue and red Black and yellow
+  - B: Which color is not used for road markings? White Yellow Red Black
+
+## Cross-pool pairs (A/K vs B overlap, usually legitimate): 106
+
+- A/K:75 ~ B:114 similarity 1
+- A/K:412 ~ B:412 similarity 1
+- A/K:55 ~ B:105 similarity 1
+- A/K:5 ~ B:351 similarity 0.985
+- A/K:230 ~ B:224 similarity 0.96
+- A/K:150 ~ B:155 similarity 0.948
+- A/K:90 ~ B:385 similarity 0.944
+- A/K:11 ~ B:357 similarity 0.94
+- A/K:248 ~ B:224 similarity 0.939
+- A/K:121 ~ B:10 similarity 0.934
+- A/K:323 ~ B:316 similarity 0.93
+- A/K:4 ~ B:359 similarity 0.916
+- A/K:384 ~ B:137 similarity 0.906
+- A/K:56 ~ B:35 similarity 0.903
+- A/K:144 ~ B:198 similarity 0.898
+- A/K:28 ~ B:365 similarity 0.897
+- A/K:50 ~ B:113 similarity 0.893
+- A/K:331 ~ B:346 similarity 0.892
+- A/K:202 ~ B:6 similarity 0.89
+- A/K:261 ~ B:108 similarity 0.889
+- A/K:350 ~ B:353 similarity 0.881
+- A/K:278 ~ B:277 similarity 0.878
+- A/K:144 ~ B:160 similarity 0.876
+- A/K:407 ~ B:407 similarity 0.871
+- A/K:325 ~ B:317 similarity 0.866
+- A/K:49 ~ B:382 similarity 0.864
+- A/K:29 ~ B:360 similarity 0.863
+- A/K:329 ~ B:322 similarity 0.854
+- A/K:236 ~ B:233 similarity 0.853
+- A/K:414 ~ B:414 similarity 0.845
+- A/K:158 ~ B:204 similarity 0.84
+- A/K:84 ~ B:384 similarity 0.837
+- A/K:158 ~ B:210 similarity 0.833
+- A/K:405 ~ B:405 similarity 0.832
+- A/K:151 ~ B:150 similarity 0.829
+- A/K:313 ~ B:305 similarity 0.829
+- A/K:144 ~ B:133 similarity 0.828
+- A/K:409 ~ B:409 similarity 0.821
+- A/K:209 ~ B:211 similarity 0.82
+- A/K:92 ~ B:83 similarity 0.816
+- A/K:321 ~ B:309 similarity 0.815
+- A/K:211 ~ B:153 similarity 0.814
+- A/K:131 ~ B:142 similarity 0.81
+- A/K:305 ~ B:304 similarity 0.808
+- A/K:202 ~ B:351 similarity 0.807
+- A/K:402 ~ B:402 similarity 0.807
+- A/K:73 ~ B:340 similarity 0.807
+- A/K:140 ~ B:134 similarity 0.804
+- A/K:181 ~ B:174 similarity 0.802
+- A/K:156 ~ B:158 similarity 0.796
+- … and 56 more (use --json for all)

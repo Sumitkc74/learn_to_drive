@@ -10,6 +10,17 @@ class LearnerChat {
     private const FEE_TERMS = ['fee','fees','price','prices','pricing','affordable','cheap','cheapest','cost','costs'];
 
     public function answer(string $message,$history,$questions,?string $systemInstruction=null,?string $feature=null): string {
+        return $this->answerDetailed($message,$history,$questions,$systemInstruction,$feature)['answer'];
+    }
+
+    /**
+     * Same call as answer(), plus the measurement fields the chat
+     * evaluation reports: latency, provider token counts (null when
+     * the provider did not report them), attempts, and how many
+     * retrieved records were cited. Cost is NOT computed here: it
+     * needs a configured price, which the evaluator owns.
+     */
+    public function answerDetailed(string $message,$history,$questions,?string $systemInstruction=null,?string $feature=null): array {
         $model=config('premium.chat_model');
         if(!config('pdf-translation.gemini_key') || !preg_match('/^gemini-[a-zA-Z0-9._-]+$/',(string)$model))throw new \RuntimeException('Chat is not configured.');
         $providedContext=$questions instanceof \Illuminate\Support\Collection ? $questions->map(fn($q)=>[
@@ -49,11 +60,16 @@ class LearnerChat {
                 try{
                     [$answer,$tokens]=$this->generate($instructionText,$contents,$model);
                     $usage->finish($log,true,$tokens,(int)round((microtime(true)-$started)*1000),null,$attempts);
+                    $citationCount=0;
                     if($systemInstruction===null && $retrieved->isNotEmpty()){
-                        $sources=$retrieved->take(5)->map(fn($r)=>'- '.($r['type'] ?? 'resource').': '.($r['title'] ?? $r['name'] ?? $r['question'] ?? ('#'.($r['id'] ?? ''))))->implode("\n");
+                        $cited=$retrieved->take(5);
+                        $citationCount=$cited->count();
+                        $sources=$cited->map(fn($r)=>'- '.($r['type'] ?? 'resource').': '.($r['title'] ?? $r['name'] ?? $r['question'] ?? ('#'.($r['id'] ?? ''))))->implode("\n");
                         $answer.="\n\nSources:\n".$sources;
                     }
-                    return $answer;
+                    return ['answer'=>$answer,'latency_ms'=>(int)round((microtime(true)-$started)*1000),
+                        'prompt_tokens'=>$tokens['prompt'] ?? null,'completion_tokens'=>$tokens['completion'] ?? null,
+                        'total_tokens'=>$tokens['total'] ?? null,'attempts'=>$attempts,'citation_count'=>$citationCount];
                 }catch(\Illuminate\Http\Client\ConnectionException $e){
                     if($attempts>=2)throw new \RuntimeException('Chat unavailable ('.$e->getMessage().' after 1 retry).');
                     continue;

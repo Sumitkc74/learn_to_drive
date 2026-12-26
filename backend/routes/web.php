@@ -23,6 +23,9 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\HomeController;
 
+// Public uptime probe (no data beyond ok/error); see docs/monitoring.md.
+Route::get('/healthz', \App\Http\Controllers\HealthzController::class)->middleware('throttle:60,1,healthz')->name('healthz');
+
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -104,6 +107,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/admin/pdf-translations/{translation}/retry', [\App\Http\Controllers\Admin\PdfTranslationController::class, 'retry'])->name('pdfTranslations.retry');
     Route::post('/admin/pdf-translations/{translation}/finish', [\App\Http\Controllers\Admin\PdfTranslationController::class, 'finish'])->name('pdfTranslations.finish');
     Route::post('/admin/learning-content/{resource}/exam-paper', [\App\Http\Controllers\Admin\ReviewedExamPaperController::class, 'store'])->whereNumber('resource')->name('learningContent.storeExamPaper');
+    Route::post('/admin/questions/{id}/review', [\App\Http\Controllers\Admin\ContentApprovalController::class, 'transition'])->whereNumber('id')->name('admin.questions.review');
+    Route::get('/admin/questions/{id}/review-history', [\App\Http\Controllers\Admin\ContentApprovalController::class, 'history'])->whereNumber('id')->name('admin.questions.reviewHistory');
     Route::get('/admin/support', [\App\Http\Controllers\Admin\SupportController::class, 'index'])->name('support.index');
     Route::get('/admin/support/{ticket}', [\App\Http\Controllers\Admin\SupportController::class, 'show'])->whereNumber('ticket')->name('support.show');
     Route::post('/admin/support/{ticket}', [\App\Http\Controllers\Admin\SupportController::class, 'update'])->whereNumber('ticket')->name('support.update');

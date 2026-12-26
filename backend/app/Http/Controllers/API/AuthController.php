@@ -131,7 +131,6 @@ class AuthController extends BaseController
 
         // $user = $request->user();
 
-        // $tokenResult = $user->createToken('Personal Access Token');
         // $token = $tokenResult->token->plainTextToken;
         // if ($request->remember_me)
         // $token->save();

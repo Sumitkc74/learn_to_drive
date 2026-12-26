@@ -27,3 +27,19 @@ official-source status, and external-service status. Service
 status is derived from configuration presence (configured / not
 configured) plus the last recorded external failure per service —
 secret values are never displayed.
+
+## Uptime checks and alerts
+
+`GET /healthz` is the public uptime probe: `200 {"status":"ok"}` when
+the app booted and can reach its database, `503 {"status":"error"}`
+otherwise, throttled per IP, and it exposes no versions or counts.
+Point any external monitor at
+`https://learn-to-drive.sumitkc74.com.np/healthz` every 5 minutes
+with an alert after 2 consecutive failures (one failure can be a
+deploy restart). Creating that monitor account is an owner action;
+no code change is needed. The existing once-daily health check stays
+as the silent backstop, and `/admin/health` remains the detailed
+view (failed jobs, recent errors, external failures) once signed in.
+Alert rule of thumb: healthz down = site down; healthz up but
+external-failure entries rising = a provider (Gemini, gateway, mail,
+push) is failing while the site itself is fine.

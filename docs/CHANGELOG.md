@@ -6,6 +6,14 @@ repository history and dated documentation, so only changes with a
 recorded date are listed. The public version of this page is at
 `/learn/changelog` on the live site.
 
+## Unreleased (built locally Dec 25, 2026, not yet live)
+
+- School trust labels: Partner vs Listed school, details-checked
+  freshness with next re-check date, source links, and demo
+  instructor/vehicle/price labels in practice mode; school owners
+  can claim a listed school for admin review.
+- Limitations page added ([limitations.md](limitations.md)).
+
 ## December 24, 2026
 
 - Question corrections: the full DoTM question-bank review is

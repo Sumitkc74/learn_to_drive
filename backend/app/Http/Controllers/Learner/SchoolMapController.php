@@ -37,7 +37,7 @@ class SchoolMapController extends Controller
         // below are per-user and stay uncached. Sort is part of the
         // cache key so A-Z and Z-A results stay distinct.
         $schools = \App\Support\PublicCache::remember('schools',
-            'list:'.md5($search.'|'.$sort.'|'.$transmission.'|'.($availableOnly ? 1 : 0).'|'.$maxPrice.'|'.$minPrice.'|'.$location.'|'.max(1, (int) $request->query('page', 1))),
+            'list2:'.md5($search.'|'.$sort.'|'.$transmission.'|'.($availableOnly ? 1 : 0).'|'.$maxPrice.'|'.$minPrice.'|'.$location.'|'.max(1, (int) $request->query('page', 1))),
             \App\Support\PublicCache::TTL_SCHOOLS,
             fn () => DrivingSchool::where('status', 'Approved')
                 ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
@@ -55,7 +55,7 @@ class SchoolMapController extends Controller
                     ->whereColumn('lesson_vehicles.driving_school_id', 'driving_schools.id')
                     ->where('driving_lessons.cancelled', false)
                     ->where('driving_lessons.starts_at', '>', now())))
-                ->with('media')
+                ->with('media')->withCount('partnerMemberships')
                 ->orderBy('name', $sort)->orderBy('id', $sort)->paginate(24, ['id', 'name', 'address', 'phone', 'email', 'latitude', 'longitude', 'booking_mode', 'enrollment_fee_paisa', 'status', 'source_name', 'source_url', 'last_verified_at'])
                 ->withQueryString());
         // Staff is public data, so it rides the same 10-minute
@@ -114,7 +114,7 @@ class SchoolMapController extends Controller
     {
         $data = $request->validate(['ids' => ['nullable', 'array', 'max:3'], 'ids.*' => ['integer']]);
         $ids = array_values(array_unique($data['ids'] ?? []));
-        $schools = DrivingSchool::where('status', 'Approved')->whereIn('id', $ids)->get()
+        $schools = DrivingSchool::where('status', 'Approved')->whereIn('id', $ids)->withCount('partnerMemberships')->get()
             ->sortBy(fn ($s) => array_search($s->id, $ids))->values();
         $staff = $this->schoolStaff($schools->pluck('id')->all());
         $upcoming = $this->upcomingCourseCounts($schools->pluck('id')->all(), $request->user()?->id);
@@ -202,10 +202,10 @@ class SchoolMapController extends Controller
         // Public school parts cached; enrolment, packages, swaps and
         // slot availability below are per-user/live and stay uncached.
         [$school, $instructors, $vehicles] = \App\Support\PublicCache::remember('schools',
-            'detail:'.$school, \App\Support\PublicCache::TTL_SCHOOLS,
+            'detail2:'.$school, \App\Support\PublicCache::TTL_SCHOOLS,
             function () use ($school) {
                 $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
-                    ->with('media')->firstOrFail();
+                    ->with('media')->withCount('partnerMemberships')->firstOrFail();
                 return [$school, $this->schoolInstructors($school),
                     LessonVehicle::where('driving_school_id', $school->id)
                         ->with('instructor:id,name')->orderBy('name')->get()];
@@ -1141,6 +1141,40 @@ class SchoolMapController extends Controller
             return back()->withErrors(['swap' => __('No other daily time fits your package right now, so the request stays pending.')]);
         }
         return back()->with('success', __('You moved to :time. The other learner can now book the freed time.', ['time' => $result['moved_to']]));
+    }
+
+    // Claim a listed-only directory entry. This never grants access
+    // by itself: it opens a 'School claim' support ticket for an
+    // admin, who checks the claimant really represents the school
+    // (call the listed phone / check documents) before assigning
+    // the Owner role in Admin. Partner schools cannot be claimed.
+    public function claim(Request $request, int $school)
+    {
+        $user = $request->user();
+        abort_if($user->role === 'Admin' || !$user->is_active || $user->is_demo, 403);
+        $data = $request->validate([
+            'claim_role' => ['required', 'string', 'max:80'],
+            'claim_phone' => ['required', 'string', 'max:30'],
+            'claim_proof' => ['required', 'string', 'min:20', 'max:1000'],
+        ]);
+        $school = DrivingSchool::whereKey($school)->where('status', 'Approved')->firstOrFail();
+        if ($school->isPartner()) {
+            throw ValidationException::withMessages(['claim_proof' => __('This school already has staff managing it here, so it cannot be claimed. Contact the school or support instead.')]);
+        }
+        $recent = \App\Models\SupportTicket::where('user_id', $user->id)
+            ->where('type', 'School claim')->where('content_type', 'school')
+            ->where('content_id', $school->id)->where('status', '!=', 'Resolved')
+            ->where('created_at', '>', now()->subDays(30))->exists();
+        if ($recent) {
+            throw ValidationException::withMessages(['claim_proof' => __('You already have a claim for this school waiting for review.')]);
+        }
+        \App\Models\SupportTicket::create([
+            'user_id' => $user->id, 'type' => 'School claim',
+            'subject' => 'Claim listing: '.$school->name.' (#'.$school->id.')',
+            'message' => "Role at school: {$data['claim_role']}\nContact phone: {$data['claim_phone']}\nHow to verify: {$data['claim_proof']}",
+            'content_type' => 'school', 'content_id' => $school->id, 'status' => 'New',
+        ]);
+        return back()->with('success', __('Claim sent. An admin will check you represent this school before giving you access. Nothing changes until then.'));
     }
 
     public function joinRequest(Request $request, int $school)

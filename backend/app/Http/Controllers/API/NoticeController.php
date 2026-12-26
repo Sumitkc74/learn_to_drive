@@ -9,27 +9,6 @@ use Illuminate\Support\Carbon;
 
 class NoticeController extends Controller
 {
-    //
-    // public function index(){
-    //     try {
-    //         $notices = Notice::all();
-
-    //         $notices = [
-    //             'id' => $notices->id,
-    //             'title' => $notices->title,
-    //             'updated_at' => Carbon::parse(
-    //                 $notices->updated_at
-    //             )->toDateTimeString()
-    //         ];
-    //         return response()->json([
-    //             'status' => true,
-    //             'data' => ['notices' => $notices]
-    //         ], 200);
-    //     } catch (\Exception $e) {
-    //         return $this->sendError($e->getMessage());
-    //     }
-    // }
-
     public function index(Request $request){
         try {
             $page = Notice::visibleToLearners()->with('governmentImport')
@@ -66,7 +45,7 @@ class NoticeController extends Controller
                     'pagination' => ['current_page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()]]
             ], 200);
         } catch (\Exception $e) {
-            return $this->sendError($e->getMessage());
+            report($e); return $this->sendError(__('Something went wrong while loading this. Please try again in a moment.'), [], 500);
         }
     }
 

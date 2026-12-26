@@ -51,3 +51,40 @@ the above endpoint. The admin workflow and API are implemented here.
 ## Backups
 
 See [Backup and restore](backup-restore.md) for coverage and the recovery procedure.
+
+## Question approval workflow (Dec 26, 2026)
+
+Questions carry a `review_state` on top of visibility status:
+`draft -> in_review -> approved`, with `changes_requested` (note
+required) back to `in_review`. Approval alone does not publish;
+publishing through the workflow (`ContentApprovalWorkflow::publish`,
+buttons on the question preview page) requires `approved`. Every
+transition is recorded in `content_review_events` (actor, note,
+timestamp) and shown at Admin → Questions → Preview → Review history.
+A material edit to a Published question drops it to Draft and back to
+`in_review`. Legacy paths that set Published directly (admin form,
+seeder) mark the question `approved`, so a live question is never
+labelled unreviewed; existing Published rows were backfilled to
+`approved` by the migration.
+
+Source references: questions have `source_document`, `source_page`,
+and `source_url` (editable in the question form, shown on preview).
+PDF-imported questions record the source document, physical PDF page,
+and asset URL from the import candidate. Official DoTM pool questions
+record the collection document; `official-pools.json` carries no page
+numbers, so their `source_page` stays empty rather than guessed.
+
+Near-duplicates: `php scripts/find-semantic-duplicates.php
+--write-report` writes [semantic-duplicate-report.md](semantic-duplicate-report.md)
+(TF-IDF cosine over question + options; lexical signal, human judges
+each pair). Exact duplicates remain handled by `questions:validate`
+and the seeder's Draft holds.
+
+## Reported-question resolution
+
+Resolving a Content report ticket now requires a structured
+`resolution_type` (`fixed`, `not_a_problem`, `duplicate`,
+`needs_source_check`); the resolver and time are stored, and
+reopening clears them. For a reported question the admin can also
+tick "unpublish and send back for review", which pulls it to Draft /
+`changes_requested` and records the event in the review history.

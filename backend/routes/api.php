@@ -63,7 +63,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\MobileLearner::class, \A
     Route::get('/support-tickets/{ticket}', [\App\Http\Controllers\API\SupportController::class, 'show'])->whereNumber('ticket');
     Route::post('/support-tickets/{ticket}/replies', [\App\Http\Controllers\API\SupportController::class, 'reply'])->whereNumber('ticket')->middleware('throttle:10,10');
     Route::post('/content/{type}/{id}/report', [\App\Http\Controllers\API\SupportController::class, 'report'])->whereNumber('id')->middleware('throttle:10,10');
-    Route::get('/user', fn (Request $request) => $request->user());
+    Route::get('/user', fn (Request $request) => $request->user()->only(['id','name','email','phoneNumber','role','profileImage','email_verified_at','premium_until','created_at']));
     Route::put('/auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:api-password');
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::post('/userHistory', [UserHistoryController::class, 'recordHistory']);

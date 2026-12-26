@@ -48,7 +48,7 @@
         @if($search !== '' || ($transmission ?? null) || ($availableOnly ?? false) || ($location ?? '') !== '' || ($minPrice ?? null) || ($maxPrice ?? null))<a href="{{ route('learn.schools') }}">{{ __('Clear') }}</a>@endif
     </form>
     <div class="directory-toolbar directory-count">
-        <strong>{{ trans_choice(':count driving school|:count driving schools', $schools->total()) }}</strong>
+        <strong role="status" aria-live="polite">{{ trans_choice(':count driving school|:count driving schools', $schools->total()) }}</strong>
         <span class="directory-toolbar-actions">
             <a href="{{ route('learn.schools', ['q' => $search ?: null, 'sort' => $sort === 'desc' ? 'asc' : 'desc', 'transmission' => $transmission ?? null, 'available' => ($availableOnly ?? false) ? 1 : null, 'location' => ($location ?? '') !== '' ? $location : null, 'min_price' => $minPrice ?? null, 'max_price' => $maxPrice ?? null]) }}">{{ $sort === 'desc' ? __('Name Z–A') : __('Name A–Z') }} &#8597;</a>
             <button class="directory-pill" type="button" data-copy-school-link data-copied="{{ __('Link copied. Anyone opening it will see this school search.') }}" data-copy-prompt="{{ __('Copy this link') }}">{{ __('Copy link') }}</button>
@@ -102,7 +102,7 @@
         <script src="{{ asset('js/school-dialog.js').'?v='.filemtime(public_path('js/school-dialog.js')) }}" defer></script>
         <script src="{{ asset('js/school-map.js').'?v='.filemtime(public_path('js/school-map.js')) }}" defer></script>
     @else
-        <p class="directory-empty">{{ __('No approved schools match your search. Try another name or area.') }}</p>
+        <div class="empty" role="status"><h2>{{ __('No schools found.') }}</h2><p>{{ __('No approved schools match your search. Try another name or area, or clear the filters.') }}</p><a class="button" href="{{ route('learn.schools') }}">{{ __('Clear search and filters') }}</a></div>
     @endif
 </section>
 <script src="{{ asset('js/school-directory.js').'?v='.filemtime(public_path('js/school-directory.js')) }}" defer></script>

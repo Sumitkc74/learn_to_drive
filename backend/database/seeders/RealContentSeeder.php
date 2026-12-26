@@ -269,6 +269,10 @@ class RealContentSeeder extends Seeder
                     'difficulty' => 'Medium',
                     'explanation' => 'From the Department of Transport Management 2082-83 question collection for Category '.$row['licence_category'].'.',
                     'status' => $holdDraft ? 'Draft' : 'Published',
+                    'review_state' => $holdDraft ? 'draft' : 'approved',
+                    'source_document' => 'DoTM 2082-83 question collection, Category '.$row['licence_category'],
+                    // official-pools.json carries no page numbers, so
+                    // source_page stays null rather than being guessed.
                 ]
             );
             // Existing rows keep their first-seeded text through
@@ -291,7 +295,13 @@ class RealContentSeeder extends Seeder
                 $model->forceFill(['status' => 'Published'])->saveQuietly();
             }
             if ($holdDraft && $model->status !== 'Draft') {
-                $model->forceFill(['status' => 'Draft'])->saveQuietly();
+                $model->forceFill(['status' => 'Draft', 'review_state' => 'draft'])->saveQuietly();
+            }
+            if (! $model->source_document) {
+                $model->forceFill([
+                    'source_document' => 'DoTM 2082-83 question collection, Category '.$row['licence_category'],
+                    'review_state' => $model->status === 'Published' ? 'approved' : ($model->review_state ?: 'draft'),
+                ])->saveQuietly();
             }
             if ($matched) {
                 // Existing live rows seeded as Draft before the diagram

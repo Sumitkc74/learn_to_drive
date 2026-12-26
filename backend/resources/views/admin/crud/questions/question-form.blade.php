@@ -27,6 +27,11 @@
     <section class="ltd-form-section">
         <h2 class="ltd-form-section__title">Learning support</h2>
         <div class="form-group"><label class="ltd-field-label" for="explanation">Answer explanation</label><textarea id="explanation" name="explanation" rows="4" maxlength="2000" class="form-control @error('explanation') is-invalid @enderror" placeholder="Explain why the selected answer is correct.">{{ $value('explanation') }}</textarea>@error('explanation')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+        <div class="row">
+            <div class="col-md-5 form-group"><label class="ltd-field-label" for="source_document">Source document</label><input id="source_document" name="source_document" value="{{ $value('source_document') }}" maxlength="255" class="form-control" placeholder="e.g. DoTM 2082-83 Category B collection"></div>
+            <div class="col-md-2 form-group"><label class="ltd-field-label" for="source_page">Source page</label><input id="source_page" name="source_page" type="number" min="1" value="{{ $value('source_page') }}" class="form-control"></div>
+            <div class="col-md-5 form-group"><label class="ltd-field-label" for="source_url">Source link</label><input id="source_url" name="source_url" type="url" value="{{ $value('source_url') }}" maxlength="2048" class="form-control" placeholder="https://"></div>
+        </div>
         <div class="form-group mb-0"><label class="ltd-field-label" for="image">Question image <span class="text-muted">(optional)</span></label><x-upload-field name="image" id="image" accept="image/jpeg,image/png,image/webp" :current="$questionItem?->image_url" current-alt="Current question" hint="JPEG, PNG, or WebP; maximum 2 MB. Uploading a new image replaces the current one." :max-size-kb="\App\Models\AppSetting::imageLimitKb()" :invalid="$errors->has('image')" />@error('image')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror</div>
     </section>
 </div>

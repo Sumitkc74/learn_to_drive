@@ -2,6 +2,7 @@
 // Usage: node scripts/e2e-smoke.mjs [base-url]
 const base = (process.argv[2] || 'https://learn-to-drive.sumitkc74.com.np').replace(/\/$/, '');
 const checks = [
+  ['/healthz', '"status":"ok"'],
   ['/', 'Learn to drive well'],
   ['/learn/schools', 'Find your driving school'],
   ['/learn/driving-lessons?view=calendar', 'Agenda'],

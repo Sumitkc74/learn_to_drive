@@ -26,7 +26,9 @@ class SupportController extends Controller
     }
     public function update(Request $request, SupportTicket $ticket)
     {
-        $data = $request->validate(['status' => ['required', Rule::in(SupportTicket::STATUSES)], 'message' => ['nullable', 'string', 'max:5000']]);
+        $data = $request->validate(['status' => ['required', Rule::in(SupportTicket::STATUSES)], 'message' => ['nullable', 'string', 'max:5000'],
+            'resolution_type' => ['nullable', Rule::in(SupportTicket::RESOLUTIONS)],
+            'unpublish_question' => ['nullable', 'boolean']]);
         $data['message'] = isset($data['message']) ? trim($data['message']) : null;
         DB::transaction(function () use ($request, $ticket, $data) {
             $record = SupportTicket::lockForUpdate()->findOrFail($ticket->id);
@@ -43,10 +45,42 @@ class SupportController extends Controller
                         : 'Add a reply before resolving a new ticket.',
                 ]);
             }
+            // Reported content needs a structured outcome, not just
+            // "Resolved": what was decided about the content itself.
+            if ($record->type === 'Content report' && $data['status'] === 'Resolved'
+                && empty($data['resolution_type']) && empty($record->resolution_type)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'resolution_type' => 'Choose a resolution outcome for this content report.',
+                ]);
+            }
             if (!empty($data['message'])) {
                 $record->replies()->create(['message' => $data['message'], 'user_id' => $request->user()->id, 'author_role' => 'Admin']);
             }
-            $record->forceFill(['status' => $data['status'], 'updated_at' => now()])->save();
+            $fill = ['status' => $data['status'], 'updated_at' => now()];
+            if ($data['status'] === 'Resolved') {
+                $fill['resolution_type'] = $data['resolution_type'] ?? $record->resolution_type;
+                $fill['resolved_by'] = $request->user()->id;
+                $fill['resolved_at'] = now();
+            } elseif ($record->status === 'Resolved') {
+                // Reopening clears the outcome so reports never show a
+                // stale resolution on an open ticket.
+                $fill['resolution_type'] = null;
+                $fill['resolved_by'] = null;
+                $fill['resolved_at'] = null;
+            }
+            $record->forceFill($fill)->save();
+            // Optional one-step fix for a reported question: pull it
+            // from learners and send it back through review.
+            if (!empty($data['unpublish_question']) && $record->content_type === 'question' && $record->content_id) {
+                $question = \App\Models\Question::find($record->content_id);
+                if ($question && $question->status === 'Published') {
+                    $question->forceFill(['status' => 'Draft', 'review_state' => 'changes_requested'])->save();
+                    app(\App\Services\ContentApprovalWorkflow::class)->record(
+                        $question, 'approved', 'changes_requested', $request->user()->id,
+                        'Unpublished from content report #'.$record->id
+                        .(!empty($fill['resolution_type']) ? ' ('.$fill['resolution_type'].')' : ''));
+                }
+            }
         });
         // Tickets outlive deleted accounts ("Former user"); notifying a
         // deleted user_id would violate the notifications foreign key.

@@ -17,6 +17,6 @@ class VisionTestController extends BaseController
                 'visionTests' => $items,
                 'pagination' => ['current_page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],
             ]], 200);
-        } catch (\Exception $e) { return $this->sendError($e->getMessage()); }
+        } catch (\Exception $e) { report($e); return $this->sendError(__('Something went wrong while loading this. Please try again in a moment.'), [], 500); }
     }
 }

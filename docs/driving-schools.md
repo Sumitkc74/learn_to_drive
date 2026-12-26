@@ -137,3 +137,46 @@ progress privacy, bookings and payment/refund handling. Flutter tests cover
 invitation acceptance and Nepal time display. Merchant verification is tested
 with fake responses; live payments and production database concurrency still
 require deployment verification.
+
+## Partner vs listed, verification freshness, and claiming (Dec 25, 2026)
+
+Every public school page and card now carries two plain-text labels
+(not colour-only, so they work in dark mode and for screen readers):
+
+- **Partner school** — real (non-demo) Owner/Manager staff manage the
+  page here. **Listed school** — a directory entry compiled from a
+  public source; the school has not claimed it, so details may be out
+  of date. Seeded demo instructors never make a school a partner
+  (`DrivingSchool::isPartner()`).
+- **Details checked / Check is out of date / Not checked yet** — from
+  `last_verified_at` against the re-verification window
+  (`SCHOOL_REVERIFICATION_DAYS`, default 180 days). The source line
+  shows the source name, an "Open source" link when a source URL is
+  recorded, the last-checked date, and the next re-check due date.
+  Stale listings stay visible and labelled; they are not hidden.
+
+Re-verification schedule: re-check each listed school against its
+source at least every 180 days (sooner when a learner reports wrong
+information via "Report incorrect school information"), update
+`source_name`/`source_url`/`last_verified_at` in Admin, and record
+the URL this time for the 22 regional listings that lack one. The
+29 seeded schools were checked Dec 23–25, 2026, so the first
+re-check round falls due around Jun 2027.
+
+Practice-mode schools label their demo data where it appears:
+instructors ("demo staff"), vehicles ("demo vehicles") and package
+prices ("demo prices, payment simulated") on the detail page, and
+the compare table repeats the demo-price note plus Listing / Details
+checked / Listing source rows.
+
+### Claiming a listed school
+
+A signed-in, non-demo user who runs a listed school can claim it from
+the school page ("Is this your school?"): role, contact phone, and
+how an admin can verify them. Claiming grants nothing by itself — it
+opens a `School claim` ticket in Admin → Support. The admin verifies
+(call the listed phone and/or check registration documents), then
+assigns the Owner role through the existing admin school management;
+only then does the label flip to Partner school. Partner schools
+cannot be claimed, duplicate open claims are rejected, and claims
+are throttled (3/hour).

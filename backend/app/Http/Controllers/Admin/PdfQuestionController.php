@@ -145,7 +145,10 @@ class PdfQuestionController extends Controller
                 if (Question::withTrashed()->where('question_hash', hash('sha256', QuestionReviewIndex::normalize($data['question'])))->exists()) {
                     throw ValidationException::withMessages(['question' => 'This question already exists, including in trash.']);
                 }
-                $question = Question::create($data + ['status' => 'Draft']);
+                $question = Question::create($data + ['status' => 'Draft',
+                    'source_document' => $source->title ?: basename((string) $source->asset_url),
+                    'source_page' => $locked->page,
+                    'source_url' => $source->asset_url]);
                 $question->forceFill(['answer_verified_at' => now(), 'answer_verified_by' => auth()->id(), 'answer_review_hash' => ContentReadiness::answerHash($question)])->save();
                 $locked->question_id = $question->id;
                 $locked->payload = $data + array_filter($locked->payload, fn ($key) => str_starts_with($key, '_'), ARRAY_FILTER_USE_KEY);

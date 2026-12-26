@@ -32,6 +32,16 @@ class Question extends Model implements HasMedia
                 && $question->status === 'Published'
                 && $question->isDirty(['question', 'option1', 'option2', 'option3', 'option4', 'correctOption', 'explanation'])) {
                 $question->status = 'Draft';
+                // Changed live content goes back through review, not
+                // straight to approved (slice A approval workflow).
+                $question->review_state = 'in_review';
+            }
+            // A live question is by definition approved; keep the
+            // workflow state honest on legacy paths that set Published
+            // directly (admin form, imports) instead of via
+            // ContentApprovalWorkflow::publish().
+            if ($question->status === 'Published' && $question->review_state !== 'approved') {
+                $question->review_state = 'approved';
             }
         });
     }
@@ -57,7 +67,16 @@ class Question extends Model implements HasMedia
         'licence_category',
         'source',
         'source_number',
+        'source_document',
+        'source_page',
+        'source_url',
     ];
+
+    public function reviewEvents()
+    {
+        return $this->hasMany(ContentReviewEvent::class, 'content_id')
+            ->where('content_type', 'question')->orderByDesc('id');
+    }
 
     public function registerMediaCollections(): void
     {
