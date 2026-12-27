@@ -43,9 +43,11 @@ Kept current so portfolio claims never outrun the product.
   (`gemini-3.5-flash-lite`, 27 Dec 2026 Nepal time, refusals 8/8),
   automatic scoring is keyword matching. Human rescore (Sumit, single-rater, not independent, 26 Dec 2026 PST): **40/40 correct** — 29 grounded-correct, 3 correct-paraphrase scorer misses (bank-16, platform-2, platform-4), 8 refused-correctly; platform-3 verified grounded-correct. Automatic keyword score stays **37/40**; report both, never blend. See
   [gemini-scoring-packet.md](gemini-scoring-packet.md). The v2
-  30-prompt set (Nepali, citations, prompt injection) has no
-  real-model result yet — stub harness only, real run blocked on a
-  local Gemini key; see
+  30-prompt set (Nepali, citations, prompt injection) first real run
+  (live Admin, 27 Dec 2026 PST) scored **18/30** automatic score, refusals **6/14**, 12 hallucination flags, with **4 rows failing on HTTP 429 (provider quota/rate limit)**. Because 4 rows
+  were provider quota errors rather than model answers, 18/30 is
+  distorted and must not be quoted as model quality; a clean rerun
+  and human rescore are still outstanding; see
   [gemini-v2-eval-packet.md](gemini-v2-eval-packet.md).
 
 ## Product and operations
@@ -95,8 +97,10 @@ independent validation:
 - Independent (second-person) review of the 210 answer keys, the
   educational/translation sample, and the chat-evaluation rescore —
   all so far single-rater by Sumit.
-- Real-model v2 chat evaluation (30 prompts): blocked on a Gemini
-  key where the run happens; stub results are harness-only.
+- Clean real-model v2 chat evaluation (30 prompts): first run
+  18/30 was distorted by 4 HTTP 429 quota rows; blocked on provider
+  quota for a full rerun, then human rescore. Stub results are
+  harness-only.
 - Moderated usability testing, screen-reader user testing, and
   physical-device checks (real Android/iOS, PWA install, camera).
 - Real-school pilot and real payments (merchant keys not

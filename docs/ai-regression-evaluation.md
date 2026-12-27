@@ -47,11 +47,11 @@ Recorded so far: v1 **37/40** (live Admin Chat Evaluation,
 `gemini-3.5-flash-lite`, finished 27 Dec 2026 08:53 Nepal time;
 previous runs 36/40, 33/40;
 keyword-smoke headline; Human rescore (Sumit, single-rater, not independent, 26 Dec 2026 PST): **40/40 correct** — 29 grounded-correct, 3 correct-paraphrase scorer misses (bank-16, platform-2, platform-4), 8 refused-correctly; platform-3 verified grounded-correct. Automatic keyword score stays **37/40**; report both, never blend. See
-[gemini-scoring-packet.md](gemini-scoring-packet.md)). v2 has no
-real-model result yet: the local workspace has no Gemini key.
-Admin → Chat Evaluation now has a v1/v2 selector (local,
-stub-tested 27 Dec 2026); the v2 real run waits on push/deploy,
-then runs from the live Admin page. The ready-to-run
+[gemini-scoring-packet.md](gemini-scoring-packet.md)). v2 first real
+run (live Admin, 27 Dec 2026 PST): **18/30** automatic score, refusals **6/14**, 12 hallucination flags, with **4 rows failing on HTTP 429 (provider quota/rate limit)**. The 429 quota rows
+distort the score, so do not quote 18/30 as model quality and do not
+drop rows to adjust it — rerun the full frozen set once quota
+allows, then human-rescore. The ready-to-run
 packet, stub verification, and rescore sheet are in
 [gemini-v2-eval-packet.md](gemini-v2-eval-packet.md). After any real
 run, record model, date, and passed/total in
