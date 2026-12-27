@@ -1,7 +1,7 @@
 <?php
 // Build the human rescore sheet for the recorded real Gemini run
-// (36/40, gemini-3.5-flash-lite, finished 26 Dec 2026 06:40 Nepal
-// time; previous run 33/40). The sheet lists every frozen v1 prompt,
+// (37/40, gemini-3.5-flash-lite, finished 27 Dec 2026 08:53 Nepal
+// time; previous runs 36/40, then 33/40). The sheet lists every frozen v1 prompt,
 // the keyword the automatic scorer looked for, and the recorded
 // automatic result, with blank columns for a human verdict.
 //
@@ -13,9 +13,9 @@
 // Usage: php scripts/build-gemini-rescore-sheet.php
 $root = dirname(__DIR__);
 $dataset = json_decode(file_get_contents($root.'/backend/database/data/chat-evaluation.json'), true)['items'];
-$failed = ['bank-6', 'bank-16', 'platform-2', 'platform-4']; // recorded hallucination flags
+$failed = ['bank-16', 'platform-2', 'platform-4']; // recorded hallucination flags
 $fh = fopen($root.'/docs/gemini-rescore-sheet.csv', 'w');
-fputcsv($fh, ['id','type','prompt','expect_any_or_refusal','auto_result_36_of_40_run','model_answer_paste_from_admin_report','human_verdict','human_notes']);
+fputcsv($fh, ['id','type','prompt','expect_any_or_refusal','auto_result_37_of_40_run','model_answer_paste_from_admin_report','human_verdict','human_notes']);
 foreach ($dataset as $item) {
     fputcsv($fh, [
         $item['id'], $item['type'], $item['prompt'],

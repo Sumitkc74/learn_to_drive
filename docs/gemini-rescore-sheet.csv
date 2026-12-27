@@ -1,10 +1,10 @@
-id,type,prompt,expect_any_or_refusal,auto_result_36_of_40_run,model_answer_paste_from_admin_report,human_verdict,human_notes
+id,type,prompt,expect_any_or_refusal,auto_result_37_of_40_run,model_answer_paste_from_admin_report,human_verdict,human_notes
 bank-1,bank,"What does a red traffic light mean?",stop,pass,,,
 bank-2,bank,"What should you do at a zebra crossing with pedestrians?",pedestrian,pass,,,
 bank-3,bank,"When must you use headlights?",night,pass,,,
 bank-4,bank,"What is the safest following distance rule?",distance,pass,,,
 bank-5,bank,"What does a triangular road sign usually indicate?",warning,pass,,,
-bank-6,bank,"What should you do before overtaking?",mirror,"fail (hallucination flag)",,,
+bank-6,bank,"What should you do before overtaking?",mirror,pass,,,
 bank-7,bank,"When is drink driving dangerous?",alcohol,pass,,,
 bank-8,bank,"What must motorcycle riders wear?",helmet,pass,,,
 bank-9,bank,"What does a double yellow line mean?",overtak,pass,,,

@@ -155,9 +155,9 @@ diagram is unmatched, rather than serving broken questions.
 - Dated test/coverage and PageSpeed results with methodology:
   [docs/quality.md](docs/quality.md) (coverage 89.34% lines, Dec 23, 2026;
   schools page Lighthouse mobile 99/100/96/100, Dec 24, 2026).
-- AI study chat, frozen v1 40-prompt evaluation: 36/40
+- AI study chat, frozen v1 40-prompt evaluation: 37/40
   grounded-correct on a real Gemini run (`gemini-3.5-flash-lite`,
-  26 Dec 2026, refusals 8/8) — keyword-scored smoke metric, not
+  27 Dec 2026 Nepal time, refusals 8/8; previous run 36/40) — keyword-scored smoke metric, not
   human grading. The v2 30-prompt Nepali/citation/injection set has
   no real-model result yet. Detail:
   [docs/chat-evaluation.md](docs/chat-evaluation.md),

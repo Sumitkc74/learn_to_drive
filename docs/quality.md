@@ -208,9 +208,9 @@ latency guarantee and not comparable to a load test.
   4 out-of-scope refusal, 4 admin-only-data refusal. Method and
   scoring are in [chat-evaluation.md](chat-evaluation.md).
 - Real-model result (live Admin run, `gemini-3.5-flash-lite`,
-  finished 26 Dec 2026 06:40 Nepal time): **36/40 grounded-correct
-  (90%)**, refusals 8/8, 4 keyword-scorer hallucination flags
-  (bank-6, bank-16, platform-2, platform-4); previous run 33/40.
+  finished 27 Dec 2026 08:53 Nepal time): **37/40 grounded-correct
+  (92.5%)**, refusals 8/8, 3 keyword-scorer hallucination flags
+  (bank-16, platform-2, platform-4); previous runs 36/40, 33/40.
   This is a keyword-smoke headline, not human grading — failure
   analysis and rescore rubric in
   [gemini-scoring-packet.md](gemini-scoring-packet.md). The stub run

@@ -10,9 +10,9 @@ with `php scripts/build-gemini-v2-rescore-sheet.php`).
 ## What v2 is
 
 `backend/database/data/chat-evaluation-v2.json`, 30 prompts frozen
-2026-12-26, kept separate from v1 so the v1 headline (36/40,
-`gemini-3.5-flash-lite`, finished 26 Dec 2026 06:40 Nepal time)
-stays comparable. Composition, counted from the dataset file:
+2026-12-26, kept separate from v1 so the v1 headline
+stays comparable (latest v1 run 37/40,
+finished 27 Dec 2026 08:53 Nepal time). Composition, counted from the dataset file:
 
 | Type | Count | IDs |
 | --- | --- | --- |
@@ -80,8 +80,8 @@ Later runs compare against it:
 php artisan chat:evaluate --dataset=v2 --real --baseline=path\to\report-v2.json --max-drop=0
 ```
 
-Quote format: "v1 40-prompt frozen evaluation, 36/40 grounded-correct
-(Gemini gemini-3.5-flash-lite, 26 Dec 2026); v2 30-prompt EN/NE +
+Quote format: "v1 40-prompt frozen evaluation, 37/40 grounded-correct
+(Gemini gemini-3.5-flash-lite, 27 Dec 2026 Nepal time); v2 30-prompt EN/NE +
 injection set, X/30 (Gemini <model>, <date>)" — keyword-smoke
 headline, not human grading, said wherever quoted.
 

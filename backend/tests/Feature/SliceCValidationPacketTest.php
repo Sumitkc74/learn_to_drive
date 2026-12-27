@@ -53,16 +53,16 @@ class SliceCValidationPacketTest extends TestCase
         $this->assertSame(['PREMIUM', 'PostgreSQL'], $identical);
     }
 
-    public function test_gemini_rescore_sheet_matches_recorded_36_of_40(): void
+    public function test_gemini_rescore_sheet_matches_recorded_37_of_40(): void
     {
         $rows = array_map('str_getcsv', file(base_path('../docs/gemini-rescore-sheet.csv')));
         array_shift($rows);
         $this->assertCount(40, $rows);
         $failed = array_column(array_filter($rows, fn ($r) => str_starts_with($r[4], 'fail')), 0);
         sort($failed);
-        $this->assertSame(['bank-16', 'bank-6', 'platform-2', 'platform-4'], $failed);
+        $this->assertSame(['bank-16', 'platform-2', 'platform-4'], $failed);
         // Docs must not contradict the recorded real result.
-        $this->assertStringContainsString('36/40', $this->repo('docs/quality.md'));
+        $this->assertStringContainsString('37/40', $this->repo('docs/quality.md'));
         $this->assertStringNotContainsString('no real-model result yet', $this->repo('docs/limitations.md'));
     }
 

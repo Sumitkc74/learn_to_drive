@@ -32,9 +32,10 @@ Kept current so portfolio claims never outrun the product.
 - The 210 corrected answer keys have not had independent human
   review (single reviewer), so they are not independently verified.
 - AI study chat answers can be wrong. The frozen v1 40-prompt
-  evaluation scored 36/40 (90%) on a real Gemini run
-  (`gemini-3.5-flash-lite`, 26 Dec 2026, refusals 8/8), but scoring
-  is keyword matching, not human grading, and the 4 failures have
+  evaluation scored 37/40 (92.5%) on a real Gemini run
+  (`gemini-3.5-flash-lite`, 27 Dec 2026 Nepal time, refusals 8/8),
+  but scoring is keyword matching, not human grading, and the
+  3 failures have
   not been human-rescored; see
   [gemini-scoring-packet.md](gemini-scoring-packet.md). The v2
   30-prompt set (Nepali, citations, prompt injection) has no

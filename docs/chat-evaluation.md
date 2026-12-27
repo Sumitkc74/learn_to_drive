@@ -104,7 +104,7 @@ reported tokens, total estimated cost (null if any real row lacks
 tokens/prices), citation rows, and pass counts by type and language.
 
 Regression runs: see [ai-regression-evaluation.md](ai-regression-evaluation.md).
-The v1 real-model result is recorded below (36/40); v2 has no
+The v1 real-model result is recorded below (37/40 latest); v2 has no
 real-model number yet — the Admin page runs v1 only and the local
 workspace has no Gemini key, so the v2 real run is blocked on a
 shell with the key. Ready-to-run packet and rescore sheet:
@@ -114,6 +114,6 @@ only, never quote as model quality). The stub 40/40 is the deterministic harness
 which must never be quoted as model quality. Failure analysis and
 the human rescore rubric: [gemini-scoring-packet.md](gemini-scoring-packet.md).
 
-## Real Gemini result (2026-12-25)
+## Real Gemini results (latest 2026-12-27 Nepal time)
 
-Live Admin Chat Evaluation, real-gemini, model gemini-3.5-flash-lite: **36/40 grounded-correct (90%)**, refusals 8/8, 4 hallucination flags (bank-6, bank-16, platform-2, platform-4). Finished 26 Dec 2026 06:40 Nepal time. Previous: 33/40 (82.5%), refusals 6/8.
+Latest live Admin Chat Evaluation, real-gemini, model gemini-3.5-flash-lite: **37/40 grounded-correct (92.5%)**, refusals 8/8, 3 hallucination flags (bank-16, platform-2, platform-4). Finished 27 Dec 2026 08:53 Nepal time. Previous: 36/40 (90%, refusals 8/8, finished 26 Dec 2026 06:40 Nepal time), then 33/40 (82.5%), refusals 6/8.
