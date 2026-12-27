@@ -95,7 +95,7 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_DB: learn_to_drive_test
           POSTGRES_USER: postgres
@@ -104,9 +104,9 @@ jobs:
           - "5432:5432"
         options: >-
           --health-cmd pg_isready
-          --health-interval 10s
+          --health-interval 5s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 10
     env:
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
@@ -123,6 +123,15 @@ jobs:
         with:
           php-version: '8.3'
           extensions: mbstring, xml, curl, zip, gd, intl, pdo_pgsql, pgsql
+      - name: Install PostgreSQL 18 client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-18
+          pg_dump --version | grep -q ' 18\.'
+          psql --version | grep -q ' 18\.'
       - run: composer install --no-interaction --prefer-dist
       - run: |
           cp .env.example .env
