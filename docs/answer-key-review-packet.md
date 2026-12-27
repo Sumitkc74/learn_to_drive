@@ -34,15 +34,15 @@ a second person can check the correction against the PDFs.
   (landing page
   <https://www.dotm.gov.np/content/111/-b--written-examination-questions-for-class-2082-83/>)
 
-## Review status: independent review blocked
+## Review status: human-reviewed, single-rater (not independent)
 
-**No independent human review of these 210 corrections has been
-done.** The correction was made and checked by the same person/process
-(script extraction of the PDF tick column, spot-checked in
-`OfficialPoolsTest`), so it is single-reviewer evidence. An independent
-reviewer is not currently available; that is the blocker, not the
-packet. Until a second person works through the CSV against the PDFs,
-do not describe the corrected keys as independently verified.
+**Human review done by Sumit (single-rater, not independent,
+26 Dec 2026 PST): 210/210 agree** (A/K 138, B 72), 0 disagree,
+0 unsure; verdicts are filled in
+[answer-key-review-packet.csv](answer-key-review-packet.csv).
+No independent review by a second person has been done, so do not
+describe the corrected keys as independently verified. Re-running
+the generator overwrites the filled CSV — keep a copy first.
 
 ## How to review
 

@@ -29,8 +29,10 @@ Kept current so portfolio claims never outrun the product.
 - Practice questions are a study aid, not the official exam. Official
   pool questions come from the DoTM 2082-83 collection; malformed
   extractions are held as Draft rather than published.
-- The 210 corrected answer keys have not had independent human
-  review (single reviewer), so they are not independently verified.
+- The 210 corrected answer keys were human-reviewed by Sumit
+  (single-rater, not independent, 26 Dec 2026 PST): **210/210 agree**
+  (A/K 138, B 72), 0 disagree, 0 unsure. No second-person independent
+  review has been done, so they are not independently verified.
 - AI study chat answers can be wrong. The frozen v1 40-prompt
   evaluation scored 37/40 (92.5%) on a real Gemini run
   (`gemini-3.5-flash-lite`, 27 Dec 2026 Nepal time, refusals 8/8),

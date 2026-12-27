@@ -95,9 +95,12 @@ what it covers and what it cannot prove:
   [answer-key review packet](answer-key-review-packet.md) and the
   sampled educational packet (101 question rows, 60 translation
   rows, with the rule-of-three bound stated for a zero-error
-  result). Until a reviewer completes them, the pool and Nepali
-  copy are **not** independently validated, and no confidence
-  figure is claimed for them.
+  result). The answer-key packet was completed by Sumit
+  (single-rater, not independent, 26 Dec 2026 PST): **210/210 agree**
+  (A/K 138, B 72), 0 disagree, 0 unsure. The sampled educational
+  packet is not yet reviewed, so the pool sample and Nepali copy are
+  **not** independently validated, and no confidence figure is
+  claimed for them.
 - **Frozen-set chat evaluation**: 40 fixed prompts scored the same
   way each run ([chat-evaluation.md](chat-evaluation.md)); the
   keyword-scored result is a smoke headline, not human grading.
@@ -268,8 +271,10 @@ latency guarantee and not comparable to a load test.
 6. Answer keys: `php scripts/build-answer-key-review-packet.php`
    regenerates the 210-row review packet; see
    [answer-key-review-packet.md](answer-key-review-packet.md).
-   Independent human review of those corrections is still blocked
-   (no second reviewer), so they are not independently verified.
+   Human review by Sumit (single-rater, not independent,
+   26 Dec 2026 PST) recorded **210/210 agree**; regenerating
+   overwrites the filled CSV, so copy it first. Independent
+   second-person review is still not done.
 
 Anything not listed on this page has not been measured. Estimates
 elsewhere in the docs are labelled as estimates where they appear.
