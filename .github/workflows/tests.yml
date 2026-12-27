@@ -99,7 +99,7 @@ jobs:
         env:
           POSTGRES_DB: learn_to_drive_test
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_PASSWORD: postgres # secret-scan:allow - dummy CI service password
         ports:
           - "5432:5432"
         options: >-
@@ -113,7 +113,7 @@ jobs:
       DB_PORT: "5432"
       DB_DATABASE: learn_to_drive_test
       DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_PASSWORD: postgres # secret-scan:allow - dummy CI service password
     defaults:
       run:
         working-directory: backend
