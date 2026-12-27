@@ -134,6 +134,10 @@ jobs:
           sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=postgres/" .env
           php artisan key:generate
       - run: php artisan migrate --force
+      - name: Verify PostgreSQL driver
+        run: |
+          php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $db = Illuminate\Support\Facades\DB::connection(); $db->getPdo(); echo $db->getDriverName() . PHP_EOL;' > db-driver.txt
+          grep -qx pgsql db-driver.txt
       - run: |
           set -o pipefail
           php -d memory_limit=512M vendor/bin/phpunit --log-junit=junit-postgres.xml 2>&1 | tee test-output-postgres.txt
