@@ -44,6 +44,16 @@ class PostgresProofA11yTest extends TestCase
         $this->assertStringNotContainsString(
             '<env name="DB_CONNECTION" value="sqlite" force="true"/>', $phpunit);
         $this->assertFileExists(base_path('tests/Feature/BookingConcurrencyTest.php'));
+
+        // The backup restore proof rides on this job: the drill test
+        // must keep restoring the pg_dump into a scratch database
+        // with psql (not just checking the dump's structure), and
+        // must fail rather than skip when it cannot.
+        $drill = file_get_contents(base_path('tests/Feature/BackupRestoreDrillTest.php'));
+        $this->assertStringContainsString('restorePostgresDumpIntoScratchDatabase', $drill);
+        $this->assertStringContainsString("'psql', '-v', 'ON_ERROR_STOP=1'", $drill);
+        $this->assertStringContainsString('CREATE DATABASE', $drill);
+        $this->assertStringContainsString('DROP DATABASE IF EXISTS', $drill);
     }
 
     public function test_school_partner_controls_have_accessible_names(): void

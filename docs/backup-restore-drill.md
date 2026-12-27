@@ -58,8 +58,35 @@ status to `Verification failed` and `downloadPath()` then refuses
 the archive. Both extension tests passed locally on Dec 25, 2026
 (2 tests, 41 assertions for the file). This still does not prove a
 Postgres restore: no Postgres server exists on the build VM
-(`pg_dump`/`psql`/`postgres` absent), so the scratch-Postgres drill
-below remains the open item.
+(`pg_dump`/`psql`/`postgres` absent).
+
+## Postgres scratch restore — wired into CI (27 Dec 2026)
+
+The same `BackupRestoreDrillTest` now does the real thing when the
+suite runs on PostgreSQL: after the structural dump checks, it
+creates a scratch database (`ltd_restore_drill_<hex>`) on the same
+server, restores the extracted `database.sql` into it with
+`psql -v ON_ERROR_STOP=1`, verifies the restored row counts
+(users/questions/media/notices), the seeded question text and a
+non-empty `migrations` table, then drops the scratch database
+(`WITH (FORCE)`, so it cannot leak). It fails loudly instead of
+skipping if `psql` is missing or the role cannot `CREATE
+DATABASE` — in the CI `backend-postgres` job the service user is a
+superuser and the runner already ships the client tools (`pg_dump`
+is required to create the backup in the first place), so a failure
+there is a real regression. `PostgresProofA11yTest` pins this
+wiring so it cannot silently revert to structure-only checks.
+
+**Not yet proven:** this was written and syntax/SQLite-checked on
+the build VM (6 tests, 69 assertions for the drill + proof files),
+where no PostgreSQL exists to execute the new branch. The proof
+exists only once a `backend-postgres` CI run containing this test
+is green — check GitHub Actions after the next push. Two limits
+remain even then: CI restores PostgreSQL 16 → 16 while production
+Aiven runs PostgreSQL 18 (the app image ships the 18 client; see
+`backend/Dockerfile`), and the age-encrypted archive path is
+covered separately (`LocalBackupTest` encrypt → decrypt), not in
+the same drill as the Postgres restore.
 
 ## RPO (how much data a restore can lose)
 
@@ -90,13 +117,14 @@ below remains the open item.
 
 ## Limits / not proven by this drill
 
-- Production runs Postgres (Aiven); this drill restored SQLite.
-  `LocalBackup` dumps Postgres with `pg_dump` and verifies the dump
-  structurally (completion marker, per-table row counts), setting
-  `restore_verified=false` because no Postgres server is available
-  to test-restore into. **A scratch-Postgres restore of a real
-  `database.sql` dump has not been done** — it needs a disposable
-  Postgres instance and is the obvious next drill.
+- Production runs Postgres (Aiven); the measured drill above
+  restored SQLite. `LocalBackup` dumps Postgres with `pg_dump` and
+  verifies the dump structurally (completion marker, per-table row
+  counts), setting `restore_verified=false` because the production
+  server must not create scratch databases in the live cluster.
+  The scratch-Postgres restore of a real `database.sql` dump is
+  now automated in CI (section above) but **has not yet run
+  green** — until that CI run exists, it is wired, not proven.
 - Age-encrypted restore was covered by `LocalBackupTest`
   (encrypt → decrypt → verified zip), not re-measured here.
 - No application-level smoke test ran against the restored database

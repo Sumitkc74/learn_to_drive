@@ -56,11 +56,21 @@ environment wins.
 - A green `backend-postgres` CI run for the current head — check
   GitHub Actions after push; earlier runs were red for the four
   seed/metrics tests fixed in the P0/P1 batch.
-- PostgreSQL major version alignment with Aiven (workflow uses 16;
-  exact Aiven version not recorded in repo).
-- Encrypted PostgreSQL backup restore into a scratch PostgreSQL —
-  needs a disposable PostgreSQL (CI service or user machine);
-  SQLite restore drill is in `backup-restore-drill.md`.
+- PostgreSQL major version alignment with Aiven: workflow uses
+  16, production Aiven runs 18 (`backend/Dockerfile` ships the 18
+  client because `pg_dump` refuses newer servers). Aligning CI to
+  18 also needs an 18 client on the runner, or the backup drill's
+  `pg_dump` would refuse the 18 service.
+- PostgreSQL backup restore into a scratch PostgreSQL — wired
+  27 Dec 2026 into `BackupRestoreDrillTest` (creates a scratch
+  database on the CI service, `psql -v ON_ERROR_STOP=1` restores
+  the extracted `database.sql`, counts/content verified, scratch
+  dropped; pinned by `PostgresProofA11yTest`). It becomes proof
+  only when a `backend-postgres` run containing it is green; the
+  build VM cannot execute that branch (no PostgreSQL, no
+  `pdo_pgsql`). The age-encrypted archive path is still covered
+  separately, not in the same drill. See
+  `backup-restore-drill.md`.
 - True parallel booking races under concurrent connections
   (current tests are sequential-order invariants + lock-order
   source pins, run on PostgreSQL in CI).

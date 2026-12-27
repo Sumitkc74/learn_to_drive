@@ -17,10 +17,12 @@ use Tests\TestCase;
  * archive into a new private scratch directory and prove row
  * counts and bundled-file bytes match the source: on SQLite by
  * opening the extracted database.sqlite as its own database
- * (integrity + counts), on Postgres/MySQL by checking the SQL
- * dump's manifest row counts and contents (no scratch server is
- * available to restore into; LocalBackup::verify already checks
- * the dump structure and per-table counts the same way). Nothing here
+ * (integrity + counts), on Postgres by actually restoring the SQL
+ * dump with psql into a scratch database on the same server (the
+ * CI backend-postgres service; needs a role with CREATEDB, which
+ * the service's POSTGRES_USER has) and comparing counts/content,
+ * and on MySQL by checking the dump's manifest row counts and
+ * contents (no scratch MySQL server is available). Nothing here
  * touches a real deployment: the source is the in-memory test DB
  * and every disk is faked. The measured drill on a seeded scratch
  * database is recorded in docs/backup-restore-drill.md.
@@ -136,6 +138,15 @@ class BackupRestoreDrillTest extends TestCase
                     $sql);
                 $this->assertStringContainsString('Red light?', $sql);
                 $this->assertStringContainsString('Green light?', $sql);
+
+                if ($driver === 'pgsql') {
+                    // The real proof: restore the dump into a scratch
+                    // database on the same server and read it back.
+                    // Structural checks above cannot catch a dump
+                    // that psql rejects or that restores wrong data.
+                    $this->restorePostgresDumpIntoScratchDatabase(
+                        $scratch.'/database.sql', $sourceCounts);
+                }
             }
 
             // The source database is untouched by create + restore.
@@ -253,6 +264,74 @@ class BackupRestoreDrillTest extends TestCase
                 $this->deleteTree($dir);
             }
             $this->deleteTree($backup->root());
+        }
+    }
+
+    /**
+     * Restore a pg_dump plain-format file into a throwaway database
+     * on the configured server, verify it, and drop it. Connection
+     * values come from the active connection's resolved config (a
+     * DATABASE_URL is honoured the same way LocalBackup honours it);
+     * the password travels in the child environment, never argv.
+     * Fails loudly — never skips — when psql is missing or the role
+     * cannot CREATE DATABASE: in CI the postgres service user is a
+     * superuser and the runner ships the client tools (pg_dump is
+     * already required for the backup itself), so a failure here is
+     * a real regression, not an environment quirk to hide.
+     */
+    private function restorePostgresDumpIntoScratchDatabase(string $sqlPath, array $sourceCounts): void
+    {
+        $connection = DB::connection();
+        $host = (string) ($connection->getConfig('host') ?? '127.0.0.1');
+        $port = (string) ($connection->getConfig('port') ?? '5432');
+        $username = (string) ($connection->getConfig('username') ?? '');
+        $password = (string) ($connection->getConfig('password') ?? '');
+        $sslmode = (string) ($connection->getConfig('sslmode') ?? 'prefer');
+        $this->assertNotSame('', $username, 'Postgres restore drill needs a configured username.');
+
+        // Identifier-safe by construction: fixed prefix + hex only.
+        $scratchDb = 'ltd_restore_drill_'.bin2hex(random_bytes(6));
+        $dsn = fn (string $db) => "pgsql:host={$host};port={$port};dbname={$db};sslmode={$sslmode}";
+        $admin = new \PDO($dsn('postgres'), $username, $password,
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+        $restored = null;
+        try {
+            $admin->exec('CREATE DATABASE "'.$scratchDb.'"');
+
+            $process = new \Symfony\Component\Process\Process(
+                ['psql', '-v', 'ON_ERROR_STOP=1', '-q', '-w',
+                    '--host='.$host, '--port='.$port,
+                    '--username='.$username, '--dbname='.$scratchDb,
+                    '--file='.$sqlPath],
+                null,
+                ['PGPASSWORD' => $password, 'PGSSLMODE' => $sslmode]);
+            $process->setTimeout(120);
+            $process->run();
+            $this->assertTrue($process->isSuccessful(),
+                'psql restore of the backup dump failed: '.
+                trim($process->getErrorOutput() ?: 'psql exited with code '.$process->getExitCode()));
+
+            $restored = new \PDO($dsn($scratchDb), $username, $password,
+                [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+            foreach ($sourceCounts as $table => $count) {
+                $this->assertSame($count,
+                    (int) $restored->query('SELECT COUNT(*) FROM "'.$table.'"')->fetchColumn(),
+                    "restored Postgres {$table} count differs from source");
+            }
+            $this->assertSame(['Green light?', 'Red light?'],
+                $restored->query('SELECT question FROM questions ORDER BY question')
+                    ->fetchAll(\PDO::FETCH_COLUMN));
+            // Schema came back too, not just data: the migrations
+            // table records every migration the source had run.
+            $this->assertGreaterThan(0,
+                (int) $restored->query('SELECT COUNT(*) FROM migrations')->fetchColumn());
+            $restored = null;
+        } finally {
+            $restored = null;
+            // FORCE (PostgreSQL 13+) terminates any lingering
+            // connection so the scratch database never leaks.
+            $admin->exec('DROP DATABASE IF EXISTS "'.$scratchDb.'" WITH (FORCE)');
+            $admin = null;
         }
     }
 
