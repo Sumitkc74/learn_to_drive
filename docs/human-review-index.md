@@ -1,7 +1,7 @@
 # Human review — start here (ready for Sumit, 26 Dec 2026)
 
-Everything below is prepared and fillable. Nothing here has been
-human-reviewed yet; automated/persona/emulation substitutes are
+Everything below is prepared and fillable. Row 1 (Gemini rescore) is done;
+the rest has not been human-reviewed yet; automated/persona/emulation substitutes are
 labelled as such in their own docs and never count as these sessions.
 Work top to bottom; each row says who, how long, and what "done"
 means. Copy a CSV under a new name (e.g. `…-sumit-2026-12-27.csv`)
@@ -36,7 +36,8 @@ before filling it — generators overwrite the originals.
 - Gemini v1 latest: **37/40 (92.5%)**, refusals 8/8, failures
   bank-16, platform-2, platform-4, finished 27 Dec 2026 08:53 Nepal
   time (`gemini-3.5-flash-lite`). Previous: 36/40, then 33/40.
-  Human rescore: not done. v2 real run: not done.
+  Human rescore (Sumit, single-rater, not independent, 26 Dec 2026 PST): **40/40 correct** — 29 grounded-correct, 3 correct-paraphrase scorer misses (bank-16, platform-2, platform-4), 8 refused-correctly; platform-3 verified grounded-correct. Automatic keyword score stays **37/40**; report both, never blend.
+  v2 real run: not done.
 - Answer keys: 210 corrected, independent review not done.
 - Translations/questions sample: prepared, native review not done.
 - Physical device, screen reader, real-learner usability: not done;

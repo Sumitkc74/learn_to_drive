@@ -34,9 +34,7 @@ Kept current so portfolio claims never outrun the product.
 - AI study chat answers can be wrong. The frozen v1 40-prompt
   evaluation scored 37/40 (92.5%) on a real Gemini run
   (`gemini-3.5-flash-lite`, 27 Dec 2026 Nepal time, refusals 8/8),
-  but scoring is keyword matching, not human grading, and the
-  3 failures have
-  not been human-rescored; see
+  automatic scoring is keyword matching. Human rescore (Sumit, single-rater, not independent, 26 Dec 2026 PST): **40/40 correct** — 29 grounded-correct, 3 correct-paraphrase scorer misses (bank-16, platform-2, platform-4), 8 refused-correctly; platform-3 verified grounded-correct. Automatic keyword score stays **37/40**; report both, never blend. See
   [gemini-scoring-packet.md](gemini-scoring-packet.md). The v2
   30-prompt set (Nepali, citations, prompt injection) has no
   real-model result yet — stub harness only, real run blocked on a

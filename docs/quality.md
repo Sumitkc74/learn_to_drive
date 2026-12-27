@@ -211,8 +211,8 @@ latency guarantee and not comparable to a load test.
   finished 27 Dec 2026 08:53 Nepal time): **37/40 grounded-correct
   (92.5%)**, refusals 8/8, 3 keyword-scorer hallucination flags
   (bank-16, platform-2, platform-4); previous runs 36/40, 33/40.
-  This is a keyword-smoke headline, not human grading — failure
-  analysis and rescore rubric in
+  Human rescore (Sumit, single-rater, not independent, 26 Dec 2026 PST): **40/40 correct** — 29 grounded-correct, 3 correct-paraphrase scorer misses (bank-16, platform-2, platform-4), 8 refused-correctly; platform-3 verified grounded-correct. Automatic keyword score stays **37/40**; report both, never blend.
+  Failure analysis and rescore rubric in
   [gemini-scoring-packet.md](gemini-scoring-packet.md). The stub run
   (`php artisan chat:evaluate`) validates the harness only and must
   never be quoted as model quality.

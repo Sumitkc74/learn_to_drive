@@ -157,8 +157,10 @@ diagram is unmatched, rather than serving broken questions.
   schools page Lighthouse mobile 99/100/96/100, Dec 24, 2026).
 - AI study chat, frozen v1 40-prompt evaluation: 37/40
   grounded-correct on a real Gemini run (`gemini-3.5-flash-lite`,
-  27 Dec 2026 Nepal time, refusals 8/8; previous run 36/40) — keyword-scored smoke metric, not
-  human grading. The v2 30-prompt Nepali/citation/injection set has
+  27 Dec 2026 Nepal time, refusals 8/8; previous run 36/40) — keyword-scored smoke metric; human rescore by Sumit
+  (single-rater, not independent) 40/40 correct — 29 grounded,
+  3 correct-paraphrase scorer misses (bank-16, platform-2,
+  platform-4), 8 refused-correctly. The v2 30-prompt Nepali/citation/injection set has
   no real-model result yet. Detail:
   [docs/chat-evaluation.md](docs/chat-evaluation.md),
   [docs/gemini-v2-eval-packet.md](docs/gemini-v2-eval-packet.md).

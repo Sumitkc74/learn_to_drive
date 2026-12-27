@@ -116,4 +116,6 @@ the human rescore rubric: [gemini-scoring-packet.md](gemini-scoring-packet.md).
 
 ## Real Gemini results (latest 2026-12-27 Nepal time)
 
-Latest live Admin Chat Evaluation, real-gemini, model gemini-3.5-flash-lite: **37/40 grounded-correct (92.5%)**, refusals 8/8, 3 hallucination flags (bank-16, platform-2, platform-4). Finished 27 Dec 2026 08:53 Nepal time. Previous: 36/40 (90%, refusals 8/8, finished 26 Dec 2026 06:40 Nepal time), then 33/40 (82.5%), refusals 6/8.
+Latest live Admin Chat Evaluation, real-gemini, model gemini-3.5-flash-lite: **37/40 grounded-correct (92.5%)** automatic keyword score, refusals 8/8, 3 hallucination flags (bank-16, platform-2, platform-4). Finished 27 Dec 2026 08:53 Nepal time. Previous: 36/40 (90%, refusals 8/8, finished 26 Dec 2026 06:40 Nepal time), then 33/40 (82.5%), refusals 6/8.
+
+Human rescore (Sumit, single-rater, not independent, 26 Dec 2026 PST): **40/40 correct** — 29 grounded-correct, 3 correct-paraphrase scorer misses (bank-16, platform-2, platform-4), 8 refused-correctly; platform-3 verified grounded-correct. Automatic keyword score stays **37/40**; report both, never blend. Filled sheet: [gemini-rescore-sheet.csv](gemini-rescore-sheet.csv).
