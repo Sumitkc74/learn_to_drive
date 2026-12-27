@@ -149,7 +149,12 @@ test('PWA install criteria and offline cached/fallback pages', async ({ browser,
   expect(pwa.iconSizes).toContain('192x192');
   expect(pwa.iconSizes).toContain('512x512');
   expect(pwa.iconStatuses.every((s) => s === 200)).toBe(true);
-  expect(pwa.swState).toBe('activated');
+  await expect
+    .poll(
+      () => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state),
+      { timeout: 10_000 },
+    )
+    .toBe('activated');
   expect(pwa.appleCapable).toBe('yes');
 
   // Visit a cacheable page online, then prove it is really stored

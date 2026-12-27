@@ -711,6 +711,8 @@ html.js .nav-toggle span{background:currentColor}
 @media (pointer:coarse){
   .brand{min-height:44px}
   .text-link{display:inline-flex;align-items:center;min-height:44px}
+  .report-link{display:inline-flex;align-items:center;min-height:44px}
+  a.badge{display:inline-flex;align-items:center;min-height:44px}
   .directory-pill,.directory-icon-button{min-height:44px}
   .directory-toolbar-actions a{display:inline-flex;align-items:center;min-height:44px;padding-inline:6px}
   .breadcrumbs a{display:inline-flex;align-items:center;min-height:44px}

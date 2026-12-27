@@ -63,3 +63,16 @@ signpost, register hints, Nepali school labels/empty state, practice-mode
 warnings, JS string templates, Premium tick labels, and password-toggle /
 settings labels. Related suites re-run: `LearnerLanguageTest`,
 `SchoolMapTest`, `LearnerPremiumTest`, `GuestReportOfflineA11yPwaTest`.
+
+## Rerun 26 Dec 2026 (persona substitute, not real users)
+
+Same three invented personas, local seeded instance only.
+Guest flows home → practice → schools → premium → flashcards all
+returned 200 at phone widths (device-emulation spec 5/5);
+practice page carries the practice-mode wording and the Nepali
+signpost is present. Persona/a11y/concurrency/device test slice:
+20/20. Touch-target fixes from the emulation rerun (report links,
+Shuffle) directly help the low-end-phone personas. Nothing here
+is evidence from real Nepali learners: recruitment, observed
+first-visit language discovery, practice-booking comprehension
+and native-speaker Nepali review remain blocked on real people.

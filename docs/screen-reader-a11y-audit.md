@@ -68,3 +68,23 @@ count label, theme `aria-pressed`, and the Flutter tooltip
 invariant; existing `GuestReportOfflineA11yPwaTest`,
 `PersonaUsabilityReviewTest` and `AdminAccessibilityTest` cover
 the earlier a11y work.
+
+## Rerun 26 Dec 2026 (markup substitute, no screen reader run)
+
+New durable scanner `scripts/a11y-markup-audit.py` checks all
+202 Blade files: image alt, link/button accessible names, form
+control labels, video labels, positive tabindex, in-file heading
+skips. First run found, and this slice fixed:
+
+1. School partner page: decline-reason input was placeholder-only,
+   learning-progress-privacy select unlabelled, gallery video
+   unnamed — all now `aria-label` (Nepali keys added for the two
+   new strings; native-speaker pass still owed).
+2. Learner school carousel video unnamed — labelled.
+3. Admin empty states (audit log, notices trash, questions trash)
+   skipped h2→h4 — now `h3` with the `h4` class, same visual size.
+
+After fixes: **202 files, 0 findings**. Pinned by
+`PostgresProofA11yTest`. Still not proven: any NVDA/JAWS/
+VoiceOver/TalkBack session, focus order/return in dialogs,
+contrast re-measurement, Nepali voice pronunciation.

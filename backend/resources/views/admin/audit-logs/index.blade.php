@@ -13,7 +13,7 @@
         ],
     ])
     @if($logs->isEmpty())
-        <div class="text-center py-5"><i class="fas fa-history fa-3x text-muted mb-3"></i><h4>No activity recorded</h4><p class="text-muted mb-0">New user and question changes will appear here.</p></div>
+        <div class="text-center py-5"><i class="fas fa-history fa-3x text-muted mb-3"></i><h3 class="h4">No activity recorded</h3><p class="text-muted mb-0">New user and question changes will appear here.</p></div>
     @else
         <div class="table-responsive"><table class="table table-hover align-middle"><th scope="col"ead><tr><th scope="col">Date</th><th scope="col">Administrator</th><th scope="col">Action</th><th scope="col">Resource</th><th scope="col">Item</th><th scope="col">Changes</th></tr></thead><tbody>
         @foreach($logs as $log)<tr>

@@ -1976,5 +1976,7 @@
   ":count due for review": ":count समीक्षा गर्ने समय भयो",
   "At least 20 characters.": "कम्तीमा २० वर्ण लेख्नुहोस्।",
   "Payment method": "भुक्तानी विधि",
-  ":count unread notification|:count unread notifications": ":count नपढिएको सूचना|:count नपढिएका सूचनाहरू"
+  ":count unread notification|:count unread notifications": ":count नपढिएको सूचना|:count नपढिएका सूचनाहरू",
+  "Reason for declining (optional)": "अस्वीकार गर्नुको कारण (वैकल्पिक)",
+  "School gallery video": "विद्यालय ग्यालरी भिडियो"
 }

@@ -98,3 +98,20 @@ physical-device checklist in
 - Real-device concerns emulation cannot show: notch/gesture-bar
   overlap beyond `viewport-fit=cover`, font rendering of Nepali
   text, touch latency, and behaviour under storage pressure.
+
+## Rerun 26 Dec 2026 (emulation substitute, not physical)
+
+Local seeded SQLite copy, Chromium emulation, durable spec
+`e2e/tests/device-emulation.spec.ts` at 360/390px: **5/5 passed**
+after two fixes the seeded sample questions exposed (the 25 Dec
+seed had no published practice questions, so these were unproven):
+
+1. Practice "Report an issue with this question" links were 20px
+   tall (5 on the page). `.report-link` now gets a 44px coarse-
+   pointer target, same pattern as `.text-link`.
+2. Flashcards "Shuffle" badge link was 26px. `a.badge` likewise.
+
+The PWA test's one-shot service-worker state check flaked on the
+transient `activating` state; it now polls for `activated`
+(10s), same assertion. Physical Android/iOS install, Safari,
+push and cache eviction remain unproven — see limits above.

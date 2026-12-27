@@ -19,7 +19,7 @@
             @forelse($slides as $slide)
             <div class="school-carousel-slide">
                 @if($slide['video'])
-                <video src="{{ $slide['url'] }}" controls preload="none"></video>
+                <video src="{{ $slide['url'] }}" controls preload="none" aria-label="{{ __('School gallery video') }}"></video>
                 @else
                 <img src="{{ $slide['src'] }}" @if($slide['srcset'] ?? null) srcset="{{ $slide['srcset'] }}" sizes="(max-width: 640px) 100vw, 1024px" @endif alt="" width="1024" height="768" decoding="async" @if(($eagerCarousel ?? false) && $loop->first) loading="eager" fetchpriority="high" @else loading="lazy" @endif>
                 @endif
