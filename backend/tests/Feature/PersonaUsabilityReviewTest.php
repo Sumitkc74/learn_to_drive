@@ -36,8 +36,13 @@ class PersonaUsabilityReviewTest extends TestCase
             ->assertOk()
             ->assertSee('Enter 10 digits without spaces or a country code.')
             ->assertSee('Use at least 8 characters.')
-            ->assertSee('aria-describedby="phone-help"', false)
-            ->assertSee('aria-describedby="password-help"', false);
+            // IDs are suffixed per form instance (page vs sign-up
+            // dialog) so describedby targets stay unique when both
+            // forms are on the page; pin the page form's pair.
+            ->assertSee('aria-describedby="phone-help-page"', false)
+            ->assertSee('id="phone-help-page"', false)
+            ->assertSee('aria-describedby="password-help-page"', false)
+            ->assertSee('id="password-help-page"', false);
 
         $this->withSession(['learner_locale' => 'ne'])->get(route('learn.register'))
             ->assertOk()
@@ -86,7 +91,9 @@ class PersonaUsabilityReviewTest extends TestCase
             ->assertOk()
             ->assertSee('data-answered-template=":total मध्ये :answered उत्तर दिइयो"', false)
             ->assertSee('data-flagged-template=":count समीक्षाका लागि चिन्ह लगाइयो"', false)
-            ->assertSee('aria-label="प्रश्न 1 समीक्षाका लागि चिन्ह लगाउनुहोस्"', false)
+            // Label-in-name: accessible name starts with the visible
+            // Nepali button text, then the question number.
+            ->assertSee('aria-label="समीक्षाका लागि चिन्ह लगाउनुहोस्, प्रश्न 1"', false)
             ->assertDontSee("' answered'", false)
             ->assertDontSee('flagged for review\'', false);
     }

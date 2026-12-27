@@ -82,7 +82,12 @@ page shows "No" in the Encrypted column.
    configure DB_DATABASE to the extracted database.sqlite; on Postgres, create
    a fresh database and load the extracted database.sql with
    `psql -v ON_ERROR_STOP=1 --dbname=<new-db> --file=database.sql`, using a
-   client at least as new as the server. Version note: a dump taken from
+   client at least as new as the server. The dump is taken with
+   `--schema=public`, so it contains `CREATE SCHEMA public;` — a fresh
+   database already has that schema and the load fails under
+   ON_ERROR_STOP with `schema "public" already exists`; change that one
+   line to `CREATE SCHEMA IF NOT EXISTS public;` first (the CI restore
+   drill does this automatically). Version note: a dump taken from
    PostgreSQL 17+ (production is 18) contains `SET transaction_timeout = 0;`
    in its header — restoring into PostgreSQL 16 or older fails on that line
    under ON_ERROR_STOP, so delete just that line first (the parameter does

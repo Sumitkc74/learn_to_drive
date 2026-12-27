@@ -362,35 +362,64 @@ class BackupRestoreDrillTest extends TestCase
     }
 
     /**
-     * Make a pg_dump plain-format file restorable on the target
-     * server version. Only the header is touched, and only for
-     * servers below PostgreSQL 17, where the transaction_timeout
-     * parameter pg_dump 17+ emits does not exist yet: that one SET
-     * line is removed. On 17+ (including the 18 CI/production pair)
-     * the dump is returned unchanged. Scanning stops at the first
-     * line that is not blank/comment/SET/set_config, so a data row
-     * that merely looks like the SET can never be stripped.
+     * Make a pg_dump plain-format file restorable into a fresh
+     * database on the target server version. Two adjustments:
+     *
+     * 1. `CREATE SCHEMA public;` (emitted because the dump is taken
+     *    with --schema=public) becomes `CREATE SCHEMA IF NOT EXISTS
+     *    public;` — a fresh database already has a public schema,
+     *    so the plain form fails under ON_ERROR_STOP with
+     *    `schema "public" already exists` (CI run 82, PG18).
+     * 2. For servers below PostgreSQL 17, the header
+     *    `SET transaction_timeout` line is removed: the parameter
+     *    pg_dump 17+ emits does not exist there yet. On 17+
+     *    (including the 18 CI/production pair) it stays.
+     *
+     * COPY data blocks are never touched, so a data row that merely
+     * looks like either statement survives verbatim; the
+     * transaction_timeout strip additionally only applies in the
+     * header (before the first non-blank/comment/SET/set_config
+     * line).
      */
     private static function preparePostgresRestoreSql(string $sql, int $serverVersionNum): string
     {
-        if ($serverVersionNum >= 170000) {
-            return $sql;
-        }
         $lines = explode("\n", $sql);
+        $inHeader = true;
+        $inCopy = false;
         foreach ($lines as $i => $line) {
             $trimmed = trim($line);
+            if ($inCopy) {
+                if ($trimmed === '\\.') {
+                    $inCopy = false;
+                }
+                continue;
+            }
+            if (preg_match('/^COPY\s+.+\sFROM\s+stdin;$/i', $trimmed)) {
+                $inCopy = true;
+                $inHeader = false;
+                continue;
+            }
+            if (preg_match('/^CREATE\s+SCHEMA\s+"?public"?;$/i', $trimmed)) {
+                $lines[$i] = 'CREATE SCHEMA IF NOT EXISTS public;';
+                $inHeader = false;
+                continue;
+            }
+            if (! $inHeader) {
+                continue;
+            }
             // Backslash lines are psql meta-commands pg_dump puts in
             // the header (\restrict / \unrestrict in recent releases).
             if ($trimmed === '' || str_starts_with($trimmed, '--')
                 || str_starts_with($trimmed, '\\')
                 || preg_match('/^SET\s+/i', $trimmed)
                 || preg_match('/^SELECT\s+pg_catalog\.set_config\(/i', $trimmed)) {
-                if (preg_match('/^SET\s+transaction_timeout\s*=/i', $trimmed)) {
+                if ($serverVersionNum < 170000
+                    && preg_match('/^SET\s+transaction_timeout\s*=/i', $trimmed)) {
                     unset($lines[$i]);
                 }
                 continue;
             }
-            break;
+            $inHeader = false;
         }
 
         return implode("\n", $lines);
@@ -425,22 +454,31 @@ class BackupRestoreDrillTest extends TestCase
             ."SET transaction_timeout = 0;\n"
             ."SET client_encoding = 'UTF8';\n"
             ."SELECT pg_catalog.set_config('search_path', '', false);\n"
+            ."CREATE SCHEMA public;\n"
             ."CREATE TABLE public.t (note text);\n"
             ."COPY public.t (note) FROM stdin;\n"
             ."SET transaction_timeout = 0;\n"
+            ."CREATE SCHEMA public;\n"
             ."\\.\n";
 
         // PostgreSQL 16 target: only the header line goes; the
-        // identical COPY data row and every other SET stay.
+        // identical COPY data rows and every other SET stay. The
+        // schema creation is made idempotent (fresh DBs already
+        // have public) on every version.
         $for16 = self::preparePostgresRestoreSql($dump, 160004);
         $this->assertSame(1, substr_count($for16, 'SET transaction_timeout'));
         $this->assertStringContainsString("SET statement_timeout = 0;\n", $for16);
-        $this->assertStringContainsString("COPY public.t (note) FROM stdin;\nSET transaction_timeout = 0;\n", $for16);
+        $this->assertStringContainsString("COPY public.t (note) FROM stdin;\nSET transaction_timeout = 0;\nCREATE SCHEMA public;\n", $for16);
+        $this->assertSame(1, substr_count($for16, 'CREATE SCHEMA IF NOT EXISTS public;'));
         $this->assertSame([], self::postgresRestoreEnv(160004));
 
-        // PostgreSQL 17/18 target: dump untouched, session pinned.
+        // PostgreSQL 17/18 target: header SET stays, schema made
+        // idempotent, session pinned.
         foreach ([170000, 180001] as $version) {
-            $this->assertSame($dump, self::preparePostgresRestoreSql($dump, $version));
+            $prepared = self::preparePostgresRestoreSql($dump, $version);
+            $this->assertSame(2, substr_count($prepared, 'SET transaction_timeout'));
+            $this->assertSame(1, substr_count($prepared, 'CREATE SCHEMA IF NOT EXISTS public;'));
+            $this->assertStringContainsString("SET transaction_timeout = 0;\nCREATE SCHEMA public;\n", $prepared);
             $this->assertSame(['PGOPTIONS' => '-c transaction_timeout=0'],
                 self::postgresRestoreEnv($version));
         }
