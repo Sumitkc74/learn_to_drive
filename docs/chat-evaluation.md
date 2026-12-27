@@ -105,13 +105,14 @@ tokens/prices), citation rows, and pass counts by type and language.
 
 Regression runs: see [ai-regression-evaluation.md](ai-regression-evaluation.md).
 The v1 real-model result is recorded below (37/40 latest). The first
-v2 real run (live Admin, 27 Dec 2026 PST) scored **18/30** automatic score, refusals **6/14**, 12 hallucination flags, with **4 rows failing on HTTP 429 (provider quota/rate limit)**.
-The 429 rows are provider quota errors, not model answers, so they
-distort the score downward: 18/30 is **not** a clean model-quality
-number and must not be quoted as one. Do not "correct" it by dropping
-rows after the fact either — rerun the full frozen set once quota
-allows and quote that run. Human rescore of the answered rows is
-still pending. Packet and rescore sheet:
+v2 real run (live Admin, 27 Dec 2026 PST) scored **18/30** automatic
+score, refusals **6/14**, 12 hallucination flags, with **4 rows
+failing on HTTP 429 (provider quota/rate limit)** — distorted and not
+quotable. A clean full rerun of the frozen 30 (live Admin,
+27 Dec 2026 PST) scored **18/30** automatic score, refusals **7/14**,
+11 hallucination flags, with **no HTTP 429 rows**. That clean rerun
+is the quotable v2 automatic result; it is still keyword scoring,
+not human grading, and human rescore is still pending. Packet and rescore sheet:
 [gemini-v2-eval-packet.md](gemini-v2-eval-packet.md) (stub verified
 26 Dec 2026: 30/30, refusals 14/14, citation rows 6/30 — harness
 only, never quote as model quality). The stub 40/40 is the deterministic harness,

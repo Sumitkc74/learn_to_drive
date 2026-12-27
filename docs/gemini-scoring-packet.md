@@ -69,6 +69,8 @@ human rescore 40/40 (single-rater, Sumit) with 3 scorer misses
 
 Done here: failure inventory, cause hypotheses, rubric, sheet.
 Blocked on a human with Admin access: pasting the 3 raw answers (all 40 for a full human headline) and
-rescoring. No new Gemini run was made for this packet (quota), and
-the v2 set (30 prompts: Nepali, citations, injection) still has no
-real-model result — do not blend v1 and v2 numbers.
+rescoring. The v2 set (30 prompts: Nepali, citations, injection)
+clean rerun (live Admin, 27 Dec 2026 PST) scored **18/30**
+automatic, refusals **7/14**, 11 hallucination flags, no HTTP 429
+rows; its human rescore is still pending — do not blend v1 and v2
+numbers. See [gemini-v2-eval-packet.md](gemini-v2-eval-packet.md).

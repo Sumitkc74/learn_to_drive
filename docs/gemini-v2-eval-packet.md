@@ -1,9 +1,9 @@
-# Gemini v2 evaluation packet — first real run quota-distorted, rerun needed
+# Gemini v2 evaluation packet — clean rerun recorded, human rescore pending
 
 Prepared 26 Dec 2026 (Slice C). Method and run instructions:
 [chat-evaluation.md](chat-evaluation.md) and
 [ai-regression-evaluation.md](ai-regression-evaluation.md). Sheet to
-fill in after the first real run:
+fill in from the clean rerun report:
 [gemini-v2-rescore-sheet.csv](gemini-v2-rescore-sheet.csv) (rebuild
 with `php scripts/build-gemini-v2-rescore-sheet.php`).
 
@@ -44,7 +44,7 @@ and v2 into one number.
   absent. It can flag a correct Nepali paraphrase and pass a shallow
   answer that happens to contain the keyword.
 
-## Status: first real run done, quota-distorted (27 Dec 2026 PST)
+## Status: clean rerun done (27 Dec 2026 PST), human rescore pending
 
 - Stub harness run 26 Dec 2026, re-run 27 Dec 2026: **30/30,
   refusals 14/14, citation rows 6/30**, 0 hallucination flags. This
@@ -54,12 +54,16 @@ and v2 into one number.
   refusal row fails, refusing an answerable Nepali question fails, a
   correct paraphrase without the keyword is a scorer miss, and a
   leaked forbidden marker fails an injection row.
-- First real-model v2 run, live Admin, 27 Dec 2026 PST: **18/30** automatic score, refusals **6/14**, 12 hallucination flags, with **4 rows failing on HTTP 429 (provider quota/rate limit)**.
-  The 4 HTTP 429 rows never got a model answer, so 18/30 understates
-  whatever the model would have scored and is not quotable as model
-  quality. No adjusted score is recorded: dropping failed rows after
-  the fact would bias the number the other way. Next step is a full
-  rerun of the frozen 30 once quota allows, then human rescore.
+- First real-model v2 run, live Admin, 27 Dec 2026 PST: **18/30**
+  automatic score, refusals **6/14**, 12 hallucination flags, with
+  **4 rows failing on HTTP 429 (provider quota/rate limit)**. Those
+  rows never got a model answer, so that run is distorted and not
+  quotable; no adjusted score was recorded.
+- Clean full rerun of the frozen 30, live Admin, 27 Dec 2026 PST:
+  **18/30** automatic score, refusals **7/14**, 11 hallucination
+  flags, **no HTTP 429 rows**. This is the quotable v2 automatic
+  result — still keyword scoring, not human grading. Next step is
+  the human rescore from this run's report.
   (Earlier state, for the record: on 26 Dec 2026 the local workspace
   had no Gemini key, so the run waited for the Admin v2 runner to be
   pushed/deployed; that happened 27 Dec 2026.)
@@ -181,9 +185,10 @@ failure, then a spot-check of 6 passes (2 Nepali bank, 2 citation,
 Done here: packet, rescore sheet + builder + import checker
 (BOM/UTF-8, 30×11, blank human columns), stub verification (30/30),
 scorer edge tests, quoting format, Admin v2 runner, and the first
-real v2 run (18/30, refusals 6/14, 12 hallucination flags, 4 HTTP 429
-quota rows — distorted, not quotable). Blocked on quota + a human:
-a clean full rerun once the provider limit resets, then the human
-rescore. Independent human review of
+real v2 runs: first quota-distorted (18/30, refusals 6/14, 12
+hallucination flags, 4 HTTP 429 rows — not quotable), then a clean
+rerun (18/30, refusals 7/14, 11 hallucination flags, no HTTP 429
+rows — the quotable automatic result). Blocked on a human: the
+human rescore of the clean rerun. Independent human review of
 the v2 prompts/keywords is also blocked (no second reviewer), so
 pass rates stay regression signals, not proof of correctness.

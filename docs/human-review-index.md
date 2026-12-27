@@ -38,10 +38,11 @@ before filling it — generators overwrite the originals.
   bank-16, platform-2, platform-4, finished 27 Dec 2026 08:53 Nepal
   time (`gemini-3.5-flash-lite`). Previous: 36/40, then 33/40.
   Human rescore (Sumit, single-rater, not independent, 26 Dec 2026 PST): **40/40 correct** — 29 grounded-correct, 3 correct-paraphrase scorer misses (bank-16, platform-2, platform-4), 8 refused-correctly; platform-3 verified grounded-correct. Automatic keyword score stays **37/40**; report both, never blend.
-  v2 first real run (live Admin, 27 Dec 2026 PST): **18/30**,
-  refusals 6/14, 12 hallucination flags, 4 HTTP 429 quota rows —
-  distorted, not quotable as model quality; clean rerun + human
-  rescore still pending.
+  v2 first real run (live Admin, 27 Dec 2026 PST) was
+  quota-distorted (18/30, refusals 6/14, 12 hallucination flags,
+  4 HTTP 429 rows — not quotable). Clean rerun (live Admin,
+  27 Dec 2026 PST): **18/30**, refusals **7/14**, 11 hallucination
+  flags, **no HTTP 429 rows**; human rescore still pending.
 - Answer keys: 210 corrected; human review done by Sumit
   (single-rater, not independent, 26 Dec 2026 PST): **210/210 agree**
   (A/K 138, B 72), 0 disagree, 0 unsure. Independent review by a
