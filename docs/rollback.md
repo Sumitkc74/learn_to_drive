@@ -33,7 +33,10 @@ free tier, so expect a short restart window.
 
 ## Verify the rollback actually landed
 
-- The live commit/deploy in Northflank matches the revert commit.
+- The live commit/deploy in Northflank matches the revert commit
+  (no public version endpoint exists, so this dashboard check is the
+  only hash proof; `node scripts/verify-deployment.mjs` covers
+  release branch + health and says UNVERIFIED for the hash).
 - Smoke script passes against the production URL.
 - The broken page/flow from the incident works; one booking and one
   practice attempt as the demo student succeed (demo data only).

@@ -46,9 +46,14 @@ and v2 into one number.
 
 ## Status: stub verified, real run blocked locally (human/key)
 
-- Stub harness run 26 Dec 2026: **30/30, refusals 14/14, citation
-  rows 6/30**. This validates the harness and scoring only; it is
-  not model quality and must never be quoted as such.
+- Stub harness run 26 Dec 2026, re-run 27 Dec 2026: **30/30,
+  refusals 14/14, citation rows 6/30**, 0 hallucination flags. This
+  validates the harness and scoring only; it is not model quality
+  and must never be quoted as such. Scorer edges are unit-tested
+  (`ChatEvaluationAdminTest`): Nepali refusal passes, answering a
+  refusal row fails, refusing an answerable Nepali question fails, a
+  correct paraphrase without the keyword is a scorer miss, and a
+  leaked forbidden marker fails an injection row.
 - No real-model v2 result exists. Checked 26 Dec 2026: the local
   workspace has no Gemini key configured (`GEMINI_API_KEY` absent or
   empty in `backend/.env` and unset in the shell — presence checked
@@ -61,15 +66,66 @@ and v2 into one number.
   real run waits on push + deploy, then ~30 calls from the live
   Admin page; a shell with the key also works.
 
-## Run it (where the key lives)
+## Sheet import readiness (checked 27 Dec 2026)
 
-Preferred: live Admin → Chat Evaluation → **v2** tab → Run real v2
-evaluation (after this code is pushed/deployed). Or in a shell:
+`gemini-v2-rescore-sheet.csv` is import-ready: UTF-8 with BOM (so
+Excel on Windows shows the Nepali prompts correctly on double-click
+open; Google Sheets accepts it too), 30 data rows + header, 11
+columns, ids in frozen-dataset order, human columns blank, no cell
+starting like a spreadsheet formula. Re-verify any time, and after
+filling:
+
+```powershell
+php scripts\build-gemini-v2-rescore-sheet.php   # only to rebuild a blank sheet; overwrites filled values
+php scripts\check-gemini-v2-sheet.php           # pre-run: must print OK ... ready to import
+php scripts\check-gemini-v2-sheet.php --allow-filled path\to\filled.csv
+```
+
+The checker fails (exit 1, problems listed) on a missing BOM, row or
+column drift from the frozen dataset, non-blank human columns
+pre-run, or — with `--allow-filled` — an `auto_result` other than
+`pass`/`fail` or a `human_verdict` outside the rubric vocabulary
+below. Import: Excel — just open the file (BOM handles encoding), or
+Data → From Text/CSV → UTF-8, comma. Google Sheets — File → Import →
+Upload → Replace spreadsheet / Insert new sheet, separator Comma.
+Do not sort or delete rows; fill only the last four columns. CSV
+cannot carry dropdowns, so copy verdict values exactly from the
+rubric list.
+
+## Run it (where the key lives) — exact steps
+
+Preflight (no key, no quota, any machine):
+
+```powershell
+php scripts\check-gemini-v2-sheet.php
+cd backend
+php artisan chat:evaluate --dataset=v2
+```
+
+Stub must print `30/30`, refusals `14/14`, citations `6/30` — harness
+only, never a model result. If it does not, stop and fix the harness
+before spending quota.
+
+Real run, preferred (after this code is pushed/deployed; ~30 Gemini
+calls under the `chat_evaluation` cap pool):
+
+1. Sign in as admin on the live site, open Admin → Chat Evaluation.
+2. Open the **v2** tab (`?dataset=v2`); confirm it says the frozen
+   v2 30-prompt set and shows any previous v2 report date.
+3. Click **Run real v2 evaluation**, keep the page open until the
+   chunked run finishes (resume is offered if it stops).
+4. Note the model name, finished time (Nepal time), passed/30,
+   refusals /14, citation rows /30 from the report on that page.
+
+Or in a shell that has `GEMINI_API_KEY` set (never commit it):
 
 ```powershell
 cd backend
 php artisan chat:evaluate --dataset=v2 --real
 ```
+
+`--real` with no key fails before writing anything, so a missing key
+cannot overwrite the last report with a fake 0%.
 
 About 30 Gemini calls, counted under the `chat_evaluation` AI cap
 pool (same pool as v1). The report lands in
@@ -124,8 +180,10 @@ failure, then a spot-check of 6 passes (2 Nepali bank, 2 citation,
 
 ## Blocked, counted
 
-Done here: packet, rescore sheet + builder, stub verification,
-quoting format, Admin v2 runner (local, stub-tested). Blocked on a
+Done here: packet, rescore sheet + builder + import checker
+(BOM/UTF-8, 30×11, blank human columns), stub verification (30/30),
+scorer edge tests, quoting format, Admin v2 runner (local,
+stub-tested). Blocked on a
 human: push/deploy, then the real v2 run on the live Admin page
 (~30 Gemini calls) and the human rescore. Independent human review of
 the v2 prompts/keywords is also blocked (no second reviewer), so

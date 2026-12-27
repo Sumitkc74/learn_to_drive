@@ -2,9 +2,12 @@
 
 # Local backup and recovery
 
-The current deployment uses SQLite. Backups supports that engine and local public,
-protected-media, and learning-content storage. For other databases or remote disks,
-use native backup tooling before switching this feature to those environments.
+The current deployment uses Aiven PostgreSQL 18; SQLite is the local/test
+engine. Backups support both (a `pg_dump` plain-format `database.sql` on
+Postgres, a snapshotted `database.sqlite` on SQLite) plus the public,
+protected-media, and learning-content storage. The Postgres dump needs a
+`pg_dump` client at least as new as the server — the app image ships the
+18 client for exactly this reason (see `backend/Dockerfile`).
 
 Use Backups → Create and verify backup, or:
 
@@ -21,8 +24,12 @@ Generated PDF previews and translation build folders are excluded. Application c
 dependencies, .env secrets and external services are not included. Keep the matching
 code revision and environment configuration separately and securely.
 
-Verification checks the archive hash, every bundled file hash, SQLite integrity in
-a separate restored database copy, and the presence of referenced original media
+Verification checks the archive hash, every bundled file hash, database
+integrity (SQLite integrity in a separate restored copy; on Postgres the
+dump's completion marker and per-table row counts — the production server
+must not create scratch databases in the live cluster, so a real Postgres
+restore is proven by the CI drill in backup-restore-drill.md, not here),
+and the presence of referenced original media
 and review files. It does not overwrite the running database or application files.
 Keep an off-device protected copy: a local backup alone cannot survive disk loss.
 Archives contain personal data and password hashes; never place them in public storage.
@@ -71,10 +78,21 @@ page shows "No" in the Encrypted column.
    storage as a separate recovery copy; do not overwrite the only remaining copy.
 2. Verify the archive with the command above. Extract the trusted archive into a
    new private staging directory, not directly over the running application.
-3. In an isolated copy of the application, configure DB_DATABASE to the extracted
-   database.sqlite. Restore files/public, files/protected-media and files/learning-content
-   into the corresponding disk roots from config/filesystems.php. Retain private visibility.
-4. Run SQLite integrity checks, `php artisan media:check-storage`, and smoke tests:
+3. In an isolated copy of the application, restore the database: on SQLite,
+   configure DB_DATABASE to the extracted database.sqlite; on Postgres, create
+   a fresh database and load the extracted database.sql with
+   `psql -v ON_ERROR_STOP=1 --dbname=<new-db> --file=database.sql`, using a
+   client at least as new as the server. Version note: a dump taken from
+   PostgreSQL 17+ (production is 18) contains `SET transaction_timeout = 0;`
+   in its header — restoring into PostgreSQL 16 or older fails on that line
+   under ON_ERROR_STOP, so delete just that line first (the parameter does
+   not exist there); on 17+ keep it, and optionally pin the session with
+   `PGOPTIONS='-c transaction_timeout=0'` so a server default cannot abort a
+   long restore. Restore files/public, files/protected-media and
+   files/learning-content into the corresponding disk roots from
+   config/filesystems.php. Retain private visibility.
+4. Run integrity checks (SQLite `PRAGMA integrity_check`, or row counts
+   against the archive manifest on Postgres), `php artisan media:check-storage`, and smoke tests:
    admin login, public PDF/image access, private draft access denial, content lists,
    and pending review records. Do not run live scraping or AI jobs in the staging copy.
 5. After reviewing the restored application, switch the stopped production application

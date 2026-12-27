@@ -23,7 +23,13 @@ class PostgresProofA11yTest extends TestCase
         $workflow = file_get_contents(base_path('../.github/workflows/tests.yml'));
         $job = substr($workflow, strpos($workflow, 'backend-postgres:'));
 
-        $this->assertStringContainsString('image: postgres:16', $job);
+        // Version match with production: Aiven runs PostgreSQL 18
+        // and the app image ships the 18 client, so CI must run the
+        // 18 service and install the 18 client on the runner
+        // (pg_dump refuses a server newer than itself).
+        $this->assertStringContainsString('image: postgres:18', $job);
+        $this->assertStringContainsString('postgresql-client-18', $job);
+        $this->assertStringContainsString("pg_dump --version | grep -q ' 18\\.'", $job);
         $this->assertStringContainsString('pg_isready', $job);
         $this->assertStringContainsString('pdo_pgsql', $job);
         $this->assertStringContainsString('DB_CONNECTION: pgsql', $job);
@@ -54,6 +60,11 @@ class PostgresProofA11yTest extends TestCase
         $this->assertStringContainsString("'psql', '-v', 'ON_ERROR_STOP=1'", $drill);
         $this->assertStringContainsString('CREATE DATABASE', $drill);
         $this->assertStringContainsString('DROP DATABASE IF EXISTS', $drill);
+        // transaction_timeout exists only on PostgreSQL 17+: the
+        // drill must pin it to 0 on 17+ and strip the dump header
+        // line below 17, or a PG18 dump cannot restore on PG16.
+        $this->assertStringContainsString('preparePostgresRestoreSql', $drill);
+        $this->assertStringContainsString('-c transaction_timeout=0', $drill);
     }
 
     public function test_school_partner_controls_have_accessible_names(): void

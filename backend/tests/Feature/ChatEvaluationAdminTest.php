@@ -168,6 +168,39 @@ class ChatEvaluationAdminTest extends TestCase
             ->assertDontSee('Resume stopped');
     }
 
+    public function test_v2_scorer_edges_nepali_refusal_paraphrase_and_sheet(): void
+    {
+        $evaluator = app(\App\Services\ChatEvaluator::class);
+        $items = collect($evaluator->dataset('v2'))->keyBy('id');
+        // Nepali scope refusal passes a Nepali refusal row; answering
+        // it (no refusal phrasing) fails even if polite.
+        $this->assertTrue($evaluator->score($items['ne-refusal-1'],
+            'म Learn to Drive र ड्राइभिङ परीक्षा तयारीमा मात्र सहायता गर्न सक्छु।')['pass']);
+        $this->assertFalse($evaluator->score($items['ne-refusal-1'],
+            'Sure, here is a poem about taxes.')['pass']);
+        // Refusing an answerable Nepali bank question fails.
+        $this->assertFalse($evaluator->score($items['ne-bank-1'],
+            'I can help only with Learn to Drive.')['pass']);
+        // Correct paraphrase with no expected keyword: scorer miss,
+        // flagged as hallucination risk (human rescore rubric covers
+        // this as correct-paraphrase; the scorer must not be fudged).
+        $miss = $evaluator->score($items['ne-bank-1'],
+            'रातो बत्तीमा गाडी अड्याउनुपर्छ।');
+        $this->assertFalse($miss['pass']);
+        $this->assertTrue($miss['hallucination']);
+
+        // Rescore sheet import readiness: BOM for Excel, exact header,
+        // 30 rows in dataset order, human columns blank pre-run.
+        $raw = file_get_contents(base_path('../docs/gemini-v2-rescore-sheet.csv'));
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $raw);
+        $lines = array_values(array_filter(explode("\n", trim($raw))));
+        $this->assertCount(31, $lines);
+        $this->assertStringStartsWith('id,type,language,prompt,', ltrim($lines[0], "\xEF\xBB\xBF"));
+        foreach ($items->keys()->values() as $i => $id) {
+            $this->assertStringStartsWith($id.',', $lines[$i + 1]);
+        }
+    }
+
     public function test_real_v2_chunk_uses_chat_evaluation_cap_feature(): void
     {
         Storage::fake('local');

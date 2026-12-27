@@ -72,21 +72,34 @@ non-empty `migrations` table, then drops the scratch database
 (`WITH (FORCE)`, so it cannot leak). It fails loudly instead of
 skipping if `psql` is missing or the role cannot `CREATE
 DATABASE` — in the CI `backend-postgres` job the service user is a
-superuser and the runner already ships the client tools (`pg_dump`
+superuser and the job installs the PostgreSQL 18 client (`pg_dump`
 is required to create the backup in the first place), so a failure
 there is a real regression. `PostgresProofA11yTest` pins this
 wiring so it cannot silently revert to structure-only checks.
 
+Version match (27 Dec 2026): the CI service is now
+`postgres:18` with the 18 client installed on the runner, matching
+production Aiven 18 and the app image's client
+(`backend/Dockerfile`) — previously CI restored 16 → 16. The drill
+also handles `transaction_timeout`, which exists only on
+PostgreSQL 17+: `pg_dump` from a 17+ server writes
+`SET transaction_timeout = 0;` in the dump header, so on a 17+
+target the drill keeps the dump and pins the restore session via
+`PGOPTIONS=-c transaction_timeout=0` (a server/role default must
+not abort a long restore), while on a 16-or-older target it strips
+just that header line from a scratch copy, since the parameter
+does not exist there and `ON_ERROR_STOP` would fail the restore.
+That strip/pin logic is unit-tested without a server; an actual
+18-dump-into-16 restore has not been executed.
+
 **Not yet proven:** this was written and syntax/SQLite-checked on
-the build VM (6 tests, 69 assertions for the drill + proof files),
-where no PostgreSQL exists to execute the new branch. The proof
-exists only once a `backend-postgres` CI run containing this test
-is green — check GitHub Actions after the next push. Two limits
-remain even then: CI restores PostgreSQL 16 → 16 while production
-Aiven runs PostgreSQL 18 (the app image ships the 18 client; see
-`backend/Dockerfile`), and the age-encrypted archive path is
-covered separately (`LocalBackupTest` encrypt → decrypt), not in
-the same drill as the Postgres restore.
+the build VM, where no PostgreSQL exists to execute the new
+branch. The proof exists only once a `backend-postgres` CI run
+containing this test (and the 18 service/client) is green — check
+GitHub Actions after the next push. One limit remains even then:
+the age-encrypted archive path is covered separately
+(`LocalBackupTest` encrypt → decrypt), not in the same drill as
+the Postgres restore.
 
 ## RPO (how much data a restore can lose)
 

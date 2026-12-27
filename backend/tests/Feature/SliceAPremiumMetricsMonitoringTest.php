@@ -120,16 +120,38 @@ class SliceAPremiumMetricsMonitoringTest extends TestCase
     {
         $path = storage_path('app/test-metrics-generated.json');
         file_put_contents($path, json_encode(['generated_at' => '2026-12-24', 'source' => 'CI',
+            'ci' => ['status' => 'success',
+                'commit_sha' => '0123456789abcdef0123456789abcdef01234567',
+                'run_url' => 'https://github.com/Sumitkc74/learn_to_drive/actions/runs/12345'],
             'tests' => ['total' => 1300, 'passed' => 1299, 'failed' => 0, 'skipped' => 1],
             'coverage' => ['line_percent' => 90.5, 'lines_covered' => 9000, 'lines_total' => 9945]]));
         config(['quality.test_metrics_path' => $path]);
         try {
             $metrics = app(TestMetrics::class)->current();
             $this->assertFalse($metrics['is_fallback']);
+            $this->assertSame('success', $metrics['ci']['status']);
+            $this->assertSame('0123456789abcdef0123456789abcdef01234567', $metrics['ci']['commit_sha']);
             $this->get(route('learn.demo'))->assertOk()
                 ->assertSee('1,300')->assertSee('90.50%')
                 ->assertSee('Test and coverage figures published by CI on')
+                ->assertSee('CI run passed for commit 0123456.')
+                ->assertSee('https://github.com/Sumitkc74/learn_to_drive/actions/runs/12345')
+                ->assertSee('View the CI run')
                 ->assertDontSee('dated snapshot');
+
+            // Bogus CI provenance is dropped field by field, never
+            // displayed: unknown status, non-SHA hash, non-GitHub URL.
+            file_put_contents($path, json_encode(['generated_at' => '2026-12-24', 'source' => 'CI',
+                'ci' => ['status' => 'green', 'commit_sha' => 'not-a-sha',
+                    'run_url' => 'https://example.com/actions/runs/1'],
+                'tests' => ['total' => 1300, 'passed' => 1299, 'failed' => 0, 'skipped' => 1],
+                'coverage' => ['line_percent' => 90.5, 'lines_covered' => 9000, 'lines_total' => 9945]]));
+            $this->assertSame(['status' => null, 'commit_sha' => null, 'run_url' => null],
+                app(TestMetrics::class)->current()['ci']);
+            $this->get(route('learn.demo'))->assertOk()
+                ->assertDontSee('CI run passed')
+                ->assertDontSee('View the CI run')
+                ->assertDontSee('example.com');
         } finally {
             @unlink($path);
         }
@@ -176,14 +198,31 @@ class SliceAPremiumMetricsMonitoringTest extends TestCase
         file_put_contents($dir.'/junit.xml', '<?xml version="1.0"?><testsuites><testsuite tests="10" failures="0" errors="0" skipped="1"></testsuite></testsuites>');
         file_put_contents($dir.'/coverage.xml', '<?xml version="1.0"?><coverage><project><metrics statements="200" coveredstatements="180"/></project></coverage>');
         $output = $dir.'/out.json';
-        exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg(base_path('scripts/write-test-metrics.php'))
+        $writer = escapeshellarg(PHP_BINARY).' '.escapeshellarg(base_path('scripts/write-test-metrics.php'))
             .' '.escapeshellarg($dir.'/junit.xml').' '.escapeshellarg($dir.'/coverage.xml')
-            .' '.escapeshellarg($output).' 2>&1', $lines, $code);
+            .' '.escapeshellarg($output).' 2>&1';
+        // Outside GitHub Actions the ci fields stay null (the env is
+        // cleared explicitly: this test itself runs in CI, where the
+        // writer would otherwise inherit the real GITHUB_* values).
+        exec('GITHUB_ACTIONS= GITHUB_SHA= GITHUB_RUN_ID= GITHUB_REPOSITORY= GITHUB_SERVER_URL= '
+            .$writer, $lines, $code);
         $this->assertSame(0, $code, implode("\n", $lines));
         $data = json_decode(file_get_contents($output), true);
         $this->assertSame(['total' => 10, 'passed' => 9, 'failed' => 0, 'skipped' => 1], $data['tests']);
         $this->assertEqualsWithDelta(90.0, $data['coverage']['line_percent'], 0.001);
         $this->assertSame('CI', $data['source']);
+        $this->assertSame(['status' => null, 'commit_sha' => null, 'run_url' => null], $data['ci']);
+
+        // In GitHub Actions the writer records the run that measured
+        // the figures: status, measured commit and run link.
+        exec('GITHUB_ACTIONS=true GITHUB_SHA=0123456789abcdef0123456789abcdef01234567'
+            .' GITHUB_RUN_ID=12345 GITHUB_REPOSITORY=Sumitkc74/learn_to_drive'
+            .' GITHUB_SERVER_URL=https://github.com '.$writer, $ciLines, $ciCode);
+        $this->assertSame(0, $ciCode, implode("\n", $ciLines));
+        $data = json_decode(file_get_contents($output), true);
+        $this->assertSame(['status' => 'success',
+            'commit_sha' => '0123456789abcdef0123456789abcdef01234567',
+            'run_url' => 'https://github.com/Sumitkc74/learn_to_drive/actions/runs/12345'], $data['ci']);
 
         // A red run must publish nothing: non-zero exit, output untouched.
         file_put_contents($dir.'/junit.xml', '<?xml version="1.0"?><testsuites><testsuite tests="10" failures="1" errors="0" skipped="1"></testsuite></testsuites>');

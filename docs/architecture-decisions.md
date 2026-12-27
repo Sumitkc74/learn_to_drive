@@ -13,7 +13,8 @@ Revisit if: a second team or a public third-party API appears.
 
 ## ADR-2: PostgreSQL in production, SQLite only for tests/local
 Live data is Aiven PostgreSQL; PHPUnit defaults to SQLite `:memory:`
-with a second CI job running the same suite on PostgreSQL 16
+with a second CI job running the same suite on PostgreSQL 18
+(the Aiven production major, with the 18 client installed)
 (`.github/workflows/tests.yml`), because pgsql-only failures
 (unquoted camelCase columns, type strictness) previously reached
 production. MySQL config remains but is not the live database.

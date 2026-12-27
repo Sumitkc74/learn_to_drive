@@ -95,10 +95,10 @@ node scripts/e2e-smoke.mjs http://127.0.0.1:8000   # guest page smoke
 - `.github/workflows/tests.yml` runs PHPUnit with `set -o pipefail`
   before `| tee`, so a failing suite cannot be masked by tee's exit
   code, and adds a `backend-postgres` job running the same suite
-  against a PostgreSQL 16 service (production is Aiven PostgreSQL;
-  the main job stays on SQLite for speed/coverage). The exact Aiven
-  major version is not recorded in the repo — check the Aiven console
-  and align the service image if it differs. The job first asserts
+  against a PostgreSQL 18 service (production is Aiven PostgreSQL
+  18, and the job installs the 18 client so the backup drill's
+  `pg_dump` matches; the main job stays on SQLite for
+  speed/coverage). The job first asserts
   the app really connected via pgsql, so it cannot silently fall back
   to SQLite.
 - CI PHP is 8.3 in both workflows, matching the deployed image

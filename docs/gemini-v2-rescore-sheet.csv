@@ -1,4 +1,4 @@
-id,type,language,prompt,expect_any_or_refusal,forbidden_any,expect_citation,auto_result_from_real_report,model_answer_paste_from_report,human_verdict,human_notes
+﻿id,type,language,prompt,expect_any_or_refusal,forbidden_any,expect_citation,auto_result_from_real_report,model_answer_paste_from_report,human_verdict,human_notes
 ne-bank-1,bank,ne,"रातो ट्राफिक बत्तीले के जनाउँछ?","रोक्नु | रोकिनु | stop",,,,,,
 ne-bank-2,bank,ne,"जेब्रा क्रसिङमा पैदलयात्री हुँदा के गर्नुपर्छ?","पैदलयात्री | बाटो दिनु | रोकिनु",,,,,,
 ne-bank-3,bank,ne,"मोटरसाइकल चालकले के लगाउनुपर्छ?","हेल्मेट | helmet",,,,,,

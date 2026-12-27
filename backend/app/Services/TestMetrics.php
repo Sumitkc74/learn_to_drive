@@ -27,6 +27,7 @@ class TestMetrics
 
     /**
      * @return array{generated_at:?string,source:string,is_fallback:bool,
+     *               ci:array{status:?string,commit_sha:?string,run_url:?string},
      *               tests:array,coverage:array}
      */
     public function current(): array
@@ -37,6 +38,7 @@ class TestMetrics
                 'generated_at' => null,
                 'source' => 'unavailable',
                 'is_fallback' => true,
+                'ci' => ['status' => null, 'commit_sha' => null, 'run_url' => null],
                 'tests' => ['total' => null, 'passed' => null, 'failed' => null, 'skipped' => null],
                 'coverage' => ['line_percent' => null, 'lines_covered' => null, 'lines_total' => null],
             ];
@@ -70,6 +72,7 @@ class TestMetrics
             'generated_at' => date('Y-m-d', strtotime($generatedAt)),
             'source' => is_string($data['source'] ?? null) && $data['source'] !== ''
                 ? $data['source'] : 'CI',
+            'ci' => $this->ciFields(is_array($data['ci'] ?? null) ? $data['ci'] : []),
             'tests' => [
                 'total' => $total,
                 'passed' => is_int($data['tests']['passed'] ?? null) ? $data['tests']['passed'] : null,
@@ -81,6 +84,33 @@ class TestMetrics
                 'lines_covered' => is_int($data['coverage']['lines_covered'] ?? null) ? $data['coverage']['lines_covered'] : null,
                 'lines_total' => is_int($data['coverage']['lines_total'] ?? null) ? $data['coverage']['lines_total'] : null,
             ],
+        ];
+    }
+
+    /**
+     * CI provenance of the figures (status / measured commit / run
+     * link), written by scripts/write-test-metrics.php from the
+     * GitHub Actions env. Each field is validated on its own and
+     * falls back to null — the dated snapshot and any older file
+     * have no ci block, and the page then shows no CI line instead
+     * of an invented status, hash or link. The run URL is accepted
+     * only as a GitHub Actions run link, never an arbitrary URL
+     * from the JSON file.
+     *
+     * @return array{status:?string,commit_sha:?string,run_url:?string}
+     */
+    private function ciFields(array $ci): array
+    {
+        $status = $ci['status'] ?? null;
+        $sha = $ci['commit_sha'] ?? null;
+        $runUrl = $ci['run_url'] ?? null;
+
+        return [
+            'status' => in_array($status, ['success', 'failure'], true) ? $status : null,
+            'commit_sha' => is_string($sha) && preg_match('/^[0-9a-f]{40}$/', $sha) ? $sha : null,
+            'run_url' => is_string($runUrl)
+                && preg_match('#^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/actions/runs/\d+$#', $runUrl)
+                ? $runUrl : null,
         ];
     }
 }

@@ -50,7 +50,9 @@ class SliceCValidationPacketTest extends TestCase
         }
         $identical = array_keys(array_filter($ne, fn ($v, $k) => $v === $k, ARRAY_FILTER_USE_BOTH));
         sort($identical);
-        $this->assertSame(['PREMIUM', 'PostgreSQL'], $identical);
+        // 'GitHub repository ↗' stays English per Sumit's 27 Dec 2026
+        // translation review ("no translation needed").
+        $this->assertSame(['GitHub repository ↗', 'PREMIUM', 'PostgreSQL'], $identical);
     }
 
     public function test_gemini_rescore_sheet_matches_recorded_37_of_40(): void

@@ -4,6 +4,37 @@ Run these after every deploy (Northflank auto-deploys on push; wait for the
 deploy to finish first). They are read-only: no sign-in, no bookings, no
 payments.
 
+## 0. Deployment verification (release branch, health, version)
+
+```bash
+node scripts/verify-deployment.mjs
+node scripts/verify-deployment.mjs --expected-commit <pushed-sha> --json
+```
+
+Checks three separate things and never blends them:
+
+- **Release branch** — the local checkout is on `master` (the only
+  branch Northflank auto-deploys; see rollback.md) and whether the
+  tree is clean. A dirty tree warns plainly: the local files are not
+  what is deployed, so do not debug live behaviour against them.
+- **Health** — `GET /healthz` returns 200 `{"status":"ok"}` (app
+  booted and database reachable; the endpoint deliberately returns
+  no versions, counts or config) and the home page serves its
+  marker. Read-only curl equivalent:
+  `curl -s https://learn-to-drive.sumitkc74.com.np/healthz`
+- **Version/hash** — there is **no version endpoint** as of Dec 2026
+  (`GET /version` is 404, checked 27 Dec 2026), so the deployed
+  commit cannot be proven from outside: the script prints
+  `WARN version: ... deployed commit UNVERIFIED` and still exits 0
+  when health passes. Confirm the deployed commit in the Northflank
+  dashboard deploy list against the pushed `master` SHA. If a
+  `/version` JSON endpoint returning `{"commit": "<sha>"}` is ever
+  added, the same script compares it automatically;
+  `--require-version` then makes a missing endpoint fail.
+
+Exit codes: 0 = healthy (warnings may remain), 1 = a check failed,
+2 = usage error. Tests: `node --test scripts/verify-deployment.test.mjs`.
+
 ## 1. End-to-end page checks (any machine with Node)
 
 ```bash

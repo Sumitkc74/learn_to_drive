@@ -295,16 +295,39 @@ class BackupRestoreDrillTest extends TestCase
         $admin = new \PDO($dsn('postgres'), $username, $password,
             [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
         $restored = null;
+        $restoreSqlPath = $sqlPath;
         try {
             $admin->exec('CREATE DATABASE "'.$scratchDb.'"');
+
+            // Version handling for transaction_timeout (added in
+            // PostgreSQL 17): pg_dump from a 17+ server — production
+            // Aiven is 18, CI now matches at 18 — writes
+            // "SET transaction_timeout = 0;" in the dump header, and
+            // restoring that line into a 16-or-older server fails
+            // under ON_ERROR_STOP with "unrecognized configuration
+            // parameter". So: on 17+ keep the dump as-is and also
+            // pin the restore session to transaction_timeout=0 via
+            // PGOPTIONS (a server/role default must not kill a long
+            // restore before the dump's own SET runs); below 17,
+            // strip just that header line from a scratch copy — the
+            // parameter does not exist there, so nothing is lost.
+            $serverVersionNum = (int) $admin
+                ->query('SHOW server_version_num')->fetchColumn();
+            $sql = (string) file_get_contents($sqlPath);
+            $prepared = self::preparePostgresRestoreSql($sql, $serverVersionNum);
+            if ($prepared !== $sql) {
+                $restoreSqlPath = $sqlPath.'.restore.sql';
+                file_put_contents($restoreSqlPath, $prepared);
+            }
 
             $process = new \Symfony\Component\Process\Process(
                 ['psql', '-v', 'ON_ERROR_STOP=1', '-q', '-w',
                     '--host='.$host, '--port='.$port,
                     '--username='.$username, '--dbname='.$scratchDb,
-                    '--file='.$sqlPath],
+                    '--file='.$restoreSqlPath],
                 null,
-                ['PGPASSWORD' => $password, 'PGSSLMODE' => $sslmode]);
+                ['PGPASSWORD' => $password, 'PGSSLMODE' => $sslmode]
+                    + self::postgresRestoreEnv($serverVersionNum));
             $process->setTimeout(120);
             $process->run();
             $this->assertTrue($process->isSuccessful(),
@@ -328,10 +351,98 @@ class BackupRestoreDrillTest extends TestCase
             $restored = null;
         } finally {
             $restored = null;
+            if ($restoreSqlPath !== $sqlPath) {
+                @unlink($restoreSqlPath);
+            }
             // FORCE (PostgreSQL 13+) terminates any lingering
             // connection so the scratch database never leaks.
             $admin->exec('DROP DATABASE IF EXISTS "'.$scratchDb.'" WITH (FORCE)');
             $admin = null;
+        }
+    }
+
+    /**
+     * Make a pg_dump plain-format file restorable on the target
+     * server version. Only the header is touched, and only for
+     * servers below PostgreSQL 17, where the transaction_timeout
+     * parameter pg_dump 17+ emits does not exist yet: that one SET
+     * line is removed. On 17+ (including the 18 CI/production pair)
+     * the dump is returned unchanged. Scanning stops at the first
+     * line that is not blank/comment/SET/set_config, so a data row
+     * that merely looks like the SET can never be stripped.
+     */
+    private static function preparePostgresRestoreSql(string $sql, int $serverVersionNum): string
+    {
+        if ($serverVersionNum >= 170000) {
+            return $sql;
+        }
+        $lines = explode("\n", $sql);
+        foreach ($lines as $i => $line) {
+            $trimmed = trim($line);
+            // Backslash lines are psql meta-commands pg_dump puts in
+            // the header (\restrict / \unrestrict in recent releases).
+            if ($trimmed === '' || str_starts_with($trimmed, '--')
+                || str_starts_with($trimmed, '\\')
+                || preg_match('/^SET\s+/i', $trimmed)
+                || preg_match('/^SELECT\s+pg_catalog\.set_config\(/i', $trimmed)) {
+                if (preg_match('/^SET\s+transaction_timeout\s*=/i', $trimmed)) {
+                    unset($lines[$i]);
+                }
+                continue;
+            }
+            break;
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Extra psql environment for the restore session. On
+     * PostgreSQL 17+ the session itself is pinned to
+     * transaction_timeout=0 (no limit), matching what pg_dump
+     * writes into the dump, so a server/role default cannot abort
+     * a long restore. Below 17 the parameter does not exist and
+     * passing it would make the connection itself fail, so the
+     * environment stays empty there.
+     *
+     * @return array<string,string>
+     */
+    private static function postgresRestoreEnv(int $serverVersionNum): array
+    {
+        return $serverVersionNum >= 170000
+            ? ['PGOPTIONS' => '-c transaction_timeout=0']
+            : [];
+    }
+
+    // Runs on every driver (no server needed): pins the version
+    // handling above so a PG18 dump stays restorable on PG16 and
+    // the 17+ restore session is pinned to transaction_timeout=0.
+    public function test_postgres_restore_sql_handles_transaction_timeout_across_versions(): void
+    {
+        $dump = "-- PostgreSQL database dump\n"
+            ."\\restrict testkey\n"
+            ."SET statement_timeout = 0;\n"
+            ."SET transaction_timeout = 0;\n"
+            ."SET client_encoding = 'UTF8';\n"
+            ."SELECT pg_catalog.set_config('search_path', '', false);\n"
+            ."CREATE TABLE public.t (note text);\n"
+            ."COPY public.t (note) FROM stdin;\n"
+            ."SET transaction_timeout = 0;\n"
+            ."\\.\n";
+
+        // PostgreSQL 16 target: only the header line goes; the
+        // identical COPY data row and every other SET stay.
+        $for16 = self::preparePostgresRestoreSql($dump, 160004);
+        $this->assertSame(1, substr_count($for16, 'SET transaction_timeout'));
+        $this->assertStringContainsString("SET statement_timeout = 0;\n", $for16);
+        $this->assertStringContainsString("COPY public.t (note) FROM stdin;\nSET transaction_timeout = 0;\n", $for16);
+        $this->assertSame([], self::postgresRestoreEnv(160004));
+
+        // PostgreSQL 17/18 target: dump untouched, session pinned.
+        foreach ([170000, 180001] as $version) {
+            $this->assertSame($dump, self::preparePostgresRestoreSql($dump, $version));
+            $this->assertSame(['PGOPTIONS' => '-c transaction_timeout=0'],
+                self::postgresRestoreEnv($version));
         }
     }
 

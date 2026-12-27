@@ -15,8 +15,15 @@ Jobs: `guards`, `backend` (SQLite), `backend-postgres`.
 
 `backend-postgres`:
 
-- Service `postgres:16` with `pg_isready` health check
-  (5s interval, 10 retries), database/user created by the service.
+- Service `postgres:18` with `pg_isready` health check
+  (5s interval, 10 retries), database/user created by the service —
+  the same major as production Aiven (18) and the app image's
+  client (`backend/Dockerfile`). An **Install PostgreSQL 18
+  client** step adds the PGDG apt repo and installs
+  `postgresql-client-18`, failing if `pg_dump`/`psql` are not
+  18.x: the runner's stock client is older, and `pg_dump` refuses
+  a server newer than itself, which would break the backup
+  restore drill against the 18 service.
 - PHP 8.3 with `pdo_pgsql, pgsql` extensions; `DB_CONNECTION: pgsql`
   and host/port/database/user/password env set for the job.
 - **Confirm PostgreSQL connection** step prints the driver and
@@ -56,11 +63,24 @@ environment wins.
 - A green `backend-postgres` CI run for the current head — check
   GitHub Actions after push; earlier runs were red for the four
   seed/metrics tests fixed in the P0/P1 batch.
-- PostgreSQL major version alignment with Aiven: workflow uses
-  16, production Aiven runs 18 (`backend/Dockerfile` ships the 18
-  client because `pg_dump` refuses newer servers). Aligning CI to
-  18 also needs an 18 client on the runner, or the backup drill's
-  `pg_dump` would refuse the 18 service.
+- PostgreSQL major version alignment with Aiven: done locally
+  27 Dec 2026 — workflow service `postgres:18` plus the PGDG
+  `postgresql-client-18` install step above, matching production
+  Aiven 18 and the app image's 18 client. Not yet proven: no CI
+  run containing the 18 service/client has been seen green (and
+  workflow files may need the GitHub web UI to push — see
+  quality.md), so this is wired, not verified, until that run
+  exists. `PostgresProofA11yTest` pins image + client install.
+- `transaction_timeout` across versions: the parameter exists
+  only on PostgreSQL 17+, and `pg_dump` from a 17+ server writes
+  `SET transaction_timeout = 0;` into the dump header, which a
+  16-or-older restore target rejects under `ON_ERROR_STOP`. The
+  drill handles both directions: on 17+ it keeps the dump and
+  pins the restore session with
+  `PGOPTIONS=-c transaction_timeout=0`; below 17 it strips just
+  that header line from a scratch copy. The strip/pin logic is
+  unit-tested on SQLite (`BackupRestoreDrillTest`); an actual
+  18-dump-into-16 restore has not been executed anywhere.
 - PostgreSQL backup restore into a scratch PostgreSQL — wired
   27 Dec 2026 into `BackupRestoreDrillTest` (creates a scratch
   database on the CI service, `psql -v ON_ERROR_STOP=1` restores

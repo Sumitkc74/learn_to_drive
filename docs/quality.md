@@ -44,12 +44,19 @@ yet. Re-measure before quoting a figure as current.
   instead of stale numbers. Both CI steps are gated on
   `success()` (publish also requires a master push), and
   `write-test-metrics.php` itself refuses a JUnit report with
-  failures/errors, so a red run writes nothing.
+  failures/errors, so a red run writes nothing. The file also
+  carries a `ci` block — status, measured commit SHA and run URL
+  from the GitHub Actions env — and the demo page shows
+  "CI run passed for commit …" with a link to that run. Outside
+  CI (including the committed dated snapshot) those fields are
+  `null` and no CI line is shown; they are never invented.
 - CI shape: `.github/workflows/tests.yml` is the canonical backend
   workflow — secret scan + complexity guard, PHPUnit with coverage
   on SQLite (`set -o pipefail`, so a failing suite cannot hide
-  behind `tee`), the same suite on a PostgreSQL 16 service (the
-  live database engine; `phpunit.xml` sets the SQLite env without
+  behind `tee`), the same suite on a PostgreSQL 18 service (the
+  live database engine and major version — production Aiven runs
+  18, and the job installs the 18 client for the backup drill;
+  `phpunit.xml` sets the SQLite env without
   `force="true"`, so the job env wins, and a step fails loudly if
   the driver is not `pgsql`), then the test-metrics publish.
   `.github/workflows/ci.yml` only builds frontend assets and runs
@@ -238,6 +245,105 @@ latency guarantee and not comparable to a load test.
   report (verified Dec 25, 2026, with stub 40/40 and `--limit`
   guards), so a missing key can never overwrite a real report with
   a fake 0%. Detail: [chat-evaluation.md](chat-evaluation.md).
+
+## Security scans, rate limits, session and guard tests (Dec 27, 2026)
+
+Scan inventory, audited locally Dec 27, 2026:
+
+- **Secret scan**: `scripts/check-secrets.py` in CI `guards` job and
+  the local pre-push hook. Local run Dec 27, 2026: clean, 3,505
+  files scanned.
+- **JS dependency audit**: `npm audit --omit=dev` run locally
+  Dec 27, 2026: 0 vulnerabilities (info/low/moderate/high/critical
+  all 0). Added as a step in `.github/workflows/ci.yml` frontend
+  job (local, takes effect on push).
+- **PHP dependency audit**: NOT in CI and not run locally — no
+  Composer binary in the local workspace, so `composer audit` is
+  unverified. Proposed next step: add `composer audit` after
+  `composer install` in the `tests.yml` backend job and fix or
+  explicitly accept whatever it first reports; do not claim a clean
+  PHP dependency scan until that run exists.
+- **No SAST/DAST/pen test**: no CodeQL/Semgrep/Trivy step, no
+  dynamic scan, and no independent penetration test. Those are
+  human/independent-blocked (no second person / no budget), not
+  done — see [limitations.md](limitations.md).
+
+Rate-limit / session / guard test audit (same date): login throttles
+(per-account 5/min + per-IP 60/min, `api-login`) were already tested
+for web and API, as were the daily AI caps (30 learner / 100 admin
+chat turns per Nepal day) and guest rejection from admin AI
+endpoints. Missing and now added in
+`backend/tests/Feature/SecurityRateSessionGuardTest.php`
+(13 tests, 83 assertions, green locally Dec 27, 2026):
+
+- Session-id regeneration on login and registration (fixation),
+  session + CSRF-token invalidation on logout, regeneration plus
+  API-token revocation on password change.
+- Per-minute AI throttles returning 429: premium web chat 5/min,
+  premium API chat 5/min, admin AI chat 10/min, practice explain
+  10/min; registration 5/min per IP.
+- Auth guards: guests redirected from learner pages and 401 from
+  the learner API, non-admin 403 on admin AI chat, suspended
+  learner session ended on next request.
+
+## Local endpoint latency probe (Dec 27, 2026)
+
+Method: in-process Laravel kernel dispatch on the development VM
+(no network, TLS or web server), SQLite file database migrated and
+seeded with `RealContentSeeder` (1,116 published questions) plus 29
+synthetic approved schools (the school directory seed is not part of
+`RealContentSeeder`, so real school rows were approximated), 3 warmup
++ 20 measured guest requests per path, cache flushed between paths.
+The VM is shared and noisy: an earlier identical run gave a practice
+median of 102 ms vs 282 ms below, so treat these as order-of-magnitude
+app-cost figures, never as live latency. Live figures are the
+Northflank snapshot above.
+
+| Path | Status | HTML/JSON size | Median | p95 |
+| --- | --- | --- | --- | --- |
+| `/` | 200 | 14,397 B | 17.9 ms | 74.3 ms |
+| `/learn/schools` | 200 | 155,342 B | 182.5 ms | 377.7 ms |
+| `/learn/library` | 200 | 15,433 B | 6.9 ms | 77.1 ms |
+| `/learn/practice` | 200 | 20,352 B | 281.6 ms | 503.5 ms |
+| `/learn/demo` | 200 | 18,714 B | 26.2 ms | 102.1 ms |
+| `/healthz` | 200 | 15 B | 2.2 ms | 55.9 ms |
+| `/api/configuration` | 200 | 365 B | 0.7 ms | 1.2 ms |
+| `/api/learner/schools` | 200 | 13,677 B | 10.2 ms | 70.9 ms |
+| `/api/learner/catalog` | 200 | 770 B | 3.0 ms | 4.3 ms |
+
+Read honestly: even locally the schools list (155 KB HTML for 29
+schools) and the practice page are the expensive guest pages, which
+matches the live snapshot's ranking. No load/stress run has been
+recorded, so no throughput or concurrency figure is quoted.
+
+## Gemini cost per chat / evaluation (from config, Dec 27, 2026)
+
+Cost is computed only from configured prices, never guessed:
+`backend/config/premium.php` reads `GEMINI_CHAT_INPUT_PRICE_PER_1M`
+and `GEMINI_CHAT_OUTPUT_PRICE_PER_1M` (USD per 1M tokens). Both are
+**unset** in the local workspace (presence checked Dec 27, 2026), so
+every local report's `estimated_cost_usd` is null and no dollar cost
+per chat or per evaluation is quoted anywhere. The local
+`report.json` / `report-v2.json` are stub runs (0 tokens, cost 0 by
+construction — harness only). The real v1 runs happened on the live
+admin panel; their token counts are not recorded in this repo.
+
+What config does bound, per learner chat turn (`LearnerChat`):
+model `GEMINI_CHAT_MODEL` (default `gemini-3.5-flash`; live eval ran
+`gemini-3.5-flash-lite` via env override), message ≤2,000 chars,
+history ≤4 prior turns, retrieved context ≤12 records,
+`maxOutputTokens` 4,096, temperature 0.2, one retry on
+connection/5xx failure (so ≤2 provider calls per turn), throttle
+5/min and a 30/day cap per learner (100/day admin). Per evaluation:
+40 provider calls for v1, 30 for v2 (≤80 / ≤60 with retries),
+counted under the `chat_evaluation` usage cap.
+
+To price a run: set the two price env vars from the provider's
+current price page for the exact model, re-run, and the report's
+per-row `estimated_cost_usd` and `estimated_cost_usd_total` fill in
+from the provider-reported `usageMetadata` token counts
+(`promptTokenCount` / `candidatesTokenCount`). Until then the honest
+figure is "unknown", with the call/token bounds above.
 
 ## Environment summary
 

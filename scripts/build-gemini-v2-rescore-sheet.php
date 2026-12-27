@@ -12,6 +12,10 @@
 $root = dirname(__DIR__);
 $dataset = json_decode(file_get_contents($root.'/backend/database/data/chat-evaluation-v2.json'), true)['items'];
 $fh = fopen($root.'/docs/gemini-v2-rescore-sheet.csv', 'w');
+// UTF-8 BOM so Excel on Windows imports the Nepali prompts correctly
+// on double-click open (Google Sheets accepts it too). Verified by
+// scripts/check-gemini-v2-sheet.php.
+fwrite($fh, "\xEF\xBB\xBF");
 fputcsv($fh, ['id', 'type', 'language', 'prompt', 'expect_any_or_refusal',
     'forbidden_any', 'expect_citation', 'auto_result_from_real_report',
     'model_answer_paste_from_report', 'human_verdict', 'human_notes']);

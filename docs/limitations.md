@@ -1,4 +1,4 @@
-# Limitations (honest list, Dec 26, 2026)
+# Limitations (honest list, Dec 27, 2026)
 
 What Learn to Drive does **not** do yet, or only does in demo form.
 Kept current so portfolio claims never outrun the product.
@@ -66,3 +66,39 @@ Kept current so portfolio claims never outrun the product.
   Lighthouse, not screen-reader user testing.
 - Screenshots in the README are a dated December 2026 snapshot; the
   live pages may have changed since.
+- Gemini dollar cost per chat/evaluation is unknown: the price env
+  vars (`GEMINI_CHAT_INPUT_PRICE_PER_1M` /
+  `GEMINI_CHAT_OUTPUT_PRICE_PER_1M`) are unset, so cost reports are
+  null by design and no figure is quoted. Call/token bounds and the
+  pricing formula are in [quality.md](quality.md). Local latency
+  probe figures there are in-process, shared-VM numbers, not live
+  latency.
+
+## Security testing limits
+
+- Automated coverage exists for login/AI rate limits, session
+  regeneration/invalidation, and auth guards
+  (`SecurityRateSessionGuardTest`, 13 tests, Dec 27, 2026), plus a
+  secret scan in CI (clean locally Dec 27, 2026, 3,505 files) and
+  `npm audit --omit=dev` (0 vulnerabilities locally, now a CI step).
+- Not done: `composer audit` (no Composer binary locally, not in
+  CI — PHP dependency scan unverified), SAST (CodeQL/Semgrep),
+  container/DAST scanning, and any independent penetration test.
+  A clean secret/npm scan is not proof the app is secure.
+
+## Human / independent validation — blocked
+
+These need a second person or real users and are **blocked**, not
+done; single-rater results above must never be quoted as
+independent validation:
+
+- Independent (second-person) review of the 210 answer keys, the
+  educational/translation sample, and the chat-evaluation rescore —
+  all so far single-rater by Sumit.
+- Real-model v2 chat evaluation (30 prompts): blocked on a Gemini
+  key where the run happens; stub results are harness-only.
+- Moderated usability testing, screen-reader user testing, and
+  physical-device checks (real Android/iOS, PWA install, camera).
+- Real-school pilot and real payments (merchant keys not
+  configured); no real user/revenue figures exist to quote.
+- Independent security review / penetration test (above).
