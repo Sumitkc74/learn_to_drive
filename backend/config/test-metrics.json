@@ -1,15 +1,15 @@
 {
-    "generated_at": "2026-12-26",
-    "source": "dated snapshot",
+    "generated_at": "2026-12-27",
+    "source": "CI",
     "tests": {
-        "total": 1308,
-        "passed": null,
-        "failed": null,
-        "skipped": null
+        "total": 1316,
+        "passed": 1313,
+        "failed": 0,
+        "skipped": 3
     },
     "coverage": {
-        "line_percent": 89.34,
-        "lines_covered": 8628,
-        "lines_total": 9658
+        "line_percent": 90.14,
+        "lines_covered": 10066,
+        "lines_total": 11167
     }
 }
