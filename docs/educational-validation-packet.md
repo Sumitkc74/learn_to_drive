@@ -81,12 +81,17 @@ Report counts per verdict and every `disagree` / `wrong-meaning`
 row. A disagree means the seeded content must be fixed, not the
 sheet edited to match.
 
-## Status: human-blocked
+## Status: reviewed by Sumit (single-rater, not independent)
 
-**No independent reviewer has worked either sheet.** The packet,
-sampling and mechanical checks are done; the educational judgement
-is not. Until a second person (questions) and a native speaker
-(translations) complete them, do not describe the pool or the
-Nepali copy as independently validated. The A/K #415 duplicate is
-confirmed mechanically and does not need the packet to be believed,
-but its fix still needs the source PDF check.
+Reviewed by Sumit (single-rater, not independent, 27 Dec 2026 PST):
+questions **101/101 key agree, 101/101 wording ok** (including the
+forced A/K #415 anomaly row, rated agree/ok as written);
+translations **56/60 ok, 4/60 awkward**, 0 wrong-meaning.
+Awkward rows, no correction supplied except as noted: the Nepal
+road-sign SVG credit line, "All cars", "Homepage", and
+"GitHub repository ↗" (note: no translation needed — `ne.json` now
+keeps the English string for that key). The other three awkward
+strings are unchanged pending a supplied correction. This is a
+single-rater review, not independent validation; do not describe
+the pool or Nepali copy as independently validated. Regenerating
+the packet overwrites the filled CSVs.

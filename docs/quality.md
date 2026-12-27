@@ -98,9 +98,12 @@ what it covers and what it cannot prove:
   result). The answer-key packet was completed by Sumit
   (single-rater, not independent, 26 Dec 2026 PST): **210/210 agree**
   (A/K 138, B 72), 0 disagree, 0 unsure. The sampled educational
-  packet is not yet reviewed, so the pool sample and Nepali copy are
-  **not** independently validated, and no confidence figure is
-  claimed for them.
+  packet was reviewed by Sumit (single-rater, not independent,
+  27 Dec 2026 PST): questions **101/101 agree/ok**, translations
+  **56/60 ok, 4/60 awkward** (one fixed to English per his note,
+  three unchanged without a supplied correction). The pool sample
+  and Nepali copy are still **not** independently validated, and no
+  confidence figure is claimed for them.
 - **Frozen-set chat evaluation**: 40 fixed prompts scored the same
   way each run ([chat-evaluation.md](chat-evaluation.md)); the
   keyword-scored result is a smoke headline, not human grading.

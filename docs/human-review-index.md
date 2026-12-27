@@ -1,7 +1,7 @@
 # Human review — start here (ready for Sumit, 26 Dec 2026)
 
-Everything below is prepared and fillable. Rows 1–2 (Gemini rescore,
-answer keys) are done;
+Everything below is prepared and fillable. Rows 1–4 (Gemini rescore,
+answer keys, validation, translations) are done;
 the rest has not been human-reviewed yet; automated/persona/emulation substitutes are
 labelled as such in their own docs and never count as these sessions.
 Work top to bottom; each row says who, how long, and what "done"
@@ -43,6 +43,11 @@ before filling it — generators overwrite the originals.
   (single-rater, not independent, 26 Dec 2026 PST): **210/210 agree**
   (A/K 138, B 72), 0 disagree, 0 unsure. Independent review by a
   second person still not done.
-- Translations/questions sample: prepared, native review not done.
+- Validation/translations: reviewed by Sumit (single-rater, not
+  independent, 27 Dec 2026 PST): questions **101/101 agree/ok**;
+  translations **56/60 ok, 4/60 awkward** (road-sign credit,
+  "All cars", "Homepage", "GitHub repository ↗" — last fixed to
+  English per his note, other three unchanged, no correction given).
+  Independent/native second-person review still not done.
 - Physical device, screen reader, real-learner usability: not done;
   emulation/markup/persona substitutes only.

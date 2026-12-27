@@ -33,6 +33,11 @@ Kept current so portfolio claims never outrun the product.
   (single-rater, not independent, 26 Dec 2026 PST): **210/210 agree**
   (A/K 138, B 72), 0 disagree, 0 unsure. No second-person independent
   review has been done, so they are not independently verified.
+- Educational validation sample reviewed by Sumit (single-rater, not
+  independent, 27 Dec 2026 PST): questions **101/101 agree/ok**;
+  Nepali translations **56/60 ok, 4/60 awkward** (one fixed to
+  English per his note, three unchanged without a correction).
+  Not independently validated.
 - AI study chat answers can be wrong. The frozen v1 40-prompt
   evaluation scored 37/40 (92.5%) on a real Gemini run
   (`gemini-3.5-flash-lite`, 27 Dec 2026 Nepal time, refusals 8/8),
