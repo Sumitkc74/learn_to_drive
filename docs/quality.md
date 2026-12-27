@@ -36,10 +36,15 @@ yet. Re-measure before quoting a figure as current.
   (`backend/scripts/write-test-metrics.php`) and commits it back
   with `[skip ci]`, so the next deploy publishes the new figures.
   Until CI has published, the committed file is a dated snapshot
-  (test count listed locally Dec 25, 2026 with
-  `phpunit --list-tests`: 1,297; coverage from the Dec 23 CI run
-  above) and the demo page labels it as one; a missing or invalid
-  file shows "not published yet" instead of stale numbers.
+  (test count listed locally Dec 26, 2026 with
+  `phpunit --list-tests`: 1,308 — a count of test cases, not a
+  passing claim, so `passed`/`failed` stay `null` in the snapshot;
+  coverage from the Dec 23 CI run above) and the demo page labels
+  it as one; a missing or invalid file shows "not published yet"
+  instead of stale numbers. Both CI steps are gated on
+  `success()` (publish also requires a master push), and
+  `write-test-metrics.php` itself refuses a JUnit report with
+  failures/errors, so a red run writes nothing.
 - CI shape: `.github/workflows/tests.yml` is the canonical backend
   workflow — secret scan + complexity guard, PHPUnit with coverage
   on SQLite (`set -o pipefail`, so a failing suite cannot hide
@@ -50,7 +55,15 @@ yet. Re-measure before quoting a figure as current.
   `.github/workflows/ci.yml` only builds frontend assets and runs
   the Flutter checks; the PHP suite no longer runs twice per push.
   Note: workflow files are edited through the GitHub web UI when
-  the automation token lacks the Workflows permission.
+  the automation token lacks the Workflows permission, so the
+  `guards` job and the success-gated metrics publish in the local
+  `tests.yml` only take effect once that file is pushed through
+  the web UI. The old workflow wrote `.github/test-metrics.json`
+  on `always()` — including red runs. That file is already absent
+  locally; its copy on `master` must be deleted through the
+  GitHub web UI **after** the new `tests.yml` lands (deleting it
+  first would let the old workflow recreate it on the next master
+  push), then verified absent after the following CI run.
 
 Coverage measures which lines ran during tests, not whether the
 assertions are strong. Behaviour is covered separately by feature
@@ -60,6 +73,37 @@ school-owner and admin roles (login destination, key pages return
 and read-only demo admin tests, offline-pack tests (public content
 only, version, no personal data), and PWA tests (manifest validity,
 192/512/maskable icons, service worker registration).
+
+## Validation methodology (structured checks, not a confidence claim)
+
+Validation here means structured, repeatable checks with a stated
+sample, method, and limit — not a confidence percentage or a
+general claim that the content is correct. Each check below says
+what it covers and what it cannot prove:
+
+- **Automated tests** (above): behaviour of the code paths the
+  suite exercises, on SQLite and PostgreSQL in CI. Coverage is the
+  share of lines run, not assertion strength or content accuracy.
+- **Mechanical content checks**: scripted audits with exact counts
+  (question-pool structure, translation key/placeholder parity,
+  school seed sanity) — see
+  [educational-validation-packet.md](educational-validation-packet.md).
+  Mechanical cleanliness is not translation or teaching quality.
+- **Structured human review packets**: fixed verdict vocabularies
+  and regenerable sampling, so a second reviewer checks the same
+  rows the same way — the full 210-row
+  [answer-key review packet](answer-key-review-packet.md) and the
+  sampled educational packet (101 question rows, 60 translation
+  rows, with the rule-of-three bound stated for a zero-error
+  result). Until a reviewer completes them, the pool and Nepali
+  copy are **not** independently validated, and no confidence
+  figure is claimed for them.
+- **Frozen-set chat evaluation**: 40 fixed prompts scored the same
+  way each run ([chat-evaluation.md](chat-evaluation.md)); the
+  keyword-scored result is a smoke headline, not human grading.
+
+Where a check has not been run or a review is still human-blocked,
+the docs say so instead of substituting an estimate.
 
 ## Secret scanning and complexity guard
 
@@ -81,15 +125,19 @@ only, version, no personal data), and PWA tests (manifest validity,
   files by a branch-keyword count (a cyclomatic-complexity proxy:
   how many decision points a reader must hold in mind), lines, and
   methods; `--check` fails CI only on a new outlier (over 1,400
-  lines or 120 branches). Measured Dec 25, 2026 over 290 files:
+  lines or 120 branches). Measured Dec 26, 2026 over 291 files:
   highest branch count is
   `app/Http/Controllers/School/PartnerController.php` (105 branches,
   507 lines, 5 methods), then `app/Services/LocalBackup.php`
   (64 branches, 461 lines); the largest file is
   `app/Http/Controllers/Learner/SchoolMapController.php`
-  (1,290 lines, 36 branches) — long but not branch-heavy. These
-  are the first refactor candidates; no file is over the guard
-  thresholds.
+  (1,214 lines, 36 branches) — long but not branch-heavy. The
+  directory read models were extracted to
+  `app/Services/SchoolDirectory.php` on Dec 26, 2026 (controller
+  1,289 → 1,214 script-counted lines, behaviour unchanged, targeted
+  tests green); package slot maths and booking writes remain in the
+  controller and are the next extraction candidate. No file is over
+  the guard thresholds.
 
 ## Lighthouse / PageSpeed (mobile)
 
@@ -168,14 +216,21 @@ latency guarantee and not comparable to a load test.
   [gemini-scoring-packet.md](gemini-scoring-packet.md). The stub run
   (`php artisan chat:evaluate`) validates the harness only and must
   never be quoted as model quality.
-- Status Dec 25, 2026: the local workspace has no Gemini key
-  (`GEMINI_API_KEY` present but empty in `backend/.env`), so the real
-  run is blocked locally. The runner was verified that day instead:
-  stub 40/40 (refusals 8/8), `--limit=10` stub 10/10 (refusals 4/4),
-  `--limit=41` rejected, `--real` without a key fails and writes no
-  report. Run the real evaluation from Admin → Chat Evaluation on the
-  deployed site, where the key already exists. Detail:
-  [chat-evaluation.md](chat-evaluation.md).
+- v2 expansion set: 30 prompts frozen 2026-12-26 (20 Nepali,
+  10 English; bank/sign/platform, 6 citation-expectation,
+  10 prompt-injection, 4 Nepali refusals), quoted separately from
+  v1, never blended. **No real-model v2 result yet.** Stub harness
+  verified Dec 26, 2026: 30/30, refusals 14/14, citation rows 6/30
+  (harness only). The real run is blocked: the local workspace has
+  no Gemini key (`GEMINI_API_KEY` absent or empty in `backend/.env`,
+  presence checked only) and Admin → Chat Evaluation runs v1 only,
+  so v2 needs a shell with the key or admin-panel v2 support.
+  Packet and rescore sheet:
+  [gemini-v2-eval-packet.md](gemini-v2-eval-packet.md).
+- Local-run status: `--real` without a key fails before writing any
+  report (verified Dec 25, 2026, with stub 40/40 and `--limit`
+  guards), so a missing key can never overwrite a real report with
+  a fake 0%. Detail: [chat-evaluation.md](chat-evaluation.md).
 
 ## Environment summary
 
@@ -187,7 +242,7 @@ latency guarantee and not comparable to a load test.
 | Lighthouse scores | Live site, mobile emulation | Google PageSpeed Insights |
 | TTFB before/after | Live Northflank demo (0.2 vCPU / 512 MB) | `curl`, Laravel query log |
 | Live page snapshot | Live site, 29 schools, Dec 25, 2026 | 5 guest `curl` runs per page |
-| Chat evaluation | Frozen 40-prompt set, stub in CI | `php artisan chat:evaluate` |
+| Chat evaluation | Frozen v1 40 + v2 30 prompt sets, stub in CI; v1 real run live, v2 real run blocked on a local key | `php artisan chat:evaluate [--dataset=v2]` |
 | School seed sanity | `DemoScenarioSeeder` (29 schools) | `php scripts/validate-schools.php` |
 | Answer-key diff | Official pools vs pre-correction git ref | `php scripts/build-answer-key-review-packet.php` |
 
@@ -201,9 +256,11 @@ latency guarantee and not comparable to a load test.
 3. TTFB: `curl -o /dev/null -s -w '%{time_starttransfer}\n' <url>`
    several times against the live page (warm cache, guest), and
    record the median, range, dataset size, and date.
-4. Chat: run the real evaluation (admin panel or
-   `php artisan chat:evaluate --real`) and record model + date +
-   passed/40. It spends about 40 Gemini calls under the
+4. Chat: run the real evaluation (admin panel for v1, or
+   `php artisan chat:evaluate --real` / `--dataset=v2 --real` where
+   the key lives) and record model + date + passed/total per
+   dataset in this file, chat-evaluation.md, and limitations.md.
+   It spends about 40 (v1) or 30 (v2) Gemini calls under the
    `chat_evaluation` cap, so run it deliberately.
 5. Schools: `php scripts/validate-schools.php --strict --list`
    checks the 29 seeded schools (Nepal bounds, duplicates, missing

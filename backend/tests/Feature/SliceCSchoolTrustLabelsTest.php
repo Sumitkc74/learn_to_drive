@@ -48,7 +48,9 @@ class SliceCSchoolTrustLabelsTest extends TestCase
     public function test_partner_school_and_stale_verification_labels(): void
     {
         $school = $this->school(['last_verified_at' => now()->subDays(400)]);
-        $owner = User::factory()->create(['is_active' => true, 'is_demo' => false]);
+        // Real claimed owner (factory @example.* would be a test account).
+        $owner = User::factory()->create(['is_active' => true, 'is_demo' => false,
+            'name' => 'Listed School Owner', 'email' => 'owner@listed-school.com.np']);
         SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $owner->id, 'role' => 'Owner']);
 
         $this->assertTrue($school->fresh()->isPartner());
@@ -94,7 +96,8 @@ class SliceCSchoolTrustLabelsTest extends TestCase
     public function test_partner_school_cannot_be_claimed_and_guest_cannot_claim(): void
     {
         $school = $this->school();
-        $owner = User::factory()->create(['is_active' => true, 'is_demo' => false]);
+        $owner = User::factory()->create(['is_active' => true, 'is_demo' => false,
+            'name' => 'Listed School Manager', 'email' => 'manager@listed-school.com.np']);
         SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $owner->id, 'role' => 'Manager']);
         $user = User::factory()->create(['is_active' => true, 'is_demo' => false]);
         $payload = ['claim_role' => 'Owner', 'claim_phone' => '9800000000',

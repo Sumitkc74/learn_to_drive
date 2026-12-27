@@ -41,11 +41,17 @@ are set — prices are configuration, never hardcoded guesses).
 ## Quoting results
 
 Only quote a `--real` run, with model and date, per dataset:
-"v1 40-prompt frozen evaluation, X% grounded-correct (Gemini <model>,
-<date>); v2 30-prompt EN/NE + injection set, Y%". As of Dec 26, 2026
-no real run is recorded in this repository (no Gemini key in the
-local workspace), so no percentage — including any "36/40" — can be
-quoted yet. Run it from Admin → Chat Evaluation on the deployed site
-(v1) or with a local key, then record model, date, and passed/total
-in [chat-evaluation.md](chat-evaluation.md) and
-[quality.md](quality.md).
+"v1 40-prompt frozen evaluation, X/40 grounded-correct (Gemini
+<model>, <date>); v2 30-prompt EN/NE + injection set, Y/30".
+Recorded so far: v1 **36/40** (live Admin Chat Evaluation,
+`gemini-3.5-flash-lite`, finished 26 Dec 2026 06:40 Nepal time;
+keyword-smoke headline, not human grading — see
+[gemini-scoring-packet.md](gemini-scoring-packet.md)). v2 has no
+real-model result yet: the local workspace has no Gemini key and
+the Admin page runs v1 only, so the v2 real run is blocked on a
+shell with the key (or admin-panel v2 support). The ready-to-run
+packet, stub verification, and rescore sheet are in
+[gemini-v2-eval-packet.md](gemini-v2-eval-packet.md). After any real
+run, record model, date, and passed/total in
+[chat-evaluation.md](chat-evaluation.md), [quality.md](quality.md),
+and [limitations.md](limitations.md) in the same edit.

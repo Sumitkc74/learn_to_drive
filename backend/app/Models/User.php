@@ -135,9 +135,12 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
     }
 
     /**
-     * Accounts whose payments may count as real revenue: not demo,
-     * test, admin or owner (seed admin) accounts. The platform
-     * owner's own Premium payment is not revenue either. Test
+     * Real accounts only: not demo, test, admin or owner (seed
+     * admin) accounts. Shared recognition for revenue/metrics and
+     * for school partner status (DrivingSchool::partnerMemberships
+     * — seeded/demo/test staff never make a school a partner).
+     * The platform owner's own Premium payment is not revenue
+     * either. Test
      * accounts are
      * recognised by test/demo/example markers in the email or name
      * (e.g. test@…, demo-…@…, …@example.com, "Test User"), because

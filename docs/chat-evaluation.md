@@ -43,7 +43,7 @@ learning-content R2 disk when configured (local disk in dev only).
 missing key can never overwrite the last report with 40
 "not configured" rows that look like a 0% model result.
 
-## Status (Dec 25, 2026): real run blocked locally; live result below
+## Status: v1 real result recorded live; local real runs still blocked
 
 Checked Dec 25, 2026: this workspace's `backend/.env` has a
 `GEMINI_API_KEY` entry but it is empty, and no Gemini key is present in
@@ -105,7 +105,12 @@ tokens/prices), citation rows, and pass counts by type and language.
 
 Regression runs: see [ai-regression-evaluation.md](ai-regression-evaluation.md).
 The v1 real-model result is recorded below (36/40); v2 has no
-real-model number yet. The stub 40/40 is the deterministic harness,
+real-model number yet — the Admin page runs v1 only and the local
+workspace has no Gemini key, so the v2 real run is blocked on a
+shell with the key. Ready-to-run packet and rescore sheet:
+[gemini-v2-eval-packet.md](gemini-v2-eval-packet.md) (stub verified
+26 Dec 2026: 30/30, refusals 14/14, citation rows 6/30 — harness
+only, never quote as model quality). The stub 40/40 is the deterministic harness,
 which must never be quoted as model quality. Failure analysis and
 the human rescore rubric: [gemini-scoring-packet.md](gemini-scoring-packet.md).
 

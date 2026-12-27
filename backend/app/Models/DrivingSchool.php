@@ -162,17 +162,25 @@ class DrivingSchool extends Model implements HasMedia
         return $this->belongsTo(User::class, 'rates_declined_by');
     }
 
-    // A partner school has real (non-demo) Owner/Manager staff who
-    // manage it here. A listed-only school is a directory entry
-    // compiled from a public source: nobody from the school has
-    // claimed it, so its instructors/cars/prices are not confirmed
-    // by the school. Seeded demo instructors never make a partner.
+    // A partner school has real Owner/Manager staff who manage it
+    // here: a claim an admin approved by granting that role. A
+    // listed-only school is a directory entry compiled from a
+    // public source: nobody from the school has claimed it, so its
+    // instructors/cars/prices are not confirmed by the school.
+    // Seeded, demo, test and platform-admin/owner accounts never
+    // make a partner (same recognition as revenue/metrics,
+    // User::notDemoOrTestAccount): Bagmati and Nepal Driving
+    // Center stay Listed while only such staff hold Owner/Manager
+    // memberships, even if seeded staff are promoted. Membership
+    // itself is untouched — those accounts keep their access, the
+    // school just is not labelled a partner.
     public function partnerMemberships()
     {
         return $this->hasMany(SchoolMembership::class)
             ->whereIn('role', ['Owner', 'Manager'])
             ->whereHas('user', fn ($u) => $u->where('is_active', true)
-                ->where(fn ($q) => $q->where('is_demo', false)->orWhereNull('is_demo')));
+                ->whereNull('suspended_at')
+                ->notDemoOrTestAccount());
     }
 
     public function isPartner(): bool

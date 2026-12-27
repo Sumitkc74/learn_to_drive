@@ -33,19 +33,16 @@ class RegionalOfflineNoticeDateTest extends TestCase
         $this->assertSame('9846040789', $pokhara->phone);
         $this->assertSame('practice', $pokhara->booking_mode);
         $this->assertSame(1, DrivingSchool::where('name', 'ABC Driving and Pre-Test Center')->count());
-        // Source provenance from the seeder's recorded per-row
-        // comments, checked Dec 23 2026: all 22 regional schools
-        // carry source_name + that date, none carries a source_url
-        // (no full URL was recorded), and non-regional schools get
-        // neither.
-        $this->assertSame('Public listing, Mahendra Pul Rd, Pokhara', $pokhara->source_name);
-        $this->assertSame('2026-12-23', $pokhara->last_verified_at->format('Y-m-d'));
-        $this->assertNull($pokhara->source_url);
+        // Source provenance re-checked Dec 25 2026: all 22 regional
+        // schools carry source_name + source_url + that date.
+        $this->assertSame('nearif.com listing, Mahendra Pul Rd, Pokhara', $pokhara->source_name);
+        $this->assertSame('2026-12-25', $pokhara->last_verified_at->format('Y-m-d'));
+        $this->assertNotEmpty($pokhara->source_url);
         $this->assertSame(22, DrivingSchool::whereNotNull('source_name')->count());
-        $this->assertSame(22, DrivingSchool::whereDate('last_verified_at', '2026-12-23')->count());
-        $this->assertSame(0, DrivingSchool::whereNotNull('source_url')->count());
+        $this->assertSame(22, DrivingSchool::whereDate('last_verified_at', '2026-12-25')->count());
+        $this->assertSame(22, DrivingSchool::whereNotNull('source_url')->count());
         $chitwan = DrivingSchool::where('name', 'New Chitwan Driving Center')->sole();
-        $this->assertSame('newchitwandriving.com.np / public listing, Bharatpur Height', $chitwan->source_name);
+        $this->assertSame('School website, Bharatpur Height, Bharatpur', $chitwan->source_name);
         $this->assertNull(DrivingSchool::where('name', 'Kathmandu Driving Academy')->sole()->source_name);
 
         // Practice course exists for the regional school too.
@@ -68,7 +65,8 @@ class RegionalOfflineNoticeDateTest extends TestCase
 
         $dahal = DrivingSchool::where('name', 'Dahal Driving School')->sole();
         $this->assertSame('School Facebook page, Bagar, Pokhara-1', $dahal->source_name);
-        $this->assertSame('2026-12-23', $dahal->last_verified_at->format('Y-m-d'));
+        $this->assertSame('2026-12-25', $dahal->last_verified_at->format('Y-m-d'));
+        $this->assertNotEmpty($dahal->source_url);
         $abc = DrivingSchool::where('name', 'ABC Driving and Pre-Test Center')->sole();
         $this->assertSame('Admin checked listing', $abc->source_name);
         $this->assertSame('https://example.test/listing', $abc->source_url);
@@ -106,7 +104,8 @@ class RegionalOfflineNoticeDateTest extends TestCase
         $kantipur = DrivingSchool::where('name', 'Kantipur Driving Centre')->sole();
         $this->assertSame('Admin checked listing', $kantipur->source_name);
         $this->assertSame('2026-12-24', $kantipur->last_verified_at->format('Y-m-d'));
-        $this->assertSame(6, DrivingSchool::whereDate('last_verified_at', '2026-12-25')->count());
+        // 6 originals (admin-sourced Kantipur keeps Dec 24) + 22 regional.
+        $this->assertSame(28, DrivingSchool::whereDate('last_verified_at', '2026-12-25')->count());
     }
 
     public function test_offline_pack_downloads_public_content_only(): void

@@ -173,7 +173,7 @@ class SliceAPremiumMetricsMonitoringTest extends TestCase
     {
         $dir = storage_path('app/test-metrics-script');
         @mkdir($dir, 0777, true);
-        file_put_contents($dir.'/junit.xml', '<?xml version="1.0"?><testsuites><testsuite tests="10" failures="1" errors="0" skipped="1"></testsuite></testsuites>');
+        file_put_contents($dir.'/junit.xml', '<?xml version="1.0"?><testsuites><testsuite tests="10" failures="0" errors="0" skipped="1"></testsuite></testsuites>');
         file_put_contents($dir.'/coverage.xml', '<?xml version="1.0"?><coverage><project><metrics statements="200" coveredstatements="180"/></project></coverage>');
         $output = $dir.'/out.json';
         exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg(base_path('scripts/write-test-metrics.php'))
@@ -181,9 +181,17 @@ class SliceAPremiumMetricsMonitoringTest extends TestCase
             .' '.escapeshellarg($output).' 2>&1', $lines, $code);
         $this->assertSame(0, $code, implode("\n", $lines));
         $data = json_decode(file_get_contents($output), true);
-        $this->assertSame(['total' => 10, 'passed' => 8, 'failed' => 1, 'skipped' => 1], $data['tests']);
+        $this->assertSame(['total' => 10, 'passed' => 9, 'failed' => 0, 'skipped' => 1], $data['tests']);
         $this->assertEqualsWithDelta(90.0, $data['coverage']['line_percent'], 0.001);
         $this->assertSame('CI', $data['source']);
+
+        // A red run must publish nothing: non-zero exit, output untouched.
+        file_put_contents($dir.'/junit.xml', '<?xml version="1.0"?><testsuites><testsuite tests="10" failures="1" errors="0" skipped="1"></testsuite></testsuites>');
+        exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg(base_path('scripts/write-test-metrics.php'))
+            .' '.escapeshellarg($dir.'/junit.xml').' '.escapeshellarg($dir.'/coverage.xml')
+            .' '.escapeshellarg($output).' 2>&1', $redLines, $redCode);
+        $this->assertNotSame(0, $redCode);
+        $this->assertSame($data, json_decode(file_get_contents($output), true));
         foreach (glob($dir.'/*') as $file) {
             unlink($file);
         }

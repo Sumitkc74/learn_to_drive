@@ -155,6 +155,13 @@ diagram is unmatched, rather than serving broken questions.
 - Dated test/coverage and PageSpeed results with methodology:
   [docs/quality.md](docs/quality.md) (coverage 89.34% lines, Dec 23, 2026;
   schools page Lighthouse mobile 99/100/96/100, Dec 24, 2026).
+- AI study chat, frozen v1 40-prompt evaluation: 36/40
+  grounded-correct on a real Gemini run (`gemini-3.5-flash-lite`,
+  26 Dec 2026, refusals 8/8) — keyword-scored smoke metric, not
+  human grading. The v2 30-prompt Nepali/citation/injection set has
+  no real-model result yet. Detail:
+  [docs/chat-evaluation.md](docs/chat-evaluation.md),
+  [docs/gemini-v2-eval-packet.md](docs/gemini-v2-eval-packet.md).
 
 ## Repository layout
 
@@ -250,7 +257,7 @@ flutter analyze --no-pub
 flutter test --no-pub
 ```
 
-Current test counts (Dec 25, 2026): backend PHPUnit suite 1,297
+Current test counts (Dec 26, 2026): backend PHPUnit suite 1,308
 test cases (`phpunit --list-tests` in `backend/`; the published
 figure lives in `backend/config/test-metrics.json`, the single
 source CI regenerates — see [docs/quality.md](docs/quality.md));
@@ -288,6 +295,8 @@ Feature and operational guides are available in [docs/](docs/). Open [learn-to-d
 - [Architecture](docs/architecture.md) — system diagram, auth, caching, scheduler, and external integrations.
 - [Engineering case study](docs/case-study.md) — real problems hit (map tiles, Apache `/icons`, PostgreSQL camelCase search, revenue exclusion, offline diagrams, WebP variants) and their fixes.
 - [Quality and benchmark methodology](docs/quality.md) — dated, measured coverage, Lighthouse, and response-time numbers with how each was measured.
+- [Limitations](docs/limitations.md) — what the demo does not do yet, kept current so claims never outrun the product.
+- [Chat evaluation](docs/chat-evaluation.md) — frozen v1/v2 AI evaluation sets, recorded results, and what is still blocked.
 - [Changelog](docs/CHANGELOG.md) — major changes with recorded dates; public version at `/learn/changelog`.
 - [Monitoring and admin health](docs/monitoring.md) — structured error/job/external log channels, the `/admin/health` page, and uptime checking: the free self-hosted `scripts/uptime-check.mjs` (no signup) vs an external monitor service (owner signup, not done).
 - [Staging setup](docs/staging.md) — free staging recipe (not created yet) and the separation checklist: staging never shares the production database, buckets, keys, mail, or payment settings.

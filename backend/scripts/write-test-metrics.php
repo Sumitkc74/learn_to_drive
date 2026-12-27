@@ -2,8 +2,10 @@
 // CI: publish test count + line coverage to config/test-metrics.json
 // from the PHPUnit reports already produced by the test step.
 // Usage: php scripts/write-test-metrics.php [junit.xml] [coverage.xml] [output.json]
-// Exits non-zero (and writes nothing) when a report is missing/invalid,
-// so a broken run can never publish invented numbers.
+// Exits non-zero (and writes nothing) when a report is missing/invalid
+// or the suite had failures/errors, so a broken or red run can never
+// publish numbers. CI also gates both steps on success(); this is the
+// second lock, in case the workflow gate is ever edited away.
 [$junitPath, $cloverPath, $outputPath] = [
     $argv[1] ?? __DIR__.'/../junit.xml',
     $argv[2] ?? __DIR__.'/../coverage.xml',
@@ -17,6 +19,7 @@ $tests = (int) $top['tests'];
 $failed = (int) $top['failures'] + (int) $top['errors'];
 $skipped = (int) $top['skipped'];
 if ($tests <= 0) $fail('JUnit report lists no tests');
+if ($failed > 0) $fail("Refusing to publish metrics from a red run ({$failed} failures/errors)");
 
 $clover = @simplexml_load_file($cloverPath) ?: $fail("Clover report not readable: {$cloverPath}");
 $metrics = $clover->project->metrics ?? $fail('Clover report has no project metrics');

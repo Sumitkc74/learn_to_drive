@@ -1,4 +1,4 @@
-# Limitations (honest list, Dec 25, 2026)
+# Limitations (honest list, Dec 26, 2026)
 
 What Learn to Drive does **not** do yet, or only does in demo form.
 Kept current so portfolio claims never outrun the product.
@@ -14,8 +14,11 @@ Kept current so portfolio claims never outrun the product.
   demo data, labelled as such on the school page.
 - Map pins are neighbourhood-accurate (area-centre coordinates), not
   door-accurate, until an admin verifies exact coordinates.
-- 22 regional listings record the source name but no source URL (the
-  URL was not kept when they were collected and none is invented).
+- All 29 seeded listings now carry a source name and an http(s)
+  source URL (the 22 regional ones were paired with their source
+  URLs on Dec 25, 2026; an admin-set URL is never overwritten by the
+  seeder). A source link shows where the listing was compiled from,
+  not that the school confirmed it.
 - No real-school pilot has run yet, and merchant keys for eSewa/Khalti
   are not configured, so no real payment has ever been taken.
 - School claim requests are reviewed manually by an admin; there is
@@ -28,19 +31,26 @@ Kept current so portfolio claims never outrun the product.
   extractions are held as Draft rather than published.
 - The 210 corrected answer keys have not had independent human
   review (single reviewer), so they are not independently verified.
-- AI study chat answers can be wrong. The frozen 40-prompt evaluation
-  scored 36/40 (90%) on a real Gemini run (`gemini-3.5-flash-lite`,
-  26 Dec 2026, refusals 8/8), but scoring is keyword matching, not
-  human grading, and the 4 failures have not been human-rescored;
-  see [gemini-scoring-packet.md](gemini-scoring-packet.md).
+- AI study chat answers can be wrong. The frozen v1 40-prompt
+  evaluation scored 36/40 (90%) on a real Gemini run
+  (`gemini-3.5-flash-lite`, 26 Dec 2026, refusals 8/8), but scoring
+  is keyword matching, not human grading, and the 4 failures have
+  not been human-rescored; see
+  [gemini-scoring-packet.md](gemini-scoring-packet.md). The v2
+  30-prompt set (Nepali, citations, prompt injection) has no
+  real-model result yet — stub harness only, real run blocked on a
+  local Gemini key; see
+  [gemini-v2-eval-packet.md](gemini-v2-eval-packet.md).
 
 ## Product and operations
 
 - Premium is Rs 500 one-time in the demo configuration; online
   checkout is gated off until merchant credentials exist.
 - Hosting is a small free-tier container (0.2 vCPU / 512 MB): latency
-  figures in [quality.md](quality.md) are snapshots, not guarantees,
-  and no load/stress test has been run.
+  figures in [quality.md](quality.md) are snapshots, not guarantees.
+  Load/stress scripts exist ([load-and-e2e-testing.md](load-and-e2e-testing.md))
+  but no run has been recorded, so no throughput or concurrency
+  figure is quoted anywhere.
 - Flutter parity is partial: some flows (private-session requests,
   package split alternatives, staff management, map, gateway
   checkout) hand off to the responsive website.

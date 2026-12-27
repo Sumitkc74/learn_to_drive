@@ -48,7 +48,10 @@ class SliceBSchoolsBookingTest extends TestCase
         $listed = $this->school();
         $partner = $this->school(['name' => 'Partner Academy',
             'source_url' => 'javascript:alert(1)', 'last_verified_at' => now()->subDays(400)]);
-        $owner = User::factory()->create(['is_active' => true, 'is_demo' => false]);
+        // Real claimed owner: a factory @example.* address is a test
+        // account and must not make a partner (PartnerListedTruthTest).
+        $owner = User::factory()->create(['is_active' => true, 'is_demo' => false,
+            'name' => 'Partner Academy Owner', 'email' => 'owner@partner-academy.com.np']);
         SchoolMembership::create(['driving_school_id' => $partner->id, 'user_id' => $owner->id, 'role' => 'Owner']);
         // A demo owner must not flip a listing to partner on the API either.
         $demo = User::factory()->create(['is_active' => true, 'is_demo' => true]);
@@ -81,7 +84,8 @@ class SliceBSchoolsBookingTest extends TestCase
     {
         $listed = $this->school();
         $partner = $this->school(['name' => 'Partner Academy']);
-        $owner = User::factory()->create(['is_active' => true, 'is_demo' => false]);
+        $owner = User::factory()->create(['is_active' => true, 'is_demo' => false,
+            'name' => 'Partner Academy Manager', 'email' => 'manager@partner-academy.com.np']);
         SchoolMembership::create(['driving_school_id' => $partner->id, 'user_id' => $owner->id, 'role' => 'Manager']);
         $admin = User::factory()->create(['role' => 'Admin', 'is_active' => true]);
 
