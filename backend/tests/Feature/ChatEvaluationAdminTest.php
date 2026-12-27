@@ -53,7 +53,7 @@ class ChatEvaluationAdminTest extends TestCase
         $this->assertStringContainsString('Nepal time', $saved['finished_at_nepal']);
         // Latest report shows on page load.
         $this->get(route('admin.chat-evaluation'))->assertOk()
-            ->assertSee('40/40 grounded-correct')->assertSee('Latest report');
+            ->assertSee('40/40 grounded-correct')->assertSee('Latest v1 report');
     }
 
     public function test_real_chunk_uses_chat_evaluation_cap_feature(): void
@@ -93,7 +93,7 @@ class ChatEvaluationAdminTest extends TestCase
         $state = json_decode(Storage::disk('local')->get("chat-evaluation/runs/$run.json"), true);
         $this->assertSame(5, $state['offset']);
         $this->get(route('admin.chat-evaluation'))->assertOk()
-            ->assertSee('Resume stopped stub run (5 / 40 saved)');
+            ->assertSee('Resume stopped v1 stub run (5 / 40 saved)');
         $this->getJson(route('admin.chat-evaluation.keepalive'))->assertOk()
             ->assertJsonStructure(['csrf']);
     }
@@ -107,5 +107,80 @@ class ChatEvaluationAdminTest extends TestCase
         $this->assertTrue(\Illuminate\Support\Facades\Schema::hasTable('sessions'));
         $this->assertStringContainsString("'database'",
             file_get_contents(config_path('session.php')));
+    }
+
+    public function test_chunked_v2_stub_run_completes_and_keeps_v1_report_separate(): void
+    {
+        Storage::fake('local');
+        config(['filesystems.disks.learning-content.bucket' => null]);
+        $admin = $this->admin();
+        // Page offers both datasets; v2 page is the 30-prompt set.
+        $this->actingAs($admin)->get(route('admin.chat-evaluation'))
+            ->assertOk()->assertSee('v2 · 30 Nepali / citation / injection prompts');
+        $this->get(route('admin.chat-evaluation', ['dataset' => 'v2']))
+            ->assertOk()->assertSee('Frozen v2 30-prompt set')
+            ->assertSee('Run v2 stub (no AI calls)')
+            ->assertSee('No v2 evaluation report yet');
+        $this->get(route('admin.chat-evaluation', ['dataset' => 'v3']))->assertStatus(302);
+        $this->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub', 'dataset' => 'v3'])
+            ->assertStatus(422);
+
+        $start = $this->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub', 'dataset' => 'v2'])
+            ->assertOk()->assertJson(['dataset' => 'v2', 'total' => 30, 'done' => 0]);
+        $run = $start->json('run_id');
+        $finished = null;
+        for ($i = 0; $i < 20 && !$finished; $i++) {
+            $res = $this->postJson(route('admin.chat-evaluation.chunk', $run))->assertOk()
+                ->assertJsonPath('dataset', 'v2');
+            $finished = $res->json('finished') ? $res : null;
+        }
+        $this->assertNotNull($finished);
+        $finished->assertJsonPath('done_count', 30)
+            ->assertJsonPath('report.dataset_version', 'v2')
+            ->assertJsonPath('report.total', 30)
+            ->assertJsonPath('report.passed', 30)
+            ->assertJsonPath('report.refusals_correct', 14)
+            ->assertJsonPath('report.mode', 'stub');
+        Storage::disk('local')->assertExists('chat-evaluation/report-v2.json');
+        Storage::disk('local')->assertMissing('chat-evaluation/report.json');
+        // Latest v2 report shows on the v2 page only.
+        $this->get(route('admin.chat-evaluation', ['dataset' => 'v2']))->assertOk()
+            ->assertSee('30/30 grounded-correct')->assertSee('Latest v2 report');
+        $this->get(route('admin.chat-evaluation'))->assertOk()
+            ->assertSee('No v1 evaluation report yet');
+    }
+
+    public function test_v2_unfinished_run_resume_offered_only_on_v2_page(): void
+    {
+        Storage::fake('local');
+        config(['filesystems.disks.learning-content.bucket' => null]);
+        $admin = $this->admin();
+        $run = $this->actingAs($admin)
+            ->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub', 'dataset' => 'v2'])
+            ->assertOk()->json('run_id');
+        $this->postJson(route('admin.chat-evaluation.chunk', $run))->assertOk()
+            ->assertJson(['done_count' => 5, 'total' => 30, 'finished' => false]);
+        $state = json_decode(Storage::disk('local')->get("chat-evaluation/runs/$run.json"), true);
+        $this->assertSame('v2', $state['dataset']);
+        $this->get(route('admin.chat-evaluation', ['dataset' => 'v2']))->assertOk()
+            ->assertSee('Resume stopped v2 stub run (5 / 30 saved)');
+        $this->get(route('admin.chat-evaluation'))->assertOk()
+            ->assertDontSee('Resume stopped');
+    }
+
+    public function test_real_v2_chunk_uses_chat_evaluation_cap_feature(): void
+    {
+        Storage::fake('local');
+        config(['filesystems.disks.learning-content.bucket' => null,
+            'pdf-translation.gemini_key' => 'fake-key']);
+        Http::fake(['*' => Http::response(['candidates' => [['finishReason' => 'STOP',
+            'content' => ['parts' => [['text' => 'Stop. Sources: question']]]]]])]);
+        $admin = $this->admin();
+        $run = $this->actingAs($admin)
+            ->postJson(route('admin.chat-evaluation.start'), ['mode' => 'real', 'dataset' => 'v2'])
+            ->assertOk()->assertJson(['dataset' => 'v2', 'total' => 30])->json('run_id');
+        $this->postJson(route('admin.chat-evaluation.chunk', $run))
+            ->assertOk()->assertJson(['dataset' => 'v2', 'done_count' => 5, 'finished' => false]);
+        $this->assertSame(5, AiUsageLog::where('feature', 'chat_evaluation')->where('status', 'success')->count());
     }
 }

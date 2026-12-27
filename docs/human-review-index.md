@@ -16,7 +16,7 @@ before filling it — generators overwrite the originals.
 | 2 | [Answer-key packet](answer-key-review-packet.md) + [sheet](answer-key-review-packet.csv) | 210 | Independent reviewer if possible; Sumit alone = single-rater, say so | ~3–4 h, split by category | agree/disagree/unsure counts + every disagree row listed; disagrees fixed in pool, not packet |
 | 3 | [Educational validation](educational-validation-packet.md): [questions](educational-validation-questions.csv) | 101 | Same reviewer as #2 | ~1.5 h | Key + wording verdicts; A/K #415 anomaly decided against DoTM PDF |
 | 4 | [Educational validation](educational-validation-packet.md): [translations](educational-validation-translations.csv) | 60 | Native Nepali speaker | ~45 min | Verdict + correction for every non-`ok` row |
-| 5 | [Gemini v2 packet](gemini-v2-eval-packet.md) + [sheet](gemini-v2-rescore-sheet.csv) | 30 | Sumit (shell with key, or Admin v2 support first) | ~15 min run + 45 min rescore | Real X/30 recorded in chat-evaluation/quality/limitations together; injection rows rescored first |
+| 5 | [Gemini v2 packet](gemini-v2-eval-packet.md) + [sheet](gemini-v2-rescore-sheet.csv) | 30 | Sumit (live Admin v2 tab after push/deploy; runner wired locally) | ~15 min run + 45 min rescore | Real X/30 recorded in chat-evaluation/quality/limitations together; injection rows rescored first |
 | 6 | [Physical / screen-reader / usability sessions](human-session-checklists.md) | 4 sessions | Sumit + phone(s); 5 learners for usability | See sheet | Recording table filled per session; failures filed, not silently fixed in notes |
 
 ## Honesty rules (apply to every row)

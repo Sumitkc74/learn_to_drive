@@ -229,8 +229,9 @@ latency guarantee and not comparable to a load test.
   verified Dec 26, 2026: 30/30, refusals 14/14, citation rows 6/30
   (harness only). The real run is blocked: the local workspace has
   no Gemini key (`GEMINI_API_KEY` absent or empty in `backend/.env`,
-  presence checked only) and Admin → Chat Evaluation runs v1 only,
-  so v2 needs a shell with the key or admin-panel v2 support.
+  presence checked only). Admin → Chat Evaluation now has a v1/v2
+  selector (local, stub-tested 27 Dec 2026, not yet pushed); the v2
+  real run (~30 calls) follows push/deploy on the live Admin page.
   Packet and rescore sheet:
   [gemini-v2-eval-packet.md](gemini-v2-eval-packet.md).
 - Local-run status: `--real` without a key fails before writing any

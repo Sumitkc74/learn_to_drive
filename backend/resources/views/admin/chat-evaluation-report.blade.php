@@ -1,9 +1,9 @@
-<h2>Latest report</h2>
+<h2>Latest {{ $report['dataset_version'] ?? 'v1' }} report</h2>
 <p>
     <strong>{{ $report['passed'] }}/{{ $report['total'] }} grounded-correct ({{ $report['grounded_correct_percent'] }}%)</strong> ·
     Refusals {{ $report['refusals_correct'] }}/{{ $report['refusals_total'] }} ·
     Hallucination flags {{ $report['hallucination_flags'] }}<br>
-    Mode {{ $report['mode'] }} · Model {{ $report['model'] }} ·
+    Dataset {{ $report['dataset_version'] ?? 'v1' }} · Mode {{ $report['mode'] }} · Model {{ $report['model'] }} ·
     Finished {{ $report['finished_at_nepal'] ?? '—' }}
     @if(($report['mode'] ?? '') === 'stub')<br><em>Stub run validates the harness only; it is not a model-quality number.</em>@endif
 </p>

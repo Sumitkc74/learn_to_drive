@@ -48,9 +48,10 @@ Recorded so far: v1 **37/40** (live Admin Chat Evaluation,
 previous runs 36/40, 33/40;
 keyword-smoke headline; Human rescore (Sumit, single-rater, not independent, 26 Dec 2026 PST): **40/40 correct** — 29 grounded-correct, 3 correct-paraphrase scorer misses (bank-16, platform-2, platform-4), 8 refused-correctly; platform-3 verified grounded-correct. Automatic keyword score stays **37/40**; report both, never blend. See
 [gemini-scoring-packet.md](gemini-scoring-packet.md)). v2 has no
-real-model result yet: the local workspace has no Gemini key and
-the Admin page runs v1 only, so the v2 real run is blocked on a
-shell with the key (or admin-panel v2 support). The ready-to-run
+real-model result yet: the local workspace has no Gemini key.
+Admin → Chat Evaluation now has a v1/v2 selector (local,
+stub-tested 27 Dec 2026); the v2 real run waits on push/deploy,
+then runs from the live Admin page. The ready-to-run
 packet, stub verification, and rescore sheet are in
 [gemini-v2-eval-packet.md](gemini-v2-eval-packet.md). After any real
 run, record model, date, and passed/total in

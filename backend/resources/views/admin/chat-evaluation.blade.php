@@ -3,19 +3,23 @@
 @section('content')
 <div class="ltd-page-header">
     <div><span class="ltd-page-header__eyebrow">Monitoring</span><h1>Chat Evaluation</h1>
-    <p class="text-muted mb-0">Frozen {{ $total }}-prompt set scored against the question bank. A real run uses about {{ $total }} Gemini calls (model {{ $model }}), counted under the chat_evaluation AI cap ({{ $caps['per_user_daily'] ?? '—' }}/admin/day, {{ $caps['global_daily'] ?? '—' }} global/day). It runs in small steps so it does not time out; keep this page open until it finishes.</p></div>
+    <p class="text-muted mb-0">Frozen {{ $dataset }} {{ $total }}-prompt set{{ $dataset === 'v2' ? ' (Nepali, citations and prompt-injection attempts)' : '' }} scored against the question bank. Quote v1 and v2 separately, never blended. A real run uses about {{ $total }} Gemini calls (model {{ $model }}), counted under the chat_evaluation AI cap ({{ $caps['per_user_daily'] ?? '—' }}/admin/day, {{ $caps['global_daily'] ?? '—' }} global/day). It runs in small steps so it does not time out; keep this page open until it finishes.</p></div>
 </div>
 
 @if(!$configured)
 <div class="alert alert-warning" role="alert">Gemini key is not configured on this server, so a real run cannot start. The stub run still validates the harness.</div>
 @endif
 
+<p class="btn-group" role="group" aria-label="Evaluation dataset">
+    <a class="btn {{ $dataset === 'v1' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('admin.chat-evaluation') }}" @if($dataset === 'v1') aria-current="page" @endif>v1 · 40 English prompts</a>
+    <a class="btn {{ $dataset === 'v2' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('admin.chat-evaluation', ['dataset' => 'v2']) }}" @if($dataset === 'v2') aria-current="page" @endif>v2 · 30 Nepali / citation / injection prompts</a>
+</p>
 <input type="hidden" id="evalCsrf" value="{{ csrf_token() }}">
 <p>
-    <button type="button" class="btn btn-primary" id="runReal" @disabled(!$configured)>Run real evaluation (~{{ $total }} Gemini calls)</button>
-    <button type="button" class="btn btn-secondary" id="runStub">Run stub (no AI calls)</button>
+    <button type="button" class="btn btn-primary" id="runReal" @disabled(!$configured)>Run real {{ $dataset }} evaluation (~{{ $total }} Gemini calls)</button>
+    <button type="button" class="btn btn-secondary" id="runStub">Run {{ $dataset }} stub (no AI calls)</button>
     @if($resume)
-    <button type="button" class="btn btn-success" id="resumeRun" data-run="{{ $resume['id'] }}" data-done="{{ $resume['done'] }}" data-total="{{ $resume['total'] }}">Resume stopped {{ $resume['mode'] }} run ({{ $resume['done'] }} / {{ $resume['total'] }} saved)</button>
+    <button type="button" class="btn btn-success" id="resumeRun" data-run="{{ $resume['id'] }}" data-done="{{ $resume['done'] }}" data-total="{{ $resume['total'] }}">Resume stopped {{ $resume['dataset'] }} {{ $resume['mode'] }} run ({{ $resume['done'] }} / {{ $resume['total'] }} saved)</button>
     @endif
 </p>
 <div id="evalProgress" hidden>
@@ -28,7 +32,7 @@
 @if($report)
     @include('admin.chat-evaluation-report', ['report' => $report])
 @else
-    <p class="text-muted">No evaluation report yet. Run one above; the latest report is stored and shown here on page load.</p>
+    <p class="text-muted">No {{ $dataset }} evaluation report yet. Run one above; the latest {{ $dataset }} report is stored and shown here on page load.</p>
 @endif
 </div>
 
@@ -64,7 +68,7 @@
         try {
             var started = mode === 'resume'
                 ? {run_id: resumeBtn.dataset.run, total: +resumeBtn.dataset.total}
-                : await post(@json(route('admin.chat-evaluation.start')), {mode: mode});
+                : await post(@json(route('admin.chat-evaluation.start')), {mode: mode, dataset: @json($dataset)});
             status.textContent = 'Running… ' + (mode === 'resume' ? resumeBtn.dataset.done : 0) + ' / ' + started.total;
             while (true) {
                 try { await refreshToken(); } catch (_) {}

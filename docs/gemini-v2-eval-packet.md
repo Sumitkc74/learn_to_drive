@@ -54,13 +54,17 @@ and v2 into one number.
   empty in `backend/.env` and unset in the shell — presence checked
   only, no value read or printed), so `--real` was not run and no
   quota was spent.
-- The Admin → Chat Evaluation page runs the v1 set only
-  (`ChatEvaluationController` uses the default dataset), so a v2
-  real run currently needs a shell with the key, or admin-panel v2
-  support added first. That is the blocked step; everything else in
-  this packet is ready.
+- Admin → Chat Evaluation now supports v2 (dataset selector,
+  `?dataset=v2`, chunked run + resume, latest report in
+  `report-v2.json`), wired locally 27 Dec 2026, stub-tested
+  (`ChatEvaluationAdminTest`). It is not pushed/deployed yet, so the
+  real run waits on push + deploy, then ~30 calls from the live
+  Admin page; a shell with the key also works.
 
 ## Run it (where the key lives)
+
+Preferred: live Admin → Chat Evaluation → **v2** tab → Run real v2
+evaluation (after this code is pushed/deployed). Or in a shell:
 
 ```powershell
 cd backend
@@ -121,8 +125,8 @@ failure, then a spot-check of 6 passes (2 Nepali bank, 2 citation,
 ## Blocked, counted
 
 Done here: packet, rescore sheet + builder, stub verification,
-quoting format. Blocked on a human/key: the real v2 run itself
-(local key in a shell, or admin-panel v2 support plus a run on the
-deployed site) and the human rescore. Independent human review of
+quoting format, Admin v2 runner (local, stub-tested). Blocked on a
+human: push/deploy, then the real v2 run on the live Admin page
+(~30 Gemini calls) and the human rescore. Independent human review of
 the v2 prompts/keywords is also blocked (no second reviewer), so
 pass rates stay regression signals, not proof of correctness.

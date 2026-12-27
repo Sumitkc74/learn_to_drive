@@ -105,9 +105,12 @@ tokens/prices), citation rows, and pass counts by type and language.
 
 Regression runs: see [ai-regression-evaluation.md](ai-regression-evaluation.md).
 The v1 real-model result is recorded below (37/40 latest); v2 has no
-real-model number yet — the Admin page runs v1 only and the local
-workspace has no Gemini key, so the v2 real run is blocked on a
-shell with the key. Ready-to-run packet and rescore sheet:
+real-model number yet. Admin → Chat Evaluation now has a v1/v2
+dataset selector (chunked run, resume and latest report per dataset;
+v2 writes `report-v2.json`), wired locally 27 Dec 2026 with stub
+tests — the v2 real run (~30 Gemini calls) still needs this code
+pushed/deployed, then run on the live Admin page where the key
+exists (the local workspace has no Gemini key). Ready-to-run packet and rescore sheet:
 [gemini-v2-eval-packet.md](gemini-v2-eval-packet.md) (stub verified
 26 Dec 2026: 30/30, refusals 14/14, citation rows 6/30 — harness
 only, never quote as model quality). The stub 40/40 is the deterministic harness,
