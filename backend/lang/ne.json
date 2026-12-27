@@ -1978,5 +1978,16 @@
   "Payment method": "भुक्तानी विधि",
   ":count unread notification|:count unread notifications": ":count नपढिएको सूचना|:count नपढिएका सूचनाहरू",
   "Reason for declining (optional)": "अस्वीकार गर्नुको कारण (वैकल्पिक)",
-  "School gallery video": "विद्यालय ग्यालरी भिडियो"
+  "School gallery video": "विद्यालय ग्यालरी भिडियो",
+  "Traffic sign :number to identify": "पहिचान गर्नुपर्ने ट्राफिक सङ्केत :number",
+  "Vision practice plate :number": "दृष्टि अभ्यास प्लेट :number",
+  "Flip card :number to see the answer": "उत्तर हेर्न कार्ड :number पल्टाउनुहोस्",
+  "Flip card :number back": "कार्ड :number फेरि पल्टाउनुहोस्",
+  "Flag for review, question :number": "समीक्षाका लागि चिन्ह लगाउनुहोस्, प्रश्न :number",
+  "Explain my answer, question :number": "मेरो उत्तर बुझाउनुहोस्, प्रश्न :number",
+  "Explain my answer (Premium), question :number": "मेरो उत्तर बुझाउनुहोस् (Premium), प्रश्न :number",
+  "Report an issue with this question, question :number": "यो प्रश्नमा समस्या रिपोर्ट गर्नुहोस्, प्रश्न :number",
+  "Page not found": "पृष्ठ भेटिएन",
+  "The page you are looking for could not be found. It may have moved.": "तपाईंले खोज्नुभएको पृष्ठ भेटिएन। यो सरेको हुन सक्छ।",
+  "Go to the home page": "गृहपृष्ठमा जानुहोस्"
 }

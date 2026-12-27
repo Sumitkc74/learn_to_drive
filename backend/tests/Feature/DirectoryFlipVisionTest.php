@@ -34,12 +34,13 @@ class DirectoryFlipVisionTest extends TestCase
         }
         $this->get(route('learn.library', ['type' => 'traffic-sign', 'mode' => 'flip']))
             ->assertOk()
-            ->assertSee('class="flip-card" tabindex="0"', false)
+            ->assertSee('class="flip-card"', false)
+            ->assertDontSee('class="flip-card" tabindex="0"', false)
             ->assertSee('id="library-results"', false)
             ->assertSee('mode=flip&amp;page=2#library-results', false)
             ->assertDontSee('Page 1 of 2');
         $js = file_get_contents(public_path('js/flip-cards.js'));
         $this->assertStringContainsString("closest('.flip-card')", $js);
-        $this->assertStringContainsString('keydown', $js);
+        $this->assertStringContainsString('inert', $js);
     }
 }

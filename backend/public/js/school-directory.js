@@ -40,7 +40,7 @@
             await navigator.clipboard.writeText(link);
             if (copyStatus) {
                 copyStatus.textContent = copyButton.dataset.copied;
-                copyStatus.hidden = false;
+                copyStatus.classList.remove('visually-hidden');
             }
         } catch (error) {
             // Clipboard blocked (insecure page, permission): let the

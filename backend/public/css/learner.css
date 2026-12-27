@@ -729,3 +729,9 @@ html.js .nav-toggle span{background:currentColor}
   html.js .nav-actions{gap:4px}
   html.js .brand{gap:6px}
 }
+
+/* Screen-reader-only text and notice heading resets (a11y audit). */
+.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+h3.notice-list-title{margin:0}
+.notice-item-title{margin:0;font-size:16px;letter-spacing:0}
+.directory-chips [aria-current=page]{background:var(--ink);color:var(--paper)}

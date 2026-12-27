@@ -48,19 +48,19 @@
         @if($search !== '' || ($transmission ?? null) || ($availableOnly ?? false) || ($location ?? '') !== '' || ($minPrice ?? null) || ($maxPrice ?? null))<a href="{{ route('learn.schools') }}">{{ __('Clear') }}</a>@endif
     </form>
     <div class="directory-toolbar directory-count">
-        <strong role="status" aria-live="polite">{{ trans_choice(':count driving school|:count driving schools', $schools->total()) }}</strong>
+        <strong id="school-results-count" role="status" aria-live="polite">{{ trans_choice(':count driving school|:count driving schools', $schools->total()) }}</strong>
         <span class="directory-toolbar-actions">
             <a href="{{ route('learn.schools', ['q' => $search ?: null, 'sort' => $sort === 'desc' ? 'asc' : 'desc', 'transmission' => $transmission ?? null, 'available' => ($availableOnly ?? false) ? 1 : null, 'location' => ($location ?? '') !== '' ? $location : null, 'min_price' => $minPrice ?? null, 'max_price' => $maxPrice ?? null]) }}">{{ $sort === 'desc' ? __('Name Z–A') : __('Name A–Z') }} &#8597;</a>
             <button class="directory-pill" type="button" data-copy-school-link data-copied="{{ __('Link copied. Anyone opening it will see this school search.') }}" data-copy-prompt="{{ __('Copy this link') }}">{{ __('Copy link') }}</button>
             <button class="directory-pill school-map-toggle" type="button" data-map-toggle data-show="{{ __('Show map') }}" data-hide="{{ __('Hide map') }}" aria-controls="school-map-panel" aria-expanded="true" hidden>{{ __('Hide map') }}</button>
         </span>
     </div>
-    <p class="school-copy-status" data-copy-link-status role="status" aria-live="polite" hidden></p>
+    <p class="school-copy-status visually-hidden" data-copy-link-status role="status" aria-live="polite"></p>
     @if($schools->count())
         <p class="school-map-alert" id="school-map-alert" role="status" hidden>{{ __('The map could not load. You can still use the school list below.') }}</p>
         <div class="school-layout">
             <div class="school-results">
-                <form method="get" action="{{ route('learn.schools.compare') }}"><div class="school-list" id="school-results" tabindex="0" role="region" aria-label="{{ __('School results') }}">
+                <form method="get" action="{{ route('learn.schools.compare') }}"><div class="school-list" id="school-results" tabindex="0" role="region" aria-label="{{ __('School results') }}" aria-describedby="school-results-count">
                     @foreach($schools as $school)
                         @php($mapped = $school->latitude !== null && $school->longitude !== null)
                         <article class="school-result" data-school-marker data-school-id="{{ $school->id }}" @if($mapped) data-lat="{{ $school->latitude }}" data-lng="{{ $school->longitude }}" @endif>
@@ -91,7 +91,7 @@
             <div class="school-map-wrap">
             <aside id="school-map-panel" class="school-map-panel">
                 <div id="school-map" role="region" aria-label="{{ __('Driving school map') }}"></div>
-                <p id="school-map-status" role="status" data-empty="{{ __('Map locations have not been added for these schools yet.') }}" data-ready="{{ __('Select a marker to view school details.') }}">{{ __('The school list is available if the map cannot load.') }}</p>
+                <p id="school-map-status" role="status" aria-live="polite" data-empty="{{ __('Map locations have not been added for these schools yet.') }}" data-ready="{{ __('Select a marker to view school details.') }}">{{ __('The school list is available if the map cannot load.') }}</p>
             </aside>
             </div>
         </div>

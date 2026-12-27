@@ -88,3 +88,36 @@ After fixes: **202 files, 0 findings**. Pinned by
 `PostgresProofA11yTest`. Still not proven: any NVDA/JAWS/
 VoiceOver/TalkBack session, focus order/return in dialogs,
 contrast re-measurement, Nepali voice pronunciation.
+
+## Rerun 27 Dec 2026 (markup fixes, still no screen reader run)
+
+Fixed in code, pinned by `ScreenReaderAuditTest`:
+
+1. Flip cards: hidden face no longer leaks — JS sets `inert` +
+   `aria-hidden` on the hidden face (answer stays reachable with JS
+   off), card `tabindex` removed so the flip button is the only tab
+   stop, buttons/alts numbered per card, focus moves to the
+   now-visible flip button after flipping.
+2. `aria-current="true"` on view/category chips is now
+   `aria-current="page"`; language buttons use `aria-current`
+   instead of `aria-pressed`; flashcard mark buttons carry
+   `aria-pressed="false"` in initial HTML.
+3. Schools: result count is a labelled live region the results
+   region is described by; copy-link status is a persistent
+   visually-hidden live region; map status is `aria-live="polite"`.
+4. Learner layout header/footer carry explicit
+   `role="banner"` / `role="contentinfo"`.
+5. Notice list titles are `h3` headings under the date `h2`
+   (library + notices pages); notice count is a live region.
+6. Practice: flag/explain/report names include the question number
+   and start with the visible label; answer summary is
+   `aria-live="polite"`.
+7. Auth dialogs: password/email/phone fields have explicit
+   `label for` + unique per-dialog ids; help text moved out of the
+   label (was polluting the accessible name, duplicate ids across
+   the sign-in/sign-up dialogs).
+8. Custom 404 page with a home-page link (was the framework
+   default with no way back).
+
+Still not proven: any NVDA/JAWS/VoiceOver/TalkBack session — that
+remains a human session, not a markup claim.

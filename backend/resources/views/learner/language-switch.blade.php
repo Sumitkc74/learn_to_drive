@@ -6,7 +6,7 @@
         @csrf
         <input type="hidden" name="return_to" value="{{ request()->getRequestUri() }}">
         @foreach(['en'=>'English','ne'=>'नेपाली'] as $locale=>$label)
-            <button type="submit" name="locale" value="{{ $locale }}" lang="{{ $locale }}" aria-pressed="{{ app()->getLocale()===$locale?'true':'false' }}">{{ $label }} @if(app()->getLocale()===$locale)<span aria-hidden="true">✓</span>@endif</button>
+            <button type="submit" name="locale" value="{{ $locale }}" lang="{{ $locale }}" @if(app()->getLocale()===$locale) aria-current="true" @endif>{{ $label }} @if(app()->getLocale()===$locale)<span aria-hidden="true">✓</span>@endif</button>
         @endforeach
     </form>
 </details>

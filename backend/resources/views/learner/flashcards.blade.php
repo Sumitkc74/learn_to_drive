@@ -6,13 +6,13 @@
 @include('learner.sign-source')
 @forelse($signs as $sign)
 <article class="card flashcard">
-    <nav class="directory-chips" aria-label="{{ __('Sign category') }}"><a class="directory-pill" href="{{ route('learn.flashcards') }}" @if(empty($category)) aria-current="true" @endif>{{ __('All categories') }}</a>@foreach(['Mandatory','Prohibitory','Warning','Information'] as $cat)<a class="directory-pill" href="{{ route('learn.flashcards',['category'=>$cat]) }}" @if(($category ?? null)===$cat) aria-current="true" @endif>{{ __($cat) }}</a>@endforeach</nav>
+    <nav class="directory-chips" aria-label="{{ __('Sign category') }}"><a class="directory-pill" href="{{ route('learn.flashcards') }}" @if(empty($category)) aria-current="page" @endif>{{ __('All categories') }}</a>@foreach(['Mandatory','Prohibitory','Warning','Information'] as $cat)<a class="directory-pill" href="{{ route('learn.flashcards',['category'=>$cat]) }}" @if(($category ?? null)===$cat) aria-current="page" @endif>{{ __($cat) }}</a>@endforeach</nav>
     <span class="badge">{{ __('Card') }} {{ $signs->currentPage() }} / {{ number_format($total) }}</span> <a class="badge" href="{{ route('learn.flashcards',['shuffle'=>1]) }}">{{ __('Shuffle') }}</a>
     <img class="flashcard-image" src="{{ $sign->getFirstMedia()->getUrl() }}" alt="{{ __('Traffic sign to identify') }}" width="300" height="270" loading="eager" fetchpriority="high">
     <details class="flashcard-answer"><summary>{{ __('Reveal the answer') }}</summary><div><h2>{{ \App\Support\LearnerContent::text($sign,'name') }}</h2><p class="prose">{{ $sign->description }}</p><a href="{{ route('learn.detail',['traffic-sign',$sign->id]) }}">{{ __('View sign details →') }}</a></div></details>
     <div class="flashcard-mark" data-flashcard-mark="{{ $sign->id }}">
-        <button class="button secondary" type="button" data-mark="known">{{ __('I know this') }}</button>
-        <button class="button secondary" type="button" data-mark="learning">{{ __('Still learning') }}</button>
+        <button class="button secondary" type="button" data-mark="known" aria-pressed="false">{{ __('I know this') }}</button>
+        <button class="button secondary" type="button" data-mark="learning" aria-pressed="false">{{ __('Still learning') }}</button>
         <span class="muted" data-mark-summary role="status" data-known-template="{{ __(':count known') }}" data-learning-template="{{ __(':count still learning') }}" data-due-template="{{ __(':count due for review') }}"></span>
     </div>
     <div class="flashcard-navigation">@if($signs->previousPageUrl())<a class="button secondary" href="{{ $signs->previousPageUrl() }}">{{ __('← Previous') }}</a>@endif @if($signs->nextPageUrl())<a class="button" href="{{ $signs->nextPageUrl() }}">{{ __('Next sign →') }}</a>@else<a class="button" href="{{ route('learn.flashcards') }}">{{ __('Start again ↻') }}</a>@endif</div>

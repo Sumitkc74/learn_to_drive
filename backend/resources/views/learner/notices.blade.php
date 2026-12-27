@@ -17,7 +17,7 @@
     <div class="directory-toolbar">
         <nav class="directory-chips" aria-label="{{ __('Notice category') }}">
             @foreach(['' => 'All notices'] + \App\Models\Notice::CATEGORIES as $key => $label)
-                <a class="directory-pill" @if(($filters['category'] ?? '') === $key) aria-current="true" @endif href="{{ route('learn.library', ['type' => 'notice'] + array_replace($filters, ['category' => $key])) }}">{{ __($label) }}</a>
+                <a class="directory-pill" @if(($filters['category'] ?? '') === $key) aria-current="page" @endif href="{{ route('learn.library', ['type' => 'notice'] + array_replace($filters, ['category' => $key])) }}">{{ __($label) }}</a>
             @endforeach
         </nav>
         <button class="directory-pill" type="button" data-open-dialog="notice-filters">{{ __('Filters') }}</button>
@@ -44,7 +44,7 @@
         </form>
     </dialog>
     <div class="directory-toolbar directory-count" id="notice-results">
-        <span>{{ trans_choice(':count notice|:count notices', $items->total()) }}@if(filled($filters['location'] ?? null)) &middot; {{ $filters['location'] }}@endif</span>
+        <span role="status" aria-live="polite">{{ trans_choice(':count notice|:count notices', $items->total()) }}@if(filled($filters['location'] ?? null)) &middot; {{ $filters['location'] }}@endif</span>
         <a href="{{ route('learn.library', ['type' => 'notice'] + array_replace($filters, ['sort' => ($filters['sort'] ?? '') === 'oldest' ? 'newest' : 'oldest'])) }}">{{ ($filters['sort'] ?? '') === 'oldest' ? __('Oldest first') : __('Newest first') }} &#8597;</a>
     </div>
     @php($listedDate = null)
@@ -56,7 +56,7 @@
         @endif
         <a class="notice-list-item" href="{{ route('learn.detail', ['notice', $item->id]) }}">
             <span class="directory-icon">@include('learner.icon', ['icon' => 'document'])</span>
-            <span><strong>{{ \App\Support\LearnerContent::text($item, 'title') }}</strong>
+            <span><h3 class="notice-item-title">{{ \App\Support\LearnerContent::text($item, 'title') }}</h3>
                 <span class="notice-summary">{{ \Illuminate\Support\Str::limit(strip_tags(\App\Support\LearnerContent::text($item, 'description')), 135) }}</span>
                 <small>{{ __(\App\Models\Notice::CATEGORIES[$item->category] ?? 'General') }}@if($item->source_name) &middot; {{ $item->source_name }}@endif</small>
             </span>

@@ -36,8 +36,8 @@
 
 @if(in_array($type,['traffic-sign','vision-test']))
     <nav class="directory-chips" aria-label="{{ __('View mode') }}">
-        <a class="directory-pill" href="{{ route('learn.library', array_merge(['type'=>$type], request()->except(['mode','page']))) }}" @if(request('mode')!=='flip') aria-current="true" @endif>{{ __('List view') }}</a>
-        <a class="directory-pill" href="{{ route('learn.library', array_merge(['type'=>$type,'mode'=>'flip'], request()->except(['mode','page']))) }}" @if(request('mode')==='flip') aria-current="true" @endif>{{ __('Flippable cards') }}</a>
+        <a class="directory-pill" href="{{ route('learn.library', array_merge(['type'=>$type], request()->except(['mode','page']))) }}" @if(request('mode')!=='flip') aria-current="page" @endif>{{ __('List view') }}</a>
+        <a class="directory-pill" href="{{ route('learn.library', array_merge(['type'=>$type,'mode'=>'flip'], request()->except(['mode','page']))) }}" @if(request('mode')==='flip') aria-current="page" @endif>{{ __('Flippable cards') }}</a>
     </nav>
     <p class="muted">{{ __('Guess first, then flip the card to see the answer.') }}</p>
 @endif
@@ -49,7 +49,7 @@
             @php($date=($item->publish_at ?? $item->created_at)->copy()->timezone('Asia/Kathmandu')->format('d M Y'))
             @if($date!==$prevDate)<h2 class="notice-date-group">{{ $item->publish_at ? __('Published') : __('Added') }} · {{ $date }}</h2>@php($prevDate=$date)@endif
             <a class="notice-list-row" href="{{ route('learn.detail',[$type,$item->id]) }}">
-                <span class="notice-list-title">{{ \App\Support\LearnerContent::text($item,$field) }}</span>
+                <h3 class="notice-list-title">{{ \App\Support\LearnerContent::text($item,$field) }}</h3>
                 <span class="notice-list-snippet">{{ \Illuminate\Support\Str::limit(strip_tags(\App\Support\LearnerContent::text($item,'description')),140) }}</span>
                 @if($item->transport_office || $item->district)<span class="notice-list-snippet">{{ collect([$item->transport_office, $item->district])->filter()->implode(' · ') }}</span>@endif
                 @include('learner.notice-dates', ['item' => $item, 'compact' => true])
@@ -61,21 +61,21 @@
 @elseif(in_array($type,['traffic-sign','vision-test']) && request('mode')==='flip')
     <div class="flip-grid" id="library-results">
         @forelse($items as $item)
-            <article class="flip-card" tabindex="0"><div class="flip-card-inner">
+            <article class="flip-card"><div class="flip-card-inner">
                 <div class="card flip-face flip-front">
                     @if($media=$item->getFirstMedia())
-                        <img src="{{ $media->getUrl() }}" alt="{{ $type==='vision-test'?__('Vision practice plate'):__('Traffic sign to identify') }}" loading="lazy">
+                        <img src="{{ $media->getUrl() }}" alt="{{ $type==='vision-test'?__('Vision practice plate :number',['number'=>$loop->iteration]):__('Traffic sign :number to identify',['number'=>$loop->iteration]) }}" loading="lazy">
                     @else
                         <span>{{ __('Image unavailable') }}</span>
                     @endif
-                    <button type="button" class="button small" data-flip-card aria-pressed="false">{{ __('Flip to see the answer') }}</button>
+                    <button type="button" class="button small" data-flip-card aria-pressed="false" aria-label="{{ __('Flip card :number to see the answer',['number'=>$loop->iteration]) }}">{{ __('Flip to see the answer') }}</button>
                 </div>
                 <div class="card flip-face flip-back">
                     <h2 class="card-title">{{ $type==='vision-test' ? $item->testNumber : \App\Support\LearnerContent::text($item,$field) }}</h2>
                     @if($type!=='vision-test')
                         <p>{{ \Illuminate\Support\Str::limit(strip_tags(\App\Support\LearnerContent::text($item,'description')),220) }}</p>
                     @endif
-                    <button type="button" class="button small secondary" data-flip-card aria-pressed="false">{{ __('Flip back') }}</button>
+                    <button type="button" class="button small secondary" data-flip-card aria-pressed="false" aria-label="{{ __('Flip card :number back',['number'=>$loop->iteration]) }}">{{ __('Flip back') }}</button>
                 </div>
             </div></article>
         @empty
