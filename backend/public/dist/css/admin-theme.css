@@ -1854,3 +1854,49 @@ body.ltd-body {
         animation: none;
     }
 }
+
+/* ---------- Admin browser-audit fixes (Dec 2026) ----------
+   Contrast: Bootstrap btn-info (#17a2b8, white text 3.0:1), btn-warning
+   (white on #ffc107, 1.6:1) and the dark theme's untouched primary /
+   success buttons failed WCAG AA; the yellow focus outline was 1.3:1
+   on white panels and invisible on the yellow skip link. */
+.ltd-body .btn-info { background-color: #117a8b; border-color: #0f6d7c; color: #fff; }
+.ltd-body .btn-info:hover, .ltd-body .btn-info:focus { background-color: #0f6675; border-color: #0c5563; color: #fff; }
+.ltd-body .btn-warning { color: #1f2d3d; }
+.ltd-body .btn-warning:hover, .ltd-body .btn-warning:focus { color: #1f2d3d; }
+.ltd-body .btn-danger, .ltd-body .badge-danger { background-color: #c82333; border-color: #bd2130; color: #fff; }
+.ltd-body .btn-secondary, .ltd-body .badge-secondary { background-color: #5f6b7a; border-color: #556270; color: #fff; }
+.ltd-body.ltd-theme-dark .btn-primary { background-color: #0069d9; border-color: #0062cc; color: #fff; }
+.ltd-body.ltd-theme-dark .btn-success, .ltd-body.ltd-theme-dark .badge-success { background-color: #1e7e34; border-color: #1c7430; color: #fff; }
+.ltd-body.ltd-theme-light :focus-visible { outline-color: #0056b3; }
+.ltd-body .ltd-skip-link:focus-visible { outline: 3px solid #2a2a2a; outline-offset: 2px; }
+.ltd-topbar__icon-btn:hover { color: var(--yellow-text); }
+.ltd-filter-panel summary > span:first-child i { color: var(--yellow-text); }
+
+/* Skip link: fixed so it is visible on focus even when the page is
+   already scrolled (absolute positioning showed it at the document
+   top, off-screen). */
+.ltd-skip-link {
+    position: fixed;
+    top: 0;
+    transform: translateY(-110%);
+    transition: transform 0.15s ease;
+    z-index: 2001;
+}
+.ltd-skip-link:focus { transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+    .ltd-skip-link { transition: none; }
+}
+
+/* Users list: long names/emails wrap instead of widening the page;
+   row actions wrap as a group. The table still scrolls inside
+   .table-responsive on narrow screens, never the whole page. */
+.ltd-content { min-width: 0; }
+.ltd-body .table-responsive { max-width: 100%; overflow-x: auto; }
+.ltd-users-table__wrap { overflow-wrap: anywhere; word-break: break-word; min-width: 8rem; }
+.ltd-users-table__actions { min-width: 10rem; }
+.ltd-users-table__actions .btn { margin-bottom: 0.35rem; white-space: nowrap; }
+.ltd-users-table img { max-width: 100%; height: auto; }
+
+/* Analytics chart fills its panel without overflowing small screens. */
+.ltd-chart-panel canvas { width: 100% !important; max-width: 100%; }

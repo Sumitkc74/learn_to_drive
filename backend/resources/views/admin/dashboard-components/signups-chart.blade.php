@@ -28,11 +28,11 @@
     @elseif($signupEmpty)
         <p class="text-muted mb-0" role="status">No new users signed up in this range yet.</p>
     @else
-        <canvas id="ltdSignupsChart" height="90" role="img" aria-label="{{ $signupSummary }}">{{ $signupSummary }}</canvas>
+        <canvas id="ltdSignupsChart" height="90" role="img" aria-label="{{ $signupSummary }}" aria-describedby="ltd-signups-data-summary">{{ $signupSummary }}</canvas>
     @endif
     @if($signupLabelsList->isNotEmpty())
         <details class="ltd-chart-data">
-            <summary>Signups data table</summary>
+            <summary id="ltd-signups-data-summary">Signups data table</summary>
             <div class="table-responsive">
                 <table class="table table-sm">
                     <caption class="ltd-visually-hidden">New user signups per {{ $signupPeriod }}, last {{ $analyticsRange ?? 180 }} days</caption>
@@ -61,7 +61,8 @@
 
     // Colours come from the admin theme variables, so ticks, gridlines
     // and points stay readable when body.ltd-theme-dark flips them.
-    // The line keeps the brand yellow in both themes.
+    // The line uses --yellow-text (dark gold on light, bright gold
+    // on dark): brand yellow #FFDE17 is only 1.3:1 on a white panel.
     function themeColors() {
         var styles = getComputedStyle(document.body);
         var read = function (name, fallback) {
@@ -72,7 +73,7 @@
             tick: read('--text-muted', '#5f6b7a'),
             grid: read('--border', '#e7e7e5'),
             point: read('--charcoal', '#3B3B3B'),
-            line: read('--yellow', '#FFDE17')
+            line: read('--yellow-text', '#6d5c00')
         };
     }
 

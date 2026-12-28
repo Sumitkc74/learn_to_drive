@@ -1,14 +1,19 @@
 <!-- Custom Topbar -->
-<header class="ltd-topbar">
+<header class="ltd-topbar" role="banner">
     <div class="ltd-topbar__left">
         <button class="ltd-topbar__toggle" id="ltdSidebarToggle" type="button" aria-label="Toggle menu" aria-controls="ltdSidebar" aria-expanded="false">
             <i class="fas fa-bars" aria-hidden="true"></i>
         </button>
 
-        <form class="ltd-topbar__search" action="{{ route('adminSearch') }}" method="GET" role="search">
-            <button type="submit" aria-label="Search all sections"><i class="fas fa-search" aria-hidden="true"></i></button>
-            <input type="search" name="q" value="{{ request()->routeIs('adminSearch') ? request('q') : '' }}" maxlength="100" placeholder="Search all sections..." aria-label="Search all sections">
+        {{-- Hidden on the search page itself: that page has its own
+             search form, and two identical search landmarks/labels
+             confuse keyboard and screen-reader users. --}}
+        @unless(request()->routeIs('adminSearch'))
+        <form class="ltd-topbar__search" action="{{ route('adminSearch') }}" method="GET" role="search" aria-label="Search all sections">
+            <button type="submit" aria-label="Submit search"><i class="fas fa-search" aria-hidden="true"></i></button>
+            <input id="ltd-global-search" type="search" name="q" maxlength="100" placeholder="Search all sections..." aria-label="Search all sections">
         </form>
+        @endunless
     </div>
 
     <div class="ltd-topbar__right">

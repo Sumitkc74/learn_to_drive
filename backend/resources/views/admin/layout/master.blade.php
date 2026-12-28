@@ -39,9 +39,9 @@
         {{-- Global loading state (admin-loading.js): fixed top progress
              bar, so showing it never shifts the layout, plus a
              visually-hidden status screen readers announce. --}}
+        <a class="ltd-skip-link" href="#ltd-main-content">Skip to main content</a>
         <div class="ltd-loading-bar" id="ltd-loading-bar" aria-hidden="true"><span class="ltd-loading-bar__fill"></span></div>
         <p class="ltd-visually-hidden" id="ltd-loading-status" role="status" aria-live="polite"></p>
-        <a class="ltd-skip-link" href="#ltd-main-content">Skip to main content</a>
         <div class="ltd-app">
 
             @include('admin.layout.sidebar')
@@ -54,7 +54,7 @@
                 <p class="ltd-demo-banner" role="status">Demo admin &mdash; read-only. Personal details are masked and changes are disabled.</p>
                 @endif
 
-                <main class="ltd-content" id="ltd-main-content" tabindex="-1">
+                <main class="ltd-content" id="ltd-main-content" tabindex="-1" aria-label="Admin content">
                     @include('admin.partials.breadcrumb')
                     @include('admin.layout.flash')
                     @yield('content')

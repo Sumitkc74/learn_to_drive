@@ -17,7 +17,7 @@
             @unless(\App\Support\DemoPrivacy::isDemoAdmin())
             <div class="d-flex align-items-center gap-2">
                 <a href="{{ URL::to('/admin/add-user/') }}" class="btn btn-sm btn-success">
-                    <i class="nav-icon fas fa-plus"></i> Add User
+                    <i class="nav-icon fas fa-plus" aria-hidden="true"></i> Add User
                 </a>
             </div>
             @endunless
@@ -37,7 +37,8 @@
         ])
 
         <div class="table-responsive">
-            <table class="table table-hover align-middle">
+            <table class="table table-hover align-middle ltd-users-table">
+                <caption class="ltd-visually-hidden">App users, with role, account status and actions for each user</caption>
                 <thead>
                     <tr>
                         <th scope="col">ID</th>
@@ -55,22 +56,22 @@
                     @forelse ($users as $row)
                     <tr>
                         <td>{{ $row->id }}</td>
-                        <td>{{ $row->name }}</td>
-                        <td>{{ $row->email }}</td>
+                        <td class="ltd-users-table__wrap">{{ $row->name }}</td>
+                        <td class="ltd-users-table__wrap">{{ $row->email }}</td>
                         <td>{{ $row->phoneNumber }}</td>
                         <td>{{ $row->role }}</td>
                         <td><span class="badge badge-{{ $row->is_active ? 'success' : 'danger' }}">{{ $row->is_active ? 'Active' : 'Suspended' }}</span></td>
-                        <td><img src="{{ $row->avatar_url }}" alt="{{ $row->name }} profile photo" width="70" height="70" style="object-fit:cover;border-radius:8px"></td>
+                        <td><img src="{{ $row->avatar_url }}" alt="" width="70" height="70" style="object-fit:cover;border-radius:8px"></td>
                         <td>@include('admin.crud.partials.creator', ['record' => $row])</td>
-                        <td>
+                        <td class="ltd-users-table__actions">
                             @if($row->canBeManagedBy(auth()->user()))
-                                <a href="{{ route('showUser', $row->id) }}" class="btn btn-sm btn-outline-primary"><i class="nav-icon fas fa-eye"></i> View</a>
+                                <a href="{{ route('showUser', $row->id) }}" class="btn btn-sm btn-outline-primary" aria-label="View {{ $row->name }}"><i class="nav-icon fas fa-eye" aria-hidden="true"></i> View</a>
                                 @unless(\App\Support\DemoPrivacy::isDemoAdmin())
-                                <a href="{{ URL::to('/admin/edit-user/'.$row->id) }}" class="btn btn-sm btn-info"><i class="nav-icon fas fa-edit"></i> Edit</a>
+                                <a href="{{ URL::to('/admin/edit-user/'.$row->id) }}" class="btn btn-sm btn-info" aria-label="Edit {{ $row->name }}"><i class="nav-icon fas fa-edit" aria-hidden="true"></i> Edit</a>
                                 <form action="{{ route('deleteUser', $row->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger" data-confirm="Delete this user?"><i class="nav-icon fas fa-trash"></i> Delete</button>
+                                    <button type="submit" class="btn btn-sm btn-danger" data-confirm="Delete this user?" aria-label="Delete {{ $row->name }}"><i class="nav-icon fas fa-trash" aria-hidden="true"></i> Delete</button>
                                 </form>
                                 @endunless
                             @else

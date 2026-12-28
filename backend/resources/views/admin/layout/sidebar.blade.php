@@ -1,5 +1,5 @@
 <!-- Custom Sidebar -->
-<aside class="ltd-sidebar" id="ltdSidebar">
+<aside class="ltd-sidebar" id="ltdSidebar" aria-label="Admin sidebar">
     <a href="/admin" class="ltd-sidebar__brand">
         <img src="{{ asset('dist/img/logo.svg') }}" alt="Learn To Drive Logo">
         <span>Learn To Drive</span>

@@ -173,6 +173,106 @@ class AdminAccessibilityTest extends TestCase
         $this->assertGreaterThanOrEqual(4.5, self::contrastRatio('#2a2a2a', '#ffde17'));
     }
 
+
+    public function test_landmarks_skip_link_first_and_no_duplicate_search(): void
+    {
+        $this->admin();
+
+        $html = $this->get('/admin/users')->assertOk()->getContent();
+        // Skip link is the first focusable element in the body.
+        $this->assertLessThan(
+            strpos($html, 'ltd-sidebar__brand'),
+            strpos($html, 'ltd-skip-link'),
+            'skip link must come before the sidebar in tab order'
+        );
+        foreach ([
+            'role="banner"', 'role="contentinfo"',
+            'aria-label="Admin sidebar"', 'aria-label="Admin sections"',
+            'aria-label="Breadcrumb"', 'aria-label="Admin content"',
+            // Table search is distinct from the global topbar search.
+            'Search this list', 'aria-label="Search all sections"',
+        ] as $needle) {
+            $this->assertStringContainsString($needle, $html);
+        }
+
+        // The search page has exactly one search landmark (its own
+        // form); the topbar duplicate is hidden there.
+        $search = $this->get('/admin/search?q=test')->assertOk()->getContent();
+        $this->assertSame(1, substr_count($search, 'role="search"'));
+        $this->assertStringNotContainsString('ltd-topbar__search', $search);
+    }
+
+    public function test_users_actions_are_named_per_user_and_cells_wrap(): void
+    {
+        $this->admin();
+        $user = User::factory()->create([
+            'name' => 'A Very Long Named Learner',
+            'email' => 'a.very.long.email.address.for.overflow@example.com',
+        ]);
+
+        $html = $this->get('/admin/users?search=' . urlencode($user->email))->assertOk()->getContent();
+        foreach (['View A Very Long Named Learner', 'Edit A Very Long Named Learner', 'Delete A Very Long Named Learner'] as $label) {
+            $this->assertStringContainsString('aria-label="' . $label . '"', $html);
+        }
+        $this->assertStringContainsString('ltd-users-table__wrap', $html);
+        $this->assertStringContainsString('<caption class="ltd-visually-hidden">', $html);
+
+        $css = file_get_contents(public_path('dist/css/admin-theme.css'));
+        $this->assertMatchesRegularExpression('/\.ltd-users-table__wrap\s*\{[^}]*overflow-wrap:\s*anywhere/', $css);
+        $this->assertMatchesRegularExpression('/\.ltd-body \.table-responsive\s*\{[^}]*overflow-x:\s*auto/', $css);
+    }
+
+    public function test_settings_units_are_programmatically_associated(): void
+    {
+        $this->admin();
+        $html = $this->get('/admin/settings')->assertOk()->getContent();
+
+        foreach ([
+            'exam_duration_minutes', 'exam_passing_score', 'exam_question_count',
+            'otp_expiry_minutes', 'otp_resend_seconds', 'access_token_expiry_days',
+            'image_upload_limit_mb', 'document_upload_limit_mb',
+        ] as $field) {
+            $this->assertStringContainsString('aria-describedby="' . $field . '-unit"', $html, "$field lacks unit description");
+            $this->assertStringContainsString('id="' . $field . '-unit"', $html, "$field unit element missing");
+        }
+        $this->assertStringContainsString('id="otp_resend_seconds-unit">seconds</span>', $html);
+    }
+
+    public function test_analytics_chart_and_progress_bars_are_accessible(): void
+    {
+        $this->admin();
+        $html = $this->get('/admin/analytics')->assertOk()->getContent();
+
+        $this->assertStringContainsString('role="progressbar"', $html);
+        $this->assertStringContainsString('aria-label="Published question coverage"', $html);
+        // Chart line uses the contrast-passing gold, not brand yellow.
+        $chart = file_get_contents(resource_path('views/admin/dashboard-components/signups-chart.blade.php'));
+        $this->assertStringContainsString("read('--yellow-text'", $chart);
+        $this->assertStringContainsString('aria-describedby="ltd-signups-data-summary"', $chart);
+        $this->assertGreaterThanOrEqual(4.5, self::contrastRatio('#6d5c00', '#ffffff'));
+    }
+
+    public function test_button_and_focus_contrast_overrides_exist(): void
+    {
+        $css = file_get_contents(public_path('dist/css/admin-theme.css'));
+        foreach ([
+            '/\.ltd-body \.btn-info\s*\{[^}]*background-color:\s*#117a8b/',
+            '/\.ltd-body \.btn-warning\s*\{[^}]*color:\s*#1f2d3d/',
+            '/\.ltd-body\.ltd-theme-dark \.btn-primary\s*\{[^}]*background-color:\s*#0069d9/',
+            '/\.ltd-body\.ltd-theme-dark \.btn-success[^{]*\{[^}]*background-color:\s*#1e7e34/',
+            '/\.ltd-body\.ltd-theme-light :focus-visible\s*\{[^}]*outline-color:\s*#0056b3/',
+            '/\.ltd-skip-link\s*\{[^}]*position:\s*fixed/',
+        ] as $pattern) {
+            $this->assertMatchesRegularExpression($pattern, $css);
+        }
+        // White text on each overridden button background passes AA.
+        foreach (['#117a8b', '#c82333', '#5f6b7a', '#0069d9', '#1e7e34'] as $bg) {
+            $this->assertGreaterThanOrEqual(4.5, self::contrastRatio('#ffffff', $bg), "white on $bg");
+        }
+        $this->assertGreaterThanOrEqual(4.5, self::contrastRatio('#1f2d3d', '#ffc107'));
+        $this->assertGreaterThanOrEqual(3.0, self::contrastRatio('#0056b3', '#ffffff'));
+    }
+
     private static function contrastRatio(string $foreground, string $background): float
     {
         $luminance = function (string $hex): float {
