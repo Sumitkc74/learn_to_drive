@@ -17,7 +17,7 @@ jobs:
     needs: secret-scan
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     defaults:
       run:
         working-directory: backend
@@ -28,6 +28,8 @@ jobs:
           php-version: '8.3'
           extensions: mbstring, xml, curl, zip, gd, intl, pdo_sqlite, pcov
       - run: composer install --no-interaction --prefer-dist
+      - name: Audit Composer dependencies
+        run: composer audit
       - run: cp .env.example .env && php artisan key:generate
       - run: |
           set -o pipefail
@@ -71,22 +73,6 @@ jobs:
           name: test-results
           path: backend/junit.xml
           if-no-files-found: ignore
-      - name: Write test metrics
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/master'
-        run: php scripts/write-test-metrics.php
-      - name: Commit test metrics
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/master'
-        working-directory: .
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add backend/config/test-metrics.json
-          if git diff --cached --quiet; then
-            echo "No test metrics changes to commit."
-            exit 0
-          fi
-          git commit -m "chore: update test metrics [skip ci]"
-          git push
   backend-postgres:
     name: Backend tests (PostgreSQL)
     needs: secret-scan
@@ -156,3 +142,39 @@ jobs:
           name: test-results-postgres
           path: backend/junit-postgres.xml
           if-no-files-found: ignore
+  publish-metrics:
+    name: Publish test metrics
+    needs: [backend, backend-postgres]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-results
+          path: backend
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage
+          path: backend
+      - name: Write test metrics
+        working-directory: backend
+        run: php scripts/write-test-metrics.php
+      - name: Commit updated test metrics
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/config/test-metrics.json
+          if git diff --cached --quiet; then
+            echo "Test metrics unchanged."
+            exit 0
+          fi
+          git commit -m "chore: update test metrics [skip ci]"
+          git pull --rebase origin master
+          git push
