@@ -75,7 +75,7 @@ class QuestionCompleteness
         return null;
     }
 
-    private static function optionArtifactReason(string $option): ?string
+    public static function optionArtifactReason(string $option): ?string
     {
         $option = trim($option);
         if (preg_match('/\b\d+\s+Question$/u', $option)) {

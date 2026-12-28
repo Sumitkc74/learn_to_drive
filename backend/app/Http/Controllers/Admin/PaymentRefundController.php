@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Support\Str;
 use App\Services\PremiumGateway;
 use App\Support\AdminTable;
+use App\Support\DemoPrivacy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -23,10 +24,13 @@ class PaymentRefundController extends Controller
         // Apply the search, status/gateway filters, sorting, and page
         // size the table-controls UI sends, instead of always showing
         // the latest unfiltered page.
+        $demoAdmin = DemoPrivacy::isDemoAdmin();
         $payments = AdminTable::paginate(
             PremiumPayment::with('user'),
             $request,
-            ['gateway', 'status', 'provider_id', 'transaction_id', 'manual_sender', 'manual_sender_name'],
+            // Demo admin: searching by reference or sender would confirm
+            // a real payment/sender exists, so only non-personal fields.
+            $demoAdmin ? ['gateway', 'status'] : ['gateway', 'status', 'provider_id', 'transaction_id', 'manual_sender', 'manual_sender_name'],
             ['created_at', 'amount_paisa', 'status', 'gateway'],
             [
                 'status' => ['allowed' => ['Pending', 'Paid', 'RefundRequested', 'Refunded', 'Rejected', 'Expired', 'Initiation failed']],
@@ -34,6 +38,11 @@ class PaymentRefundController extends Controller
                 'excluded' => ['allowed' => ['yes', 'no'], 'apply' => fn ($q, $v) => $v === 'yes' ? $q->whereNotNull('excluded_from_revenue_at') : $q->whereNull('excluded_from_revenue_at')],
             ]
         );
+        if ($demoAdmin) {
+            foreach ($payments->items() as $payment) {
+                DemoPrivacy::maskPremiumPayment($payment);
+            }
+        }
 
         return view('admin.payments.index', compact('payments'));
     }
@@ -68,6 +77,7 @@ class PaymentRefundController extends Controller
     public function screenshot(PremiumPayment $payment)
     {
         abort_unless(request()->user()?->role === 'Admin', 403);
+        abort_if(DemoPrivacy::isDemoAdmin(), 403, 'Demo admin accounts cannot view payment screenshots.');
         abort_unless($payment->gateway === 'manual' && $payment->manual_screenshot_path, 404);
         $disk = Storage::disk('learning-content');
         abort_unless($disk->exists($payment->manual_screenshot_path), 404);

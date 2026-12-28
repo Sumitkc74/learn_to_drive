@@ -319,6 +319,7 @@ class LocalBackup {
                 'created_at'=>$meta['created_at'] ?? date('c',$disk->lastModified($file)),
                 'status'=>$meta['status'] ?? 'Stored',
                 'verified_at'=>$meta['verified_at'] ?? null,
+                'restore_verified'=>$meta['restore_verified'] ?? null,
                 'encrypted'=>$meta['encrypted'] ?? (str_ends_with($file,'.age') ? 'age' : null),
             ];
         }

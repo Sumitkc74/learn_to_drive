@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Question;
 use App\Services\ContentApprovalWorkflow;
+use App\Support\DemoPrivacy;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -33,8 +34,16 @@ class ContentApprovalController extends Controller
     public function history(int $id, ContentApprovalWorkflow $workflow)
     {
         $question = Question::findOrFail($id);
+        $events = $workflow->history($question);
+        // Demo admin: mask each actor and note before render; the
+        // state transitions themselves stay visible.
+        if (DemoPrivacy::isDemoAdmin()) {
+            foreach ($events as $event) {
+                DemoPrivacy::maskContentReviewEvent($event);
+            }
+        }
         return view('admin.crud.questions.review-history', [
-            'question' => $question, 'events' => $workflow->history($question),
+            'question' => $question, 'events' => $events,
         ]);
     }
 }

@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AiUsageLog;
+use App\Support\DemoPrivacy;
 use Illuminate\Support\Facades\DB;
 
 class AiUsageController extends Controller
@@ -49,6 +50,16 @@ class AiUsageController extends Controller
             ->groupBy('user_id')->orderByDesc('calls')->limit(20)->with('user:id,name,email')->get();
 
         $recent = AiUsageLog::with('user:id,name,email')->latest('id')->limit(50)->get();
+
+        if (DemoPrivacy::isDemoAdmin()) {
+            foreach ($byUser as $row) {
+                DemoPrivacy::maskUser($row->user);
+            }
+            foreach ($recent as $log) {
+                DemoPrivacy::maskUser($log->user);
+                $log->error = DemoPrivacy::scrubText($log->error);
+            }
+        }
 
         return view('admin.ai-usage', compact('today', 'byFeature', 'caps', 'byDay', 'byModel', 'byUser', 'recent'));
     }

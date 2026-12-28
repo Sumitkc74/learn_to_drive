@@ -9,6 +9,7 @@ use App\Models\DrivingSchool;
 use App\Models\LessonBooking;
 use App\Services\LessonCancellation;
 use App\Support\AdminTable;
+use App\Support\DemoPrivacy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -33,6 +34,15 @@ class LessonController extends Controller
                 ],
             ]
         );
+
+        if (DemoPrivacy::isDemoAdmin()) {
+            foreach ($lessons->items() as $lesson) {
+                DemoPrivacy::maskUser($lesson->vehicle?->instructor);
+                foreach ($lesson->bookings as $booking) {
+                    DemoPrivacy::maskUser($booking->learner);
+                }
+            }
+        }
 
         return view('admin.lessons.index', compact('lessons', 'schools'));
     }
@@ -76,6 +86,13 @@ class LessonController extends Controller
                 'status' => ['allowed' => ['Booked', 'Cancelled', 'Completed']],
             ]
         );
+
+        if (DemoPrivacy::isDemoAdmin()) {
+            foreach ($bookings->items() as $booking) {
+                DemoPrivacy::maskUser($booking->learner);
+                DemoPrivacy::maskUser($booking->lesson?->vehicle?->instructor);
+            }
+        }
 
         return view('admin.lessons.bookings', compact('bookings', 'schools'));
     }

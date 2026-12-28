@@ -46,7 +46,7 @@
             <p><strong>Premium price:</strong> {{ (int) config('payments.amount_paisa') > 0 ? 'NPR '.number_format((int) config('payments.amount_paisa') / 100, 2) : 'Not set' }}</p>
             <p><strong>Premium payments:</strong> {{ config('payments.enabled') ? 'Enabled' : 'Disabled' }}{{ config('payments.live') ? ' (live)' : ' (test)' }}</p>
             <p><strong>School lesson payments:</strong> {{ config('schools.payments_enabled') ? 'Enabled' : 'Disabled' }}{{ config('schools.payments_live') ? ' (live)' : ' (test)' }}</p>
-            <p><strong>Gemini API key:</strong> {{ !empty(config('pdf-translation.gemini_key')) ? 'Configured' : 'Not configured — AI screening and the study chatbot cannot run' }}</p>
+            <p><strong>Gemini API key:</strong> {{ $ai['label'] }}<span class="small text-muted"> — {{ $ai['detail'] }}</span></p>
             <p><strong>Gemini model:</strong> {{ config('pdf-translation.gemini_model') }}</p>
             <p class="mb-0"><strong>AI screening daily limit:</strong> {{ (int) config('content-screening.daily_limit') }} checks</p>
         </div>

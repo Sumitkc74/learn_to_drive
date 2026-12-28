@@ -2,10 +2,17 @@
 namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\{SchoolLessonPayment,SchoolLessonPaymentAttempt};
+use App\Support\DemoPrivacy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class SchoolPaymentController extends Controller {
-    public function index(){return view('admin.schools.payments',['payments'=>SchoolLessonPayment::with('booking.learner','booking.lesson.vehicle.school','attempts')->latest()->paginate(25)]);}
+    public function index(){
+        $payments=SchoolLessonPayment::with('booking.learner','booking.lesson.vehicle.school','attempts')->latest()->paginate(25);
+        // Demo admin: mask the learner and provider references before
+        // render so they never reach the HTML.
+        if(DemoPrivacy::isDemoAdmin())foreach($payments->items() as $payment)DemoPrivacy::maskSchoolLessonPayment($payment);
+        return view('admin.schools.payments',['payments'=>$payments]);
+    }
     public function refund(Request $r,string $payment){
         $d=$r->validate(['refund_reference'=>'required|string|max:255|unique:school_lesson_payments,refund_reference','confirmed'=>'accepted']);
         DB::transaction(function()use($r,$payment,$d){

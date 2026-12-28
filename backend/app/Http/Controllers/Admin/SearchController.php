@@ -14,6 +14,7 @@ use App\Models\TrafficSign;
 use App\Models\Tutorial;
 use App\Models\User;
 use App\Models\VisionTest;
+use App\Support\DemoPrivacy;
 use Illuminate\Http\Request;
 
 class SearchController extends Controller
@@ -24,8 +25,11 @@ class SearchController extends Controller
         $search = trim($validated['q'] ?? '');
         $sections = [];
         if ($search !== '') {
+            $demoAdmin = DemoPrivacy::isDemoAdmin();
             foreach ([
-                ['Users', User::class, 'allUser', 'name', ['name', 'email', 'phoneNumber']],
+                // Demo admin: no user search at all (labels are names
+                // and searching email/phone would confirm who exists).
+                ...($demoAdmin ? [] : [['Users', User::class, 'allUser', 'name', ['name', 'email', 'phoneNumber']]]),
                 ['Questions', Question::class, 'allQuestion', 'question', ['question', 'option1', 'option2', 'option3', 'option4', 'category', 'explanation']],
                 ['Notices', Notice::class, 'allNotice', 'title', ['title', 'nepaliTitle', 'description', 'nepaliDescription']],
                 ['Traffic Signs', TrafficSign::class, 'allTrafficSign', 'name', ['name', 'nepaliSignName', 'description']],

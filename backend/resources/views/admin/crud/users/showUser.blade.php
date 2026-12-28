@@ -14,16 +14,20 @@
     <div class="ltd-panel">
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
             <h2 class="ltd-panel__title mb-0">App Users</h2>
+            @unless(\App\Support\DemoPrivacy::isDemoAdmin())
             <div class="d-flex align-items-center gap-2">
                 <a href="{{ URL::to('/admin/add-user/') }}" class="btn btn-sm btn-success">
                     <i class="nav-icon fas fa-plus"></i> Add User
                 </a>
             </div>
+            @endunless
         </div>
 
         @include('admin.crud.partials.table-controls', [
             'items' => $users,
-            'sortOptions' => ['created_at' => 'Date added', 'last_login_at' => 'Last login', 'name' => 'Name', 'email' => 'Email', 'role' => 'Role', 'is_active' => 'Account status', 'id' => 'ID'],
+            'sortOptions' => \App\Support\DemoPrivacy::isDemoAdmin()
+                ? ['created_at' => 'Date added', 'last_login_at' => 'Last login', 'role' => 'Role', 'is_active' => 'Account status', 'id' => 'ID']
+                : ['created_at' => 'Date added', 'last_login_at' => 'Last login', 'name' => 'Name', 'email' => 'Email', 'role' => 'Role', 'is_active' => 'Account status', 'id' => 'ID'],
             'filters' => [
                 'role' => ['label' => 'Roles', 'options' => ['User' => 'User', 'PremiumUser' => 'Premium User', 'Admin' => 'Admin']],
                 'verification' => ['label' => 'Verification', 'options' => ['verified' => 'Email and phone verified', 'email_unverified' => 'Email not verified', 'phone_unverified' => 'Phone not verified']],
@@ -34,7 +38,7 @@
 
         <div class="table-responsive">
             <table class="table table-hover align-middle">
-                <th scope="col"ead>
+                <thead>
                     <tr>
                         <th scope="col">ID</th>
                         <th scope="col">Name</th>
@@ -48,7 +52,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($users as $row)
+                    @forelse ($users as $row)
                     <tr>
                         <td>{{ $row->id }}</td>
                         <td>{{ $row->name }}</td>
@@ -61,12 +65,14 @@
                         <td>
                             @if($row->canBeManagedBy(auth()->user()))
                                 <a href="{{ route('showUser', $row->id) }}" class="btn btn-sm btn-outline-primary"><i class="nav-icon fas fa-eye"></i> View</a>
+                                @unless(\App\Support\DemoPrivacy::isDemoAdmin())
                                 <a href="{{ URL::to('/admin/edit-user/'.$row->id) }}" class="btn btn-sm btn-info"><i class="nav-icon fas fa-edit"></i> Edit</a>
                                 <form action="{{ route('deleteUser', $row->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-danger" data-confirm="Delete this user?"><i class="nav-icon fas fa-trash"></i> Delete</button>
                                 </form>
+                                @endunless
                             @else
                                 @if($row->is_seed_admin)
                                     <span class="text-muted small">Managed through Profile Settings</span>
@@ -76,7 +82,7 @@
                             @endif
                         </td>
                     </tr>
-                    @endforeach
+                    @empty<tr><td colspan="9" class="text-muted text-center">No users match. Adjust your filters.</td></tr>@endforelse
                 </tbody>
             </table>
         </div>

@@ -11,7 +11,7 @@
         </div>
     </div>
 
-    @if(config('demo.scenarios_enabled'))
+    @if(config('demo.scenarios_enabled') && !\App\Support\DemoPrivacy::isDemoAdmin())
     <div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center" style="gap:12px">
         <div style="flex:1 1 320px">
             <strong>Reviewer demo sample data</strong>
@@ -23,13 +23,20 @@
     </div></div>
     @endif
 
-    @include('admin.dashboard-components.stat-boxes')
-    @include('admin.dashboard-components.revenue')
+    {{-- Urgent work first, money last: alerts and review queues need
+         action today; totals and revenue are reference numbers. --}}
+    <h2 class="ltd-panel__title">Needs attention</h2>
     @include('admin.dashboard-components.import-alerts')
-    @include('admin.dashboard-components.link-check')
     @include('admin.dashboard-components.start-here')
     @include('admin.dashboard-components.review-workload')
     @include('admin.dashboard-components.readiness-health')
-    @include('admin.dashboard-components.recent-activity')
     @include('admin.dashboard-components.chat-failures')
+    @include('admin.dashboard-components.link-check')
+
+    <h2 class="ltd-panel__title">At a glance</h2>
+    @include('admin.dashboard-components.stat-boxes')
+    @include('admin.dashboard-components.recent-activity')
+
+    <h2 class="ltd-panel__title">Money</h2>
+    @include('admin.dashboard-components.revenue')
 @endsection

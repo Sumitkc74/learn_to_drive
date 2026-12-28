@@ -13,7 +13,7 @@ class AdminFoundationCompletionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_dashboard_counters_are_links_and_activity_is_last(): void
+    public function test_dashboard_counters_are_links_and_revenue_is_last(): void
     {
         $this->actingAs(User::where('is_seed_admin', true)->firstOrFail());
         $question = Question::create(['question' => str_repeat('LongSubject', 45), 'option1' => 'A', 'option2' => 'B', 'option3' => 'C', 'option4' => 'D', 'correctOption' => 'A']);
@@ -38,7 +38,8 @@ class AdminFoundationCompletionTest extends TestCase
             route('allUser', ['demo' => '1']),
             route('admin.premium-payments.index'),
         ], $hrefs);
-        $this->assertSame(1, $xpath->query('//main/div[last()][contains(@class,"ltd-activity")]')->length);
+        // Urgent work first, money last: revenue is the final panel.
+        $this->assertSame(1, $xpath->query('//main/div[last()][contains(.,"Revenue breakdown")]')->length);
         $response->assertSee($question->question);
     }
 

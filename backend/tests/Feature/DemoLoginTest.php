@@ -38,13 +38,13 @@ class DemoLoginTest extends TestCase {
         ClassPackage::create(['user_id' => $real->id, 'driving_school_id' => $school->id, 'days' => 14, 'start_date' => now()->addWeek()->toDateString(), 'daily_time' => '09:00', 'session_minutes' => 60, 'price_paisa' => 800000, 'status' => 'Active', 'booking_mode' => 'practice']);
         $this->actingAs($admin)->get(route('adminDashboard'))->assertOk()
             ->assertSee('Revenue (real payments)')
-            ->assertSee('School session bookings (gross): Rs 0')
-            ->assertSee('Platform commission on bookings: Rs 0')
-            ->assertSee('School payout (not platform revenue): Rs 0')
-            ->assertSee('Enrollment fees charged to schools: Rs 0')
-            ->assertSee('Private sessions (gross): Rs 0')
-            ->assertSee('Class/package bookings: Rs 0')
-            ->assertSee('Total platform revenue: Rs 0')
+            ->assertSee('School session bookings (gross)')
+            ->assertSee('Platform commission on bookings')
+            ->assertSee('School payout (not platform revenue)')
+            ->assertSee('Enrollment fees charged to schools')
+            ->assertSee('Private sessions (gross)')
+            ->assertSee('Class/package bookings')
+            ->assertSee('Total platform revenue')
             ->assertViewHas('revenue', fn ($revenue) => $revenue['total_paisa'] === 0
                 && $revenue['premium_manual_paisa'] === 0 && $revenue['premium_esewa_paisa'] === 0
                 && $revenue['premium_khalti_paisa'] === 0 && $revenue['bookings_paisa'] === 0

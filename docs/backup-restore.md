@@ -41,11 +41,34 @@ The scheduler runs `php artisan backup:r2` weekly on Sundays at 22:45 Nepal time
 app/Console/Kernel.php; the scheduler itself runs in the web container via
 `schedule:work`, see backend/docker/entrypoint.sh). It creates and verifies a
 local backup exactly as above, then stores a copy in the private R2
-learning-content bucket under backups/YYYY-MM-DD-HHMMSS-BACKUP-UUID.zip,
-keeping the 7 most recent copies and deleting older ones. The local archive
-stays in place, so the admin Download button keeps working, and the Backups
-page shows when each backup was stored on R2. Archives already in R2 are
-excluded from later local backups, so copies never nest inside each other.
+learning-content bucket under backups/BACKUP-UUID.zip (or .zip.age when
+encrypted) with its metadata at backups/BACKUP-UUID.json, keeping the 7 most
+recent copies and deleting older ones. The local archive stays in place, so
+the admin Download button keeps working, and the Backups page shows when
+each backup was stored on R2. Archives already in R2 are excluded from
+later local backups, so copies never nest inside each other.
+
+## Schedule status on the Backups page
+
+The page summarises the schedule from the merged local + R2 copies
+(de-duplicated by backup ID; the scheduler and the page share the
+day/time/timezone constants in `App\Services\BackupSchedule`, so they
+cannot drift apart): schedule, last successful backup and its age,
+previous/next scheduled slot (Nepal time), largest gap between
+retained successful backups, last verified time, and restore status.
+Definitions: only Created/Verified/Stored copies count as successful
+— a Failed attempt never resets the clock; **overdue** means the last
+successful backup is older than the 7-day interval plus a 6-hour
+grace period (a manual backup resets the clock too); the gap is
+measured over retained copies only (newest 7 in R2), so it cannot see
+missed runs older than that window; if R2 is configured but cannot be
+listed, the page says overdue is unconfirmable instead of guessing
+from local copies a deploy may have wiped. Restore status is per
+backup: "Test-restored" only for an isolated SQLite test-restore,
+"Dump checked only" for a Postgres/MySQL dump verified by completion
+marker and row counts (a real Postgres restore is proven by the CI
+drill, not on the production server), and "Not recorded" for older
+metadata that never stored the flag.
 
 Restore from R2: download the zip from the Cloudflare dashboard (or `aws s3
 cp` against the R2 endpoint with the same credentials), then follow the

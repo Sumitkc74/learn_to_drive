@@ -7,9 +7,11 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Data for the admin health page (Slice A, item 17): queue failed
- * jobs, recent structured errors, and external-service status derived
- * from configuration presence (booleans only — never secret values)
- * plus the last recorded external failure per service.
+ * jobs, recent structured errors, and external-service status.
+ * Configuration presence alone never reads as healthy: a configured
+ * service with a failure recorded in the last 24 hours (and, for
+ * Gemini, no newer success — see AiHealth) is "Degraded". Booleans
+ * and labels only — never secret values.
  */
 class AdminHealthSnapshot
 {
@@ -77,6 +79,7 @@ class AdminHealthSnapshot
             ['name' => 'Media/backup storage disk', 'configured' => (bool) config('filesystems.default'), 'key' => 'storage'],
         ];
         $failures = $this->monitoring->recent('external', 50);
+        $ai = app(AiHealth::class)->status();
         foreach ($services as &$service) {
             $last = collect($failures)->first(
                 fn ($entry) => ($entry['context']['service'] ?? null) === $service['key']
@@ -85,6 +88,37 @@ class AdminHealthSnapshot
             $service['last_failure'] = $last
                 ? mb_substr((string) ($last['context']['message'] ?? $last['message'] ?? ''), 0, 300)
                 : null;
+            // One status vocabulary everywhere: Not configured /
+            // Degraded / Configured. Gemini uses AiHealth (recorded
+            // calls + external failures, success recovers); other
+            // services degrade on a failure inside the same window.
+            if ($service['key'] === 'gemini') {
+                $service['configured'] = $ai['configured'];
+                $service['state'] = $ai['state'];
+                $service['status'] = $ai['label'];
+                $service['detail'] = $ai['detail'];
+                $service['last_failure_at'] = $ai['last_failure_at'] ?? $service['last_failure_at'];
+                $service['last_failure'] = $ai['last_failure'] ?? $service['last_failure'];
+            } else {
+                $recentFailure = false;
+                if (! empty($service['last_failure_at'])) {
+                    try {
+                        $recentFailure = \Illuminate\Support\Carbon::parse($service['last_failure_at'])
+                            ->gte(now()->subHours(AiHealth::WINDOW_HOURS));
+                    } catch (\Throwable) {
+                    }
+                }
+                $service['state'] = ! $service['configured'] ? 'not_configured'
+                    : ($recentFailure ? 'degraded' : 'configured');
+                $service['status'] = match ($service['state']) {
+                    'not_configured' => 'Not configured',
+                    'degraded' => 'Degraded — configured, recent failures',
+                    default => 'Configured',
+                };
+                $service['detail'] = $service['state'] === 'degraded'
+                    ? 'Configuration is present, but a failure was recorded in the last '.AiHealth::WINDOW_HOURS.' hours.'
+                    : null;
+            }
             unset($service['key']);
         }
 

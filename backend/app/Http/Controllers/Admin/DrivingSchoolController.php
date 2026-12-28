@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\{AuditLog, DrivingLesson, DrivingSchool, LessonBooking, LessonVehicle, PackageAppointment, SchoolJoinRequest, SchoolLessonPayment, SchoolMembership, User};
+use App\Support\DemoPrivacy;
 use App\Support\SchoolMedia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,20 @@ class DrivingSchoolController extends Controller
         $data = $request->validate(['status' => ['nullable', Rule::in(['Pending', 'Approved', 'Suspended'])], 'search' => ['nullable', 'string', 'max:100']]);
         $schools = DrivingSchool::withCount(['memberships', 'partnerMemberships'])
             ->when($data['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
-            ->when($data['search'] ?? null, fn ($q, $search) => $q->where(fn ($b) => $b->where('name', \App\Support\SearchLike::operator($b), '%'.$search.'%')->orWhere('address', \App\Support\SearchLike::operator($b), '%'.$search.'%')->orWhere('email', \App\Support\SearchLike::operator($b), '%'.$search.'%')->orWhere('phone', \App\Support\SearchLike::operator($b), '%'.$search.'%')->when(ctype_digit($search), fn ($c) => $c->orWhere('driving_schools.id', $search))))
+            // Demo admin: contact email/phone are masked on the edit
+            // page, so searching them here must not confirm them either.
+            ->when($data['search'] ?? null, fn ($q, $search) => $q->where(function ($b) use ($search) {
+                $like = \App\Support\SearchLike::operator($b);
+                $b->where('name', $like, '%'.$search.'%');
+                if (!DemoPrivacy::isDemoAdmin()) {
+                    $b->orWhere('address', $like, '%'.$search.'%')
+                        ->orWhere('email', $like, '%'.$search.'%')
+                        ->orWhere('phone', $like, '%'.$search.'%');
+                }
+                if (ctype_digit($search)) {
+                    $b->orWhere('driving_schools.id', $search);
+                }
+            }))
             ->latest('id')->paginate(20)->withQueryString();
 
         return view('admin.schools.index', compact('schools'));
@@ -65,6 +79,9 @@ class DrivingSchoolController extends Controller
     public function edit(DrivingSchool $school)
     {
         $school->load(['memberships' => fn ($q) => $q->where('role', 'Owner')->with('user:id,name,email'), 'ratesDeclinedBy:id,name', 'media']);
+        if (DemoPrivacy::isDemoAdmin()) {
+            DemoPrivacy::maskDrivingSchool($school);
+        }
         return view('admin.schools.edit', compact('school'));
     }
 

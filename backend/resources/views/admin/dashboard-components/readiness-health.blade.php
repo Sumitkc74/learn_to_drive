@@ -1,10 +1,19 @@
 <section class="ltd-panel mb-4">
-<div class="ltd-section-heading"><h2 class="ltd-panel__title">Content Readiness</h2><a href="{{ route('contentReadiness') }}">Review drafts</a></div>
+<div class="ltd-section-heading"><h2 class="ltd-panel__title">Content Readiness</h2><a href="{{ route('contentReadiness') }}">Review questions</a></div>
 @if($contentReadiness)
-<p>{{ $contentReadiness['drafts'] }} draft questions. Counts can overlap; these checks do not automatically approve content for publication.</p>
-<div class="row">@foreach(\App\Services\ContentReadiness::LABELS as $key=>$label)
-<div class="col-6 col-xl-3 mb-3"><a class="d-block" href="{{ route('contentReadiness',['issue'=>$key]) }}"><strong style="font-size:1.7rem">{{ number_format($contentReadiness[$key]) }}</strong><br>{{ $label }}</a></div>
-@endforeach</div>
+<p>{{ number_format($contentReadiness['drafts']) }} draft and {{ number_format($contentReadiness['published'] ?? 0) }} published questions. Counts can overlap; these checks do not automatically approve content for publication. A published count above zero is already visible to learners, so fix those first.</p>
+<div class="table-responsive"><table class="table table-sm table-hover mb-2">
+<thead><tr><th scope="col">Check</th><th scope="col">Draft</th><th scope="col">Published</th><th scope="col">Total</th></tr></thead>
+<tbody>
+@foreach(\App\Services\ContentReadiness::LABELS as $key=>$label)
+<tr>
+<td><a href="{{ route('contentReadiness',['issue'=>$key]) }}">{{ $label }}</a></td>
+<td>{{ number_format($contentReadiness[$key.'_draft'] ?? 0) }}</td>
+<td>@if(($contentReadiness[$key.'_published'] ?? 0) > 0)<span class="badge badge-danger">{{ number_format($contentReadiness[$key.'_published']) }}</span>@else<span class="badge badge-success">0</span>@endif</td>
+<td><strong>{{ number_format($contentReadiness[$key]) }}</strong></td>
+</tr>
+@endforeach
+</tbody></table></div>
 <p class="small text-muted mb-0">Image checks cover Road Signs and imported questions flagged for diagrams. Explanations are recommended; neither check changes publishing rules.</p>
 @else
 <p class="text-muted mb-0">Content readiness is currently unavailable.</p>
@@ -24,8 +33,8 @@
 @else<p>Disk capacity is unavailable.</p>@endif
 <p class="small text-muted">Tracked source downloads: {{ number_format($systemHealth['resource_bytes']/1048576,1) }} MB. This excludes previews, OCR tools and logs.</p>
 </div></div>
-<h3 class="h6">Official source checks</h3><div class="table-responsive"><table class="table table-sm"><th scope="col"ead><tr><th scope="col">Source</th><th scope="col">Last result</th><th scope="col">Checked</th><th scope="col">Resources found</th></tr></thead><tbody>
-@foreach($systemHealth['sources'] as $source)<tr><td>{{ $source['name'] }}</td><td>{{ $source['status'] }}</td><td>{{ $source['checked_at'] ? \Carbon\Carbon::parse($source['checked_at'])->diffForHumans() : 'Not recorded' }}</td><td>{{ $source['found'] ?? '—' }}</td></tr>@endforeach
+<h3 class="h6">Official source checks</h3><div class="table-responsive"><table class="table table-sm"><thead><tr><th scope="col">Source</th><th scope="col">Last result</th><th scope="col">Checked</th><th scope="col">Resources found</th></tr></thead><tbody>
+@forelse($systemHealth['sources'] as $source)<tr><td>{{ $source['name'] }}</td><td><span class="badge {{ $source['status'] === 'Failed' ? 'badge-danger' : ($source['status'] === 'Success' ? 'badge-success' : 'badge-secondary') }}">{{ $source['status'] }}</span></td><td>{{ $source['checked_at'] ? \Carbon\Carbon::parse($source['checked_at'])->diffForHumans() : 'Not recorded' }}</td><td>{{ $source['found'] ?? '—' }}</td></tr>@empty<tr><td colspan="4" class="text-muted text-center">No official sources recorded yet.</td></tr>@endforelse
 </tbody></table></div><p class="small text-muted mb-0">Results are recorded when you check a source. Loading this dashboard does not contact external websites. No earlier check history is assumed.</p>
 @else
 <p class="text-muted mb-0">System health is currently unavailable.</p>

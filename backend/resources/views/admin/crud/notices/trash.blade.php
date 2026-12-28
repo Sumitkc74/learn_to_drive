@@ -8,11 +8,11 @@
     @if($notices->isEmpty())
         <div class="text-center py-5"><i class="fas fa-trash-restore fa-3x text-muted mb-3"></i><h3 class="h4">Trash is empty</h3><p class="text-muted mb-0">Deleted notices will appear here.</p></div>
     @else
-        <div class="table-responsive"><table class="table table-hover align-middle"><th scope="col"ead><tr><th scope="col">English title</th><th scope="col">Nepali title</th><th scope="col">Previous status</th><th scope="col">Deleted</th><th scope="col">Actions</th></tr></thead><tbody>
-        @foreach($notices as $notice)<tr><td>{{ $notice->title }}</td><td>{{ $notice->nepaliTitle }}</td><td>{{ $notice->status }}</td><td>{{ \App\Support\NepalTime::format($notice->deleted_at, 'M j, Y g:i A') }}</td><td>
+        <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th scope="col">English title</th><th scope="col">Nepali title</th><th scope="col">Previous status</th><th scope="col">Deleted</th><th scope="col">Actions</th></tr></thead><tbody>
+        @forelse ($notices as $notice)<tr><td>{{ $notice->title }}</td><td>{{ $notice->nepaliTitle }}</td><td><span class="badge badge-secondary">{{ $notice->status }}</span></td><td>{{ \App\Support\NepalTime::format($notice->deleted_at, 'M j, Y g:i A') }}</td><td>
             <form action="{{ route('restoreNotice', $notice->id) }}" method="POST" class="d-inline">@csrf @method('PATCH')<button class="btn btn-sm btn-success" type="submit"><i class="fas fa-trash-restore mr-1"></i>Restore</button></form>
             <form action="{{ route('forceDeleteNotice', $notice->id) }}" method="POST" class="d-inline">@csrf @method('DELETE')<button class="btn btn-sm btn-danger" type="submit" data-confirm="Permanently delete this notice? This cannot be undone."><i class="fas fa-times mr-1"></i>Delete permanently</button></form>
-        </td></tr>@endforeach
+        </td></tr>@empty<tr><td colspan="5" class="text-muted text-center">Trash is empty. Deleted notices will appear here.</td></tr>@endforelse
         </tbody></table></div>@include('admin.crud.partials.table-pagination', ['items' => $notices])
     @endif
 </div>

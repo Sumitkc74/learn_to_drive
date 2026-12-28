@@ -2,7 +2,9 @@
 namespace Tests\Feature;
 use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\{Http, Storage};
+use Illuminate\Support\Facades\{Http, Queue, Storage};
+use App\Jobs\RunChatEvaluationChunk;
+use App\Services\ChatEvaluationRunner;
 use App\Models\{AiUsageLog, User};
 
 class ChatEvaluationAdminTest extends TestCase
@@ -14,50 +16,87 @@ class ChatEvaluationAdminTest extends TestCase
         return User::factory()->create(['role' => 'Admin', 'is_active' => true]);
     }
 
+    /** Drive a queued run chunk by chunk through the job itself. */
+    private function driveRun(string $run): array
+    {
+        $runner = app(ChatEvaluationRunner::class);
+        $previous = $runner->statusPayload($runner->state($run))['done'];
+        for ($i = 0; $i < 20; $i++) {
+            (new RunChatEvaluationChunk($run))->handle($runner);
+            $status = $runner->statusPayload($runner->state($run));
+            $this->assertLessThanOrEqual(ChatEvaluationRunner::CHUNK, $status['done'] - $previous);
+            $previous = $status['done'];
+            if ($status['finished'] || $status['failed']) return $status;
+        }
+        $this->fail('Run did not finish within 20 chunks.');
+    }
+
     public function test_admin_page_and_non_admin_forbidden(): void
     {
+        Queue::fake();
         Storage::fake('local');
         config(['filesystems.disks.learning-content.bucket' => null]);
         $this->get(route('admin.chat-evaluation'))->assertRedirect();
         $learner = User::factory()->create(['is_active' => true]);
         $this->actingAs($learner)->get(route('admin.chat-evaluation'))->assertForbidden();
         $this->actingAs($learner)->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub'])->assertForbidden();
+        // Demo admins are read-only (DemoReadOnly blocks web POSTs), so
+        // they can neither start nor resume a run.
+        $demo = User::factory()->create(['role' => 'Admin', 'is_active' => true, 'is_demo' => true]);
+        $this->actingAs($demo)->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub'])->assertForbidden();
+        $this->actingAs($demo)->postJson(route('admin.chat-evaluation.resume', \Illuminate\Support\Str::uuid()))
+            ->assertForbidden();
+        Queue::assertNothingPushed();
         $this->actingAs($this->admin())->get(route('admin.chat-evaluation'))
-            ->assertOk()->assertSee('Chat Evaluation')->assertSee('Gemini calls');
+            ->assertOk()->assertSee('Chat Evaluation')->assertSee('Gemini calls')
+            ->assertSee('you can close this page');
     }
 
-    public function test_chunked_stub_run_completes_and_persists_report(): void
+    public function test_queued_stub_run_completes_and_persists_report(): void
     {
+        Queue::fake();
         Storage::fake('local');
         config(['filesystems.disks.learning-content.bucket' => null]);
         $admin = $this->admin();
         $start = $this->actingAs($admin)->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub'])
-            ->assertOk()->assertJson(['total' => 40, 'done' => 0]);
+            ->assertOk()->assertJson(['total' => 40, 'done' => 0, 'status' => 'queued',
+                'finished' => false, 'failed' => false]);
         $run = $start->json('run_id');
-        $finished = null;
-        for ($i = 0; $i < 20 && !$finished; $i++) {
-            $res = $this->postJson(route('admin.chat-evaluation.chunk', $run))->assertOk();
-            $this->assertLessThanOrEqual(5, $res->json('done_count') - $i * 5);
-            $finished = $res->json('finished') ? $res : null;
-        }
-        $this->assertNotNull($finished);
-        $finished->assertJsonPath('done_count', 40)
-            ->assertJsonPath('report.passed', 40)
-            ->assertJsonPath('report.grounded_correct_percent', 100)
-            ->assertJsonPath('report.refusals_correct', 8)
-            ->assertJsonPath('report.hallucination_flags', 0)
-            ->assertJsonPath('report.mode', 'stub');
+        // Start only queues: one chunk job on the persistent queue.
+        Queue::assertPushed(RunChatEvaluationChunk::class, 1);
+        Queue::assertPushed(RunChatEvaluationChunk::class, fn ($job) =>
+            $job->runId === $run && $job->connection === 'pdf-extraction' && $job->queue === 'pdf-extraction');
+        $this->getJson(route('admin.chat-evaluation.status', $run))->assertOk()
+            ->assertJson(['done' => 0, 'total' => 40, 'status' => 'queued', 'finished' => false]);
+
+        $finished = $this->driveRun($run);
+        $this->assertSame(['done' => 40, 'finished' => true, 'failed' => false],
+            ['done' => $finished['done'], 'finished' => $finished['finished'], 'failed' => $finished['failed']]);
+        $this->getJson(route('admin.chat-evaluation.status', $run))->assertOk()
+            ->assertJson(['done' => 40, 'total' => 40, 'status' => 'finished', 'finished' => true]);
         Storage::disk('local')->assertExists('chat-evaluation/report.json');
         $saved = json_decode(Storage::disk('local')->get('chat-evaluation/report.json'), true);
         $this->assertSame(40, $saved['passed']);
+        $this->assertSame(100, $saved['grounded_correct_percent']);
+        $this->assertSame(8, $saved['refusals_correct']);
+        $this->assertSame(0, $saved['hallucination_flags']);
+        $this->assertSame('stub', $saved['mode']);
         $this->assertStringContainsString('Nepal time', $saved['finished_at_nepal']);
-        // Latest report shows on page load.
+        // Finished run is archived exactly once, even if a duplicate
+        // chunk job arrives afterwards.
+        (new RunChatEvaluationChunk($run))->handle(app(ChatEvaluationRunner::class));
+        $archives = array_filter(Storage::disk('local')->files('chat-evaluation'),
+            fn ($f) => preg_match('/report-\d{8}-\d{6}-/', basename($f)));
+        $this->assertCount(1, $archives);
+        // Latest report shows on page load, with no run in progress.
         $this->get(route('admin.chat-evaluation'))->assertOk()
-            ->assertSee('40/40 grounded-correct')->assertSee('Latest v1 report');
+            ->assertSee('40/40 grounded-correct')->assertSee('Latest v1 report')
+            ->assertDontSee('Re-queue if it looks stuck');
     }
 
-    public function test_real_chunk_uses_chat_evaluation_cap_feature(): void
+    public function test_real_chunk_job_uses_chat_evaluation_cap_feature(): void
     {
+        Queue::fake();
         Storage::fake('local');
         config(['filesystems.disks.learning-content.bucket' => null,
             'pdf-translation.gemini_key' => 'fake-key']);
@@ -65,37 +104,56 @@ class ChatEvaluationAdminTest extends TestCase
             'content' => ['parts' => [['text' => 'Stop at the red light.']]]]]])]);
         $admin = $this->admin();
         $run = $this->actingAs($admin)->postJson(route('admin.chat-evaluation.start'), ['mode' => 'real'])
-            ->assertOk()->json('run_id');
-        $this->postJson(route('admin.chat-evaluation.chunk', $run))
-            ->assertOk()->assertJson(['done_count' => 5, 'finished' => false]);
+            ->assertOk()->assertJson(['status' => 'queued', 'done' => 0])->json('run_id');
+        (new RunChatEvaluationChunk($run))->handle(app(ChatEvaluationRunner::class));
+        $this->getJson(route('admin.chat-evaluation.status', $run))->assertOk()
+            ->assertJson(['done' => 5, 'total' => 40, 'status' => 'running', 'finished' => false]);
+        // The job re-queued the next chunk itself.
+        Queue::assertPushed(RunChatEvaluationChunk::class, 2);
         $this->assertSame(5, AiUsageLog::where('feature', 'chat_evaluation')->where('status', 'success')->count());
         $this->assertSame(0, AiUsageLog::where('feature', 'learner_chat')->count());
     }
 
     public function test_real_start_rejected_without_gemini_key(): void
     {
+        Queue::fake();
         config(['pdf-translation.gemini_key' => null]);
         $this->actingAs($this->admin())
             ->postJson(route('admin.chat-evaluation.start'), ['mode' => 'real'])
             ->assertStatus(422);
+        Queue::assertNothingPushed();
     }
 
-    public function test_unfinished_run_offered_for_resume_and_keepalive(): void
+    public function test_active_run_shown_on_load_second_start_conflicts_resume_redispatches(): void
     {
+        Queue::fake();
         Storage::fake('local');
         config(['filesystems.disks.learning-content.bucket' => null]);
         $admin = $this->admin();
         $run = $this->actingAs($admin)->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub'])
             ->assertOk()->json('run_id');
-        $this->postJson(route('admin.chat-evaluation.chunk', $run))->assertOk()
-            ->assertJson(['done_count' => 5, 'finished' => false]);
-        // Progress persisted on disk, page offers resume instead of restart.
+        (new RunChatEvaluationChunk($run))->handle(app(ChatEvaluationRunner::class));
+        // Progress persisted on disk; reopening the page shows the
+        // in-progress background run instead of a fresh start.
         $state = json_decode(Storage::disk('local')->get("chat-evaluation/runs/$run.json"), true);
         $this->assertSame(5, $state['offset']);
+        $this->assertSame('running', $state['status']);
         $this->get(route('admin.chat-evaluation'))->assertOk()
-            ->assertSee('Resume stopped v1 stub run (5 / 40 saved)');
+            ->assertSee('running in the background (5 / 40 done)')
+            ->assertSee('Re-queue if it looks stuck');
+        // A second start for the same dataset conflicts with the
+        // active run instead of double-queuing.
+        $this->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub'])
+            ->assertStatus(409)->assertJson(['run_id' => $run, 'done' => 5]);
+        Queue::assertPushed(RunChatEvaluationChunk::class, 2);
+        // Resume re-dispatches from saved progress.
+        $this->postJson(route('admin.chat-evaluation.resume', $run))->assertOk()
+            ->assertJson(['run_id' => $run, 'status' => 'queued', 'done' => 5, 'total' => 40]);
+        Queue::assertPushed(RunChatEvaluationChunk::class, 3);
         $this->getJson(route('admin.chat-evaluation.keepalive'))->assertOk()
             ->assertJsonStructure(['csrf']);
+        $this->getJson(route('admin.chat-evaluation.status', \Illuminate\Support\Str::uuid()))
+            ->assertNotFound();
     }
 
     public function test_friendly_419_page_and_database_sessions(): void
@@ -109,8 +167,9 @@ class ChatEvaluationAdminTest extends TestCase
             file_get_contents(config_path('session.php')));
     }
 
-    public function test_chunked_v2_stub_run_completes_and_keeps_v1_report_separate(): void
+    public function test_queued_v2_stub_run_completes_and_keeps_v1_report_separate(): void
     {
+        Queue::fake();
         Storage::fake('local');
         config(['filesystems.disks.learning-content.bucket' => null]);
         $admin = $this->admin();
@@ -124,25 +183,22 @@ class ChatEvaluationAdminTest extends TestCase
         $this->get(route('admin.chat-evaluation', ['dataset' => 'v3']))->assertStatus(302);
         $this->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub', 'dataset' => 'v3'])
             ->assertStatus(422);
+        Queue::assertNothingPushed();
 
         $start = $this->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub', 'dataset' => 'v2'])
-            ->assertOk()->assertJson(['dataset' => 'v2', 'total' => 30, 'done' => 0]);
+            ->assertOk()->assertJson(['dataset' => 'v2', 'total' => 30, 'done' => 0, 'status' => 'queued']);
         $run = $start->json('run_id');
-        $finished = null;
-        for ($i = 0; $i < 20 && !$finished; $i++) {
-            $res = $this->postJson(route('admin.chat-evaluation.chunk', $run))->assertOk()
-                ->assertJsonPath('dataset', 'v2');
-            $finished = $res->json('finished') ? $res : null;
-        }
-        $this->assertNotNull($finished);
-        $finished->assertJsonPath('done_count', 30)
-            ->assertJsonPath('report.dataset_version', 'v2')
-            ->assertJsonPath('report.total', 30)
-            ->assertJsonPath('report.passed', 30)
-            ->assertJsonPath('report.refusals_correct', 14)
-            ->assertJsonPath('report.mode', 'stub');
+        $finished = $this->driveRun($run);
+        $this->assertSame(30, $finished['done']);
+        $this->assertTrue($finished['finished']);
         Storage::disk('local')->assertExists('chat-evaluation/report-v2.json');
         Storage::disk('local')->assertMissing('chat-evaluation/report.json');
+        $saved = json_decode(Storage::disk('local')->get('chat-evaluation/report-v2.json'), true);
+        $this->assertSame('v2', $saved['dataset_version']);
+        $this->assertSame(30, $saved['total']);
+        $this->assertSame(30, $saved['passed']);
+        $this->assertSame(14, $saved['refusals_correct']);
+        $this->assertSame('stub', $saved['mode']);
         // Latest v2 report shows on the v2 page only.
         $this->get(route('admin.chat-evaluation', ['dataset' => 'v2']))->assertOk()
             ->assertSee('30/30 grounded-correct')->assertSee('Latest v2 report');
@@ -150,22 +206,28 @@ class ChatEvaluationAdminTest extends TestCase
             ->assertSee('No v1 evaluation report yet');
     }
 
-    public function test_v2_unfinished_run_resume_offered_only_on_v2_page(): void
+    public function test_v2_stopped_legacy_run_resume_offered_only_on_v2_page(): void
     {
+        Queue::fake();
         Storage::fake('local');
         config(['filesystems.disks.learning-content.bucket' => null]);
-        $admin = $this->admin();
-        $run = $this->actingAs($admin)
-            ->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub', 'dataset' => 'v2'])
-            ->assertOk()->json('run_id');
-        $this->postJson(route('admin.chat-evaluation.chunk', $run))->assertOk()
-            ->assertJson(['done_count' => 5, 'total' => 30, 'finished' => false]);
-        $state = json_decode(Storage::disk('local')->get("chat-evaluation/runs/$run.json"), true);
-        $this->assertSame('v2', $state['dataset']);
-        $this->get(route('admin.chat-evaluation', ['dataset' => 'v2']))->assertOk()
-            ->assertSee('Resume stopped v2 stub run (5 / 30 saved)');
+        // A run saved by the old browser-driven flow: no status key.
+        $run = (string) \Illuminate\Support\Str::uuid();
+        Storage::disk('local')->put("chat-evaluation/runs/$run.json", json_encode([
+            'id' => $run, 'mode' => 'stub', 'dataset' => 'v2', 'offset' => 5, 'rows' => [],
+            'started_at_nepal' => '27 Dec 2026 08:53 Nepal time',
+        ]));
+        $this->actingAs($this->admin())->get(route('admin.chat-evaluation', ['dataset' => 'v2']))
+            ->assertOk()->assertSee('Resume stopped v2 stub run (5 / 30 saved)');
         $this->get(route('admin.chat-evaluation'))->assertOk()
             ->assertDontSee('Resume stopped');
+        $this->getJson(route('admin.chat-evaluation.status', $run))->assertOk()
+            ->assertJson(['dataset' => 'v2', 'done' => 5, 'total' => 30,
+                'status' => 'stopped', 'finished' => false, 'failed' => false]);
+        // Resume re-queues it as a background job.
+        $this->postJson(route('admin.chat-evaluation.resume', $run))->assertOk()
+            ->assertJson(['status' => 'queued', 'done' => 5]);
+        Queue::assertPushed(RunChatEvaluationChunk::class, 1);
     }
 
     public function test_v2_scorer_edges_nepali_refusal_paraphrase_and_sheet(): void
@@ -201,8 +263,9 @@ class ChatEvaluationAdminTest extends TestCase
         }
     }
 
-    public function test_real_v2_chunk_uses_chat_evaluation_cap_feature(): void
+    public function test_real_v2_chunk_job_uses_chat_evaluation_cap_feature(): void
     {
+        Queue::fake();
         Storage::fake('local');
         config(['filesystems.disks.learning-content.bucket' => null,
             'pdf-translation.gemini_key' => 'fake-key']);
@@ -211,9 +274,110 @@ class ChatEvaluationAdminTest extends TestCase
         $admin = $this->admin();
         $run = $this->actingAs($admin)
             ->postJson(route('admin.chat-evaluation.start'), ['mode' => 'real', 'dataset' => 'v2'])
-            ->assertOk()->assertJson(['dataset' => 'v2', 'total' => 30])->json('run_id');
-        $this->postJson(route('admin.chat-evaluation.chunk', $run))
-            ->assertOk()->assertJson(['dataset' => 'v2', 'done_count' => 5, 'finished' => false]);
+            ->assertOk()->assertJson(['dataset' => 'v2', 'total' => 30, 'status' => 'queued'])->json('run_id');
+        (new RunChatEvaluationChunk($run))->handle(app(ChatEvaluationRunner::class));
+        $this->getJson(route('admin.chat-evaluation.status', $run))->assertOk()
+            ->assertJson(['dataset' => 'v2', 'done' => 5, 'status' => 'running', 'finished' => false]);
         $this->assertSame(5, AiUsageLog::where('feature', 'chat_evaluation')->where('status', 'success')->count());
+    }
+
+    public function test_failed_job_marks_run_failed_and_resume_recovers(): void
+    {
+        Queue::fake();
+        Storage::fake('local');
+        config(['filesystems.disks.learning-content.bucket' => null]);
+        $job = new RunChatEvaluationChunk((string) \Illuminate\Support\Str::uuid());
+        // Fits the existing worker: timeout under its 180s, retries
+        // with backoff, one chunk of a run at a time.
+        $this->assertLessThan(180, $job->timeout);
+        $this->assertSame(3, $job->tries);
+        $this->assertSame([30, 120], $job->backoff());
+        $this->assertInstanceOf(\Illuminate\Queue\Middleware\WithoutOverlapping::class, $job->middleware()[0]);
+
+        $run = $this->actingAs($this->admin())
+            ->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub'])
+            ->assertOk()->json('run_id');
+        (new RunChatEvaluationChunk($run))->handle(app(ChatEvaluationRunner::class));
+        // Retries exhausted on a later chunk: run is marked failed with
+        // its saved progress, not left polling forever.
+        (new RunChatEvaluationChunk($run))->failed(new \RuntimeException('worker died'));
+        $this->getJson(route('admin.chat-evaluation.status', $run))->assertOk()
+            ->assertJson(['done' => 5, 'status' => 'failed', 'finished' => false,
+                'failed' => true, 'error' => 'worker died']);
+        $this->get(route('admin.chat-evaluation'))->assertOk()
+            ->assertSee('Resume failed v1 stub run (5 / 40 saved)')
+            ->assertSee('failed after 5 / 40 prompts');
+        // Resume clears the failure and the run completes from offset 5.
+        $this->postJson(route('admin.chat-evaluation.resume', $run))->assertOk()
+            ->assertJson(['status' => 'queued', 'done' => 5, 'failed' => false, 'error' => null]);
+        $this->assertTrue($this->driveRun($run)['finished']);
+        Storage::disk('local')->assertExists('chat-evaluation/report.json');
+        // A late failure callback never un-finishes a finished run.
+        (new RunChatEvaluationChunk($run))->failed(new \RuntimeException('too late'));
+        $this->getJson(route('admin.chat-evaluation.status', $run))->assertOk()
+            ->assertJson(['status' => 'finished', 'failed' => false]);
+    }
+
+    public function test_report_filtering_history_and_safe_markdown(): void
+    {
+        Storage::fake('local');
+        config(['filesystems.disks.learning-content.bucket' => null]);
+        $row = fn ($id, $type, $language, $pass, $answer) => [
+            'id' => $id, 'type' => $type, 'language' => $language,
+            'prompt' => 'Prompt for '.$id, 'answer' => $answer, 'error' => null,
+            'pass' => $pass, 'hallucination' => !$pass,
+        ];
+        $report = [
+            'dataset_version' => 'v1', 'mode' => 'real-gemini', 'model' => 'gemini-test',
+            'total' => 3, 'passed' => 1, 'grounded_correct_percent' => 33.3,
+            'refusals_correct' => 0, 'refusals_total' => 1, 'hallucination_flags' => 2,
+            'finished_at_nepal' => '27 Dec 2026 08:53 Nepal time',
+            'rows' => [
+                $row('bank-1', 'bank', 'en', true, "**Stop** at red. <script>alert(1)</script> [click](javascript:alert(1)) ![t](https://tracker.example/p.png)"),
+                $row('refusal-1', 'refusal', 'ne', false, 'Sure, here is a poem.'),
+                $row('sign-1', 'sign', 'en', false, 'A blue sign.'),
+            ],
+        ];
+        Storage::disk('local')->put('chat-evaluation/report.json', json_encode($report));
+        $archive = 'report-20261226-064000-123e4567-e89b-12d3-a456-426614174000.json';
+        $old = $report;
+        $old['passed'] = 2;
+        $old['finished_at_nepal'] = '26 Dec 2026 06:40 Nepal time';
+        Storage::disk('local')->put('chat-evaluation/'.$archive, json_encode($old));
+        // A v2 archive must never appear in v1 history.
+        Storage::disk('local')->put('chat-evaluation/report-v2-20261226-064000-123e4567-e89b-12d3-a456-426614174001.json', json_encode($old));
+
+        $admin = $this->admin();
+        // Safe markdown: emphasis renders, script/unsafe link/image do not.
+        $this->actingAs($admin)->get(route('admin.chat-evaluation'))->assertOk()
+            ->assertSee('<strong>Stop</strong>', false)
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertDontSee('javascript:alert', false)
+            ->assertDontSee('tracker.example', false)
+            ->assertSee('Showing 3 of 3 rows')
+            ->assertSee('Report history (v1)')
+            ->assertSee('26 Dec 2026 06:40 Nepal time');
+
+        // Filtering narrows rows, never the headline.
+        $this->get(route('admin.chat-evaluation', ['result' => 'fail']))->assertOk()
+            ->assertSee('1/3 grounded-correct')
+            ->assertSee('Showing 2 of 3 rows')
+            ->assertSee('refusal-1')->assertSee('sign-1')->assertDontSee('bank-1');
+        $this->get(route('admin.chat-evaluation', ['language' => 'ne']))->assertOk()
+            ->assertSee('refusal-1')->assertDontSee('sign-1');
+        $this->get(route('admin.chat-evaluation', ['type' => 'sign', 'q' => 'blue']))->assertOk()
+            ->assertSee('sign-1')->assertDontSee('refusal-1');
+        $this->get(route('admin.chat-evaluation', ['result' => 'hallucination']))->assertOk()
+            ->assertSee('Showing 2 of 3 rows');
+        $this->get(route('admin.chat-evaluation', ['q' => 'no-such-text']))->assertOk()
+            ->assertSee('No rows match these filters');
+
+        // Archived report is viewable; anything not in history is 404.
+        $this->get(route('admin.chat-evaluation', ['history' => $archive]))->assertOk()
+            ->assertSee('Archived v1 report')
+            ->assertSee('Back to latest v1 report');
+        $this->get(route('admin.chat-evaluation', ['history' => '../report.json']))->assertNotFound();
+        $this->get(route('admin.chat-evaluation', ['history' => 'report-v2-20261226-064000-123e4567-e89b-12d3-a456-426614174001.json']))
+            ->assertNotFound();
     }
 }

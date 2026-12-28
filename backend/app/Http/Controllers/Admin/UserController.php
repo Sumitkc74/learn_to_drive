@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\AppSetting;
 use App\Support\AdminTable;
+use App\Support\DemoPrivacy;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,11 +27,12 @@ class UserController extends Controller
     //show users from database
     public function allUser(Request $request)
     {
+        $demoAdmin = DemoPrivacy::isDemoAdmin();
         $users = AdminTable::paginate(
             User::with('creator')->when($request->query('demo') === '1', fn ($q) => $q->where('is_demo', true), fn ($q) => $q->notDemo()),
             $request,
-            ['name', 'email', 'phoneNumber', 'role'],
-            ['id', 'name', 'email', 'role', 'is_active', 'last_login_at', 'created_at'],
+            $demoAdmin ? ['role'] : ['name', 'email', 'phoneNumber', 'role'],
+            $demoAdmin ? ['id', 'role', 'is_active', 'last_login_at', 'created_at'] : ['id', 'name', 'email', 'role', 'is_active', 'last_login_at', 'created_at'],
             [
                 'role' => ['allowed' => ['User', 'PremiumUser', 'Admin']],
                 'verification' => [
@@ -59,12 +61,19 @@ class UserController extends Controller
                 ],
             ]
         );
+        if ($demoAdmin) {
+            DemoPrivacy::maskUsers($users->items());
+        }
+
         return view('admin.crud.users.showUser', compact('users'));
     }
 
     //show form to add user to database
     public function addUser()
     {
+        // Write form: hidden from the read-only demo admin.
+        abort_if(DemoPrivacy::isDemoAdmin(), 403, 'Demo admin accounts are read-only.');
+
         return view('admin.crud.users.addUser');
     }
 
@@ -74,6 +83,10 @@ class UserController extends Controller
 
         if (!$user->canBeManagedBy(auth()->user())) {
             abort(403, 'You are not allowed to view this account.');
+        }
+
+        if (DemoPrivacy::isDemoAdmin()) {
+            DemoPrivacy::maskUser($user);
         }
 
         $attempts = $user->histories;
@@ -229,6 +242,9 @@ class UserController extends Controller
     //show form to edit user to database
     public function editUser($id)
     {
+        // Edit form carries the real name/email/phone: never for demo.
+        abort_if(DemoPrivacy::isDemoAdmin(), 403, 'Demo admin accounts are read-only.');
+
         $edit = User::findOrFail($id);
         $currentUser = auth()->user();
 

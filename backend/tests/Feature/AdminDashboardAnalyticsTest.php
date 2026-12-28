@@ -27,7 +27,7 @@ class AdminDashboardAnalyticsTest extends TestCase
             ->assertDontSee('Quick Actions')
             ->assertDontSee('Admin Tools')
             ->assertDontSee('Learning Health')
-            ->assertSeeInOrder(['Total users', 'Start here', 'Content Review Workload', 'Content Readiness', 'Recent Admin Activity'])
+            ->assertSeeInOrder(['Needs attention', 'Start here', 'Content Review Workload', 'Content Readiness', 'Total users', 'Recent Admin Activity', 'Revenue breakdown'])
             ->assertViewHas('users', fn ($users) => $users['premium'] === 1 && $users['verified'] === 1)
             ->assertViewHas('performance', fn ($performance) => $performance['attempts'] === 1 && $performance['average'] === 0);
     }

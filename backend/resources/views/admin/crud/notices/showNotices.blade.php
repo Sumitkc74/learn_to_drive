@@ -34,7 +34,7 @@
 
         <div class="table-responsive">
             <table class="table table-hover align-middle ltd-list-table">
-                <th scope="col"ead>
+                <thead>
                 <tr>
                     <th scope="col"><input type="checkbox" class="bulk-delete-select-all" aria-label="{{ __('Select all on this page') }}"></th>
                     <th scope="col">ID</th>
@@ -46,7 +46,7 @@
                 </tr>
                 </thead>
                 <tbody>
-                    @foreach ($notices as $row)
+                    @forelse ($notices as $row)
                     <tr>
                         <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="{{ __('Select row') }}"></td>
                         <td class="ltd-id">{{ $row->id }}</td>
@@ -72,7 +72,7 @@
                             </div>
                         </td>
                     </tr>
-                    @endforeach
+                    @empty<tr><td colspan="7" class="text-muted text-center">No notices match. Add one or adjust your filters.</td></tr>@endforelse
                 </tbody>
             </table>
         </div>

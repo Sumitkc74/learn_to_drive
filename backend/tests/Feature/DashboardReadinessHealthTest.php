@@ -32,7 +32,7 @@ class DashboardReadinessHealthTest extends TestCase
         return $admin;
     }
 
-    public function test_readiness_counts_exclude_deleted_and_published_except_verification_queue(): void
+    public function test_readiness_counts_exclude_deleted_and_split_draft_and_published(): void
     {
         $this->admin();
         Storage::fake('public');
@@ -41,7 +41,16 @@ class DashboardReadinessHealthTest extends TestCase
         $this->question(['status' => 'Published']);
         $this->question()->delete();
         $counts = app(ContentReadiness::class)->summary();
-        $this->assertSame(['drafts' => 2, 'answer' => 0, 'verification' => 3, 'image' => 1, 'explanation' => 1], $counts);
+        // Every queue splits Draft/Published: the published question
+        // has no explanation and is unverified, so it counts in both.
+        $this->assertSame([
+            'drafts' => 2, 'published' => 1,
+            'options_draft' => 0, 'options_published' => 0, 'options' => 0,
+            'answer_draft' => 0, 'answer_published' => 0, 'answer' => 0,
+            'verification_draft' => 2, 'verification_published' => 1, 'verification' => 3,
+            'image_draft' => 1, 'image_published' => 0, 'image' => 1,
+            'explanation_draft' => 1, 'explanation_published' => 1, 'explanation' => 2,
+        ], $counts);
         $this->get(route('contentReadiness', ['issue' => 'image']))->assertOk()->assertViewHas('questions', fn ($items) => $items->count() === 1 && $items->first()->id === $sign->id);
         $sign->addMediaFromString(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5XcAAAAASUVORK5CYII='))->usingFileName('sign.png')->toMediaCollection('question-images');
         $this->assertSame(0, app(ContentReadiness::class)->summary()['image']);

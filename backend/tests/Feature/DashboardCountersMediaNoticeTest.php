@@ -36,7 +36,7 @@ class DashboardCountersMediaNoticeTest extends TestCase
 
         $this->actingAs($admin)->get(route('adminDashboard'))->assertOk()
             ->assertViewHas('importAlerts', fn ($a) => $a['failed_ai'] === 1 && $a['failed_ai_today'] === 1)
-            ->assertSee('Failed AI screenings (all time)')
+            ->assertSee('Failed AI screenings (all time, learning content and notices)')
             ->assertSee('Failed AI provider calls today');
     }
 

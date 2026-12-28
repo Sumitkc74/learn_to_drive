@@ -13,7 +13,7 @@
 @endforeach
 
 <h2>Today by feature</h2>
-<table class="table"><thead><tr><th>Feature</th><th>Used / global cap</th><th>Per-user cap</th><th>Success</th><th>Failed</th><th>Blocked</th><th>Tokens</th></tr></thead><tbody>
+<table class="table"><thead><tr><th scope="col">Feature</th><th scope="col">Used / global cap</th><th scope="col">Per-user cap</th><th scope="col">Success</th><th scope="col">Failed</th><th scope="col">Blocked</th><th scope="col">Tokens</th></tr></thead><tbody>
 @foreach($caps as $feature => $cap)
     @php($rows = $byFeature->get($feature, collect()))
     <tr><td>{{ $feature }}</td><td>{{ $cap['used'] }} / {{ $cap['global'] ?? '—' }}</td><td>{{ $cap['per_user'] ?? '—' }}</td>
@@ -23,31 +23,31 @@
 </tbody></table>
 
 <h2>Last 7 days</h2>
-<table class="table"><thead><tr><th>Day (Nepal)</th><th>Success</th><th>Failed</th><th>Blocked</th><th>Tokens</th></tr></thead><tbody>
+<table class="table"><thead><tr><th scope="col">Day (Nepal)</th><th scope="col">Success</th><th scope="col">Failed</th><th scope="col">Blocked</th><th scope="col">Tokens</th></tr></thead><tbody>
 @forelse($byDay as $row)
     <tr><td>{{ \Illuminate\Support\Carbon::parse($row->day)->format('d M Y') }}</td><td>{{ $row->success }}</td><td>{{ $row->failed }}</td><td>{{ $row->blocked }}</td><td>{{ number_format($row->tokens) }}</td></tr>
 @empty<tr><td colspan="5">No AI calls recorded yet.</td></tr>@endforelse
 </tbody></table>
 
 <h2>By model (7 days)</h2>
-<table class="table"><thead><tr><th>Provider</th><th>Model</th><th>Calls</th><th>Tokens</th></tr></thead><tbody>
+<table class="table"><thead><tr><th scope="col">Provider</th><th scope="col">Model</th><th scope="col">Calls</th><th scope="col">Tokens</th></tr></thead><tbody>
 @forelse($byModel as $row)
     <tr><td>{{ $row->provider }}</td><td>{{ $row->model ?? '—' }}</td><td>{{ $row->calls }}</td><td>{{ number_format($row->tokens) }}</td></tr>
 @empty<tr><td colspan="4">No AI calls recorded yet.</td></tr>@endforelse
 </tbody></table>
 
 <h2>Top users today</h2>
-<table class="table"><thead><tr><th>User</th><th>Calls</th><th>Tokens</th></tr></thead><tbody>
+<table class="table"><thead><tr><th scope="col">User</th><th scope="col">Calls</th><th scope="col">Tokens</th></tr></thead><tbody>
 @forelse($byUser as $row)
     <tr><td>{{ $row->user?->name }} ({{ $row->user?->email }})</td><td>{{ $row->calls }}</td><td>{{ number_format($row->tokens) }}</td></tr>
 @empty<tr><td colspan="3">No signed-in AI calls today.</td></tr>@endforelse
 </tbody></table>
 
 <h2>Recent calls</h2>
-<table class="table"><thead><tr><th>When</th><th>Feature</th><th>User</th><th>Model</th><th>Status</th><th>Tokens</th><th>Error</th></tr></thead><tbody>
+<table class="table"><thead><tr><th scope="col">When</th><th scope="col">Feature</th><th scope="col">User</th><th scope="col">Model</th><th scope="col">Status</th><th scope="col">Tokens</th><th scope="col">Error</th></tr></thead><tbody>
 @forelse($recent as $log)
     <tr><td>{{ \App\Support\NepalTime::format($log->created_at, 'd M Y H:i') }}</td><td>{{ $log->feature }}</td>
-    <td>{{ $log->user?->email ?? 'system' }}</td><td>{{ $log->model ?? $log->provider }}</td><td>{{ $log->status }}</td>
+    <td>{{ $log->user?->email ?? 'system' }}</td><td>{{ $log->model ?? $log->provider }}</td><td><span class="badge badge-{{ $log->status === 'failed' ? 'danger' : 'secondary' }}">{{ $log->status }}</span></td>
     <td>{{ $log->total_tokens ?? '—' }}</td><td>{{ $log->error }}</td></tr>
 @empty<tr><td colspan="7">No AI calls recorded yet.</td></tr>@endforelse
 </tbody></table>

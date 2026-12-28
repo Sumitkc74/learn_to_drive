@@ -23,10 +23,23 @@ The admin **Health** page (`/admin/health`, sidebar → Health)
 reads these back together with the database: failed queue jobs
 (`failed_jobs`, first exception line only), pending job counts,
 recent errors / job failures / external failures, PDF worker and
-official-source status, and external-service status. Service
-status is derived from configuration presence (configured / not
-configured) plus the last recorded external failure per service —
-secret values are never displayed.
+official-source status, and external-service status. Secret values
+are never displayed.
+
+Service status uses one vocabulary everywhere (Health, Settings,
+Chat Evaluation): **Not configured**, **Configured**, or
+**Degraded — configured, recent failures**. Configuration presence
+alone never reads as healthy. For Gemini, `App\Services\AiHealth`
+decides from recorded evidence in a 24-hour window: the
+`ai_usage_logs` rows every provider call writes, plus `external`
+channel Gemini failures. It is Degraded when the newest failure
+evidence is after the last success; a later success recovers it
+immediately, cap-blocked attempts (`status=blocked`) never degrade
+it, and failures older than 24 hours stop counting. Other services
+degrade on an `external` failure inside the same window. There is
+no live provider probe — probing would spend Gemini quota on every
+page load — so "Configured" with no recent calls means the key is
+set but reachability is unproven, and the page says so.
 
 ## Uptime checks and alerts
 

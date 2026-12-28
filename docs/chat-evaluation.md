@@ -14,11 +14,17 @@ php artisan chat:evaluate
 ```
 
 Real Gemini from the admin panel (no shell needed):
-Admin → Chat Evaluation → "Run real evaluation". It advances in chunked
-steps with progress, uses about 40 Gemini calls counted under the
-`chat_evaluation` AI cap (80/admin/day, 120 global/day by default), and
-stores the latest report on the private learning-content R2 disk, shown on
-the page. Keep the page open until it finishes.
+Admin → Chat Evaluation → "Run real evaluation". The run is queued as
+background jobs (`RunChatEvaluationChunk`, 5 prompts per job,
+self-re-queuing) on the persistent `pdf-extraction` database queue, so
+it continues with the page closed and survives web restarts; reopening
+the page shows the in-progress run and polls its status. It uses about
+40 Gemini calls counted under the `chat_evaluation` AI cap
+(80/admin/day, 120 global/day by default) and stores the latest report
+on the private learning-content R2 disk, shown on the page. One active
+run per dataset (a second start returns the running one); a stopped or
+failed run keeps its saved progress and offers Resume, which re-queues
+it from where it stopped.
 
 Real Gemini from a shell (needs `GEMINI_API_KEY`; same `chat_evaluation`
 cap pool, so run deliberately):
@@ -102,6 +108,22 @@ unless token counts AND `GEMINI_CHAT_INPUT_PRICE_PER_1M` /
 guessed from a price list in code. Summaries add median/max latency,
 reported tokens, total estimated cost (null if any real row lacks
 tokens/prices), citation rows, and pass counts by type and language.
+
+The admin page filters report rows by result (pass / fail /
+hallucination flag), type, language and free-text search over ID,
+prompt and answer; filtering changes only the rows shown, never the
+headline score. Finished admin runs are archived next to the latest
+report (`report-YYYYMMDD-HHMMSS-<run-id>.json`, `report-v2-…` for
+v2) and the page lists the newest 20 per dataset for viewing —
+v1 and v2 history never mix, and only a file the history listing
+found can be opened. Command-line runs (`chat:evaluate`) overwrite
+only the latest report and do not enter history, and archives are
+not pruned automatically, so history grows by one small JSON per
+admin run. Answers render as safe markdown
+(`App\Support\SafeMarkdown`): raw HTML is stripped, unsafe link
+schemes lose their href, and images are removed so an answer cannot
+load a third-party tracker in the admin's browser; error rows stay
+plain text.
 
 Regression runs: see [ai-regression-evaluation.md](ai-regression-evaluation.md).
 The v1 real-model result is recorded below (37/40 latest). The first

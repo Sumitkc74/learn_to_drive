@@ -70,6 +70,28 @@ Kept current so portfolio claims never outrun the product.
   Lighthouse, not screen-reader user testing.
 - Screenshots in the README are a dated December 2026 snapshot; the
   live pages may have changed since.
+- AI health (Health / Settings / Chat Evaluation) is inferred from
+  recorded calls in the last 24 hours, never a live Gemini probe
+  (probing would spend quota per page load): "Configured" with no
+  recent calls means the key is set but reachability is unproven,
+  and a provider outage with no attempted calls will not show as
+  Degraded until a call fails. See [monitoring.md](monitoring.md).
+- Chat-evaluation history covers finished **admin** runs only
+  (newest 20 shown per dataset); command-line runs overwrite the
+  latest report without archiving, and archives are not pruned.
+  Row filtering and safe-markdown answer rendering do not change
+  the keyword scoring caveats above.
+- App backups are weekly (Sunday 22:45 Nepal time), so uploads and
+  any data only in the app backup can lose up to ~7 days; the
+  database provider's own daily backups bound database loss to
+  ~24 hours but exclude uploads. The Backups page flags overdue
+  (older than 7 days + 6-hour grace) and the largest gap among
+  retained copies (newest 7), so older missed runs are invisible.
+  Production (Postgres) backups are dump-checked, not test-restored
+  on the server — restore proof is the CI drill
+  ([backup-restore-drill.md](backup-restore-drill.md)) — and an
+  age-encrypted backup's contents cannot be re-verified server-side
+  at all, only its checksum.
 - Gemini dollar cost per chat/evaluation is unknown: the price env
   vars (`GEMINI_CHAT_INPUT_PRICE_PER_1M` /
   `GEMINI_CHAT_OUTPUT_PRICE_PER_1M`) are unset, so cost reports are

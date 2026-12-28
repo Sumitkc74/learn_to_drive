@@ -44,7 +44,7 @@
         'status' => ['label' => 'Review status', 'options' => ['Pending' => 'Pending', 'Approved' => 'Approved', 'Rejected' => 'Rejected']],
         'kind' => ['label' => 'Content category', 'options' => $categories],
     ]])
-    <div class="table-responsive"><table class="table table-hover"><th scope="col"ead><tr><th scope="col">Resource</th><th scope="col">Source</th><th scope="col">Added by</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead><tbody>
+    <div class="table-responsive"><table class="table table-hover"><thead><tr><th scope="col">Resource</th><th scope="col">Source</th><th scope="col">Added by</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead><tbody>
     @forelse($imports as $item)
         <tr>
             <td style="min-width:200px;max-width:350px;overflow-wrap:anywhere"><a href="{{ route('learningContent.show', $item) }}">{{ $item->title }}</a><div class="small text-muted">{{ $categories[$item->kind] ?? $item->kind }}</div></td>

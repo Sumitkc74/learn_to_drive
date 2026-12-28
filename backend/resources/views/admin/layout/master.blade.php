@@ -1,3 +1,4 @@
+@php($demoAdmin = \App\Support\DemoPrivacy::isDemoAdmin())
 <!DOCTYPE html>
 <html lang="en">
     <head>
@@ -12,9 +13,34 @@
         <link rel="stylesheet" href="{{ asset('css/admin-chat.css') }}">
         <link rel="stylesheet" href="{{ asset('css/confirm-modal.css') }}">
         @yield('page-style')
+        @if($demoAdmin)
+        {{-- Demo admin is read-only (DemoReadOnly enforces it server-side):
+             hide every write control so nothing looks clickable, and keep
+             a persistent banner on every admin page. Search/filter GET
+             forms and signing out stay available. --}}
+        <style>
+            .ltd-demo-banner{position:sticky;top:0;z-index:1050;margin:0;padding:.6rem 1rem;background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5;font-weight:600}
+            body.ltd-demo-readonly form[method="post" i]:not(#logout-form),
+            body.ltd-demo-readonly a[href*="/admin/add-"],
+            body.ltd-demo-readonly a[href*="/admin/edit-"],
+            body.ltd-demo-readonly a[href*="/edit"],
+            body.ltd-demo-readonly a[href*="/delete"],
+            body.ltd-demo-readonly a[href*="-import"],
+            body.ltd-demo-readonly a[href*="/import"]:not([href*="import-history"]):not([href*="import-progress"]),
+            body.ltd-demo-readonly a[href*="/create"],
+            body.ltd-demo-readonly a[href*="/backups/"][href*="/download"],
+            body.ltd-demo-readonly [data-toggle="modal"],
+            body.ltd-demo-readonly button[data-confirm]{display:none !important}
+        </style>
+        @endif
     </head>
 
-    <body class="ltd-body">
+    <body class="ltd-body{{ $demoAdmin ? ' ltd-demo-readonly' : '' }}">
+        {{-- Global loading state (admin-loading.js): fixed top progress
+             bar, so showing it never shifts the layout, plus a
+             visually-hidden status screen readers announce. --}}
+        <div class="ltd-loading-bar" id="ltd-loading-bar" aria-hidden="true"><span class="ltd-loading-bar__fill"></span></div>
+        <p class="ltd-visually-hidden" id="ltd-loading-status" role="status" aria-live="polite"></p>
         <a class="ltd-skip-link" href="#ltd-main-content">Skip to main content</a>
         <div class="ltd-app">
 
@@ -23,6 +49,10 @@
             <div class="ltd-main">
 
                 @include('admin.layout.header')
+
+                @if($demoAdmin)
+                <p class="ltd-demo-banner" role="status">Demo admin &mdash; read-only. Personal details are masked and changes are disabled.</p>
+                @endif
 
                 <main class="ltd-content" id="ltd-main-content" tabindex="-1">
                     @include('admin.partials.breadcrumb')
@@ -36,11 +66,17 @@
 
         @include('admin.layout.script')
         @include('admin.partials.confirm-modal')
+        @unless($demoAdmin)
         @include('admin.layout.ai-chat')
         <script src="{{ asset('js/admin-chat.js') }}" defer></script>
+        @endunless
         <script src="{{ asset('js/upload-dropzone.js') }}" defer></script>
         <script src="{{ asset('js/bulk-delete.js') }}" defer></script>
         <script src="{{ asset('js/confirm-modal.js') }}" defer></script>
+        {{-- After confirm-modal.js on purpose: its submit handler runs
+             first, so admin-loading.js can tell a confirm-held submit
+             (event.defaultPrevented) from a real navigation. --}}
+        <script src="{{ asset('js/admin-loading.js') }}" defer></script>
 
         <script>
             (function () {
@@ -49,23 +85,34 @@
                 const toggleButton = document.getElementById('ltdSidebarToggle');
                 const themeButton = document.getElementById('ltdThemeToggle');
                 const storageKey = 'ltd-theme';
-                const contentToggle = document.getElementById('contentNavToggle');
-                const contentItems = document.getElementById('contentNavItems');
-                if (contentToggle && contentItems) {
-                    const setContentOpen = (open) => {
-                        contentToggle.classList.toggle('is-open', open);
-                        contentItems.classList.toggle('is-open', open);
-                        contentToggle.setAttribute('aria-expanded', String(open));
+                // Collapsible sidebar groups. A group opens when it
+                // contains the current page, when it is a default-open
+                // group, or when the admin left it open last time; the
+                // active page always wins over a remembered closed state.
+                document.querySelectorAll('[data-nav-toggle]').forEach((toggle) => {
+                    const items = document.getElementById(toggle.getAttribute('aria-controls'));
+                    if (!items) return;
+                    const key = 'ltd-nav-' + toggle.dataset.navToggle + '-open';
+                    const setOpen = (open) => {
+                        toggle.classList.toggle('is-open', open);
+                        items.classList.toggle('is-open', open);
+                        toggle.setAttribute('aria-expanded', String(open));
                     };
-                    let rememberedOpen = false;
-                    try { rememberedOpen = localStorage.getItem('ltd-content-open') === 'true'; } catch (_) {}
-                    setContentOpen(contentItems.querySelector('.is-active') !== null || rememberedOpen);
-                    contentToggle.addEventListener('click', () => {
-                        const open = !contentItems.classList.contains('is-open');
-                        setContentOpen(open);
-                        try { localStorage.setItem('ltd-content-open', String(open)); } catch (_) {}
+                    let remembered = null;
+                    try { remembered = localStorage.getItem(key); } catch (_) {}
+                    if (items.querySelector('.is-active')) {
+                        setOpen(true);
+                    } else if (remembered !== null) {
+                        setOpen(remembered === 'true');
+                    } else {
+                        setOpen(toggle.dataset.defaultOpen === '1');
+                    }
+                    toggle.addEventListener('click', () => {
+                        const open = !items.classList.contains('is-open');
+                        setOpen(open);
+                        try { localStorage.setItem(key, String(open)); } catch (_) {}
                     });
-                }
+                });
 
                 // Custom sidebar toggle (mobile) — independent of AdminLTE's pushmenu widget.
                 // Below the 992px breakpoint the sidebar is off-canvas when closed, so
@@ -102,6 +149,12 @@
                             label.textContent = isDark ? 'Light mode' : 'Dark mode';
                         }
                     }
+
+                    // Let theme-aware widgets (the signups chart) recolour
+                    // themselves; detail.theme is 'dark' or 'light'.
+                    document.dispatchEvent(new CustomEvent('ltd-theme-change', {
+                        detail: { theme: isDark ? 'dark' : 'light' },
+                    }));
                 };
 
                 const savedTheme = localStorage.getItem(storageKey);
@@ -115,6 +168,22 @@
                 });
             })();
         </script>
+
+        @if($demoAdmin)
+        <script>
+            // Remove (not just hide) mutating forms and write links so
+            // they are unreachable by keyboard or screen reader too.
+            // Signing out and GET search/filter forms stay.
+            document.querySelectorAll('form').forEach(function (form) {
+                if (form.id !== 'logout-form' && (form.method || 'get').toLowerCase() !== 'get') form.remove();
+            });
+            document.querySelectorAll('a[href]').forEach(function (link) {
+                var href = link.getAttribute('href');
+                if (/\/(add|edit|create|delete)([-\/?#]|$)/.test(href)
+                    || (/import/.test(href) && !/import-(history|progress)/.test(href))) link.remove();
+            });
+        </script>
+        @endif
 
         @yield('page-script')
         @stack('scripts')

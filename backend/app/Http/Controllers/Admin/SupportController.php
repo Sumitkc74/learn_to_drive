@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\SupportTicket;
 use App\Support\AdminTable;
+use App\Support\DemoPrivacy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -13,15 +14,27 @@ class SupportController extends Controller
 {
     public function index(Request $request)
     {
-        $tickets = AdminTable::paginate(SupportTicket::with('user'), $request, ['subject', 'message', 'requester_email'],
-            ['id', 'subject', 'status', 'created_at', 'updated_at'],
+        $demoAdmin = DemoPrivacy::isDemoAdmin();
+        // Demo admin: searching subject/message/requester would confirm
+        // a real person's words or email exist, so only the type field.
+        $tickets = AdminTable::paginate(SupportTicket::with('user'), $request,
+            $demoAdmin ? ['type'] : ['subject', 'message', 'requester_email'],
+            $demoAdmin ? ['id', 'status', 'created_at', 'updated_at'] : ['id', 'subject', 'status', 'created_at', 'updated_at'],
             ['status' => ['allowed' => SupportTicket::STATUSES], 'type' => ['allowed' => SupportTicket::TYPES]]);
+        if ($demoAdmin) {
+            foreach ($tickets->items() as $ticket) {
+                DemoPrivacy::maskSupportTicket($ticket);
+            }
+        }
         return view('admin.support.index', compact('tickets'));
     }
     public function show(SupportTicket $ticket)
     {
         $ticket->load('user');
         $replies = $ticket->replies()->paginate(30);
+        if (DemoPrivacy::isDemoAdmin()) {
+            DemoPrivacy::maskSupportTicket($ticket, $replies->items());
+        }
         return view('admin.support.show', compact('ticket', 'replies'));
     }
     public function update(Request $request, SupportTicket $ticket)

@@ -1,5 +1,8 @@
 @php
     $creatorLabel = $record->creator?->name;
+    if ($creatorLabel && \App\Support\DemoPrivacy::isDemoAdmin()) {
+        $creatorLabel = \App\Support\DemoPrivacy::maskName($record->creator->id);
+    }
     if (!$creatorLabel) {
         $creatorLabel = $record->created_by ? 'Former admin' : 'Legacy record';
         if (!$record->created_by && $record instanceof \App\Models\User) {

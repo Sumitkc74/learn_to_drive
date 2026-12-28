@@ -76,10 +76,11 @@ class AdminReviewFixesTest extends TestCase
 
         $this->actingAs($admin)->get(route('adminDashboard'))
             ->assertOk()
-            ->assertSee('Declined rate proposals: 1')
+            ->assertSee('Declined rate proposals')
+            ->assertSee('badge badge-danger">1<', false)
             ->assertSee('Driving schools')
             ->assertSee('Premium users')
-            ->assertSee('Failed AI screenings (all time): 1');
+            ->assertSee('Failed AI screenings (all time, learning content and notices)');
     }
 
     public function test_dashboard_degrades_when_a_table_is_missing(): void

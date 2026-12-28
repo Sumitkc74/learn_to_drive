@@ -115,7 +115,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/chat-evaluation', [\App\Http\Controllers\Admin\ChatEvaluationController::class, 'index'])->name('admin.chat-evaluation');
     Route::get('/admin/chat-evaluation/keepalive', [\App\Http\Controllers\Admin\ChatEvaluationController::class, 'keepalive'])->name('admin.chat-evaluation.keepalive');
     Route::post('/admin/chat-evaluation/start', [\App\Http\Controllers\Admin\ChatEvaluationController::class, 'start'])->middleware('throttle:3,10')->name('admin.chat-evaluation.start');
-    Route::post('/admin/chat-evaluation/{run}/chunk', [\App\Http\Controllers\Admin\ChatEvaluationController::class, 'chunk'])->whereUuid('run')->middleware('throttle:30,10')->name('admin.chat-evaluation.chunk');
+    Route::get('/admin/chat-evaluation/{run}/status', [\App\Http\Controllers\Admin\ChatEvaluationController::class, 'status'])->whereUuid('run')->middleware('throttle:120,1')->name('admin.chat-evaluation.status');
+    Route::post('/admin/chat-evaluation/{run}/resume', [\App\Http\Controllers\Admin\ChatEvaluationController::class, 'resume'])->whereUuid('run')->middleware('throttle:6,10')->name('admin.chat-evaluation.resume');
     Route::get('/admin/ai-usage', [\App\Http\Controllers\Admin\AiUsageController::class, 'index'])->name('admin.ai-usage');
     Route::get('/admin/health', [\App\Http\Controllers\Admin\HealthController::class, 'index'])->name('admin.health');
     Route::get('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatController::class, 'index'])->name('admin.ai-chat');

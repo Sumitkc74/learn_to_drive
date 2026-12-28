@@ -13,7 +13,8 @@
                 </div>
             @endforeach
         </div>
-        <form id="adminChatForm" action="{{ route('admin.ai-chat.send') }}" method="post">
+        {{-- AJAX form: data-no-loading keeps the global page-loading state off it. --}}
+        <form id="adminChatForm" data-no-loading action="{{ route('admin.ai-chat.send') }}" method="post">
             @csrf
             @if(request()->routeIs('support.show'))<input type="hidden" name="ticket_id" value="{{ $ticket->id }}"><p class="admin-chat__hint">Using ticket #{{ $ticket->id }} on this page.</p>@endif
             <label for="adminChatMessage">Message</label>

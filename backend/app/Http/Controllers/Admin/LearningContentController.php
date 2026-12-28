@@ -10,6 +10,7 @@ use App\Services\ContentSourceHistory;
 use App\Services\LearningContentCollector;
 use App\Services\LearningContentDownload;
 use App\Support\AdminTable;
+use App\Support\DemoPrivacy;
 use App\Support\LearningContentStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -131,6 +132,13 @@ class LearningContentController extends Controller
                 'status' => ['allowed' => ['Pending', 'Approved', 'Rejected']],
                 'kind' => ['allowed' => array_keys($categories)],
             ]);
+        // Demo admin: the creator/reviewer are real admins; mask
+        // before render (search only covers title/source/edition).
+        if (DemoPrivacy::isDemoAdmin()) {
+            foreach ($imports->items() as $import) {
+                DemoPrivacy::maskLearningContentImport($import);
+            }
+        }
 
         return view('admin.learning-content.index', compact('imports', 'sources', 'categories', 'category') + ['screeningCounts' => LearningContentImport::screeningCounts('Pending')] + ['lastChecks' => app(ContentSourceHistory::class)->latestRuns(array_keys($sources)), 'sourceLabels' => array_map(fn ($source) => $source['name'], $sources)]);
     }
@@ -152,6 +160,9 @@ class LearningContentController extends Controller
     public function show(LearningContentImport $resource)
     {
         $resource->load(['creator', 'reviewer']);
+        if (DemoPrivacy::isDemoAdmin()) {
+            DemoPrivacy::maskLearningContentImport($resource);
+        }
         $hasFile = LearningContentStorage::hasStoredFile($resource);
         $storageUnavailable = LearningContentStorage::unavailable($resource);
 

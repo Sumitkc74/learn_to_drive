@@ -26,10 +26,12 @@ class AppSettingController extends Controller
         'general' => ['maintenance_notice' => ['nullable', 'string', 'max:500']],
     ];
 
-    public function index()
+    public function index(\App\Services\AiHealth $aiHealth)
     {
         $settings = AppSetting::values();
-        return view('admin.settings.index', compact('settings'));
+        // Same configured/degraded vocabulary as the Health page.
+        $ai = $aiHealth->status();
+        return view('admin.settings.index', compact('settings', 'ai'));
     }
 
     public function update(Request $request, string $section)

@@ -1,5 +1,6 @@
 <div class="border rounded p-3 mb-3">
-    <p class="small">Assigned to: {{ $screened->assigned_to ? (\App\Models\User::find($screened->assigned_to)?->name ?? 'Former admin') : 'Unassigned' }} <a href="{{ route('reviewOperations',['type'=>$screeningKind==='notice'?'government':'learning']) }}">Manage assignment</a></p>
+    {{-- Demo admin: never resolve the assignee's real name. --}}
+    <p class="small">Assigned to: {{ $screened->assigned_to ? (\App\Support\DemoPrivacy::isDemoAdmin() ? \App\Support\DemoPrivacy::maskName($screened->assigned_to) : (\App\Models\User::find($screened->assigned_to)?->name ?? 'Former admin')) : 'Unassigned' }} <a href="{{ route('reviewOperations',['type'=>$screeningKind==='notice'?'government':'learning']) }}">Manage assignment</a></p>
     <strong>Scraping → AI screening → Human review</strong>
     <p class="mb-1">AI: {{ $screened->ai_status ?? 'Not screened (older import)' }}</p>
     <p class="small text-muted">Automatic retries: {{ $screened->ai_retry_count ?? 0 }}/3. Failed or stalled checks are retried after 10 minutes.</p>

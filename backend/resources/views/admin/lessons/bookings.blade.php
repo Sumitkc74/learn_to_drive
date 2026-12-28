@@ -29,7 +29,7 @@
 
         <div class="table-responsive">
             <table class="table table-hover align-middle">
-                <th scope="col"ead>
+                <thead>
                     <tr>
                         <th scope="col">ID</th>
                         <th scope="col">{{ __('Learner') }}</th>

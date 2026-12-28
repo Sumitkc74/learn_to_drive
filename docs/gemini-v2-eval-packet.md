@@ -114,8 +114,9 @@ calls under the `chat_evaluation` cap pool):
 1. Sign in as admin on the live site, open Admin → Chat Evaluation.
 2. Open the **v2** tab (`?dataset=v2`); confirm it says the frozen
    v2 30-prompt set and shows any previous v2 report date.
-3. Click **Run real v2 evaluation**, keep the page open until the
-   chunked run finishes (resume is offered if it stops).
+3. Click **Run real v2 evaluation**. It runs as background jobs, so
+   the page can be closed; reopening it shows progress (resume is
+   offered if the run stops or fails).
 4. Note the model name, finished time (Nepal time), passed/30,
    refusals /14, citation rows /30 from the report on that page.
 

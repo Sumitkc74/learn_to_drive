@@ -35,7 +35,12 @@ class Kernel extends ConsoleKernel
         // Sunday 22:45 Nepal = Sunday 09:00 Pacific: before the 10:00-24:00
         // Pacific keep-alive window, late-evening Nepal, so the dump does
         // not compete with keep-alive traffic on the 1 GB database.
-        $schedule->command('backup:r2')->weeklyOn(0, '22:45')->timezone('Asia/Kathmandu')->withoutOverlapping();
+        // Day/time/timezone constants are shared with the admin
+        // Backups page (BackupSchedule) so its last/next/overdue
+        // status always describes this exact schedule.
+        $schedule->command('backup:r2')
+            ->weeklyOn(\App\Services\BackupSchedule::DAY, \App\Services\BackupSchedule::TIME)
+            ->timezone(\App\Services\BackupSchedule::TIMEZONE)->withoutOverlapping();
         if (\Illuminate\Support\Facades\Schema::hasTable('scraping_sources')) {
             foreach(app(\App\Services\ScrapingSourceSettings::class)->all() as $key=>$source) {
                 if (!$source['enabled']) continue;
