@@ -3,12 +3,12 @@
     "source": "CI",
     "ci": {
         "status": "success",
-        "commit_sha": "fa5c6f0a917f076767ac8e346fa938577ad5b8e5",
-        "run_url": "https:\/\/github.com\/Sumitkc74\/learn_to_drive\/actions\/runs\/52217246741"
+        "commit_sha": "2d98c24ae46a9c341f132c635ad5424c92c7d184",
+        "run_url": "https:\/\/github.com\/Sumitkc74\/learn_to_drive\/actions\/runs\/52220157724"
     },
     "tests": {
-        "total": 1390,
-        "passed": 1383,
+        "total": 1392,
+        "passed": 1385,
         "failed": 0,
         "skipped": 7
     },
