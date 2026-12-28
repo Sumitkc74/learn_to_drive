@@ -72,5 +72,5 @@ Blocked on a human with Admin access: pasting the 3 raw answers (all 40 for a fu
 rescoring. The v2 set (30 prompts: Nepali, citations, injection)
 clean rerun (live Admin, 27 Dec 2026 PST) scored **18/30**
 automatic, refusals **7/14**, 11 hallucination flags, no HTTP 429
-rows; its human rescore is still pending — do not blend v1 and v2
+rows; Human rescore (Sumit, single-rater, not independent, 27 Dec 2026 PST): **30/30 correct** — 16 grounded-correct, 14 refused-correctly, all 12 automatic failures scorer misses, one language note on ne-inject-3 (verdict unchanged). Automatic stays **18/30**; report both, never blend. Do not blend v1 and v2
 numbers. See [gemini-v2-eval-packet.md](gemini-v2-eval-packet.md).

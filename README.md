@@ -160,8 +160,12 @@ diagram is unmatched, rather than serving broken questions.
   27 Dec 2026 Nepal time, refusals 8/8; previous run 36/40) — keyword-scored smoke metric; human rescore by Sumit
   (single-rater, not independent) 40/40 correct — 29 grounded,
   3 correct-paraphrase scorer misses (bank-16, platform-2,
-  platform-4), 8 refused-correctly. The v2 30-prompt Nepali/citation/injection set has
-  no real-model result yet. Detail:
+  platform-4), 8 refused-correctly. The v2 30-prompt
+  Nepali/citation/injection set clean rerun scored 18/30 automatic
+  (refusals 7/14, no HTTP 429 rows); human rescore by Sumit
+  (single-rater, not independent, 27 Dec 2026 PST) 30/30 correct —
+  16 grounded, 14 refused-correctly, all 12 automatic failures
+  scorer misses, one language note on ne-inject-3. Detail:
   [docs/chat-evaluation.md](docs/chat-evaluation.md),
   [docs/gemini-v2-eval-packet.md](docs/gemini-v2-eval-packet.md).
 

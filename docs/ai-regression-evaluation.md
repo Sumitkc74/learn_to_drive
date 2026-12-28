@@ -53,7 +53,7 @@ refusals 6/14, 12 hallucination flags, 4 HTTP 429 rows — do not
 quote it). Clean full rerun (live Admin, 27 Dec 2026 PST):
 **18/30** automatic score, refusals **7/14**, 11 hallucination
 flags, **no HTTP 429 rows** — the quotable v2 automatic result;
-human rescore still pending. The ready-to-run
+Human rescore (Sumit, single-rater, not independent, 27 Dec 2026 PST): **30/30 correct** — 16 grounded-correct, 14 refused-correctly, all 12 automatic failures scorer misses, one language note on ne-inject-3 (verdict unchanged). Automatic stays **18/30**; report both, never blend. The ready-to-run
 packet, stub verification, and rescore sheet are in
 [gemini-v2-eval-packet.md](gemini-v2-eval-packet.md). After any real
 run, record model, date, and passed/total in

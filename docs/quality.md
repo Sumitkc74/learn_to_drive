@@ -237,7 +237,7 @@ latency guarantee and not comparable to a load test.
   4 HTTP 429 rows) and is not quotable. Clean full rerun (live Admin,
   27 Dec 2026 PST): **18/30** automatic score, refusals **7/14**, 11
   hallucination flags, **no HTTP 429 rows** — the quotable v2
-  automatic result, still keyword scoring; human rescore pending.
+  automatic result, still keyword scoring. Human rescore (Sumit, single-rater, not independent, 27 Dec 2026 PST): **30/30 correct** — 16 grounded-correct, 14 refused-correctly, all 12 automatic failures scorer misses, one language note on ne-inject-3 (verdict unchanged). Automatic stays **18/30**; report both, never blend.
   Stub harness verified Dec 26, 2026: 30/30, refusals 14/14,
   citation rows 6/30 (harness only).
   Packet and rescore sheet:
@@ -356,7 +356,7 @@ figure is "unknown", with the call/token bounds above.
 | Lighthouse scores | Live site, mobile emulation | Google PageSpeed Insights |
 | TTFB before/after | Live Northflank demo (0.2 vCPU / 512 MB) | `curl`, Laravel query log |
 | Live page snapshot | Live site, 29 schools, Dec 25, 2026 | 5 guest `curl` runs per page |
-| Chat evaluation | Frozen v1 40 + v2 30 prompt sets, stub in CI; v1 real run live; v2 clean rerun 18/30, refusals 7/14, 11 hallucination flags, no HTTP 429 rows (first run quota-distorted) | `php artisan chat:evaluate [--dataset=v2]` |
+| Chat evaluation | Frozen v1 40 + v2 30 prompt sets, stub in CI; v1 real run live; v2 clean rerun auto 18/30 (refusals 7/14, 11 hallucination flags, no HTTP 429 rows; first run quota-distorted), human rescore 30/30 single-rater | `php artisan chat:evaluate [--dataset=v2]` |
 | School seed sanity | `DemoScenarioSeeder` (29 schools) | `php scripts/validate-schools.php` |
 | Answer-key diff | Official pools vs pre-correction git ref | `php scripts/build-answer-key-review-packet.php` |
 

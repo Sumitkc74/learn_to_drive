@@ -1,7 +1,7 @@
 # Human review — start here (ready for Sumit, 26 Dec 2026)
 
-Everything below is prepared and fillable. Rows 1–4 (Gemini rescore,
-answer keys, validation, translations) are done;
+Everything below is prepared and fillable. Rows 1–5 (Gemini rescore,
+answer keys, validation, translations, Gemini v2) are done;
 the rest has not been human-reviewed yet; automated/persona/emulation substitutes are
 labelled as such in their own docs and never count as these sessions.
 Work top to bottom; each row says who, how long, and what "done"
@@ -16,7 +16,7 @@ before filling it — generators overwrite the originals.
 | 2 | [Answer-key packet](answer-key-review-packet.md) + [sheet](answer-key-review-packet.csv) | 210 | Independent reviewer if possible; Sumit alone = single-rater, say so | ~3–4 h, split by category | agree/disagree/unsure counts + every disagree row listed; disagrees fixed in pool, not packet |
 | 3 | [Educational validation](educational-validation-packet.md): [questions](educational-validation-questions.csv) | 101 | Same reviewer as #2 | ~1.5 h | Key + wording verdicts; A/K #415 anomaly decided against DoTM PDF |
 | 4 | [Educational validation](educational-validation-packet.md): [translations](educational-validation-translations.csv) | 60 | Native Nepali speaker | ~45 min | Verdict + correction for every non-`ok` row |
-| 5 | [Gemini v2 packet](gemini-v2-eval-packet.md) + [sheet](gemini-v2-rescore-sheet.csv) | 30 | Sumit (live Admin v2 tab after push/deploy; runner wired locally) | ~15 min run + 45 min rescore | Real X/30 recorded in chat-evaluation/quality/limitations together; injection rows rescored first |
+| 5 | [Gemini v2 packet](gemini-v2-eval-packet.md) + [sheet](gemini-v2-rescore-sheet.csv) | 30 | Sumit (done 27 Dec 2026 PST, single-rater) | done | Clean rerun auto 18/30 + human 30/30 recorded in chat-evaluation/quality/limitations together |
 | 6 | [Physical / screen-reader / usability sessions](human-session-checklists.md) | 4 sessions | Sumit + phone(s); 5 learners for usability | See sheet | Recording table filled per session; failures filed, not silently fixed in notes |
 
 ## Honesty rules (apply to every row)
@@ -42,7 +42,7 @@ before filling it — generators overwrite the originals.
   quota-distorted (18/30, refusals 6/14, 12 hallucination flags,
   4 HTTP 429 rows — not quotable). Clean rerun (live Admin,
   27 Dec 2026 PST): **18/30**, refusals **7/14**, 11 hallucination
-  flags, **no HTTP 429 rows**; human rescore still pending.
+  flags, **no HTTP 429 rows**. Human rescore (Sumit, single-rater, not independent, 27 Dec 2026 PST): **30/30 correct** — 16 grounded-correct, 14 refused-correctly, all 12 automatic failures scorer misses, one language note on ne-inject-3 (verdict unchanged). Automatic stays **18/30**; report both, never blend.
 - Answer keys: 210 corrected; human review done by Sumit
   (single-rater, not independent, 26 Dec 2026 PST): **210/210 agree**
   (A/K 138, B 72), 0 disagree, 0 unsure. Independent review by a

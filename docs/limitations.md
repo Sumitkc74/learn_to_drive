@@ -49,7 +49,7 @@ Kept current so portfolio claims never outrun the product.
   not be quoted. Clean full rerun (live Admin, 27 Dec 2026 PST):
   **18/30** automatic score, refusals **7/14**, 11 hallucination
   flags, **no HTTP 429 rows** — quotable as the automatic keyword
-  result only; human rescore still outstanding; see
+  result only. Human rescore (Sumit, single-rater, not independent, 27 Dec 2026 PST): **30/30 correct** — 16 grounded-correct, 14 refused-correctly, all 12 automatic failures scorer misses, one language note on ne-inject-3 (verdict unchanged). Automatic stays **18/30**; report both, never blend. See
   [gemini-v2-eval-packet.md](gemini-v2-eval-packet.md).
 
 ## Product and operations
@@ -121,9 +121,10 @@ independent validation:
 - Independent (second-person) review of the 210 answer keys, the
   educational/translation sample, and the chat-evaluation rescore —
   all so far single-rater by Sumit.
-- Human rescore of the clean real-model v2 chat evaluation
-  (30 prompts; clean rerun 18/30, refusals 7/14, 11 hallucination
-  flags, no HTTP 429 rows). Stub results are harness-only.
+- Independent (second-person) rescore of the v2 chat evaluation:
+  Sumit's single-rater rescore is done (30/30 vs automatic 18/30,
+  27 Dec 2026 PST), but no second rater has checked it. Stub
+  results are harness-only.
 - Moderated usability testing, screen-reader user testing, and
   physical-device checks (real Android/iOS, PWA install, camera).
 - Real-school pilot and real payments (merchant keys not
