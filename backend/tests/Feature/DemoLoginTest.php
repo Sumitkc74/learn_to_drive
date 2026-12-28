@@ -135,4 +135,18 @@ class DemoLoginTest extends TestCase {
         $this->assertSame('Admin', $user->role);
         $this->post('/admin/schools', [])->assertForbidden();
     }
+    public function test_demo_admin_can_open_a_fresh_demo_login(): void {
+        $this->post(route('learn.demo-login.admin'))->assertRedirect(route('adminDashboard'));
+        $first = User::where('is_demo', true)->first();
+        // Already a demo admin: demo-login must not 403 (read-only
+        // guard would otherwise trap the reviewer in this account).
+        $this->post(route('learn.demo-login.admin'))->assertRedirect(route('adminDashboard'));
+        $second = User::where('is_demo', true)->whereKeyNot($first->id)->first();
+        $this->assertNotNull($second);
+        $this->assertAuthenticatedAs($second);
+        $this->get(route('adminDashboard'))->assertOk();
+        $this->post(route('learn.demo-login.student'))->assertRedirect(route('learn.account'));
+        $this->get(route('learn.account'))->assertOk();
+        $this->assertSame('PremiumUser', auth()->user()->role);
+    }
 }

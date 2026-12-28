@@ -27,8 +27,11 @@ class ValidateBrowserPassword
         }
         $request->session()->put($key,$hash);
         $response=$next($request);
-        if($guard->user()?->getAuthIdentifier()===$user->getAuthIdentifier()){
-            $request->session()->put($key,$guard->user()->getAuthPassword() ?? '');
+        // Store for whoever is signed in now: demo-login (and any
+        // account switch) replaces the user mid-request, and without
+        // this the next request would log the new user straight out.
+        if($signedIn=$guard->user()){
+            $request->session()->put('browser_password.'.$signedIn->getAuthIdentifier(),($signedIn->getAuthPassword() ?? ''));
         }
         return $response;
     }
