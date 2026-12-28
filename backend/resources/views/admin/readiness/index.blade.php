@@ -4,6 +4,16 @@
 <div class="ltd-page-header"><h1>Content Readiness</h1><a class="btn btn-outline-secondary" href="{{ route('adminDashboard') }}">Dashboard</a></div>
 <div class="ltd-panel mb-3"><form method="GET" class="form-inline"><label for="readiness-issue" class="mr-2">Show</label><select id="readiness-issue" name="issue" class="form-control mr-2"><option value="">All drafts ({{ $counts['drafts'] }})</option>@foreach(\App\Services\ContentReadiness::LABELS as $key=>$label)<option value="{{ $key }}" @selected($issue===$key)>{{ $label }} — {{ $counts[$key] }} total ({{ $counts[$key.'_draft'] ?? 0 }} draft, {{ $counts[$key.'_published'] ?? 0 }} published)</option>@endforeach</select><button class="btn btn-outline-primary">Filter</button></form>
 <p class="small text-muted mt-2 mb-0">Review the original source before verifying an answer. Missing images and explanations are review prompts, not automatic publishing decisions. Published questions in a queue are already visible to learners — fix those first.</p></div>
+@if(!empty($verificationProgress))
+<div class="ltd-panel mb-3"><h2 class="h5">Answer verification progress</h2>
+<p class="small text-muted">Verified means the review hash still matches the current wording, options and diagram.</p>
+@foreach(['by_category'=>'By category','by_source'=>'By source'] as $group=>$heading)
+<h3 class="h6">{{ $heading }}</h3>
+<div class="table-responsive" tabindex="0" role="region" aria-label="Verification progress {{ strtolower($heading) }} table"><table class="table table-sm"><thead><tr><th scope="col">{{ $group==='by_category' ? 'Category' : 'Source' }}</th><th scope="col">Verified</th><th scope="col">Unverified</th><th scope="col">Total</th><th scope="col">% verified</th><th scope="col">Published verified</th></tr></thead><tbody>
+@foreach($verificationProgress[$group] as $row)<tr><td>{{ $row['key'] }}</td><td>{{ $row['verified'] }}</td><td>{{ $row['unverified'] }}</td><td>{{ $row['total'] }}</td><td>{{ $row['percent_verified'] }}%</td><td>{{ $row['published_verified'] }} / {{ $row['published'] }}</td></tr>@endforeach
+</tbody></table></div>
+@endforeach</div>
+@endif
 @forelse($questions as $question)
 @php($optionIssues = app(\App\Services\ContentReadiness::class)->optionIssues($question))
 <article class="ltd-panel mb-3"><h2 class="h5">#{{ $question->id }} · {{ $question->question }}

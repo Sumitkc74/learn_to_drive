@@ -285,10 +285,12 @@ body.ltd-body {
 }
 
 .ltd-nav__label {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .ltd-nav__badge {
+    flex: 0 0 auto;
     margin-left: auto;
     min-width: 1.35rem;
     padding: 0.05rem 0.4rem;
@@ -320,8 +322,22 @@ body.ltd-body {
     outline-offset: -2px;
 }
 
-.ltd-nav__toggle span {
-    flex: 1;
+/* Tighter toggle spacing so "Review Queue" fits on one line beside
+   its badge (the old toggle-span flex rule also matched
+   the badge span, stretching it and squeezing the label to wrap).
+   Longer group labels may still wrap rather than clip. */
+.ltd-nav__toggle {
+    gap: 0.5rem;
+    padding-right: 0.6rem;
+}
+.ltd-nav__toggle .ltd-nav__label {
+    flex: 1 1 auto;
+}
+.ltd-nav__toggle-icon {
+    width: auto;
+}
+.ltd-nav__item > i {
+    flex: 0 0 auto;
 }
 
 .ltd-nav__toggle-icon {
@@ -414,6 +430,7 @@ body.ltd-body {
 }
 
 .ltd-topbar__search input {
+    min-width: 0;
     border: none;
     background: transparent;
     outline: none;
@@ -682,7 +699,7 @@ body.ltd-body {
 .ltd-global-search-form { display: flex; gap: 0.65rem; }
 .ltd-global-search-form input { min-width: 0; }
 .ltd-search-results { overflow-wrap: anywhere; }
-.ltd-topbar__search button { background: transparent; border: 0; padding: 0.2rem; cursor: pointer; }
+.ltd-topbar__search button { flex: 0 0 auto; background: transparent; border: 0; padding: 0.2rem; cursor: pointer; }
 .ltd-topbar__search button:focus-visible { outline: 2px solid var(--yellow); }
 
 .ltd-table-controls__primary {
@@ -717,7 +734,7 @@ body.ltd-body {
     transform: translateY(-50%);
 }
 
-.ltd-search-input .form-control {
+.ltd-content .ltd-search-input .form-control {
     padding-left: 2.35rem;
 }
 
@@ -1921,7 +1938,23 @@ body.ltd-body {
    .table-responsive on narrow screens, never the whole page. */
 .ltd-content { min-width: 0; }
 .ltd-body .table-responsive { max-width: 100%; overflow-x: auto; }
-.ltd-users-table__wrap { overflow-wrap: anywhere; word-break: break-word; min-width: 8rem; }
+/* Fixed layout + explicit column widths: auto layout squeezed the
+   ID and Role columns until "User" wrapped mid-word. Short fields
+   stay on one line; only name/email/added-by wrap, and the table
+   scrolls inside .table-responsive when the panel is narrower. */
+.ltd-users-table { table-layout: fixed; min-width: 76rem; }
+.ltd-users-table__col-id { width: 3.75rem; }
+.ltd-users-table__col-name { width: 10rem; }
+.ltd-users-table__col-email { width: 13.5rem; }
+.ltd-users-table__col-phone { width: 8.75rem; }
+.ltd-users-table__col-role { width: 7.75rem; }
+.ltd-users-table__col-status { width: 6.75rem; }
+.ltd-users-table__col-image { width: 6rem; }
+.ltd-users-table__col-added { width: 9.5rem; }
+.ltd-users-table__col-action { width: 14rem; }
+.ltd-users-table th { white-space: nowrap; }
+.ltd-users-table__nowrap { white-space: nowrap; }
+.ltd-users-table__wrap { overflow-wrap: anywhere; word-break: break-word; }
 .ltd-users-table__actions { min-width: 10rem; }
 .ltd-users-table__actions .btn { white-space: nowrap; }
 /* Keep View/Edit/Delete on one line; the table scrolls sideways
@@ -2120,3 +2153,21 @@ body.ltd-body {
 .ltd-section-heading p { margin: -0.55rem 0 1rem; }
 .ltd-form-card__intro p,
 .ltd-table-pagination p { margin: 0; }
+
+/* Dashboard import alerts, compact: tighter panel/rows than a
+   regular list panel; only rows needing attention are listed. */
+.ltd-content .ltd-import-alerts { padding: 0.9rem 1.1rem; }
+.ltd-import-alerts__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.35rem 1rem;
+    margin-bottom: 0.5rem;
+}
+.ltd-import-alerts__head .ltd-panel__title { margin: 0; }
+.ltd-content .ltd-import-alerts .table-responsive { margin-bottom: 0; }
+.ltd-content .ltd-import-alerts .table thead th,
+.ltd-content .ltd-import-alerts .table tbody td { padding: 0.35rem 0.6rem; }
+.ltd-import-alerts__count,
+.ltd-import-alerts__action { width: 1%; white-space: nowrap; }

@@ -17,8 +17,11 @@ class ContentReadinessController extends Controller
         $issue = $request->validate(['issue' => ['nullable', Rule::in(array_keys(ContentReadiness::LABELS))]])['issue'] ?? null;
         $questions = $readiness->query($issue)->with('media')->latest('id')->paginate(20)->withQueryString();
         $counts = $readiness->summary();
+        // Verification progress by category/source, for the view to
+        // render alongside the queue counts.
+        $verificationProgress = $counts['verification_progress'];
 
-        return view('admin.readiness.index', compact('questions', 'counts', 'issue'));
+        return view('admin.readiness.index', compact('questions', 'counts', 'issue', 'verificationProgress'));
     }
 
     public function verify(Request $request, Question $question, ContentReadiness $readiness)

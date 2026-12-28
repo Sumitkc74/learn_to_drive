@@ -25,8 +25,10 @@
                 <li><strong>Average score</strong> is the mean attempt score in the range; each attempt counts once, however many questions it had.</li>
                 <li><strong>Active learners</strong> are distinct learners with at least one attempt in the range, out of all registered users shown next to it.</li>
                 <li><strong>Frequently missed</strong> shows misses out of the attempts in the range where that question was answered.</li>
-                <li><strong>Published question coverage</strong> is a snapshot of today (published out of all questions); it does not change with the date range.</li>
-                <li>Demo accounts are not counted in any number on this page.</li>
+                <li><strong>Published question coverage</strong> is a snapshot of today (published out of all questions); it does not change with the date range. <strong>Answer-verified coverage</strong> is separate: verified means the answer key was checked, so a question can be published but not yet verified.</li>
+                <li><strong>Answers by licence category</strong> counts answered questions in the range by the question's licence category (A/K, B, or Not categorised for general questions).</li>
+                <li><strong>Sessions completed</strong> is completed sessions out of sessions started in the range. <strong>Came back another day</strong> is active learners who completed attempts on at least two different Nepal days in the range.</li>
+                <li>Demo, test and admin/owner accounts are not counted in any number on this page.</li>
             </ul>
         </details>
     </div>

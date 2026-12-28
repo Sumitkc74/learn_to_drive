@@ -64,8 +64,23 @@ class QuestionImportController extends Controller
                 $errors[] = "Row {$line}: ".$validator->errors()->first();
                 continue;
             }
+            $mapped = $this->map($validator->validated());
+            // Publishing safeguard: an imported row cannot publish
+            // with duplicate/invalid options or a missing required
+            // diagram (imports carry no images, so a question that
+            // points at "this traffic sign" must come in as Draft
+            // until its diagram is attached). Draft rows may hold
+            // problems to fix in the review queue.
+            if ($mapped['status'] === 'Published') {
+                $issues = app(\App\Services\ContentReadiness::class)
+                    ->publishIssues(new Question($mapped), false);
+                if ($issues !== []) {
+                    $errors[] = "Row {$line}: cannot publish: ".implode(' ', $issues);
+                    continue;
+                }
+            }
             $seenQuestions[$normalizedQuestion] = true;
-            $rows[] = $this->map($validator->validated());
+            $rows[] = $mapped;
         }
         ImportSummary::finish('question_file', Question::class, $rows, $errors, $duplicates, $blankRows);
         return redirect()->route('allQuestion')->with('success', count($rows).' questions imported successfully.');

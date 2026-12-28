@@ -10,7 +10,14 @@
         @endif
         @php($coverage = ($questions['total'] ?? 0) ? (int) round(($questions['published'] / $questions['total']) * 100) : 0)
         <div class="d-flex justify-content-between mb-1"><span>Published question coverage <span class="text-muted">(today)</span></span><strong>{{ $coverage }}% <span class="text-muted font-weight-normal">({{ number_format($questions['published'] ?? 0) }} of {{ number_format($questions['total'] ?? 0) }} questions)</span></strong></div><div class="progress mb-3" style="height:8px" role="progressbar" aria-label="Published question coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $coverage }}" aria-valuetext="{{ $coverage }} percent, {{ number_format($questions['published'] ?? 0) }} of {{ number_format($questions['total'] ?? 0) }} questions"><div class="progress-bar bg-info" style="width:{{ $coverage }}%"></div></div>
+        @php($verifiedCoverage = ($questions['total'] ?? 0) ? (int) round((($questions['verified'] ?? 0) / $questions['total']) * 100) : 0)
+        <div class="d-flex justify-content-between mb-1"><span>Answer-verified coverage <span class="text-muted">(today)</span></span><strong>{{ $verifiedCoverage }}% <span class="text-muted font-weight-normal">({{ number_format($questions['verified'] ?? 0) }} of {{ number_format($questions['total'] ?? 0) }} questions)</span></strong></div><div class="progress mb-2" style="height:8px" role="progressbar" aria-label="Answer-verified coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $verifiedCoverage }}" aria-valuetext="{{ $verifiedCoverage }} percent, {{ number_format($questions['verified'] ?? 0) }} of {{ number_format($questions['total'] ?? 0) }} questions"><div class="progress-bar bg-warning" style="width:{{ $verifiedCoverage }}%"></div></div>
+        <p class="text-muted small mb-3">Published means visible to learners; verified means the answer key was checked. {{ number_format($questions['published_verified'] ?? 0) }} published questions are verified and {{ number_format($questions['published_unverified'] ?? 0) }} published questions are not yet verified.</p>
         <div class="d-flex justify-content-between"><span class="text-muted">Active learners with attempts</span><strong>{{ $performance['active_learners'] ?? '—' }}@if(isset($users['total']) && $users['total'] !== null) <span class="text-muted font-weight-normal">of {{ number_format($users['total']) }} registered users</span>@endif</strong></div>
+        @if(($performance['started'] ?? null) !== null)
+        <div class="d-flex justify-content-between mt-3"><span class="text-muted">Sessions completed</span><strong>{{ $performance['completion_rate'] === null ? '—' : $performance['completion_rate'].'%' }} <span class="text-muted font-weight-normal">({{ number_format($performance['started_completed']) }} of {{ number_format($performance['started']) }} started)</span></strong></div>
+        <div class="d-flex justify-content-between"><span class="text-muted">Came back another day</span><strong>{{ $performance['repeat_rate'] === null ? '—' : $performance['repeat_rate'].'%' }} <span class="text-muted font-weight-normal">({{ number_format($performance['repeat_learners'] ?? 0) }} of {{ number_format($performance['active_learners'] ?? 0) }} active learners)</span></strong></div>
+        @endif
     </div></div>
     <div class="col-lg-7"><div class="ltd-panel h-100"><h2 class="ltd-panel__title">Frequently Missed Questions</h2>
         @if($mostMissed->isEmpty())<p class="text-muted mb-0">No missed questions in this date range. More learner attempts are needed before difficult questions can be identified.</p>@else
@@ -18,3 +25,9 @@
         @endif
     </div></div>
 </div>
+@if(!empty($licenceBreakdown))
+<div class="ltd-panel mb-4"><h2 class="ltd-panel__title">Answers by licence category</h2>
+<p class="text-muted small">Answered questions in the selected range, grouped by the question's licence category. General questions with no licence category are shown as Not categorised.</p>
+<div class="table-responsive" tabindex="0" role="region" aria-label="Answers by licence category table"><table class="table table-sm table-hover mb-0"><thead><tr><th scope="col">Licence category</th><th scope="col">Answered</th><th scope="col">Misses</th><th scope="col">Miss rate</th></tr></thead><tbody>@foreach($licenceBreakdown as $row)<tr><td>{{ $row['licence_category'] }}</td><td>{{ number_format($row['answered']) }}</td><td>{{ number_format($row['misses']) }}</td><td>{{ $row['miss_rate'] === null ? '—' : $row['miss_rate'].'%' }}</td></tr>@endforeach</tbody></table></div>
+</div>
+@endif

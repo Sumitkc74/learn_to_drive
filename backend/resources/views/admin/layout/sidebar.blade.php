@@ -105,7 +105,7 @@
                         data-nav-toggle="{{ $groupKey }}" data-default-open="{{ $defaultOpen ? '1' : '0' }}"
                         aria-expanded="{{ $groupOpen ? 'true' : 'false' }}"
                         aria-controls="{{ $groupKey === 'content' ? 'contentNavItems' : $groupKey.'NavItems' }}">
-                    <i class="fas {{ $groupIcon }}" aria-hidden="true"></i><span>{{ $groupLabel }}</span>
+                    <i class="fas {{ $groupIcon }}" aria-hidden="true"></i><span class="ltd-nav__label">{{ $groupLabel }}</span>
                     @if($groupBadge > 0)<span class="ltd-nav__badge" aria-label="{{ $groupBadge }} waiting">{{ $groupBadge > 99 ? '99+' : $groupBadge }}</span>@endif
                     <i class="fas fa-chevron-down ltd-nav__toggle-icon" aria-hidden="true"></i>
                 </button>

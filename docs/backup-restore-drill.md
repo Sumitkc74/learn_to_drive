@@ -144,3 +144,86 @@ the Postgres restore.
   in this drill (the automated test checks data, not pages). The
   isolated-copy smoke test in backup-restore.md step 4 remains a
   manual step before any production switch.
+
+## Encrypted remote restore drill — owner-run procedure (not yet executed)
+
+The automated drill above never touches the real encrypted R2 copy:
+the age private key is owner-held and must never be put on the
+server or in CI. This drill closes that gap manually. It has **not
+been run yet**; record the date and result here when it is.
+
+Run it on the owner's machine (Windows PowerShell shown), against a
+scratch folder — never over a live install:
+
+1. Download the newest `backups/<id>.zip.age` and its
+   `backups/<id>.json` from the private R2 bucket (Cloudflare
+   dashboard, or `aws s3 cp` against the R2 endpoint). Note the
+   backup ID and `created_at` from the JSON.
+2. Decrypt with the owner's age private key (keep the key file out
+   of the repo and out of the scratch folder you share):
+
+   ```powershell
+   age -d -i C:\Users\Acer\.config\age\learn-to-drive.key -o backup.zip .\learn-to-drive-backup-<id>.zip.age
+   ```
+
+   Adjust the key path to where the key actually lives. A wrong or
+   missing key fails here — that is the custody check working.
+3. Verify the decrypted zip against the metadata: SHA-256 of
+   `backup.zip` must equal `sha256` in the JSON, then extract into a
+   new empty folder and check every file hash in the archive
+   manifest (the same checks `LocalBackup::verify()` runs before
+   encryption).
+4. Restore the database into scratch only: on Postgres, create a
+   throwaway database and load `database.sql` with
+   `psql -v ON_ERROR_STOP=1` (apply the `CREATE SCHEMA IF NOT
+   EXISTS` and `transaction_timeout` notes in backup-restore.md
+   step 3); on SQLite, open `database.sqlite` and run
+   `PRAGMA integrity_check`.
+5. Compare row counts for users/questions/media/notices against the
+   manifest, confirm a known question's text, and confirm the
+   extracted `files/` folders contain the referenced uploads.
+6. Delete the decrypted zip and scratch database afterwards — they
+   contain personal data and password hashes. Record here: date,
+   backup ID, archive size, decrypt/extract/restore timings, counts
+   matched or not. Do not record the key or its path beyond "owner
+   machine".
+
+Until a dated run is recorded above, the honest status is:
+encrypted-archive restore is unit-tested (encrypt → decrypt →
+verified zip) and the unencrypted restore is drilled, but a real
+R2 `.zip.age` copy has not been restored end to end.
+
+## Local encrypted-restore substitute — run 28 Dec 2026
+
+Substitute, not production proof. `scripts/restore-drill-local.sh`
+reproduces it end to end in a fresh `/tmp` scratch directory (it
+refuses any other path, never reads `.env`, never uses the network,
+deletes its throwaway passphrase and scratch dir on exit). It
+builds a synthetic SQLite database, dumps it with a SHA-256
+manifest, encrypts the archive with a throwaway random passphrase
+(openssl AES-256-CBC + PBKDF2 — **not age**, which is not installed
+on the build VM and whose private key is owner-held), deletes the
+plaintext, then decrypts, verifies manifest hashes, restores into
+a new database and compares counts and an order-stable content
+checksum. A wrong passphrase must fail before the real decrypt.
+
+Run 28 Dec 2026 (build VM, sqlite3 + openssl):
+
+| Measure | Value |
+| --- | --- |
+| Source rows | 300 users, 1,200 questions, 100 notices, 5,000 attempts |
+| Source database | 172,032 bytes |
+| Archive (tar, uncompressed) | 368,640 bytes |
+| Encrypted archive | 368,672 bytes |
+| Seed / dump+archive / encrypt | 17 ms / 37 ms / 184 ms |
+| Wrong passphrase | rejected |
+| Restore (decrypt + hash check + restore + verify), 3 runs | 254 ms, 222 ms, 225 ms |
+| Integrity / foreign keys / counts / content checksum | `ok` / 0 violations / exact / match on all 3 runs |
+
+What this proves: the encrypt → lose-plaintext → decrypt → verify →
+restore mechanics and the wrong-key failure mode, reproducibly.
+What it does **not** prove: age encryption/decryption with the
+owner key, downloading from R2, restoring a Postgres `database.sql`
+dump, or restoring real uploaded files. The owner-run encrypted
+R2 drill above remains unexecuted, and the Postgres scratch
+restore remains CI-wired pending a green `backend-postgres` run.

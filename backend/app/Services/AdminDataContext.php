@@ -50,7 +50,7 @@ class AdminDataContext
         }
         $stats['question_statuses'] = $this->counts(Question::query(), 'status');
         $stats['draft_question_issues'] = app(ContentReadiness::class)->summary();
-        $stats['question_issue_scope'] = 'Draft questions only; categories overlap. This does not certify published answer correctness.';
+        $stats['question_issue_scope'] = 'Draft and Published questions, split by status (e.g. options_draft / options_published); queues overlap. image counts only missing required diagrams; image_optional is a Road Signs question answerable in words without an illustration. verification_progress groups answer verification by category and source. This does not certify published answer correctness.';
         foreach (['premium_payments','school_lesson_payments'] as $table) {
             $stats[$table] = DB::table($table)->select('status','live')->selectRaw('COUNT(*) as total')->groupBy('status','live')->get()->toArray();
         }

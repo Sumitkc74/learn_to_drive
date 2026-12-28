@@ -82,7 +82,7 @@ class AdminUxDataTest extends TestCase
     public function test_analytics_date_range_filters_attempts_and_shows_denominators(): void
     {
         $admin = $this->admin();
-        $learner = User::factory()->create(['role' => 'User']);
+        $learner = User::factory()->create(['name' => 'Asha Sharma', 'email' => 'asha.sharma@gmail.com', 'role' => 'User']);
         $question = $this->question(['status' => 'Published']);
         $attempt = fn (bool $correct) => [
             'user_id' => $learner->id,
@@ -113,7 +113,7 @@ class AdminUxDataTest extends TestCase
     public function test_analytics_range_start_is_nepal_midnight_not_utc_midnight(): void
     {
         $this->admin();
-        $learner = User::factory()->create(['role' => 'User']);
+        $learner = User::factory()->create(['name' => 'Asha Sharma', 'email' => 'asha.sharma@gmail.com', 'role' => 'User']);
         $question = $this->question(['status' => 'Published']);
         $attempt = fn () => [
             'user_id' => $learner->id,

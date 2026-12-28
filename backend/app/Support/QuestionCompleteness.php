@@ -75,6 +75,67 @@ class QuestionCompleteness
         return null;
     }
 
+    /**
+     * A legitimate combined option that refers to other options by
+     * letter: "Both (A) and (B)", "Both (a) and (b)", "All of (A),
+     * (B) and (C)". The official DoTM pools use this convention in 17
+     * published rows; it is not extraction bleed. The references must
+     * be at least two distinct letters, none of them this option's own
+     * letter ("Both (A) and (C)" sitting in option C refers to
+     * itself), and the option must contain nothing but the references
+     * and their connectors.
+     */
+    public static function isCombinedOptionReference(string $option, ?string $ownLetter = null): bool
+    {
+        $text = trim($option);
+        if (! preg_match('/^(?:both|all(?:\s+of)?|either)\b/iu', $text)
+            && ! preg_match('/^\(\s*[A-Da-d]\s*\)\s*(?:and|,)/u', $text)) {
+            return false;
+        }
+        preg_match_all('/\(\s*([A-Da-d])\s*\)/u', $text, $matches);
+        $letters = array_map('strtoupper', $matches[1]);
+        if (count($letters) < 2 || count(array_unique($letters)) !== count($letters)) {
+            return false;
+        }
+        if ($ownLetter !== null && in_array(strtoupper($ownLetter), $letters, true)) {
+            return false;
+        }
+        // Nothing left once the references and connectors are removed.
+        $rest = preg_replace('/\(\s*[A-Da-d]\s*\)/u', ' ', $text);
+        $rest = preg_replace('/\b(?:both|all|of|either|and|or|are|is|correct|above|options?)\b/iu', ' ', $rest);
+
+        return trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', $rest)) === '';
+    }
+
+    /**
+     * Why this option looks like the next option bled into it during
+     * extraction ("Turn left (D) None of the above"), or null when it
+     * does not. A combined reference ("Both (A) and (B)") is a real
+     * option, never bleed.
+     */
+    public static function optionBleedReason(string $option, ?string $ownLetter = null): ?string
+    {
+        $text = trim($option);
+        if (self::isCombinedOptionReference($text, $ownLetter)) {
+            return null;
+        }
+        if (preg_match('/^(?:both|all(?:\s+of)?|either)\b/iu', $text)
+            && preg_match_all('/\(\s*([A-Da-d])\s*\)/u', $text, $matches) > 0) {
+            $letters = array_map('strtoupper', $matches[1]);
+            if ($ownLetter !== null && in_array(strtoupper($ownLetter), $letters, true)) {
+                return 'refers to itself as one of the combined options';
+            }
+            if (count(array_unique($letters)) !== count($letters)) {
+                return 'refers to the same option more than once';
+            }
+        }
+        if (preg_match('/\S\s*\(\s*[A-Da-d]\s*\)\s+\S/u', $text)) {
+            return 'contains another option marker inside it, like extraction bleed';
+        }
+
+        return null;
+    }
+
     public static function optionArtifactReason(string $option): ?string
     {
         $option = trim($option);

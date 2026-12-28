@@ -47,6 +47,7 @@ class EvaluateChat extends Command {
         $reportName = $dataset === 'v2' ? 'chat-evaluation/report-v2.json' : 'chat-evaluation/report.json';
         Storage::disk($disk)->put($reportName, json_encode($report, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));
         $this->info("{$report['mode']}: {$report['passed']}/{$report['total']} grounded-correct ({$report['grounded_correct_percent']}%), refusals {$report['refusals_correct']}/{$report['refusals_total']}, hallucination flags {$report['hallucination_flags']}");
+        $this->line("Improved scorer (additional metric, original above unchanged): {$report['improved_passed']}/{$report['total']}, refusals {$report['improved_refusals_correct']}/{$report['refusals_total']}, citation-relevant rows {$report['citation_relevant_rows']}.");
         if (!$this->option('real')) $this->warn('Stub run validates harness only; real-model number needs --real with Gemini key.');
         if ($limit < $size) $this->warn("Partial run ({$limit} of $size prompts): not comparable to a full $size-prompt result.");
         $this->line('Latency median '.($report['latency_ms_median'] ?? 'n/a').' ms, max '.($report['latency_ms_max'] ?? 'n/a')

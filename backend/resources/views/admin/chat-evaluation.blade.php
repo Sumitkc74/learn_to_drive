@@ -17,6 +17,9 @@
     <a class="btn {{ $dataset === 'v2' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('admin.chat-evaluation', ['dataset' => 'v2']) }}" @if($dataset === 'v2') aria-current="page" @endif>v2 · 30 Nepali / citation / injection prompts</a>
 </p>
 <input type="hidden" id="evalCsrf" value="{{ csrf_token() }}">
+@if(\App\Support\DemoPrivacy::isDemoAdmin())
+<p class="text-muted">Read-only demo: evaluation runs are disabled. You can view the finished reports below.</p>
+@else
 <p>
     <button type="button" class="btn btn-primary" id="runReal" @disabled(!$configured || $active)>Run real {{ $dataset }} evaluation (~{{ $total }} Gemini calls)</button>
     <button type="button" class="btn btn-secondary" id="runStub" @disabled($active)>Run {{ $dataset }} stub (no AI calls)</button>
@@ -28,6 +31,7 @@
     <button type="button" class="btn btn-success" id="resumeRun" hidden>Resume run</button>
     @endif
 </p>
+@endif
 @if($active)
 <p class="text-muted" id="activeNote">A {{ $active['dataset'] }} {{ $active['mode'] }} run is {{ $active['status'] }} in the background ({{ $active['done'] }} / {{ $active['total'] }} done). You can close this page; it keeps running.</p>
 @elseif($resume && $resume['failed'] && $resume['error'])
@@ -120,7 +124,7 @@
         }
     }
     function setRunning(running) {
-        realBtn.disabled = running || !configured; stubBtn.disabled = running;
+        if (realBtn) realBtn.disabled = running || !configured; if (stubBtn) stubBtn.disabled = running;
         progress.hidden = !running;
     }
     function showProgress(step) {
@@ -147,9 +151,9 @@
                 if (step.finished) { status.textContent = 'Finished. Reloading report…'; location.reload(); return; }
                 if (step.failed) {
                     polling = null; setRunning(false);
-                    resumeBtn.dataset.run = runId; resumeBtn.hidden = false;
-                    resumeBtn.textContent = 'Resume failed run (' + step.done + ' / ' + step.total + ' saved)';
-                    errorBox.textContent = 'The run failed after ' + step.done + ' / ' + step.total + ' prompts. Press Resume to continue from the saved progress.';
+                    if (resumeBtn) { resumeBtn.dataset.run = runId; resumeBtn.hidden = false;
+                    resumeBtn.textContent = 'Resume failed run (' + step.done + ' / ' + step.total + ' saved)'; }
+                    errorBox.textContent = 'The run failed after ' + step.done + ' / ' + step.total + ' prompts.' + (resumeBtn ? ' Press Resume to continue from the saved progress.' : '');
                     errorBox.hidden = false;
                     return;
                 }
@@ -190,9 +194,9 @@
             errorBox.textContent = e.message; errorBox.hidden = false;
         }
     }
-    resumeBtn.addEventListener('click', resume);
-    realBtn.addEventListener('click', function () { start('real'); });
-    stubBtn.addEventListener('click', function () { start('stub'); });
+    if (resumeBtn) resumeBtn.addEventListener('click', resume);
+    if (realBtn) realBtn.addEventListener('click', function () { start('real'); });
+    if (stubBtn) stubBtn.addEventListener('click', function () { start('stub'); });
     // A run started earlier (maybe before this page was closed) is
     // still going: show its progress and keep polling.
     if (active) { setRunning(true); showProgress(active); poll(active.run_id); }

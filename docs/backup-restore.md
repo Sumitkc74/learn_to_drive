@@ -131,3 +131,85 @@ page shows "No" in the Encrypted column.
 
 The automated restore check tests the database and bundled bytes; it does not replace
 the isolated application smoke test or a deliberate production restore decision.
+
+## Overdue alert + missed-run catch-up (Dec 27–28, 2026)
+
+Until Dec 27, 2026 the only overdue signal was the banner on the
+admin Backups page plus a log line — nobody was told. Now:
+
+- `php artisan backup:check-overdue` runs daily at 03:10 Nepal time
+  (scheduler in `app/Console/Kernel.php`). It uses the same merged
+  local + R2 status as the Backups page
+  (`BackupSchedule::mergedStatus()`), and when the state is overdue,
+  no-backup, or unconfirmable (R2 unlistable) it emails the active
+  seed-admin account(s) via `App\Services\BackupAlert` and exits
+  non-zero. On-track runs send nothing.
+- **Catch-up (Dec 28, 2026):** when the state proves a backup is
+  overdue or missing, the daily check now runs the missed
+  `backup:r2` immediately (`App\Services\BackupCatchUp`) instead of
+  only alerting, at most once per
+  `BACKUP_CATCH_UP_MIN_INTERVAL_HOURS` (default 20) so a
+  persistently failing backup is not retried in a loop. It never
+  runs when R2 is merely unlistable ("unknown" — a durable copy may
+  exist unseen and the upload would fail against the same broken
+  access). A successful catch-up emails "Backup catch-up completed"
+  and exits 0; a failed one sends one combined alert (the catch-up
+  run passes `backup:r2 --no-failure-alert` to avoid a duplicate
+  email) and exits non-zero. Set `BACKUP_CATCH_UP=0` (or pass
+  `--no-catch-up`) for alert-only behaviour. Decision and command
+  paths are unit-tested with fakes in `BackupScheduleStatusTest`;
+  no catch-up has run against production yet.
+- A failed scheduled `backup:r2` run emails the seed admin
+  immediately instead of waiting for the next daily check.
+- Alert email needs working mail (Resend transport) and a seed-admin
+  account with a real email address; if no recipient exists the
+  alert is log-only and says so in the log. Demo/test accounts never
+  receive it.
+
+## The 20.6-day gap — investigation (Dec 27, 2026)
+
+The Backups page showed a largest retained gap of about 20.6 days,
+i.e. roughly two missed weekly slots plus a manual/late backup. The
+exact live cause cannot be proven from the repository alone (no live
+logs or R2 listing were available), but the code/schedule explains
+how such a gap happens silently, and each mechanism below was real
+before the alert above:
+
+1. **No catch-up.** `backup:r2` is `weeklyOn(Sunday, 22:45
+   Asia/Kathmandu)`. Laravel's scheduler only runs a job when
+   `schedule:work` is alive at that minute; a missed slot is not
+   retried later — the next chance is 7 days later. Two consecutive
+   missed/failed Sundays plus a backup ~0.4 days before the third
+   slot gives a ~20.6-day gap.
+2. **Scheduler lives in the web container.** `schedule:work` runs
+   from `backend/docker/entrypoint.sh` in the same container as the
+   web server. Any period where the container was down, restarting,
+   redeploying, or (on the old Render free tier) asleep at Sunday
+   22:45 Nepal time (09:00 Pacific, before the old 10:00–24:00
+   Pacific keep-alive window) silently skips that week's backup.
+3. **Failures were silent.** A failed `backup:r2` (R2 credentials,
+   age binary/key, `pg_dump` version, disk) only wrote a log line
+   and a Failed metadata row; Failed rows never reset the overdue
+   clock, and nobody was notified, so a persistent failure repeats
+   weekly until someone opens the Backups page.
+4. **Local copies vanish on deploy**, so the retained-gap figure is
+   measured over the newest 7 R2 copies; gaps older than that
+   window are invisible, and a manual backup resets the clock
+   without fixing the scheduled job.
+
+Fixes in place: the daily overdue email, immediate failure email,
+and missed-run catch-up above — a missed Sunday slot now self-heals
+at the next daily 03:10 check (if the container and R2 access are
+back), bounding a scheduler outage to roughly a day past the
+7-day-plus-6-hour overdue threshold instead of whole weeks. Still
+manual: after any alert, check the server log for why the Sunday
+slot was missed or the backup failed; catch-up does not fix a
+persistent cause (bad R2 credentials, missing age key), it only
+retries once per interval and keeps alerting.
+
+Still unproven without live evidence: which mechanism actually
+caused the 20.6-day gap. That needs the production server log
+around the missed Sunday slots and an R2 listing with timestamps
+(`backups/*.json` `created_at` values) — neither is available from
+the repository, and no production access was used for this
+investigation.

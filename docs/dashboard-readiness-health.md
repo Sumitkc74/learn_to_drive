@@ -6,12 +6,16 @@ The main Dashboard has two new panels. **Content Readiness** links to `/admin/co
 
 Readiness checks cover:
 
+- Duplicate or invalid options: empty options, an invalid answer letter, options that repeat after ignoring case/punctuation/markers, and extraction bleed such as "Turn left (D) None of the above". A combined option such as "Both (A) and (B)" is a legitimate official-pool convention and is not flagged.
 - Incomplete answer data: empty wording/options, an invalid answer letter, or duplicate options.
-- Answers without an explicit verification record.
-- Missing images for Road Signs questions or imported questions flagged as diagram-dependent. These are prompts for inspection, not proof that every matched question requires an image.
+- Answers without an explicit verification record. Verification progress is also grouped by category and by source (official rows split by licence category), counting a row as verified only while its review hash still matches its current wording, options and diagram.
+- Missing required sign/diagram images: the question points at "this traffic sign", names a sign only by code, or was imported flagged as diagram-dependent, so it cannot be answered without the image.
+- Optional sign illustration missing: a Road Signs question that describes the sign in words and is answerable as text. An illustration would help, but its absence is not a defect.
 - Missing explanations. Explanations remain recommended, not a new publishing requirement.
 
-Published, archived and soft-deleted questions are excluded. Counts overlap. The dashboard does not publish questions or change publishing validation.
+Every queue covers Draft and Published questions, split by status; a Published count is already visible to learners. Archived and soft-deleted questions are excluded. Counts overlap.
+
+Publishing is guarded on every path (admin question form, spreadsheet import, approval workflow, seeder, and restoring from trash): a question with duplicate/invalid options or a missing required diagram cannot be published, while saving it as a Draft stays allowed so it can be fixed. An optional illustration never blocks publishing.
 
 **Verify Answer** requires confirmation and the exact question snapshot shown to the admin. A concurrent wording, option, answer, or image change blocks the stale submission. Changes to those fields, or adding/removing/updating question images through the media library, clear verification. Explanation-only edits retain it. The authenticated admin and verification time are recorded and audited. New PDF imports carry verification because their existing import form requires an explicit answer check. Existing drafts are not retroactively assumed to be verified.
 
@@ -25,3 +29,5 @@ Published, archived and soft-deleted questions are excluded. Counts overlap. The
 Dashboard requests read local data only and perform no external source checks, OCR or recursive filesystem scans. Values refresh when the dashboard is reloaded. Additional indexes support readiness and stale-run queries.
 
 To refresh workers after this change, use `php artisan queue:restart`, then start the dedicated worker as documented in [admin workflow optimizations](admin-workflow-optimizations.md).
+
+Diagram classification counts, ambiguous rows, the live-row check after deploy, and the A/K415 decision options are recorded in [diagram classification and A/K415](diagram-classification-and-ak415.md).

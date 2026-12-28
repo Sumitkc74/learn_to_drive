@@ -121,4 +121,133 @@ class BackupScheduleStatusTest extends TestCase
             ->assertSee('Restore status')
             ->assertSee('Restore check');
     }
+
+    public function test_overdue_check_alerts_seed_admin_and_fails_when_no_backup(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        // Alert-only path: catch-up behaviour has its own tests below.
+        config(['filesystems.disks.learning-content.bucket' => null, 'backup.catch_up_enabled' => false]);
+        User::factory()->create(['name' => 'Owner', 'email' => 'owner@gmail.com', 'role' => 'Admin', 'is_active' => true, 'is_seed_admin' => true]);
+        $this->app->instance(\App\Services\LocalBackup::class, new class extends \App\Services\LocalBackup
+        {
+            public function entries(): array
+            {
+                return [];
+            }
+
+            public function remoteEntries(): array
+            {
+                return [];
+            }
+        });
+
+        $this->artisan('backup:check-overdue')->assertExitCode(1);
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BackupAlertMail::class, fn ($mail) => $mail->hasTo('owner@gmail.com'));
+    }
+
+    public function test_overdue_check_passes_and_sends_nothing_when_on_track(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        config(['filesystems.disks.learning-content.bucket' => null]);
+        $this->app->instance(\App\Services\LocalBackup::class, new class extends \App\Services\LocalBackup
+        {
+            public function entries(): array
+            {
+                return [['id' => 'x', 'created_at' => now()->subDay()->toIso8601String(), 'status' => 'Verified']];
+            }
+
+            public function remoteEntries(): array
+            {
+                return [];
+            }
+        });
+
+        $this->artisan('backup:check-overdue')->assertExitCode(0);
+        \Illuminate\Support\Facades\Mail::assertNothingSent();
+    }
+
+    /** Fake LocalBackup with no copies (state = no_backup) + seed admin. */
+    private function noBackupWorld(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        config(['filesystems.disks.learning-content.bucket' => null]);
+        User::factory()->create(['name' => 'Owner', 'email' => 'owner@gmail.com', 'role' => 'Admin', 'is_active' => true, 'is_seed_admin' => true]);
+        $this->app->instance(\App\Services\LocalBackup::class, new class extends \App\Services\LocalBackup
+        {
+            public function entries(): array
+            {
+                return [];
+            }
+
+            public function remoteEntries(): array
+            {
+                return [];
+            }
+        });
+    }
+
+    /** Fake catch-up runner: records runs, returns a fixed exit code. */
+    private function fakeCatchUp(int $exit): object
+    {
+        $fake = new class($exit) extends \App\Services\BackupCatchUp
+        {
+            public int $runs = 0;
+
+            public function __construct(private int $exit) {}
+
+            public function run(): int
+            {
+                $this->runs++;
+
+                return $this->exit;
+            }
+        };
+        $this->app->instance(\App\Services\BackupCatchUp::class, $fake);
+
+        return $fake;
+    }
+
+    public function test_catch_up_runs_missed_backup_and_passes_on_success(): void
+    {
+        $this->noBackupWorld();
+        $fake = $this->fakeCatchUp(0);
+
+        $this->artisan('backup:check-overdue')->assertExitCode(0);
+        $this->assertSame(1, $fake->runs);
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BackupAlertMail::class,
+            fn ($mail) => $mail->hasTo('owner@gmail.com') && str_contains($mail->alertSubject, 'catch-up completed'));
+    }
+
+    public function test_catch_up_failure_still_alerts_and_fails(): void
+    {
+        $this->noBackupWorld();
+        $fake = $this->fakeCatchUp(1);
+
+        $this->artisan('backup:check-overdue')->assertExitCode(1);
+        $this->assertSame(1, $fake->runs);
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BackupAlertMail::class,
+            fn ($mail) => $mail->hasTo('owner@gmail.com') && str_contains($mail->alertBody, 'attempted a catch-up backup'));
+    }
+
+    public function test_catch_up_not_retried_within_min_interval(): void
+    {
+        $this->noBackupWorld();
+        $fake = $this->fakeCatchUp(0);
+        \Illuminate\Support\Facades\Cache::put(
+            \App\Services\BackupCatchUp::ATTEMPT_CACHE_KEY, now()->subHour()->toIso8601String(), now()->addHours(19));
+
+        $this->artisan('backup:check-overdue')->assertExitCode(1);
+        $this->assertSame(0, $fake->runs);
+    }
+
+    public function test_catch_up_decision_never_runs_when_unknown_or_on_track(): void
+    {
+        $catchUp = app(\App\Services\BackupCatchUp::class);
+        $this->assertFalse($catchUp->decision(['state' => 'unknown'])['run']);
+        $this->assertFalse($catchUp->decision(['state' => 'ok'])['run']);
+        $this->assertTrue($catchUp->decision(['state' => 'overdue'])['run']);
+        $this->assertTrue($catchUp->decision(['state' => 'no_backup'], now()->subDays(2))['run']);
+        config(['backup.catch_up_enabled' => false]);
+        $this->assertFalse($catchUp->decision(['state' => 'overdue'])['run']);
+    }
 }

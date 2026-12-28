@@ -60,15 +60,19 @@ class ValidateQuestions extends Command
         // Published problems are errors; held Draft/Archived rows warn.
         $severity = fn (Question $q) => $q->status === 'Published' ? 'error' : 'warning';
 
+        $readiness = app(\App\Services\ContentReadiness::class);
         foreach ($questions as $q) {
             $options = [$q->option1, $q->option2, $q->option3, $q->option4];
-            if (! in_array($q->correctOption, ['A', 'B', 'C', 'D'], true)) {
-                $add($severity($q), 'invalid_answer', $q, 'correctOption is '.var_export($q->correctOption, true).', expected A-D');
+            // Same option detector as the readiness queue and the
+            // publishing safeguard, so all three judge duplicate /
+            // invalid options identically (including extraction
+            // bleed, and never flagging a legitimate combined option
+            // such as "Both (A) and (B)").
+            foreach ($readiness->optionIssues($q) as $reason) {
+                $add($severity($q), 'invalid_answer', $q, $reason);
             }
-            if (trim((string) $q->question) === '' || in_array('', array_map(fn ($o) => trim((string) $o), $options), true)) {
-                $add($severity($q), 'invalid_answer', $q, 'question or an option is empty');
-            } elseif (count(array_unique(array_map(fn ($o) => self::normalize($o), $options))) !== 4) {
-                $add($severity($q), 'invalid_answer', $q, 'options are not all distinct');
+            if (trim((string) $q->question) === '') {
+                $add($severity($q), 'invalid_answer', $q, 'question text is empty');
             }
 
             $fragment = QuestionCompleteness::fragmentReason($q->question, $options);

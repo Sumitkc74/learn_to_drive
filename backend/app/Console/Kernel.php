@@ -41,6 +41,12 @@ class Kernel extends ConsoleKernel
         $schedule->command('backup:r2')
             ->weeklyOn(\App\Services\BackupSchedule::DAY, \App\Services\BackupSchedule::TIME)
             ->timezone(\App\Services\BackupSchedule::TIMEZONE)->withoutOverlapping();
+        // Daily overdue check + catch-up: weeklyOn has no catch-up,
+        // so a missed or failed Sunday run would otherwise wait a
+        // week. This runs the missed backup immediately (at most
+        // once per BACKUP_CATCH_UP_MIN_INTERVAL_HOURS) and emails
+        // the seed admin either way.
+        $schedule->command('backup:check-overdue')->dailyAt('03:10')->timezone('Asia/Kathmandu')->withoutOverlapping();
         if (\Illuminate\Support\Facades\Schema::hasTable('scraping_sources')) {
             foreach(app(\App\Services\ScrapingSourceSettings::class)->all() as $key=>$source) {
                 if (!$source['enabled']) continue;

@@ -124,6 +124,45 @@ class BackupSchedule
         ];
     }
 
+    /**
+     * Status over the merged local + R2 copies (de-duplicated by ID:
+     * the same backup exists in both places and must count once).
+     * Shared by the admin Backups page and the overdue-alert command
+     * so they can never disagree. A failed R2 listing is reported as
+     * "unknown", never guessed from deploy-wiped local copies.
+     *
+     * @return array{status: array, remote: ?array, remote_configured: bool}
+     */
+    public function mergedStatus(LocalBackup $backup, ?CarbonInterface $now = null): array
+    {
+        $remote = null;
+        try {
+            $remote = $backup->remoteEntries();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Backup R2 listing failed.', ['exception' => $e]);
+        }
+        $remoteConfigured = (bool) config('filesystems.disks.learning-content.bucket');
+        $merged = [];
+        foreach (array_merge($backup->entries(), $remote ?? []) as $entry) {
+            if (! is_array($entry) || empty($entry['id'])) {
+                continue;
+            }
+            $existing = $merged[$entry['id']] ?? [];
+            foreach ($entry as $key => $value) {
+                if ($value !== null) {
+                    $existing[$key] = $value;
+                }
+            }
+            $merged[$entry['id']] = $existing;
+        }
+
+        return [
+            'status' => $this->status(array_values($merged), $now, $remoteConfigured && $remote === null),
+            'remote' => $remote,
+            'remote_configured' => $remoteConfigured,
+        ];
+    }
+
     /** Most recent scheduled slot at or before $now (Nepal time). */
     public function previousDue(CarbonInterface $now): Carbon
     {

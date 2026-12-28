@@ -54,7 +54,12 @@ class ContentApprovalWorkflow
         });
     }
 
-    /** Publish only from approved; approval alone does not publish. */
+    /**
+     * Publish only from approved; approval alone does not publish.
+     * Approval is also not enough on its own: duplicate/invalid
+     * options or a missing required diagram block publishing here,
+     * the same safeguard the admin form and imports apply.
+     */
     public function publish(Question $question, ?int $actorId, ?string $note = null): Question
     {
         if (($question->review_state ?: 'draft') !== 'approved') {
@@ -62,6 +67,7 @@ class ContentApprovalWorkflow
                 'review_state' => 'Approve the question before publishing it.',
             ]);
         }
+        app(ContentReadiness::class)->assertPublishable($question);
         return DB::transaction(function () use ($question, $actorId, $note) {
             $question->forceFill(['status' => 'Published'])->save();
             $this->record($question, 'approved', 'published', $actorId, $note);

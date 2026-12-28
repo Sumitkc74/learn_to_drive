@@ -39,6 +39,17 @@
         <div class="table-responsive" tabindex="0" role="region" aria-label="Users table">
             <table class="table table-hover align-middle ltd-users-table">
                 <caption class="ltd-visually-hidden">App users, with role, account status and actions for each user</caption>
+                <colgroup>
+                    <col class="ltd-users-table__col-id">
+                    <col class="ltd-users-table__col-name">
+                    <col class="ltd-users-table__col-email">
+                    <col class="ltd-users-table__col-phone">
+                    <col class="ltd-users-table__col-role">
+                    <col class="ltd-users-table__col-status">
+                    <col class="ltd-users-table__col-image">
+                    <col class="ltd-users-table__col-added">
+                    <col class="ltd-users-table__col-action">
+                </colgroup>
                 <thead>
                     <tr>
                         <th scope="col">ID</th>
@@ -55,14 +66,14 @@
                 <tbody>
                     @forelse ($users as $row)
                     <tr>
-                        <td>{{ $row->id }}</td>
+                        <td class="ltd-users-table__nowrap">{{ $row->id }}</td>
                         <td class="ltd-users-table__wrap">{{ $row->name }}</td>
                         <td class="ltd-users-table__wrap">{{ $row->email }}</td>
-                        <td>{{ $row->phoneNumber }}</td>
-                        <td>{{ $row->role }}</td>
-                        <td><span class="badge badge-{{ $row->is_active ? 'success' : 'danger' }}">{{ $row->is_active ? 'Active' : 'Suspended' }}</span></td>
+                        <td class="ltd-users-table__nowrap">{{ $row->phoneNumber }}</td>
+                        <td class="ltd-users-table__nowrap">{{ $row->role }}</td>
+                        <td class="ltd-users-table__nowrap"><span class="badge badge-{{ $row->is_active ? 'success' : 'danger' }}">{{ $row->is_active ? 'Active' : 'Suspended' }}</span></td>
                         <td><img src="{{ $row->avatar_url }}" alt="" width="40" height="40" class="ltd-users-table__avatar"></td>
-                        <td>@include('admin.crud.partials.creator', ['record' => $row])</td>
+                        <td class="ltd-users-table__wrap">@include('admin.crud.partials.creator', ['record' => $row])</td>
                         <td class="ltd-users-table__actions">
                             <div class="ltd-users-table__action-group">
                             @if($row->canBeManagedBy(auth()->user()))

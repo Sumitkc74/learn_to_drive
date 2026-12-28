@@ -92,11 +92,17 @@ class Question extends Model implements HasMedia
 
     /**
      * Question text that cannot be answered without its diagram: it
-     * points at a sign/picture ("this traffic sign", "shown in the
-     * figure") or names a sign only by its code ("traffic sign A1",
+     * points at a sign/picture ("this traffic sign", "the sign
+     * below", "shown in the image", "what is pictured?") or names a
+     * sign only by its code ("traffic sign A1", "sign A-1",
      * "ट्राफिक चिन्ह A1"). Text-only Road Signs questions that describe
-     * the sign in words ("a red-bordered triangular sign") do not
-     * require an image and stay servable without one.
+     * the sign in words ("a red-bordered triangular sign", "a sign
+     * showing a pedestrian") do not require an image and stay
+     * servable without one; "following actions", "documents shown to
+     * police" and "figure-eight" are likewise not image references.
+     * This is the single classifier: publishing, readiness,
+     * validation and practice-serving all judge by it, so the four
+     * can never drift apart (docs/diagram-classification-and-ak415.md).
      */
     public static function textRequiresImage(?string $text): bool
     {
@@ -105,14 +111,18 @@ class Question extends Model implements HasMedia
             return false;
         }
 
+        $visual = '(?:sign|picture|figure|diagram|image|photo|photograph|illustration|symbol|marking)s?(?![-\p{L}])';
+
         return (bool) preg_match(
-            '/\b(?:this|following|above|below)\s+(?:traffic\s+)?(?:sign|picture|figure|diagram|image)\b'
-            .'|\bsign\s+shown\b|\bshown\s+in\s+the\s+(?:picture|figure|diagram|image)\b'
-            .'|\bin\s+the\s+(?:picture|figure|diagram)\b'
-            .'|\btraffic\s+sign\s+[A-Z]\d+\b'
-            .'|ट्राफिक\s+चिन्ह\s+[A-Z]\d+'
-            .'|(?:यो|तलको|माथिको|देखाइएको)\s+(?:ट्राफिक\s+)?(?:चिन्ह|चित्र)'
-            .'|चित्रमा\s+देखाइएको/iu',
+            '/\b(?:this|these|following|above|below)[\s-]+(?:traffic[\s-]+|road[\s-]+)?'.$visual.'\b'
+            .'|\b(?:traffic\s+|road\s+)?'.$visual.'\s+(?:shown|pictured|illustrated|above|below)\b'
+            .'|\b(?:shown|pictured|illustrated)\s+(?:in\s+the\s+(?:picture|figure|diagram|image|photo|photograph|illustration)(?![-\p{L}])|above|below|here)\b'
+            .'|\bin\s+the\s+(?:picture|figure|diagram|image|photo|photograph|illustration)(?![-\p{L}])\b'
+            .'|\bwhat(?:\'s|\s+is)\s+(?:pictured|illustrated|shown)\b'
+            .'|\b(?:traffic|road)\s+sign\s+[A-Z][-\s]?\d+\b|\bsign\s+[A-Z]-?\d+\b'
+            .'|(?:ट्राफिक\s+)?चिन्ह\s+[A-Z]-?\d+'
+            .'|(?:यो|यी|तलको|माथिको|देखाइएको|दिइएको)\s+(?:ट्राफिक\s+)?(?:चिन्ह|चित्र|सङ्केत|संकेत)'
+            .'|(?:तल|माथि)\s+देखाइएको|चित्रमा\s+(?:देखाइएको|के)/iu',
             $text
         );
     }
@@ -132,32 +142,24 @@ class Question extends Model implements HasMedia
      */
     public function scopeServableInPractice($query)
     {
-        $like = $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-        $phrases = [
-            'this sign', 'this traffic sign', 'following sign', 'following traffic sign',
-            'above sign', 'below sign', 'this picture', 'this figure', 'this diagram',
-            'this image', 'sign shown', 'shown in the picture', 'shown in the figure',
-            'shown in the diagram', 'shown in the image', 'in the picture',
-            'in the figure', 'in the diagram',
-            'यो चिन्ह', 'तलको चिन्ह', 'माथिको चिन्ह', 'देखाइएको चिन्ह',
-            'यो चित्र', 'तलको चित्र', 'देखाइएको चित्र', 'चित्रमा देखाइएको',
-        ];
-        // Sign codes ("traffic sign A1" / "ट्राफिक चिन्ह A1"): LIKE has
-        // no digit class and "_" would also match "traffic sign apply",
-        // so enumerate letter+digit (Nepal sign codes run A-C; D spare).
-        foreach (range('A', 'D') as $letter) {
-            foreach (range(0, 9) as $digit) {
-                $phrases[] = 'traffic sign '.$letter.$digit;
-                $phrases[] = 'ट्राफिक चिन्ह '.$letter.$digit;
-            }
-        }
+        // Judge by the exact textRequiresImage() classifier, not a
+        // hand-copied LIKE phrase list: the list had drifted (it
+        // missed "following picture", "माथिको चित्र", sign codes
+        // past D, and any double-space/hyphen variant the regex
+        // catches), so a legacy Published row could be blocked from
+        // publishing yet still served in practice. The bank is
+        // ~1.1k rows, so scanning id+question is cheap; readiness
+        // and validation already scan the same way.
+        $imageDependentIds = static::query()->select(['id', 'question'])->cursor()
+            ->filter(fn (Question $question) => $question->requiresImage())
+            ->map(fn (Question $question) => $question->id)
+            ->values()
+            ->all();
 
-        return $query->where(function ($q) use ($like, $phrases) {
+        return $query->where(function ($q) use ($imageDependentIds) {
             $q->whereHas('media', fn ($m) => $m->where('collection_name', 'question-images'))
-                ->orWhere(function ($inner) use ($like, $phrases) {
-                    foreach ($phrases as $phrase) {
-                        $inner->where('question', 'not '.$like, '%'.$phrase.'%');
-                    }
+                ->orWhere(function ($inner) use ($imageDependentIds) {
+                    $inner->whereNotIn('id', $imageDependentIds);
                     if (\Illuminate\Support\Facades\Schema::hasTable('pdf_question_imports')) {
                         $inner->whereNotExists(fn ($sub) => $sub->selectRaw('1')
                             ->from('pdf_question_imports')

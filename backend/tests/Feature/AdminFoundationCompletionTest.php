@@ -48,7 +48,8 @@ class AdminFoundationCompletionTest extends TestCase
         $this->travelTo(\Carbon\Carbon::parse('2026-03-31 12:00', 'Asia/Kathmandu')->utc());
         $admin = User::where('is_seed_admin', true)->firstOrFail();
         AppSetting::updateOrCreate(['key' => 'exam_passing_score'], ['value' => '80']);
-        UserHistory::create(['user_id' => $admin->id, 'attempted_questions' => '[1,2,3]', 'optionA' => '[]', 'optionB' => '[]', 'optionC' => '[]', 'optionD' => '[]', 'correct_options' => '["A","A","A"]', 'selected_options' => '["A","A","B"]']);
+        $learner = User::factory()->create(['name' => 'Asha Sharma', 'email' => 'asha.sharma@gmail.com']);
+        UserHistory::create(['user_id' => $learner->id, 'attempted_questions' => '[1,2,3]', 'optionA' => '[]', 'optionB' => '[]', 'optionC' => '[]', 'optionD' => '[]', 'correct_options' => '["A","A","A"]', 'selected_options' => '["A","A","B"]']);
         $this->actingAs($admin)->get(route('adminAnalytics'))->assertOk()
             ->assertViewHas('performance', fn ($data) => $data['average'] === 67 && $data['pass_rate'] === 0)
             ->assertViewHas('signupLabels', fn ($labels) => $labels->all() === ['Oct 2025', 'Nov 2025', 'Dec 2025', 'Jan 2026', 'Feb 2026', 'Mar 2026']);

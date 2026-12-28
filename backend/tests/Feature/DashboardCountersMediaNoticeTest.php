@@ -15,10 +15,10 @@ class DashboardCountersMediaNoticeTest extends TestCase
     public function test_dashboard_premium_counts_access_not_only_role(): void
     {
         $admin = User::factory()->create(['role' => 'Admin']);
-        User::factory()->create(['role' => 'PremiumUser', 'is_active' => true]);
-        User::factory()->create(['role' => 'User', 'is_active' => true, 'premium_until' => now()->addYears(100)]);
-        User::factory()->create(['role' => 'User', 'is_active' => true, 'premium_until' => now()->subDay()]);
-        User::factory()->create(['role' => 'PremiumUser', 'is_active' => false]);
+        User::factory()->create(['name' => 'Asha Sharma', 'email' => 'asha.sharma@gmail.com', 'role' => 'PremiumUser', 'is_active' => true]);
+        User::factory()->create(['name' => 'Bikash Thapa', 'email' => 'bikash.thapa@gmail.com', 'role' => 'User', 'is_active' => true, 'premium_until' => now()->addYears(100)]);
+        User::factory()->create(['name' => 'Chitra Rai', 'email' => 'chitra.rai@gmail.com', 'role' => 'User', 'is_active' => true, 'premium_until' => now()->subDay()]);
+        User::factory()->create(['name' => 'Deepak KC', 'email' => 'deepak.kc@gmail.com', 'role' => 'PremiumUser', 'is_active' => false]);
 
         $this->actingAs($admin)->get(route('adminDashboard'))
             ->assertOk()->assertViewHas('users', fn ($u) => $u['premium'] === 2);

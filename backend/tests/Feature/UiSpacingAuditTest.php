@@ -36,6 +36,42 @@ class UiSpacingAuditTest extends TestCase
         $this->assertStringContainsString('.ltd-content { padding: 1rem; }', $css);
     }
 
+    public function test_admin_table_search_sidebar_and_alerts_layout_rules(): void
+    {
+        $css = file_get_contents(public_path('dist/css/admin-theme.css'));
+
+        // Table search icon padding must out-specify the later
+        // `.ltd-content .form-control` padding shorthand, or the
+        // placeholder renders under the icon.
+        $this->assertStringContainsString('.ltd-content .ltd-search-input .form-control', $css);
+        // Sidebar badge must not flex (it stretched and wrapped the
+        // "Review Queue" group label beside it).
+        $this->assertMatchesRegularExpression('/\.ltd-nav__badge\s*\{[^}]*flex:\s*0 0 auto/', $css);
+        $this->assertMatchesRegularExpression('/\.ltd-nav__toggle\s*\{[^}]*gap:\s*0\.5rem/', $css);
+        $this->assertStringNotContainsString('.ltd-nav__toggle span', $css);
+        // Users table: fixed layout with explicit columns; short
+        // fields (ID, role "User") never wrap mid-word.
+        $this->assertMatchesRegularExpression('/\.ltd-users-table\s*\{[^}]*table-layout:\s*fixed/', $css);
+        $this->assertStringContainsString('.ltd-users-table__col-role', $css);
+        $this->assertMatchesRegularExpression('/\.ltd-users-table__nowrap\s*\{[^}]*white-space:\s*nowrap/', $css);
+        // Compact dashboard import alerts.
+        $this->assertStringContainsString('.ltd-content .ltd-import-alerts', $css);
+
+        $sidebar = file_get_contents(resource_path('views/admin/layout/sidebar.blade.php'));
+        $this->assertStringContainsString('<span class="ltd-nav__label">{{ $groupLabel }}</span>', $sidebar);
+
+        $users = file_get_contents(resource_path('views/admin/crud/users/showUser.blade.php'));
+        $this->assertStringContainsString('<col class="ltd-users-table__col-id">', $users);
+        $this->assertStringContainsString('<td class="ltd-users-table__nowrap">{{ $row->role }}</td>', $users);
+
+        // Dashboard alert actions describe their destination instead
+        // of a generic "Open"; clear checks collapse to a summary.
+        $alerts = file_get_contents(resource_path('views/admin/dashboard-components/import-alerts.blade.php'));
+        $this->assertStringNotContainsString('>Open</a>', $alerts);
+        $this->assertStringContainsString("'View failed sources'", $alerts);
+        $this->assertStringContainsString('$attentionRows', $alerts);
+    }
+
     public function test_forgot_password_submit_row_wraps(): void
     {
         $blade = file_get_contents(resource_path('views/auth/passwords/email.blade.php'));

@@ -37,7 +37,8 @@ class DashboardReadinessHealthTest extends TestCase
         $this->admin();
         Storage::fake('public');
         $plain = $this->question();
-        $sign = $this->question(['question' => 'Identify the sign', 'category' => 'Road Signs', 'explanation' => 'A description']);
+        // Deictic wording: the diagram is required, not optional.
+        $sign = $this->question(['question' => 'What does this traffic sign mean?', 'category' => 'Road Signs', 'explanation' => 'A description']);
         $this->question(['status' => 'Published']);
         $this->question()->delete();
         $counts = app(ContentReadiness::class)->summary();
@@ -49,7 +50,17 @@ class DashboardReadinessHealthTest extends TestCase
             'answer_draft' => 0, 'answer_published' => 0, 'answer' => 0,
             'verification_draft' => 2, 'verification_published' => 1, 'verification' => 3,
             'image_draft' => 1, 'image_published' => 0, 'image' => 1,
+            'image_optional_draft' => 0, 'image_optional_published' => 0, 'image_optional' => 0,
             'explanation_draft' => 1, 'explanation_published' => 1, 'explanation' => 2,
+            'verification_progress' => [
+                'by_category' => [
+                    ['key' => 'General', 'total' => 2, 'verified' => 0, 'published' => 1, 'published_verified' => 0, 'unverified' => 2, 'percent_verified' => 0.0],
+                    ['key' => 'Road Signs', 'total' => 1, 'verified' => 0, 'published' => 0, 'published_verified' => 0, 'unverified' => 1, 'percent_verified' => 0.0],
+                ],
+                'by_source' => [
+                    ['key' => 'Authored / no source', 'total' => 3, 'verified' => 0, 'published' => 1, 'published_verified' => 0, 'unverified' => 3, 'percent_verified' => 0.0],
+                ],
+            ],
         ], $counts);
         $this->get(route('contentReadiness', ['issue' => 'image']))->assertOk()->assertViewHas('questions', fn ($items) => $items->count() === 1 && $items->first()->id === $sign->id);
         $sign->addMediaFromString(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5XcAAAAASUVORK5CYII='))->usingFileName('sign.png')->toMediaCollection('question-images');

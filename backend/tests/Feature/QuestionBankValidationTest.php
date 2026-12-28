@@ -31,13 +31,64 @@ class QuestionBankValidationTest extends TestCase
 
     public function test_image_dependence_is_detected_from_text_not_category(): void
     {
-        $this->assertTrue(Question::textRequiresImage('What does this traffic sign indicate?'));
-        $this->assertTrue(Question::textRequiresImage('What does traffic sign A1 mean?'));
-        $this->assertTrue(Question::textRequiresImage('ट्राफिक चिन्ह A1 को अर्थ के हो?'));
-        $this->assertTrue(Question::textRequiresImage('What is shown in the diagram?'));
-        // Described in words: answerable without a diagram.
-        $this->assertFalse(Question::textRequiresImage('What does a red-bordered triangular road sign mean?'));
-        $this->assertFalse(Question::textRequiresImage('When does a traffic sign apply to you?'));
+        foreach ([
+            'What does this traffic sign indicate?',
+            'What does traffic sign A1 mean?',
+            'ट्राफिक चिन्ह A1 को अर्थ के हो?',
+            'What is shown in the diagram?',
+            // Wording variants a live/imported row may carry that
+            // the original phrase list missed.
+            'What does the sign below indicate?',
+            'What do these signs mean?',
+            'What is in the image?',
+            'What is pictured?',
+            'What does the following picture show?',
+            'What does this  traffic-sign indicate?',
+            'What does sign A-1 mean?',
+            'माथिको चित्रमा के देखाइएको छ?',
+            'तल देखाइएको चिन्हको अर्थ के हो?',
+            'चित्रमा के छ?',
+        ] as $text) {
+            $this->assertTrue(Question::textRequiresImage($text), $text);
+        }
+        // Described in words: answerable without a diagram. The
+        // seeded bank's own near-misses must stay optional/none.
+        foreach ([
+            'What does a red-bordered triangular road sign mean?',
+            'When does a traffic sign apply to you?',
+            'What does a sign showing a pedestrian on a striped crossing mean?',
+            'Which of the following actions should not be done?',
+            'Which documents must be shown to traffic police when requested?',
+            'How many marks are deducted for touching the line in the figure-eight section?',
+            'What is a safe following distance?',
+            'What does a triangular traffic sign indicate?',
+            'धर्से भएको क्रसिङमा हिँडिरहेको पैदलयात्री देखाउने चिन्हको अर्थ के हो?',
+        ] as $text) {
+            $this->assertFalse(Question::textRequiresImage($text), $text);
+        }
+    }
+
+    public function test_practice_serving_uses_the_same_image_classifier(): void
+    {
+        // Legacy Published rows whose wording the old LIKE phrase
+        // list missed must not be served without a diagram, while a
+        // text-described sign question stays servable.
+        $imageless = collect([
+            'What does the sign below indicate?',
+            'What does the following picture show?',
+            'What does this  traffic sign indicate?',
+            'माथिको चित्रको अर्थ के हो?',
+        ])->map(fn (string $text) => $this->question(['question' => $text, 'category' => 'Road Signs']));
+        $textOnly = $this->question([
+            'question' => 'What does a blue circular road sign mean?',
+            'category' => 'Road Signs',
+        ]);
+
+        $servable = Question::where('status', 'Published')->servableInPractice()->pluck('id');
+        foreach ($imageless as $question) {
+            $this->assertNotContains($question->id, $servable, $question->question);
+        }
+        $this->assertContains($textOnly->id, $servable);
     }
 
     public function test_practice_never_serves_a_published_sign_question_without_its_diagram(): void

@@ -59,6 +59,16 @@ class QuestionController extends Controller
     {
         $sanitized = $request->validate($this->rules());
         unset($sanitized['image']);
+        // Publishing safeguard: duplicate/invalid options (including
+        // normalized duplicates the exact-match rules miss, such as
+        // "Stop" and "stop.") and a missing required diagram block
+        // publishing. An image uploaded with the form counts as the
+        // diagram; a Road Signs question described in words needs
+        // none. Saving as Draft stays allowed so it can be fixed.
+        if ($sanitized['status'] === 'Published') {
+            app(\App\Services\ContentReadiness::class)
+                ->assertPublishable(new Question($sanitized), $request->hasFile('image'));
+        }
         // One transaction, and a published question only becomes visible
         // after its image is attached.
         \Illuminate\Support\Facades\DB::transaction(function () use ($request, $sanitized) {
@@ -92,6 +102,21 @@ class QuestionController extends Controller
         $sanitized = $request->validate($this->rules($id));
         unset($sanitized['image']);
         $question = Question::findOrFail($id);
+        // Same publishing safeguard as insert, applied when this save
+        // would leave the question Published. A material edit to a
+        // live question ends as Draft for re-verification (model
+        // hook), so it is not blocked here; an unrelated edit that
+        // keeps a legacy invalid question Published is.
+        $materialEdit = collect(['question', 'option1', 'option2', 'option3', 'option4', 'correctOption', 'explanation'])
+            ->contains(fn ($field) => (string) ($sanitized[$field] ?? '') !== (string) $question->{$field});
+        if ($sanitized['status'] === 'Published'
+            && ! ($question->status === 'Published' && $materialEdit)) {
+            $candidate = clone $question;
+            $candidate->forceFill($sanitized);
+            $readiness = app(\App\Services\ContentReadiness::class);
+            $readiness->assertPublishable($candidate,
+                $request->hasFile('image') || $readiness->hasDiagram($question));
+        }
         // Save fields first, then add the new image before deleting the
         // old one, all in one transaction: a failure leaves the previous
         // question and image untouched. (A material edit to a published
@@ -128,7 +153,18 @@ class QuestionController extends Controller
 
     public function restoreQuestion($id)
     {
-        Question::onlyTrashed()->findOrFail($id)->restore();
+        $question = Question::onlyTrashed()->findOrFail($id);
+        $question->restore();
+        // Restoring must not re-publish a question that could not be
+        // published today (duplicate/invalid options, or its required
+        // diagram is gone): it comes back as a Draft to fix first.
+        if ($question->status === 'Published'
+            && app(\App\Services\ContentReadiness::class)->publishIssues($question) !== []) {
+            $question->forceFill(['status' => 'Draft', 'review_state' => 'in_review'])->save();
+
+            return redirect()->route('questionTrash')
+                ->with('success', 'Question restored as a draft: fix its options or missing diagram before publishing it again.');
+        }
 
         return redirect()->route('questionTrash')->with('success', 'Question restored successfully.');
     }

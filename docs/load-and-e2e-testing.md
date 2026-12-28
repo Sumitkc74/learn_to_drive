@@ -138,3 +138,81 @@ nothing more):
   2/2). Without `E2E_SCHOOL_EMAIL` the staff tests skip cleanly.
   Note: the local server's `APP_URL` must match `E2E_BASE_URL`
   (host and port) or in-page links leave the test instance.
+
+## Concurrency benchmark — booking seat contention (procedure)
+
+Purpose: prove many learners racing for the last seat produce one
+booking and clean 409/422 contention responses, never a 500 or a
+double-booking. Judge this on PostgreSQL (staging), where row
+locking applies; local SQLite serialises writes and reports
+"database is locked" instead (see the Dec 25, 2026 local run).
+
+1. On staging, seed one bookable lesson with 1 seat (or note the
+   seat count of the first bookable lesson — the scripts book the
+   first course returned).
+2. Run more virtual users than seats, booking enabled:
+
+   ```powershell
+   node scripts/load/load-local.mjs --base http://127.0.0.1:8000 --vus 10 --iterations 10 --book
+   # or k6: $env:BOOK=1; $env:VUS=10; $env:ITERATIONS=10; k6 run scripts/load/k6-exam-booking-ai.js
+   ```
+
+   Point the base URL at staging only, never the live demo, and
+   keep `--allow-remote` off for local runs.
+3. Expected: `booking_create` successes no more than the seat count
+   per round (each success cancels before the next iteration),
+   contention counted separately as 409/422, error rate under the
+   5% threshold, no 500s. A 500 or successes above the seat count
+   is a failure to investigate, not a number to quote.
+4. Record the run below with date, target, database, VUs,
+   iterations, seats, successes/contention/errors and per-step
+   p50/p95. No staging concurrency run has been recorded yet — the
+   only recorded run is the local SQLite one above, which does not
+   prove seat contention.
+
+| Date | Target / DB | VUs × iterations | Seats | Booked / contention / errors | p95 booking_create | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| — | not run yet | — | — | — | — | staging run pending |
+
+## Local benchmark substitute — run 28 Dec 2026
+
+Substitute, not staging/production capacity. Target: throwaway
+local instance on the shared build VM (4 vCPU visible, memory
+mostly used by other work), PHP 8.3.24 built-in server with
+`PHP_CLI_SERVER_WORKERS=4`, scratch SQLite database migrated fresh
+with 60 synthetic published questions, no schools/lessons seeded,
+no booking writes, no AI. Numbers show the flows work under mild
+concurrency on this VM; they say nothing about the 0.2 vCPU /
+512 MB live container or a PostgreSQL staging instance.
+
+`node scripts/load/load-local.mjs --base http://127.0.0.1:8123 --vus 3 --iterations 30`
+(wall 26.4 s, exit 1 on the error-rate threshold):
+
+| Step | n | Errors | p50 | p95 | max |
+| --- | --- | --- | --- | --- | --- |
+| demo_login | 3 | 0 | 398 ms | 461 ms | 461 ms |
+| exam_start | 30 | 0 | 620 ms | 910 ms | 1,146 ms |
+| exam_submit | 30 | 2 × 500 | 684 ms | 876 ms | 889 ms |
+| courses_list | 30 | 0 | 682 ms | 800 ms | 804 ms |
+| bookings_list | 30 | 0 | 595 ms | 875 ms | 1,111 ms |
+
+Both 500s were SQLite `database is locked` on the exam-submit
+update — the known local-SQLite write-serialisation artifact (same
+as the Dec 25 run), not an application error path. Judge write
+concurrency on PostgreSQL.
+
+`node scripts/load-test.mjs http://127.0.0.1:8123 100 10` (guest
+pages `/`, `/learn/schools`, `/learn/driving-lessons`,
+`/learn/library`): 100 requests, concurrency 10, 0 errors,
+p50 1,585 ms, p95 3,106 ms, max 5,327 ms. Guest pages render
+against an almost-empty database here, so this is a floor for
+render cost on a contended VM, not a capacity figure.
+
+Concurrency tests, same day:
+`phpunit --filter 'BookingConcurrencyTest|PostgresParallelConcurrencyTest'`
+→ 5 passed (31 assertions), 4 skipped. The skipped four are the
+true parallel races in `PostgresParallelConcurrencyTest` (last-seat,
+overlapping lessons, instructor/vehicle double-booking, waitlist),
+which need PostgreSQL + pcntl and run in the CI `backend-postgres`
+job; they have not been executed on this VM. The staging
+seat-contention run in the table above is still pending.

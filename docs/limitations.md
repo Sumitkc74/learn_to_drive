@@ -87,6 +87,10 @@ Kept current so portfolio claims never outrun the product.
   ~24 hours but exclude uploads. The Backups page flags overdue
   (older than 7 days + 6-hour grace) and the largest gap among
   retained copies (newest 7), so older missed runs are invisible.
+  A daily check emails the owner when a backup is overdue and a
+  failed run alerts immediately, but the weekly schedule itself has
+  no catch-up: a missed Sunday waits a week
+  ([backup-restore.md](backup-restore.md)).
   Production (Postgres) backups are dump-checked, not test-restored
   on the server — restore proof is the CI drill
   ([backup-restore-drill.md](backup-restore-drill.md)) — and an

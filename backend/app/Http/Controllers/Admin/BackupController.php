@@ -5,21 +5,12 @@ class BackupController extends \App\Http\Controllers\Controller {
     public function index(\App\Services\LocalBackup $backup,\App\Services\BackupSchedule $schedule){
         $backups=$backup->entries();
         // R2 copies are the durable ones; local copies vanish on deploy.
-        // A storage outage must not 500 the page.
-        $remoteBackups=null;
-        try { $remoteBackups=$backup->remoteEntries(); }
-        catch(\Throwable $e){ Log::error('Admin backup R2 listing failed.',['exception'=>$e]); }
-        $remoteConfigured=(bool)config('filesystems.disks.learning-content.bucket');
-        // Schedule status over the merged, de-duplicated copies: the
-        // same backup exists locally and in R2 and must count once.
-        $merged=[];
-        foreach(array_merge($backups,$remoteBackups ?? []) as $entry){
-            if(!is_array($entry) || empty($entry['id'])) continue;
-            $existing=$merged[$entry['id']] ?? [];
-            foreach($entry as $key=>$value) if($value!==null) $existing[$key]=$value;
-            $merged[$entry['id']]=$existing;
-        }
-        $backupSchedule=$schedule->status(array_values($merged),null,$remoteConfigured && $remoteBackups===null);
+        // A storage outage must not 500 the page. Merged status is
+        // shared with the overdue-alert command (BackupSchedule).
+        $merged=$schedule->mergedStatus($backup);
+        $remoteBackups=$merged['remote'];
+        $remoteConfigured=$merged['remote_configured'];
+        $backupSchedule=$merged['status'];
         return view('admin.workflow.backups',compact('backups','remoteBackups','remoteConfigured','backupSchedule'));
     }
     public function create(\App\Services\LocalBackup $backup){

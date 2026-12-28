@@ -10,8 +10,13 @@ Learn to Drive is a Nepal driving-licence preparation and driving-school platfor
 
 ## Screenshots
 
-Honest limits: [docs/limitations.md](docs/limitations.md). Dated snapshot: captured from the live demo in December 2026 at full
-desktop size (1920 × 1000). The live pages may have changed since.
+Honest limits: [docs/limitations.md](docs/limitations.md). Dated snapshot: captured from the live demo on 7 December 2026 at full
+desktop size (1920 × 1000). The live pages have changed since (admin
+analytics, backups status and several learner pages were reworked
+afterwards), so treat these as a dated record, not current UI.
+Refreshing them needs a browser session against the live demo;
+newer admin captures exist in `docs/screenshots/` (25 December 2026)
+but are not shown here yet.
 
 **Homepage**
 
@@ -263,10 +268,11 @@ flutter analyze --no-pub
 flutter test --no-pub
 ```
 
-Current test counts (Dec 26, 2026): backend PHPUnit suite 1,308
-test cases (`phpunit --list-tests` in `backend/`; the published
-figure lives in `backend/config/test-metrics.json`, the single
-source CI regenerates — see [docs/quality.md](docs/quality.md));
+Current test counts (counted locally Dec 27, 2026): backend PHPUnit
+suite 1,409 test cases (`phpunit --list-tests` in `backend/`; the
+published figure in `backend/config/test-metrics.json` is the dated
+Dec 26, 2026 snapshot of 1,308 that CI regenerates — see
+[docs/quality.md](docs/quality.md));
 Flutter 30 test cases (28 `test`/`testWidgets` declarations, one
 looped over 3 screen sizes). Passing status is whatever the latest
 CI run shows (badge above); native installed-app testing is done
@@ -284,7 +290,7 @@ I used AI-assisted development tools to help draft and expand parts of Learn to 
 
 - The demo runs on Northflank (always-on container, auto-deploys on push; the Render service is suspended). The entrypoint runs migrations and seeders on boot. The old Render setup is kept only as a dated record in [docs/render-aiven-deployment.md](docs/render-aiven-deployment.md).
 - Local disk on the container is ephemeral, so media and backups live on Cloudflare R2; seeded sign diagrams and library PDFs are re-attached on boot if their files are missing.
-- A daily scheduled backup creates and verifies an age-encrypted archive and uploads it to the private R2 bucket, keeping the most recent copies.
+- A weekly scheduled backup (Sundays 22:45 Nepal time) creates and verifies an age-encrypted archive and uploads it to the private R2 bucket, keeping the 7 most recent copies. A daily check emails the owner if the backup is overdue, and a failed run alerts immediately (see [docs/backup-restore.md](docs/backup-restore.md)).
 - The Northflank container is always on, so there is no wake-up wait; the small free-tier size (0.2 vCPU / 512 MB) is the main limit.
 - After each deploy, run the post-deploy smoke test for the public school directory. It first waits for the app to respond (up to about 2 minutes, so a slow boot does not cause a false failure; pass `--no-wait` to skip), then checks that `/learn/schools` returns HTTP 200, that A–Z and Z–A sorting return opposite orders, and that search handles both a match and an empty result:
 

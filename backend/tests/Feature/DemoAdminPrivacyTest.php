@@ -423,4 +423,16 @@ class DemoAdminPrivacyTest extends TestCase
         $this->actingAs($this->actor)->get(route('admin.questions.reviewHistory', $question->id))->assertOk()
             ->assertSee('Owner Secretname')->assertSee('asked Asha Secretname to recheck');
     }
+
+    public function test_chat_evaluation_run_controls_hidden_for_demo_admin(): void
+    {
+        $this->actingAs($this->demoAdmin)->get(route('admin.chat-evaluation'))
+            ->assertOk()
+            ->assertSee('Read-only demo: evaluation runs are disabled')
+            ->assertDontSee('id="runReal"', false)
+            ->assertDontSee('id="runStub"', false)
+            ->assertDontSee('id="resumeRun"', false);
+        $this->actingAs($this->actor)->get(route('admin.chat-evaluation'))
+            ->assertOk()->assertSee('id="runReal"', false);
+    }
 }

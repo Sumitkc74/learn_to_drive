@@ -20,6 +20,7 @@ use App\Models\PrivateLessonRequest;
 use App\Models\Question;
 use App\Models\SchoolLessonPayment;
 use App\Models\User;
+use App\Models\LearnerPracticeAttempt;
 use App\Models\UserHistory;
 use App\Services\AdminSystemHealth;
 use App\Services\ContentReadiness;
@@ -78,55 +79,174 @@ class DashboardController extends Controller
         // now() here was UTC midnight, so attempts used a window
         // shifted 5h45m from the labelled range.
         $rangeStart = $rangeDays === null ? null : Carbon::now('Asia/Kathmandu')->subDays($rangeDays - 1)->startOfDay();
-        $users = $this->safe(fn () => ['total' => User::notDemo()->count(), 'premium' => User::notDemo()->withPremiumAccess()->count(), 'verified' => User::notDemo()->whereNotNull('email_verified_at')->whereNotNull('phone_verified_at')->count(), 'new_this_month' => User::notDemo()->where('created_at', '>=', now()->startOfMonth())->count(), 'demo' => User::where('is_demo', true)->count()], ['total' => null, 'premium' => null, 'verified' => null, 'new_this_month' => null, 'demo' => null]);
-        $questions = $this->safe(fn () => ['total' => Question::count(), 'published' => Question::where('status', 'Published')->count(), 'draft' => Question::where('status', 'Draft')->count(), 'archived' => Question::where('status', 'Archived')->count()], ['total' => null, 'published' => null, 'draft' => null, 'archived' => null]);
-        $operations = $this->safe(fn () => ['schools' => DrivingSchool::count(), 'schools_pending' => DrivingSchool::where('status', 'Pending')->count(), 'lesson_bookings' => LessonBooking::whereHas('learner', fn ($q) => $q->notDemo())->where('booking_mode', 'live')->count(), 'school_payments' => SchoolLessonPayment::where('live', true)->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live')->whereHas('learner', fn ($u) => $u->notDemo()))->count(), 'school_paid_paisa' => SchoolLessonPayment::where('status', 'Paid')->where('live', true)->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live')->whereHas('learner', fn ($u) => $u->notDemo()))->sum('amount_paisa'), 'premium_payments' => PremiumPayment::where('live', true)->whereHas('user', fn ($q) => $q->notDemo())->count()], ['schools' => null, 'schools_pending' => null, 'lesson_bookings' => null, 'school_payments' => null, 'school_paid_paisa' => null, 'premium_payments' => null]);
+        $users = $this->safe(fn () => ['total' => User::notDemoOrTestAccount()->count(), 'premium' => User::notDemoOrTestAccount()->withPremiumAccess()->count(), 'verified' => User::notDemoOrTestAccount()->whereNotNull('email_verified_at')->whereNotNull('phone_verified_at')->count(), 'new_this_month' => User::notDemoOrTestAccount()->where('created_at', '>=', now()->startOfMonth())->count(), 'demo' => User::where('is_demo', true)->count()], ['total' => null, 'premium' => null, 'verified' => null, 'new_this_month' => null, 'demo' => null]);
+        $questions = $this->safe(fn () => [
+            'total' => Question::count(),
+            'published' => Question::where('status', 'Published')->count(),
+            'draft' => Question::where('status', 'Draft')->count(),
+            'archived' => Question::where('status', 'Archived')->count(),
+            // Publication (visible to learners) is not verification
+            // (answer key checked, answer_verified_at set): a question
+            // can be published but unverified, or verified but Draft.
+            'verified' => Question::whereNotNull('answer_verified_at')->count(),
+            'published_verified' => Question::where('status', 'Published')->whereNotNull('answer_verified_at')->count(),
+            'published_unverified' => Question::where('status', 'Published')->whereNull('answer_verified_at')->count(),
+        ], ['total' => null, 'published' => null, 'draft' => null, 'archived' => null, 'verified' => null, 'published_verified' => null, 'published_unverified' => null]);
+        $operations = $this->safe(fn () => ['schools' => DrivingSchool::count(), 'schools_pending' => DrivingSchool::where('status', 'Pending')->count(), 'lesson_bookings' => LessonBooking::whereHas('learner', fn ($q) => $q->notDemoOrTestAccount())->where('booking_mode', 'live')->count(), 'school_payments' => SchoolLessonPayment::where('live', true)->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live')->whereHas('learner', fn ($u) => $u->notDemoOrTestAccount()))->count(), 'school_paid_paisa' => SchoolLessonPayment::where('status', 'Paid')->where('live', true)->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live')->whereHas('learner', fn ($u) => $u->notDemoOrTestAccount()))->sum('amount_paisa'), 'premium_payments' => PremiumPayment::where('live', true)->whereHas('user', fn ($q) => $q->notDemoOrTestAccount())->count()], ['schools' => null, 'schools_pending' => null, 'lesson_bookings' => null, 'school_payments' => null, 'school_paid_paisa' => null, 'premium_payments' => null]);
         $passingScore = AppSetting::read('exam_passing_score');
         // The attempt scan decodes every learner attempt in PHP, so cache
         // the aggregates for 5 minutes instead of recomputing them on
         // every dashboard and analytics load. Only the miss counts are
         // cached; the most-missed questions themselves are re-queried
         // fresh below, so an edited or deleted question never lingers.
+        // Question-level data lives in the practice-attempt snapshot
+        // (question IDs + correct letter + the learner's answers).
+        // UserHistory rows written by PracticeAttemptGrader store the
+        // question *text* in attempted_questions (the learner archive
+        // displays it), so the old scan — which required numeric IDs —
+        // silently counted zero misses and "Frequently Missed" was
+        // always empty despite failed attempts. Legacy UserHistory
+        // rows that do carry numeric IDs (pre-retirement mobile
+        // records, no matching practice attempt) are still counted;
+        // text rows are skipped here because the same completed
+        // attempt is already counted from its snapshot, and counting
+        // both would double every web attempt.
         $cached = $this->safe(function () use ($passingScore, $rangeStart) {
-            $cacheKey = 'admin_dashboard_performance_v3_not_demo_'.($rangeStart?->toDateString() ?? 'all').'_'.$passingScore;
+            $cacheKey = 'admin_dashboard_performance_v4_real_accounts_'.($rangeStart?->toDateString() ?? 'all').'_'.$passingScore;
             return Cache::remember($cacheKey, 300, function () use ($passingScore, $rangeStart) {
                 $attemptCount = 0;
                 $scoreTotal = 0;
                 $passed = 0;
                 $learners = [];
+                $learnerDays = [];
                 $misses = [];
                 $seen = [];
-                $attempts = UserHistory::whereHas('user', fn ($q) => $q->notDemo());
-                if ($rangeStart !== null) {
-                    $attempts->where('created_at', '>=', $rangeStart->copy()->utc());
-                }
-                foreach ($attempts->select(['id', 'user_id', 'attempted_questions', 'correct_options', 'selected_options'])->cursor() as $attempt) {
-                    $questionIds = $this->decode($attempt->attempted_questions);
-                    $correct = $this->decode($attempt->correct_options);
-                    $selected = $this->decode($attempt->selected_options);
-                    $score = $attempt->score_percentage;
+                $licence = [];
+                $record = function (int $userId, float $scorePercent, $when) use (&$attemptCount, &$scoreTotal, &$passed, &$learners, &$learnerDays, $passingScore) {
                     $attemptCount++;
-                    $scoreTotal += $score;
-                    $passed += (int) ($score >= $passingScore);
-                    $learners[$attempt->user_id] = true;
-                    foreach ($questionIds as $index => $id) {
-                        if (isset($correct[$index], $selected[$index]) && is_numeric($id)) {
-                            $seen[(int) $id] = ($seen[(int) $id] ?? 0) + 1;
-                            if ($correct[$index] !== $selected[$index]) {
-                                $misses[(int) $id] = ($misses[(int) $id] ?? 0) + 1;
-                            }
+                    $scoreTotal += $scorePercent;
+                    $passed += (int) ($scorePercent >= $passingScore);
+                    $learners[$userId] = true;
+                    if ($when !== null) {
+                        $learnerDays[$userId][Carbon::parse($when)->setTimezone('Asia/Kathmandu')->toDateString()] = true;
+                    }
+                };
+                $recordAnswer = function (?int $questionId, ?string $licenceCategory, bool $correct) use (&$misses, &$seen, &$licence) {
+                    $bucket = $licenceCategory ?: 'Not categorised';
+                    $licence[$bucket] ??= ['licence_category' => $bucket, 'answered' => 0, 'misses' => 0];
+                    $licence[$bucket]['answered']++;
+                    if (! $correct) {
+                        $licence[$bucket]['misses']++;
+                    }
+                    if ($questionId !== null) {
+                        $seen[$questionId] = ($seen[$questionId] ?? 0) + 1;
+                        if (! $correct) {
+                            $misses[$questionId] = ($misses[$questionId] ?? 0) + 1;
+                        }
+                    }
+                };
+
+                $completed = LearnerPracticeAttempt::whereHas('user', fn ($q) => $q->notDemoOrTestAccount())
+                    ->whereNotNull('completed_at');
+                if ($rangeStart !== null) {
+                    $completed->where('completed_at', '>=', $rangeStart->copy()->utc());
+                }
+                // Licence category: snapshot value when present (newer
+                // attempts), else the live question row; a deleted
+                // question with no snapshot category is "Not
+                // categorised", never guessed.
+                $pendingLicence = [];
+                foreach ($completed->select(['id', 'user_id', 'questions', 'answers', 'score', 'completed_at'])->cursor() as $attempt) {
+                    $questions = is_array($attempt->questions) ? $attempt->questions : [];
+                    $answers = is_array($attempt->answers) ? $attempt->answers : [];
+                    if ($questions === []) {
+                        continue;
+                    }
+                    $record((int) $attempt->user_id, (int) $attempt->score / count($questions) * 100, $attempt->completed_at);
+                    foreach ($questions as $saved) {
+                        if (! is_array($saved) || ! isset($saved['id'], $saved['correct'])) {
+                            continue;
+                        }
+                        $answer = $answers[$saved['id']] ?? $answers[(string) $saved['id']] ?? null;
+                        if ($answer === null || $answer === '') {
+                            continue; // unanswered: not in the answered denominator
+                        }
+                        $correct = $answer === $saved['correct'];
+                        if (array_key_exists('licence_category', $saved)) {
+                            $recordAnswer((int) $saved['id'], $saved['licence_category'], $correct);
+                        } else {
+                            $pendingLicence[] = [(int) $saved['id'], $correct];
                         }
                     }
                 }
+                if ($pendingLicence !== []) {
+                    $categories = Question::withTrashed()
+                        ->whereIn('id', array_unique(array_column($pendingLicence, 0)))
+                        ->pluck('licence_category', 'id');
+                    foreach ($pendingLicence as [$questionId, $correct]) {
+                        $recordAnswer($questionId, $categories[$questionId] ?? null, $correct);
+                    }
+                }
+
+                $legacy = UserHistory::whereHas('user', fn ($q) => $q->notDemoOrTestAccount());
+                if ($rangeStart !== null) {
+                    $legacy->where('created_at', '>=', $rangeStart->copy()->utc());
+                }
+                foreach ($legacy->select(['id', 'user_id', 'attempted_questions', 'correct_options', 'selected_options', 'created_at'])->cursor() as $attempt) {
+                    $questionIds = $this->decode($attempt->attempted_questions);
+                    if ($questionIds === [] || array_filter($questionIds, fn ($id) => ! is_numeric($id)) !== []) {
+                        continue; // text row: duplicate of a snapshot attempt (see above)
+                    }
+                    $correct = $this->decode($attempt->correct_options);
+                    $selected = $this->decode($attempt->selected_options);
+                    $record((int) $attempt->user_id, $attempt->score_percentage, $attempt->created_at);
+                    $categories = Question::withTrashed()->whereIn('id', $questionIds)->pluck('licence_category', 'id');
+                    foreach ($questionIds as $index => $id) {
+                        if (isset($correct[$index], $selected[$index]) && $selected[$index] !== '') {
+                            $recordAnswer((int) $id, $categories[(int) $id] ?? null, $correct[$index] === $selected[$index]);
+                        }
+                    }
+                }
+
+                // Completion: sessions started in the range (practice
+                // attempts only; legacy history has no started state)
+                // and how many of those were completed.
+                $startedQuery = LearnerPracticeAttempt::whereHas('user', fn ($q) => $q->notDemoOrTestAccount());
+                if ($rangeStart !== null) {
+                    $startedQuery->where('created_at', '>=', $rangeStart->copy()->utc());
+                }
+                $started = (clone $startedQuery)->count();
+                $startedCompleted = (clone $startedQuery)->whereNotNull('completed_at')->count();
+                // Retention proxy: active learners who completed
+                // attempts on at least two different Nepal days in the
+                // range (came back another day), out of active learners.
+                $repeatLearners = count(array_filter($learnerDays, fn ($days) => count($days) >= 2));
+
+                $licenceBreakdown = collect($licence)
+                    ->map(fn ($row) => $row + ['miss_rate' => $row['answered'] ? (int) round($row['misses'] / $row['answered'] * 100) : null])
+                    ->sortByDesc('answered')->values()->all();
+
                 return [
                     // Null rate/average when there are no attempts: 0%
                     // would read as "everyone failed" instead of "no data".
-                    'performance' => ['attempts' => $attemptCount, 'passed' => $passed, 'average' => $attemptCount ? (int) round($scoreTotal / $attemptCount) : null, 'pass_rate' => $attemptCount ? (int) round($passed / $attemptCount * 100) : null, 'active_learners' => count($learners)],
+                    'performance' => [
+                        'attempts' => $attemptCount,
+                        'passed' => $passed,
+                        'average' => $attemptCount ? (int) round($scoreTotal / $attemptCount) : null,
+                        'pass_rate' => $attemptCount ? (int) round($passed / $attemptCount * 100) : null,
+                        'active_learners' => count($learners),
+                        'started' => $started,
+                        'started_completed' => $startedCompleted,
+                        'completion_rate' => $started ? (int) round($startedCompleted / $started * 100) : null,
+                        'repeat_learners' => $repeatLearners,
+                        'repeat_rate' => count($learners) ? (int) round($repeatLearners / count($learners) * 100) : null,
+                    ],
                     'misses' => $misses,
                     'seen' => $seen,
+                    'licence_breakdown' => $licenceBreakdown,
                 ];
             });
-        }, ['performance' => ['attempts' => null, 'passed' => null, 'average' => null, 'pass_rate' => null, 'active_learners' => null], 'misses' => [], 'seen' => []]);
+        }, ['performance' => ['attempts' => null, 'passed' => null, 'average' => null, 'pass_rate' => null, 'active_learners' => null, 'started' => null, 'started_completed' => null, 'completion_rate' => null, 'repeat_learners' => null, 'repeat_rate' => null], 'misses' => [], 'seen' => [], 'licence_breakdown' => []]);
         $performance = $cached['performance'];
         // Signup buckets match the analytics range: daily for 30 days,
         // weekly for 90, monthly for 180/365 (and the dashboard).
@@ -137,7 +257,7 @@ class DashboardController extends Controller
             default => [collect(range(5, 0))->map(fn ($offset) => Carbon::now('Asia/Kathmandu')->startOfMonth()->subMonths($offset)), fn ($start) => $start->copy()->addMonth(), 'M Y'],
         };
         $signupLabels = $bucketStarts->map(fn ($start) => $start->format($labelFormat));
-        $signupCounts = $this->safe(fn () => $bucketStarts->map(fn ($start) => User::notDemo()->where('created_at', '>=', $start->copy()->utc())->where('created_at', '<', $bucketEnd($start)->utc())->count()), $bucketStarts->map(fn () => null));
+        $signupCounts = $this->safe(fn () => $bucketStarts->map(fn ($start) => User::notDemoOrTestAccount()->where('created_at', '>=', $start->copy()->utc())->where('created_at', '<', $bucketEnd($start)->utc())->count()), $bucketStarts->map(fn () => null));
         $recentActivity = $this->safe(fn () => AuditLog::with('actor')->latest()->take(8)->get(), collect());
         $mostMissed = $this->safe(fn () => $this->mostMissedQuestions($cached['misses'], $cached['seen'] ?? []), collect());
         $reviewWorkload = $this->safe(fn () => PdfQuestionImport::where('status', 'Pending')->selectRaw('COUNT(*) AS pending, COALESCE(SUM(CASE WHEN needs_answer THEN 1 ELSE 0 END),0) AS answers, COALESCE(SUM(CASE WHEN needs_diagram THEN 1 ELSE 0 END),0) AS diagrams, COALESCE(SUM(CASE WHEN is_ocr THEN 1 ELSE 0 END),0) AS ocr')->first(), (object) ['pending' => null, 'answers' => null, 'diagrams' => null, 'ocr' => null]);
@@ -160,7 +280,8 @@ class DashboardController extends Controller
 
         $revenue = $this->safe(fn () => $this->revenue(), ['total_paisa' => null, 'premium_manual_paisa' => null, 'premium_esewa_paisa' => null, 'premium_khalti_paisa' => null, 'bookings_paisa' => null, 'session_bookings_paisa' => null, 'private_sessions_paisa' => null, 'class_packages_paisa' => null, 'commission_paisa' => null, 'school_payout_paisa' => null, 'enrollment_fees_paisa' => null, 'simulated_paisa' => null]);
 
-        return compact('users', 'questions', 'operations', 'performance', 'signupLabels', 'signupCounts', 'recentActivity', 'mostMissed', 'reviewWorkload', 'reviewBanks', 'extractionIssues', 'chatFailures', 'revenue');
+        $licenceBreakdown = $cached['licence_breakdown'] ?? [];
+        return compact('users', 'questions', 'operations', 'performance', 'licenceBreakdown', 'signupLabels', 'signupCounts', 'recentActivity', 'mostMissed', 'reviewWorkload', 'reviewBanks', 'extractionIssues', 'chatFailures', 'revenue');
     }
 
     /**

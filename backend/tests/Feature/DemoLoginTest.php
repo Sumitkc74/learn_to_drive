@@ -16,13 +16,13 @@ class DemoLoginTest extends TestCase {
     }
     public function test_dashboard_counts_exclude_demo_accounts(): void {
         $admin = User::factory()->create(['role' => 'Admin']);
-        User::factory()->create(['role' => 'PremiumUser', 'email_verified_at' => now(), 'phone_verified_at' => now()]);
+        User::factory()->create(['name' => 'Asha Sharma', 'email' => 'asha.sharma@gmail.com', 'role' => 'PremiumUser', 'email_verified_at' => now(), 'phone_verified_at' => now()]);
         User::factory()->create(['role' => 'PremiumUser', 'is_demo' => true, 'email_verified_at' => now(), 'phone_verified_at' => now()]);
         User::factory()->create(['role' => 'Admin', 'is_demo' => true]);
         $this->actingAs($admin)->get(route('adminDashboard'))->assertOk()
             ->assertSee('Demo accounts (not counted)')
-            ->assertViewHas('users', fn ($users) => $users['total'] === 3 && $users['premium'] === 1 && $users['verified'] === 1 && $users['new_this_month'] === 3 && $users['demo'] === 2)
-            ->assertViewHas('signupCounts', fn ($counts) => $counts->last() === 3);
+            ->assertViewHas('users', fn ($users) => $users['total'] === 1 && $users['premium'] === 1 && $users['verified'] === 1 && $users['new_this_month'] === 1 && $users['demo'] === 2)
+            ->assertViewHas('signupCounts', fn ($counts) => $counts->last() === 1);
         $this->actingAs($admin)->get(route('allUser'))->assertOk()->assertViewHas('users', fn ($users) => $users->total() === 3);
         $this->actingAs($admin)->get(route('allUser', ['demo' => '1']))->assertOk()->assertViewHas('users', fn ($users) => $users->total() === 2);
     }

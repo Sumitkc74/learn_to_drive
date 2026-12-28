@@ -31,7 +31,8 @@
             body.ltd-demo-readonly a[href*="/create"],
             body.ltd-demo-readonly a[href*="/backups/"][href*="/download"],
             body.ltd-demo-readonly [data-toggle="modal"],
-            body.ltd-demo-readonly button[data-confirm]{display:none !important}
+            body.ltd-demo-readonly button[data-confirm],
+            body.ltd-demo-readonly #runReal, body.ltd-demo-readonly #runStub, body.ltd-demo-readonly #resumeRun{display:none !important}
         </style>
         @endif
     </head>

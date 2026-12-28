@@ -5,6 +5,9 @@ namespace App\Services;
 use App\Models\Question;
 use App\Support\QuestionCompleteness;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 class ContentReadiness
 {
@@ -13,12 +16,25 @@ class ContentReadiness
      * Published questions: a problem on a Published question is already
      * visible to learners, so it must not hide behind the draft-only
      * counts. summary() splits each count by status.
+     *
+     * The two image queues are deliberately separate. `image` is a
+     * required diagram: the question cannot be answered without it
+     * (it points at "this traffic sign", names a sign only by code,
+     * or a PDF import flagged needs_diagram), so publishing without
+     * one is blocked. `image_optional` is a Road Signs question that
+     * describes the sign in words and is answerable as text; an
+     * illustration would help, but its absence is not a defect and
+     * never blocks publishing. Counting the optional ones as missing
+     * diagrams reported 28 published "missing images", at least 16
+     * of them seeded answerable text questions, hiding any genuinely
+     * required one among them.
      */
     public const LABELS = [
         'options' => 'Duplicate or invalid options',
         'answer' => 'Incomplete answers',
         'verification' => 'Answers not verified',
-        'image' => 'Missing sign/diagram images',
+        'image' => 'Missing required sign/diagram images',
+        'image_optional' => 'Optional sign illustration missing',
         'explanation' => 'Missing explanations',
     ];
 
@@ -38,7 +54,9 @@ class ContentReadiness
      * case/punctuation or a leftover "(A)" marker, the next option
      * bleeding into this one ("... (C) None of the above"), a stray
      * trailing question number ("... 595."), empty options, and a
-     * correct answer that is not A-D.
+     * correct answer that is not A-D. A combined option such as
+     * "Both (A) and (B)" is a legitimate official-pool convention
+     * (17 published DoTM rows), not bleed, and is not flagged.
      *
      * @return list<string>
      */
@@ -63,8 +81,8 @@ class ContentReadiness
             $artifact = QuestionCompleteness::optionArtifactReason($text);
             if ($artifact !== null) {
                 $reasons[] = "Option {$letter}: {$artifact}.";
-            } elseif (preg_match('/\S\s*\(\s*[A-Da-d]\s*\)\s+\S/u', $text)) {
-                $reasons[] = "Option {$letter} contains another option marker inside it, like extraction bleed.";
+            } elseif (($bleed = QuestionCompleteness::optionBleedReason($text, $letter)) !== null) {
+                $reasons[] = "Option {$letter} {$bleed}.";
             }
             $normalized = self::normalizeOption($text);
             if ($normalized !== '') {
@@ -95,6 +113,108 @@ class ContentReadiness
             && $this->optionIssues($question) === [];
     }
 
+    /**
+     * Whether this question needs a diagram to be answerable at all:
+     * its text points at a sign/picture or names a sign only by code
+     * (Question::textRequiresImage), or it came from a PDF import
+     * flagged needs_diagram. Merely being in the Road Signs category
+     * does not make a diagram required.
+     */
+    public function requiresDiagram(Question $question): bool
+    {
+        if ($question->requiresImage()) {
+            return true;
+        }
+
+        return $question->exists
+            && Schema::hasTable('pdf_question_imports')
+            && DB::table('pdf_question_imports')
+                ->where('question_id', $question->id)
+                ->where('needs_diagram', true)
+                ->exists();
+    }
+
+    /**
+     * 'required' when the question is unanswerable without a diagram,
+     * 'optional' when it is a Road Signs question described in words
+     * (an illustration would help but is not needed), else 'none'.
+     */
+    public function imageRequirement(Question $question): string
+    {
+        if ($this->requiresDiagram($question)) {
+            return 'required';
+        }
+
+        return self::isSignCategory($question->category) ? 'optional' : 'none';
+    }
+
+    /**
+     * Sign categories whose text-described questions only lack an
+     * optional illustration. Canonical admin/import category is
+     * 'Road Signs'; case/whitespace variants and the singular /
+     * 'Traffic Signs' spellings a legacy live row may carry count
+     * the same. The official pools' 'Traffic Signals' subject does
+     * not: most of its non-diagram rows are general signal theory,
+     * so counting them would bury the 16 genuinely optional rows.
+     */
+    private static function isSignCategory(?string $category): bool
+    {
+        $normalized = preg_replace('/\s+/u', ' ', mb_strtolower(trim((string) $category)));
+
+        return in_array($normalized, ['road signs', 'road sign', 'traffic signs', 'traffic sign'], true);
+    }
+
+    public function hasDiagram(Question $question): bool
+    {
+        if (! $question->exists) {
+            return false;
+        }
+        // Always ask the database: a media relation loaded before the
+        // diagram was attached (the seeder's draft-then-attach flow)
+        // is stale and would report a just-attached diagram missing.
+        return $question->media()->where('collection_name', 'question-images')->exists();
+    }
+
+    /**
+     * Everything that must stop this question being published, as
+     * plain-English reasons: duplicate/invalid options, an empty
+     * question, or a missing required diagram. An optional
+     * illustration never appears here. $hasDiagram overrides the
+     * stored-media check for a publish that attaches the diagram in
+     * the same request (admin upload) or seed step.
+     *
+     * @return list<string>
+     */
+    public function publishIssues(Question $question, ?bool $hasDiagram = null): array
+    {
+        $issues = $this->optionIssues($question);
+        if (trim((string) $question->question) === '') {
+            array_unshift($issues, 'The question text is empty.');
+        }
+        if ($this->requiresDiagram($question) && ! ($hasDiagram ?? $this->hasDiagram($question))) {
+            $issues[] = 'This question needs its sign/diagram image before it can be published.';
+        }
+
+        return $issues;
+    }
+
+    /**
+     * The publishing safeguard shared by every publish path (admin
+     * form, spreadsheet import, approval workflow, seeder): throws a
+     * validation error naming each problem instead of letting an
+     * invalid or unanswerable question reach learners. Drafts are
+     * unaffected; they may hold problems until they are fixed.
+     */
+    public function assertPublishable(Question $question, ?bool $hasDiagram = null): void
+    {
+        $issues = $this->publishIssues($question, $hasDiagram);
+        if ($issues !== []) {
+            throw ValidationException::withMessages([
+                'status' => 'This question cannot be published yet: '.implode(' ', $issues),
+            ]);
+        }
+    }
+
     public function query(?string $issue = null): Builder
     {
         // The default queue is all drafts. Issue queues also surface
@@ -121,9 +241,8 @@ class ContentReadiness
             }),
             'verification' => $query->whereNull('answer_verified_at'),
             'explanation' => $query->where(fn ($q) => $q->whereNull('explanation')->orWhereRaw("TRIM(explanation) = ''")),
-            'image' => $query->where(function ($q) {
-                $q->where('category', 'Road Signs')->orWhereExists(fn ($sub) => $sub->selectRaw('1')->from('pdf_question_imports')->whereColumn('question_id', 'questions.id')->where('needs_diagram', true));
-            })->whereDoesntHave('media', fn ($q) => $q->where('collection_name', 'question-images')),
+            'image' => $query->whereIn('id', $this->imageIssueIds('required')),
+            'image_optional' => $query->whereIn('id', $this->imageIssueIds('optional')),
             default => $query,
         };
     }
@@ -131,7 +250,8 @@ class ContentReadiness
     /**
      * Totals plus a Draft/Published split for every queue, e.g.
      * ['drafts' => n, 'published' => n, 'options' => n,
-     *  'options_draft' => n, 'options_published' => n, ...].
+     *  'options_draft' => n, 'options_published' => n, ...], plus
+     * 'verification_progress' grouped by category and by source.
      * Published counts are the urgent ones: learners see them now.
      */
     public function summary(): array
@@ -149,8 +269,67 @@ class ContentReadiness
             $counts[$issue.'_published'] = (int) ($byStatus['Published'] ?? 0);
             $counts[$issue] = $counts[$issue.'_draft'] + $counts[$issue.'_published'];
         }
+        $counts['verification_progress'] = $this->verificationProgress();
 
         return $counts;
+    }
+
+    /**
+     * Answer-verification progress for Draft + Published questions,
+     * grouped by category and by source (official rows split by
+     * licence category, authored rows under 'Authored / no source'),
+     * so a reviewer can see which part of the bank still needs
+     * checking instead of one bank-wide unverified total. A row
+     * counts as verified only while its review hash still matches
+     * its current wording, options and diagram.
+     *
+     * @return array{by_category: list<array<string, mixed>>, by_source: list<array<string, mixed>>}
+     */
+    public function verificationProgress(): array
+    {
+        $questions = Question::whereIn('status', ['Draft', 'Published'])
+            ->with(['media' => fn ($q) => $q->where('collection_name', 'question-images')])
+            ->select(['id', 'question', 'option1', 'option2', 'option3', 'option4',
+                'correctOption', 'category', 'status', 'source', 'licence_category',
+                'answer_verified_at', 'answer_review_hash'])
+            ->cursor();
+
+        $byCategory = [];
+        $bySource = [];
+        foreach ($questions as $question) {
+            $verified = $question->answer_verified_at !== null
+                && $question->answer_review_hash
+                && hash_equals($question->answer_review_hash, self::answerHash($question));
+            $category = trim((string) $question->category) ?: 'Uncategorized';
+            $source = trim((string) $question->source) ?: 'Authored / no source';
+            if ($question->licence_category) {
+                $source .= ' ('.$question->licence_category.')';
+            }
+            foreach ([&$byCategory, &$bySource] as $index => &$groups) {
+                $key = $index === 0 ? $category : $source;
+                $groups[$key] ??= ['key' => $key, 'total' => 0, 'verified' => 0,
+                    'published' => 0, 'published_verified' => 0];
+                $groups[$key]['total']++;
+                $groups[$key]['verified'] += $verified ? 1 : 0;
+                if ($question->status === 'Published') {
+                    $groups[$key]['published']++;
+                    $groups[$key]['published_verified'] += $verified ? 1 : 0;
+                }
+            }
+            unset($groups);
+        }
+
+        $finish = function (array $groups): array {
+            ksort($groups);
+
+            return array_values(array_map(fn (array $row) => $row + [
+                'unverified' => $row['total'] - $row['verified'],
+                'percent_verified' => $row['total'] > 0
+                    ? round(100 * $row['verified'] / $row['total'], 1) : 0.0,
+            ], $groups));
+        };
+
+        return ['by_category' => $finish($byCategory), 'by_source' => $finish($bySource)];
     }
 
     /** @return list<int> */
@@ -160,6 +339,36 @@ class ContentReadiness
             ->select(['id', 'question', 'option1', 'option2', 'option3', 'option4', 'correctOption'])
             ->cursor()
             ->filter(fn (Question $question) => $this->optionIssues($question) !== [])
+            ->map(fn (Question $question) => $question->id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Ids of Draft/Published questions with no diagram attached,
+     * split by whether the diagram is required to answer the
+     * question or only an optional illustration.
+     *
+     * @return list<int>
+     */
+    private function imageIssueIds(string $requirement): array
+    {
+        $needsDiagram = Schema::hasTable('pdf_question_imports')
+            ? DB::table('pdf_question_imports')->where('needs_diagram', true)
+                ->whereNotNull('question_id')->pluck('question_id')->flip()
+            : collect();
+
+        return Question::whereIn('status', ['Draft', 'Published'])
+            ->whereDoesntHave('media', fn ($q) => $q->where('collection_name', 'question-images'))
+            ->select(['id', 'question', 'category'])
+            ->cursor()
+            ->filter(function (Question $question) use ($requirement, $needsDiagram) {
+                $required = $question->requiresImage() || $needsDiagram->has($question->id);
+
+                return $requirement === 'required'
+                    ? $required
+                    : ! $required && self::isSignCategory($question->category);
+            })
             ->map(fn (Question $question) => $question->id)
             ->values()
             ->all();

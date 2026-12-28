@@ -68,6 +68,11 @@ use Illuminate\Support\Facades\Storage;
  * number by scripts/extract-official-source-pages.py. Bumping is
  * required or new rows will never seed.
  * A deleted row is likewise not restored until the version is bumped.
+ * (Publishing safeguards added after 22 — combined "Both (A) and
+ * (B)" options no longer flagged as bleed, sign rows created as
+ * Draft until their diagram is attached, normalized-duplicate /
+ * bleed rows held as Draft — change no seeded content and existing
+ * rows already satisfy them, so they need no version bump.)
  *
  * Media repair is NOT version-gated: seeded sign diagrams live on the
  * local disk, which Render's free tier wipes on every restart/redeploy,
@@ -133,6 +138,10 @@ class RealContentSeeder extends Seeder
         // attach them on every boot. The media attach is idempotent:
         // a question that already has its diagram is left alone.
         foreach (array_merge($this->signQuestions(), $this->nepaliSignQuestions()) as [$question, $options, $correct, $category, $difficulty, $explanation, $svg]) {
+            // Draft first, publish only once the diagram is attached
+            // and the options pass the publishing safeguard: these
+            // questions point at the sign, so a missing SVG file must
+            // never leave a Published question without its diagram.
             $model = Question::firstOrCreate(['question' => $question], [
                 'option1' => $options[0],
                 'option2' => $options[1],
@@ -142,11 +151,20 @@ class RealContentSeeder extends Seeder
                 'category' => $category,
                 'difficulty' => $difficulty,
                 'explanation' => $explanation,
-                'status' => 'Published',
+                'status' => 'Draft',
             ]);
             $path = database_path('seeders/data/traffic-signs/'.$svg);
+            $attached = false;
             if ($model->getMedia('question-images')->isEmpty() && is_file($path)) {
                 $model->addMedia($path)->preservingOriginal()->toMediaCollection('question-images');
+                $attached = true;
+            }
+            // Only a row this seed created, or one whose diagram this
+            // seed just attached, publishes: a Draft an admin chose
+            // to unpublish stays Draft.
+            if ($model->status === 'Draft' && ($model->wasRecentlyCreated || $attached)
+                && app(\App\Services\ContentReadiness::class)->publishIssues($model) === []) {
+                $model->forceFill(['status' => 'Published'])->saveQuietly();
             }
         }
 
@@ -253,10 +271,24 @@ class RealContentSeeder extends Seeder
                 // questions:validate so both judge completeness the
                 // same way).
                 || \App\Support\QuestionCompleteness::fragmentReason($questionText, $options) !== null
-                || (bool) preg_match('/Q\.?No?\.|Correct (?:Question|Answer)/', $allText);
+                || (bool) preg_match('/Q\.?No?\.|Correct (?:Question|Answer)/', $allText)
+                // Normalized duplicates ("Stop." / "stop") and option
+                // bleed pass the exact-match checks above; the shared
+                // publishing safeguard catches them. A legitimate
+                // combined option ("Both (A) and (B)", 17 published
+                // rows) is not flagged.
+                || app(\App\Services\ContentReadiness::class)->optionIssues(new Question([
+                    'question' => $questionText,
+                    'option1' => $options[0] ?? null, 'option2' => $options[1] ?? null,
+                    'option3' => $options[2] ?? null, 'option4' => $options[3] ?? null,
+                    'correctOption' => $row['correct'] ?? null,
+                ])) !== [];
             // Image-dependent questions publish only with a matched
-            // diagram; without one they stay Draft (excluded).
-            $signImage = (bool) preg_match('/this (?:traffic )?sign|following sign|sign shown|shown in the (?:picture|figure|diagram)/i', $questionText);
+            // diagram; without one they stay Draft (excluded). The
+            // shared detector also covers sign codes ("traffic sign
+            // A1") and Nepali deictic wording, not just the English
+            // phrases this pool happens to use.
+            $signImage = Question::textRequiresImage($questionText);
             $svg = $signImages[$row['licence_category'].':'.$row['number']] ?? null;
             $path = $svg ? database_path('seeders/data/traffic-signs/'.$svg) : null;
             $matched = $signImage && $path && is_file($path);
@@ -274,7 +306,10 @@ class RealContentSeeder extends Seeder
                     'category' => $row['subject'],
                     'difficulty' => 'Medium',
                     'explanation' => 'From the Department of Transport Management 2082-83 question collection for Category '.$row['licence_category'].'.',
-                    'status' => $holdDraft ? 'Draft' : 'Published',
+                    // A sign question is created as Draft and only
+                    // published below, after its diagram is attached,
+                    // so it is never live without the image it needs.
+                    'status' => ($holdDraft || $signImage) ? 'Draft' : 'Published',
                     'review_state' => $holdDraft ? 'draft' : 'approved',
                     'source_document' => 'DoTM 2082-83 question collection, Category '.$row['licence_category'],
                     // Physical PDF page from official-source-pages.json
@@ -306,7 +341,9 @@ class RealContentSeeder extends Seeder
             }
             // A repaired row held as Draft only for malformed text
             // publishes once its text is fixed in the source data.
-            if ($textChanged && !$holdDraft && $model->status === 'Draft') {
+            // Sign rows publish in the matched-diagram step below,
+            // after the image is attached, never before it.
+            if ($textChanged && !$holdDraft && !$signImage && $model->status === 'Draft') {
                 $model->forceFill(['status' => 'Published'])->saveQuietly();
             }
             if ($holdDraft && $model->status !== 'Draft') {
@@ -530,6 +567,17 @@ class RealContentSeeder extends Seeder
     private function seedBalancedQuestion(array $row): void
     {
         [$question, $options, $correct, $category, $difficulty, $explanation] = $row;
+        // Publishing safeguard for authored rows too: a future edit
+        // that introduces duplicate/invalid options (or deictic
+        // wording with no diagram) seeds as Draft instead of going
+        // live. Road Signs rows here describe the sign in words, so
+        // an illustration is optional and never blocks them.
+        $publishable = app(\App\Services\ContentReadiness::class)->publishIssues(new Question([
+            'question' => $question,
+            'option1' => $options[0], 'option2' => $options[1],
+            'option3' => $options[2], 'option4' => $options[3],
+            'correctOption' => $correct, 'category' => $category,
+        ]), false) === [];
         $model = Question::firstOrCreate(['question' => $question], [
             'option1' => $options[0],
             'option2' => $options[1],
@@ -539,7 +587,7 @@ class RealContentSeeder extends Seeder
             'category' => $category,
             'difficulty' => $difficulty,
             'explanation' => $explanation,
-            'status' => 'Published',
+            'status' => $publishable ? 'Published' : 'Draft',
         ]);
         if ($model->wasRecentlyCreated) {
             return;
