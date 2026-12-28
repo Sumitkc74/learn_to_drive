@@ -630,6 +630,34 @@ body.ltd-body {
     color: var(--text);
 }
 
+/* Revenue breakdown: summary tiles reuse the stat-card type scale;
+   group rows separate platform revenue from gross/not-counted money
+   so the table never reads as one list to add up. */
+.ltd-revenue-summary {
+    background: var(--surface-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    height: 100%;
+}
+.ltd-revenue-summary__value {
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--text);
+    margin-top: 0.25rem;
+}
+.ltd-revenue-group th {
+    background: var(--surface-secondary);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+.ltd-revenue-share { min-width: 10rem; }
+@media (max-width: 640px) {
+    .ltd-revenue-share { min-width: 7.5rem; }
+}
+
 /* ---------- Data tables ---------- */
 .ltd-table-controls {
     margin-bottom: 1rem;
