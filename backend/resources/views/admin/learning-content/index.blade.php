@@ -33,7 +33,7 @@
                 @endforeach
             </select>
         </div>
-        <button type="submit" class="btn btn-primary"><i class="fas fa-sync-alt mr-2"></i>Check Source</button>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-sync-alt mr-2" aria-hidden="true"></i>Check Source</button>
     </form>
     <p class="text-muted small mt-3 mb-0">New resources enter Pending review. Repeated source checks preserve existing reviews. Approved references are not published to learners.</p>
     @include('admin.partials.source-last-check')
@@ -51,7 +51,7 @@
             <td style="max-width:260px;overflow-wrap:anywhere">{{ $item->source_name }}<div class="small text-muted">{{ \App\Support\NepalTime::format($item->fetched_at, 'M j, Y') }}</div></td>
             <td>{{ $item->creator?->name ?? ($item->created_by ? 'Former admin' : 'System') }}</td>
             <td><span class="badge badge-{{ $item->status === 'Pending' ? 'warning' : ($item->status === 'Approved' ? 'success' : 'secondary') }}">{{ $item->status }}</span></td>
-            <td><a class="btn btn-sm btn-outline-primary" href="{{ route('learningContent.show', $item) }}">{{ $item->status === 'Pending' ? 'Review' : 'View review' }}</a></td>
+            <td><a class="btn btn-sm btn-outline-primary" href="{{ route('learningContent.show', $item) }}" aria-label="{{ $item->status === 'Pending' ? 'Review' : 'View review of' }} {{ $item->title }}">{{ $item->status === 'Pending' ? 'Review' : 'View review' }}</a></td>
         </tr>
     @empty
         <tr><td colspan="5" class="text-center text-muted py-4">No resources match. Check an official source or adjust your filters.</td></tr>

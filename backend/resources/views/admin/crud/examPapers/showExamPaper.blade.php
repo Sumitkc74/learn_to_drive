@@ -46,22 +46,22 @@
                 <tbody>
                     @forelse ($examPapers as $row)
                     <tr>
-                        <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="{{ __('Select row') }}"></td>
+                        <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="Select question bank {{ $row->name }}"></td>
                         <td class="ltd-id">{{ $row->id }}</td>
                         <td class="ltd-col-wide">
                             <span class="ltd-lead ltd-clamp-2" title="{{ $row->name }}">{{ $row->name }}</span>
                             @if($row->description)<span class="ltd-sub ltd-clamp-2" title="{{ $row->description }}">{{ $row->description }}</span>@endif
                         </td>
                         <td><span class="badge badge-info">{{ $row->language }}</span></td>
-                        <td class="ltd-col-narrow">@if($pdf = $row->pdfMedia())<a href="{{ $pdf->getUrl() }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary" title="{{ __('Open PDF') }}"><i class="fas fa-file-pdf"></i> PDF</a>@else<span class="text-muted small">{{ __('PDF unavailable') }}</span>@endif</td>
+                        <td class="ltd-col-narrow">@if($pdf = $row->pdfMedia())<a href="{{ $pdf->getUrl() }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary" aria-label="Open PDF for {{ $row->name }}"><i class="fas fa-file-pdf" aria-hidden="true"></i> PDF</a>@else<span class="text-muted small">{{ __('PDF unavailable') }}</span>@endif</td>
                         <td>@include('admin.crud.partials.creator', ['record' => $row])</td>
                         <td>
                             <div class="ltd-actions">
-                                <a href="{{ URL::to('/admin/edit-exam-paper/'.$row->id) }}" class="btn btn-sm btn-info"><i class="nav-icon fas fa-edit"></i> Edit</a>
+                                <a href="{{ URL::to('/admin/edit-exam-paper/'.$row->id) }}" class="btn btn-sm btn-info" aria-label="Edit question bank {{ $row->name }}"><i class="nav-icon fas fa-edit" aria-hidden="true"></i> Edit</a>
                                 <form action="{{ route('deleteExamPaper', $row->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger" data-confirm="Delete this question bank?"><i class="nav-icon fas fa-trash"></i> Delete</button>
+                                    <button type="submit" class="btn btn-sm btn-danger" aria-label="Delete question bank {{ $row->name }}" data-confirm="Delete this question bank?"><i class="nav-icon fas fa-trash" aria-hidden="true"></i> Delete</button>
                                 </form>
                             </div>
                         </td>

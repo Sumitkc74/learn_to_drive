@@ -50,7 +50,7 @@
                 <tbody>
                     @forelse ($trafficSigns as $row)
                     <tr>
-                        <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="{{ __('Select row') }}"></td>
+                        <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="Select traffic sign {{ $row->name }}"></td>
                         <td class="ltd-id">{{ $row->id }}</td>
                         <td class="ltd-col-narrow">@if($row->getFirstMediaUrl())<img src="{{ $row->getFirstMediaUrl() }}" class="ltd-thumb" alt="{{ $row->name }}">@else<span class="text-muted small">{{ __('No image') }}</span>@endif</td>
                         <td class="ltd-col-wide">
@@ -61,11 +61,11 @@
                         <td>@include('admin.crud.partials.creator', ['record' => $row])</td>
                         <td>
                             <div class="ltd-actions">
-                                <a href="{{ URL::to('/admin/edit-traffic-sign/'.$row->id) }}" class="btn btn-sm btn-info"><i class="nav-icon fas fa-edit"></i> Edit</a>
+                                <a href="{{ URL::to('/admin/edit-traffic-sign/'.$row->id) }}" class="btn btn-sm btn-info" aria-label="Edit traffic sign {{ $row->name }}"><i class="nav-icon fas fa-edit" aria-hidden="true"></i> Edit</a>
                                 <form action="{{ route('deleteTrafficSign', $row->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger" data-confirm="Delete this traffic sign?"><i class="nav-icon fas fa-trash"></i> Delete</button>
+                                    <button type="submit" class="btn btn-sm btn-danger" aria-label="Delete traffic sign {{ $row->name }}" data-confirm="Delete this traffic sign?"><i class="nav-icon fas fa-trash" aria-hidden="true"></i> Delete</button>
                                 </form>
                             </div>
                         </td>

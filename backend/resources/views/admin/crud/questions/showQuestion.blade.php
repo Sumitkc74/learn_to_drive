@@ -50,7 +50,7 @@
                 <tbody>
                     @forelse ($questions as $row)
                     <tr>
-                        <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="{{ __('Select row') }}"></td>
+                        <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="Select question {{ $row->question }}"></td>
                         <td class="ltd-id">{{ $row->id }}</td>
                         <td class="ltd-col-wide">
                             <div class="d-flex align-items-start">
@@ -71,12 +71,12 @@
                         <td>@include('admin.crud.partials.creator', ['record' => $row])</td>
                         <td>
                             <div class="ltd-actions">
-                                <a href="{{ route('previewQuestion', $row->id) }}" class="btn btn-sm btn-outline-primary"><i class="nav-icon fas fa-eye"></i> Preview</a>
-                                <a href="{{ URL::to('/admin/edit-question/'.$row->id) }}" class="btn btn-sm btn-info"><i class="nav-icon fas fa-edit"></i> Edit</a>
+                                <a href="{{ route('previewQuestion', $row->id) }}" class="btn btn-sm btn-outline-primary" aria-label="Preview question {{ $row->question }}"><i class="nav-icon fas fa-eye" aria-hidden="true"></i> Preview</a>
+                                <a href="{{ URL::to('/admin/edit-question/'.$row->id) }}" class="btn btn-sm btn-info" aria-label="Edit question {{ $row->question }}"><i class="nav-icon fas fa-edit" aria-hidden="true"></i> Edit</a>
                                 <form action="{{ route('deleteQuestion', $row->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger" data-confirm="Move this question to Trash?"><i class="nav-icon fas fa-trash"></i> Delete</button>
+                                    <button type="submit" class="btn btn-sm btn-danger" aria-label="Delete question {{ $row->question }}" data-confirm="Move this question to Trash?"><i class="nav-icon fas fa-trash" aria-hidden="true"></i> Delete</button>
                                 </form>
                             </div>
                         </td>

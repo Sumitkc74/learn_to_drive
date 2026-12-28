@@ -23,7 +23,7 @@
                     <li class="mb-2"><a href="{{ $item['url'] }}">{{ \Illuminate\Support\Str::limit($item['label'], 140) }}</a></li>
                 @endforeach
             </ul>
-            <a class="btn btn-outline-secondary btn-sm" href="{{ $section['url'] }}">Open {{ $section['title'] }}</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ $section['url'] }}" aria-label="Open {{ $section['title'] }}">Open {{ $section['title'] }}</a>
         </section>
     @endforeach
 @endif

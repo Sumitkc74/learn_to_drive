@@ -46,7 +46,7 @@
 @foreach($history as $item)
     <tr><td>{{ $item['finished_at_nepal'] ?? '—' }}</td><td>{{ $item['mode'] }}</td><td>{{ $item['model'] }}</td>
     <td>{{ $item['passed'] }}/{{ $item['total'] }} ({{ $item['percent'] }}%)</td>
-    <td>@if($selectedHistory === $item['file'])<strong>Viewing</strong>@else<a href="{{ route('admin.chat-evaluation', ['dataset' => $dataset, 'history' => $item['file']]) }}">View</a>@endif</td></tr>
+    <td>@if($selectedHistory === $item['file'])<strong>Viewing</strong>@else<a href="{{ route('admin.chat-evaluation', ['dataset' => $dataset, 'history' => $item['file']]) }}" aria-label="View {{ $dataset }} report finished {{ $item['finished_at_nepal'] ?? 'unknown time' }} scoring {{ $item['passed'] }} of {{ $item['total'] }}">View</a>@endif</td></tr>
 @endforeach
 </tbody></table>
 @if($selectedHistory)<p><a href="{{ route('admin.chat-evaluation', ['dataset' => $dataset]) }}">Back to latest {{ $dataset }} report</a></p>@endif

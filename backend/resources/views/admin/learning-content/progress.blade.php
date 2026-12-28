@@ -23,7 +23,7 @@
 <td>{{ $done }} / {{ $total ?? '?' }} pages @if($total)<progress class="d-block" value="{{ $done }}" max="{{ $total }}" aria-label="Pages processed">{{ $done }} / {{ $total }}</progress>@endif</td>
 <td>{{ \Carbon\Carbon::parse($run->updated_at)->diffForHumans() }}</td><td>
 <a class="btn btn-sm btn-outline-primary" href="{{ route($translation ? 'pdfTranslations.show' : 'pdfRuns.show',$run->id) }}">{{ in_array($run->status,['Review','Completed']) ? 'Open Results' : 'View Details' }}</a>
-@if($run->status === 'Failed')<p class="small mt-2">{{ $run->error ?: 'Processing failed. Open details and check the source before retrying.' }}</p><form method="POST" action="{{ route($translation ? 'pdfTranslations.retry' : 'pdfRuns.retry',$run->id) }}">@csrf<button class="btn btn-sm btn-warning">Retry Unfinished Page</button></form>@endif
+@if($run->status === 'Failed')<p class="small mt-2">{{ $run->error ?: 'Processing failed. Open details and check the source before retrying.' }}</p><form method="POST" action="{{ route($translation ? 'pdfTranslations.retry' : 'pdfRuns.retry',$run->id) }}">@csrf<button class="btn btn-sm btn-warning" aria-label="Retry unfinished page for {{ $translation ? 'PDF translation' : 'question extraction' }} {{ $run->id }}">Retry Unfinished Page</button></form>@endif
 </td></tr>
 @empty<tr><td colspan="5" class="text-center text-muted">No jobs match. Start an extraction or translation from Learning Content.</td></tr>@endforelse
 </tbody></table></div>{{ $runs->links() }}

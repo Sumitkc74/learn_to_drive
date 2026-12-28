@@ -3,7 +3,7 @@
 @section('content')
 <div class="ltd-panel mb-3"><span class="text-muted">Added by</span> @include('admin.crud.partials.creator', ['record' => $question])</div>
 
-<div class="ltd-page-header"><div><span class="ltd-page-header__eyebrow">Question Bank</span><h1>Learner Preview</h1></div><div><a href="{{ route('editQuestion', $question->id) }}" class="btn btn-outline-primary mr-2"><i class="fas fa-edit mr-1"></i>Edit</a><a href="{{ route('allQuestion') }}" class="btn btn-outline-secondary">Back</a></div></div>
+<div class="ltd-page-header"><div><span class="ltd-page-header__eyebrow">Question Bank</span><h1>Learner Preview</h1></div><div><a href="{{ route('editQuestion', $question->id) }}" class="btn btn-outline-primary mr-2" aria-label="Edit question {{ $question->id }}: {{ $question->question }}"><i class="fas fa-edit mr-1" aria-hidden="true"></i>Edit</a><a href="{{ route('allQuestion') }}" class="btn btn-outline-secondary">Back</a></div></div>
 
 <div class="ltd-panel mb-3">
 <p class="mb-2">Review state: <strong>{{ $question->review_state ?? 'draft' }}</strong> · Visibility: <strong>{{ $question->status }}</strong>
@@ -11,10 +11,10 @@
 <br><a href="{{ route('admin.questions.reviewHistory', $question->id) }}">Review history</a></p>
 <form method="POST" action="{{ route('admin.questions.review', $question->id) }}" class="d-flex flex-wrap" style="gap:.5rem">@csrf
 <input name="note" maxlength="2000" class="form-control" style="max-width:320px" placeholder="Note (required to request changes)" aria-label="Review note">
-<button name="action" value="submit" class="btn btn-outline-primary">Submit for review</button>
-<button name="action" value="approve" class="btn btn-outline-success">Approve</button>
-<button name="action" value="request_changes" class="btn btn-outline-warning">Request changes</button>
-<button name="action" value="publish" class="btn btn-primary">Publish (approved only)</button>
+<button name="action" value="submit" aria-label="Submit question {{ $question->id }}: {{ $question->question }}" class="btn btn-outline-primary">Submit for review</button>
+<button name="action" value="approve" aria-label="Approve question {{ $question->id }}: {{ $question->question }}" class="btn btn-outline-success">Approve</button>
+<button name="action" value="request_changes" aria-label="Request changes to question {{ $question->id }}: {{ $question->question }}" class="btn btn-outline-warning">Request changes</button>
+<button name="action" value="publish" aria-label="Publish question {{ $question->id }}: {{ $question->question }}" class="btn btn-primary">Publish (approved only)</button>
 </form></div>
 @if($question->status !== 'Published')<div class="alert alert-warning"><i class="fas fa-eye-slash mr-2"></i>This question is <strong>{{ strtolower($question->status) }}</strong> and is not visible to learners.</div>@endif
 

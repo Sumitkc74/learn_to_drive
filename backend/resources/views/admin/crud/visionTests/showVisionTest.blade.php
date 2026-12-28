@@ -43,7 +43,7 @@
                 <tbody>
                     @forelse ($visionTests as $row)
                         <tr>
-                            <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="{{ __('Select row') }}"></td>
+                            <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="Select vision test {{ $row->testNumber }}"></td>
                             <td class="ltd-id">{{ $row->id }}</td>
                             <td class="ltd-col-narrow">@if($row->getFirstMediaUrl())<img src="{{ $row->getFirstMediaUrl() }}" alt="Vision test {{ $row->testNumber }}" class="ltd-thumb">@else<span class="text-muted small">{{ __('No image') }}</span>@endif</td>
                             <td>
@@ -53,11 +53,11 @@
                             <td>@include('admin.crud.partials.creator', ['record' => $row])</td>
                             <td>
                                 <div class="ltd-actions">
-                                    <a href="{{ route('editVisionTest', $row->id) }}" class="btn btn-sm btn-info"><i class="nav-icon fas fa-edit"></i> Edit</a>
+                                    <a href="{{ route('editVisionTest', $row->id) }}" class="btn btn-sm btn-info" aria-label="Edit vision test {{ $row->testNumber }}"><i class="nav-icon fas fa-edit" aria-hidden="true"></i> Edit</a>
                                     <form action="{{ route('deleteVisionTest', $row->id) }}" method="POST" class="d-inline">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-danger" data-confirm="Delete this vision test?"><i class="nav-icon fas fa-trash"></i> Delete</button>
+                                        <button type="submit" class="btn btn-sm btn-danger" aria-label="Delete vision test {{ $row->testNumber }}" data-confirm="Delete this vision test?"><i class="nav-icon fas fa-trash" aria-hidden="true"></i> Delete</button>
                                     </form>
                                 </div>
                             </td>

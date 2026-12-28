@@ -45,22 +45,22 @@
                 <tbody>
                     @forelse ($tutorials as $row)
                     <tr>
-                        <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="{{ __('Select row') }}"></td>
+                        <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="Select tutorial {{ $row->title }}"></td>
                         <td class="ltd-id">{{ $row->id }}</td>
                         <td class="ltd-col-narrow">@if($url=$row->thumbnailUrl())<img src="{{ $url }}" class="ltd-thumb ltd-thumb--wide" alt="">@else<span class="text-muted small">{{ __('No thumbnail') }}</span>@endif</td>
                         <td class="ltd-col-wide">
                             <span class="ltd-lead ltd-clamp-2" title="{{ $row->title }}">{{ $row->title }}</span>
                             @if($row->description)<span class="ltd-sub ltd-clamp-2" title="{{ $row->description }}">{{ $row->description }}</span>@endif
                         </td>
-                        <td class="ltd-col-narrow">@if($row->videoLink)<a href="{{ $row->videoLink }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger" title="{{ $row->videoLink }}"><i class="fab fa-youtube"></i> {{ __('Watch') }}</a>@else<span class="text-muted small">{{ __('No video') }}</span>@endif</td>
+                        <td class="ltd-col-narrow">@if($row->videoLink)<a href="{{ $row->videoLink }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger" aria-label="Watch tutorial {{ $row->title }}"><i class="fab fa-youtube" aria-hidden="true"></i> {{ __('Watch') }}</a>@else<span class="text-muted small">{{ __('No video') }}</span>@endif</td>
                         <td>@include('admin.crud.partials.creator', ['record' => $row])</td>
                         <td>
                             <div class="ltd-actions">
-                                <a href="{{ URL::to('/admin/edit-tutorial/'.$row->id) }}" class="btn btn-sm btn-info"><i class="nav-icon fas fa-edit"></i> Edit</a>
+                                <a href="{{ URL::to('/admin/edit-tutorial/'.$row->id) }}" class="btn btn-sm btn-info" aria-label="Edit tutorial {{ $row->title }}"><i class="nav-icon fas fa-edit" aria-hidden="true"></i> Edit</a>
                                 <form action="{{ route('deleteTutorial', $row->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger" data-confirm="Delete this tutorial?"><i class="nav-icon fas fa-trash"></i> Delete</button>
+                                    <button type="submit" class="btn btn-sm btn-danger" aria-label="Delete tutorial {{ $row->title }}" data-confirm="Delete this tutorial?"><i class="nav-icon fas fa-trash" aria-hidden="true"></i> Delete</button>
                                 </form>
                             </div>
                         </td>

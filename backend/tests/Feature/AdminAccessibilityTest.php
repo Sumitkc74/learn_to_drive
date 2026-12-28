@@ -236,6 +236,87 @@ class AdminAccessibilityTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/\.ltd-body \.content \.card/', $css);
     }
 
+    public function test_repeated_row_actions_are_named_per_record(): void
+    {
+        // Every list page repeats the same visible action text per row
+        // (Edit / Delete / Approve / ...). Without a per-record
+        // aria-label a screen-reader link/button list is dozens of
+        // identical names. Scan every admin template: any anchor or
+        // button whose visible text is one of those repeated actions
+        // must carry an aria-label naming its record.
+        $repeated = [
+            'Edit', 'Delete', 'View', 'Preview', 'PDF', 'Watch', 'Archive',
+            'Restore as draft', 'Restore', 'Delete permanently',
+            'Import as Draft', 'Reject', 'Approve', 'Refund', 'Download',
+            'Verify again', 'Manage school', 'Cancel lesson',
+            'Edit Question', 'Verify Answer', 'Edit Content', 'Open File',
+            'Review', 'View review', 'Retry Unfinished Page',
+            'Save', 'Restore version', 'Record completed refund',
+            'Open official page', 'View proof', 'Include in revenue',
+            'Exclude from revenue', 'Submit for review', 'Request changes',
+            'Publish (approved only)', 'Open',
+        ];
+        $files = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator(resource_path('views/admin'))
+        );
+        $checked = 0;
+        foreach ($files as $file) {
+            if (!$file->isFile() || !str_ends_with($file->getFilename(), '.blade.php')) {
+                continue;
+            }
+            $blade = file_get_contents($file->getPathname());
+            $this->assertStringNotContainsString(
+                "aria-label=\"{{ __('Select row') }}\"",
+                $blade,
+                $file->getFilename() . ' still has identical Select row checkboxes'
+            );
+            preg_match_all('/<(a|button)\b((?:\{\{.*?\}\}|[^>])*)>(.*?)<\/\1>/s', $blade, $matches, PREG_SET_ORDER);
+            foreach ($matches as [, , $attrs, $inner]) {
+                $text = trim(preg_replace('/\s+/', ' ', preg_replace(
+                    ['/<[^>]+>/', '/\{\{.*?\}\}/s'],
+                    ' ',
+                    $inner
+                )));
+                // Blade-translated labels render as the English text.
+                if (preg_match("/__\('([^']+)'\)/", $inner, $m)) {
+                    $text = $m[1];
+                }
+                if (!in_array($text, $repeated, true)) {
+                    continue;
+                }
+                $checked++;
+                $this->assertStringContainsString(
+                    'aria-label=',
+                    $attrs,
+                    $file->getFilename() . " has a bare repeated '$text' action with no per-record aria-label"
+                );
+            }
+        }
+        // Guard against the scan silently matching nothing.
+        $this->assertGreaterThan(30, $checked);
+
+        // Rendered spot-check with named records on each list.
+        $this->admin();
+        \App\Models\Question::create([
+            'question' => 'Labelled action question?', 'option1' => 'A', 'option2' => 'B',
+            'option3' => 'C', 'option4' => 'D', 'correctOption' => 'A',
+            'category' => 'General', 'difficulty' => 'Easy', 'status' => 'Draft',
+        ]);
+        \App\Models\Notice::create([
+            'title' => 'Labelled action notice', 'description' => 'Details',
+            'nepaliTitle' => 'Notice', 'nepaliDescription' => 'Details',
+        ]);
+        \App\Models\DrivingSchool::create(['name' => 'Labelled Action School', 'status' => 'Approved']);
+        foreach ([
+            '/admin/questions?search=Labelled' => 'aria-label="Edit question Labelled action question?"',
+            '/admin/notices?search=Labelled' => 'aria-label="Edit notice Labelled action notice"',
+            '/admin/schools' => 'aria-label="Manage school Labelled Action School"',
+        ] as $url => $needle) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString($needle, $html, "$url missing per-record action labels");
+        }
+    }
+
     public function test_settings_units_are_programmatically_associated(): void
     {
         $this->admin();

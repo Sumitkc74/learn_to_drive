@@ -14,15 +14,15 @@
 @php($media=$row['media'])
 <div class="col-md-6 col-xl-4 mb-4"><article class="ltd-panel h-100" style="overflow-wrap:anywhere">
 @if($row['exists'] === true)
-    @if($row['image'])<a href="{{ $media->getUrl() }}" target="_blank" rel="noopener noreferrer"><img src="{{ $media->getUrl() }}" alt="{{ $media->file_name }}" loading="lazy" style="width:100%;height:160px;object-fit:contain" onerror="this.hidden=true; this.parentElement.nextElementSibling.hidden=false;"></a><p class="text-warning" hidden>Preview could not load. Check the storage link and application URL.</p>
+    @if($row['image'])<a href="{{ $media->getUrl() }}" target="_blank" rel="noopener noreferrer" aria-label="Open file {{ $media->file_name }}"><img src="{{ $media->getUrl() }}" alt="{{ $media->file_name }}" loading="lazy" style="width:100%;height:160px;object-fit:contain" onerror="this.hidden=true; this.parentElement.nextElementSibling.hidden=false;"></a><p class="text-warning" hidden>Preview could not load. Check the storage link and application URL.</p>
     @else<div class="text-center py-4"><i class="fas fa-file-pdf fa-3x" aria-hidden="true"></i><p>{{ $media->mime_type }}</p></div>@endif
 @elseif($row['exists'] === false)<p class="text-danger">File missing from storage. Open the content item to upload a replacement.</p>
 @else<p class="text-warning">Storage could not be checked. Try again later.</p>@endif
 <h2 class="h6 mt-3">{{ $media->file_name }}</h2><p class="small text-muted">{{ $row['label'] }} · {{ number_format($media->size/1024,1) }} KB · {{ \App\Support\NepalTime::format($media->created_at, 'M j, Y') }}</p>
 <p>{{ \Illuminate\Support\Str::limit($row['title'],100) }}</p>
 @if($media->getCustomProperty('language'))<p class="small">Language: {{ $media->getCustomProperty('language') }}</p>@endif
-<div class="d-flex flex-wrap" style="gap:.5rem">@if($row['exists'] === true)<a class="btn btn-sm btn-outline-primary" href="{{ $media->getUrl() }}" target="_blank" rel="noopener noreferrer">Open File</a>@endif
-@if($row['edit'])<a class="btn btn-sm btn-primary" href="{{ $row['edit'] }}">Edit Content</a>@else<span class="text-muted">Related item is deleted or unavailable.</span>@endif</div>
+<div class="d-flex flex-wrap" style="gap:.5rem">@if($row['exists'] === true)<a class="btn btn-sm btn-outline-primary" href="{{ $media->getUrl() }}" target="_blank" rel="noopener noreferrer" aria-label="Open file {{ $media->file_name }}">Open File</a>@endif
+@if($row['edit'])<a class="btn btn-sm btn-primary" href="{{ $row['edit'] }}" aria-label="Edit content {{ $row['title'] }} ({{ $media->file_name }})">Edit Content</a>@else<span class="text-muted">Related item is deleted or unavailable.</span>@endif</div>
 </article></div>
 @empty<div class="col-12"><div class="ltd-panel text-center text-muted">No files match. Add an image or PDF through its content page.</div></div>@endforelse
 </div>{{ $files->links() }}

@@ -11,7 +11,7 @@
     </form>
     <div class="table-responsive"><table class="table"><thead><tr><th scope="col">{{ __('School name') }}</th><th scope="col">{{ __('Status') }}</th><th scope="col">{{ __('Listing') }}</th><th scope="col">{{ __('Members') }}</th><th scope="col">{{ __('Actions') }}</th></tr></thead><tbody>
     @forelse($schools as $school)
-        <tr><td>{{ $school->name }}</td><td><span class="badge badge-{{ $school->status === 'Pending' ? 'warning' : ($school->status === 'Approved' ? 'success' : 'secondary') }}">{{ __($school->status) }}</span></td><td>{{ $school->isPartner() ? __('Partner school') : __('Listed school') }}</td><td>{{ $school->memberships_count }}</td><td><a href="{{ route('admin.schools.edit', $school) }}">{{ __('Manage school') }}</a></td></tr>
+        <tr><td>{{ $school->name }}</td><td><span class="badge badge-{{ $school->status === 'Pending' ? 'warning' : ($school->status === 'Approved' ? 'success' : 'secondary') }}">{{ __($school->status) }}</span></td><td>{{ $school->isPartner() ? __('Partner school') : __('Listed school') }}</td><td>{{ $school->memberships_count }}</td><td><a href="{{ route('admin.schools.edit', $school) }}" aria-label="Manage school {{ $school->name }}">{{ __('Manage school') }}</a></td></tr>
     @empty<tr><td colspan="5">{{ __('No schools found.') }}</td></tr>@endforelse
     </tbody></table></div>{{ $schools->links() }}
 </section>

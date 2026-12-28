@@ -57,12 +57,12 @@
     <div class="form-group"><label for="pdf-explanation">Explanation (optional)</label><textarea id="pdf-explanation" name="explanation" rows="3" maxlength="2000" class="form-control">{{ old('explanation', $candidate->payload['explanation'] ?? '') }}</textarea></div>
     <label><input type="checkbox" name="confirmed" value="1" required> I checked the question, options and correct answer against the PDF.</label>
     <p class="text-muted">Import saves a Draft. Add any required diagram and verify its accuracy before publishing in Questions.</p>
-    <button class="btn btn-success">Import as Draft</button>
+    <button class="btn btn-success" aria-label="Import candidate question page {{ $candidate->page }} number {{ $candidate->number }} as draft">Import as Draft</button>
     <button class="btn btn-primary" name="next" value="1">Save &amp; Next</button>
     </fieldset>
 </form>
 @if($candidate->status === 'Pending')
-<form method="POST" action="{{ route('pdfQuestions.review', ['candidate' => $candidate] + $filters) }}" class="mt-3">@csrf<input type="hidden" name="decision" value="Rejected"><button class="btn btn-outline-danger">Reject Candidate</button> <button class="btn btn-outline-secondary" name="next" value="1">Reject &amp; Next</button></form>
+<form method="POST" action="{{ route('pdfQuestions.review', ['candidate' => $candidate] + $filters) }}" class="mt-3">@csrf<input type="hidden" name="decision" value="Rejected"><button class="btn btn-outline-danger" aria-label="Reject candidate question page {{ $candidate->page }} number {{ $candidate->number }}">Reject Candidate</button> <button class="btn btn-outline-secondary" name="next" value="1">Reject &amp; Next</button></form>
 @elseif($candidate->question_id)
 <p class="mt-3">Imported as question #{{ $candidate->question_id }}. Manage it in <a href="{{ route('allQuestion') }}">Questions</a>.</p>
 @endif

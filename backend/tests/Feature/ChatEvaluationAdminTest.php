@@ -251,15 +251,29 @@ class ChatEvaluationAdminTest extends TestCase
         $this->assertFalse($miss['pass']);
         $this->assertTrue($miss['hallucination']);
 
-        // Rescore sheet import readiness: BOM for Excel, exact header,
-        // 30 rows in dataset order, human columns blank pre-run.
+        // Rescore sheet: BOM for Excel, exact header, 30 rows in
+        // dataset order, and the recorded clean-rerun answers,
+        // auto results and human verdicts all filled (30/30).
         $raw = file_get_contents(base_path('../docs/gemini-v2-rescore-sheet.csv'));
         $this->assertStringStartsWith("\xEF\xBB\xBF", $raw);
-        $lines = array_values(array_filter(explode("\n", trim($raw))));
-        $this->assertCount(31, $lines);
-        $this->assertStringStartsWith('id,type,language,prompt,', ltrim($lines[0], "\xEF\xBB\xBF"));
+        $fh = fopen('php://temp', 'r+');
+        fwrite($fh, $raw);
+        rewind($fh);
+        $rows = [];
+        while (($row = fgetcsv($fh)) !== false) {
+            $rows[] = $row;
+        }
+        fclose($fh);
+        $this->assertCount(31, $rows);
+        $rows[0][0] = ltrim($rows[0][0], "\xEF\xBB\xBF");
+        $this->assertSame('id', $rows[0][0]);
+        $this->assertSame('model_answer_paste_from_report', $rows[0][8]);
         foreach ($items->keys()->values() as $i => $id) {
-            $this->assertStringStartsWith($id.',', $lines[$i + 1]);
+            $row = $rows[$i + 1];
+            $this->assertSame($id, $row[0]);
+            $this->assertContains($row[7], ['pass', 'fail'], "$id auto result");
+            $this->assertNotSame('', trim($row[8]), "$id model answer must be filled");
+            $this->assertNotSame('', trim($row[9]), "$id human verdict must be filled");
         }
     }
 

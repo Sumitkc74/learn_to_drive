@@ -85,7 +85,7 @@
                                     From: @if($payment->manual_sender_name){{ $payment->manual_sender_name }} ({{ $payment->manual_sender }})@else{{ $payment->manual_sender }}@endif
                                 </small>
                                 @if($payment->manual_note)<br><small class="text-muted">{{ $payment->manual_note }}</small>@endif
-                                @if($payment->manual_screenshot_path)<br><a href="{{ route('admin.payments.screenshot', $payment) }}" target="_blank">{{ __('View proof') }}</a>@endif
+                                @if($payment->manual_screenshot_path)<br><a href="{{ route('admin.payments.screenshot', $payment) }}" target="_blank" aria-label="View proof for payment {{ $payment->id }} from {{ $payment->user?->name ?? 'unknown user' }}">{{ __('View proof') }}</a>@endif
                             @elseif($payment->gateway === 'admin_grant')
                                 {{ __('Admin grant (free)') }}
                                 @if($payment->manual_note)<br><small class="text-muted">{{ $payment->manual_note }}</small>@endif
@@ -110,27 +110,27 @@
                             @if($payment->gateway === 'manual' && $payment->status === 'Pending')
                                 <form action="{{ route('admin.payments.manual-approve', $payment) }}" method="POST" class="d-inline" data-confirm="Approve this manual payment and activate Premium?">
                                     @csrf
-                                    <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                    <button type="submit" class="btn btn-sm btn-success" aria-label="Approve payment {{ $payment->id }} from {{ $payment->user?->name ?? 'unknown user' }}">Approve</button>
                                 </form>
                                 <form action="{{ route('admin.payments.manual-reject', $payment) }}" method="POST" class="d-flex align-items-center gap-2 mt-1" data-confirm="Reject this manual payment?">
                                     @csrf
-                                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="Rejection reason" aria-label="Rejection reason" maxlength="1000" style="min-width: 180px;">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="Rejection reason" aria-label="Rejection reason for payment {{ $payment->id }} from {{ $payment->user?->name ?? 'unknown user' }}" maxlength="1000" style="min-width: 180px;">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Reject payment {{ $payment->id }} from {{ $payment->user?->name ?? 'unknown user' }}">Reject</button>
                                 </form>
                             @elseif(in_array($payment->status, ['Paid', 'RefundRequested'], true))
                                 <form action="{{ route('admin.payments.refund', $payment) }}" method="POST" class="d-flex align-items-center gap-2" data-confirm="{{ $payment->gateway === 'khalti' ? 'Refund this payment through Khalti and recompute access?' : 'Record this refund? Return the money outside the app first; this only records it and recomputes access.' }}">
                                     @csrf
-                                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="Refund reason" aria-label="Refund reason" maxlength="1000" style="min-width: 180px;">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Refund</button>
+                                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="Refund reason" aria-label="Refund reason for payment {{ $payment->id }} from {{ $payment->user?->name ?? 'unknown user' }}" maxlength="1000" style="min-width: 180px;">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Refund payment {{ $payment->id }} from {{ $payment->user?->name ?? 'unknown user' }}">Refund</button>
                                 </form>
                             @endif
                             <form action="{{ route('admin.payments.revenue-exclusion', $payment) }}" method="POST" class="d-flex align-items-center gap-2 mt-1" data-confirm="{{ $payment->excluded_from_revenue_at ? 'Include this payment in revenue again?' : 'Exclude this payment from revenue? Premium access will not change.' }}">
                                 @csrf
                                 <input type="hidden" name="excluded" value="{{ $payment->excluded_from_revenue_at ? 0 : 1 }}">
                                 @unless($payment->excluded_from_revenue_at)
-                                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="{{ __('Reason (test, demo, owner, free…)') }}" aria-label="{{ __('Reason (test, demo, owner, free…)') }}" maxlength="255" required style="min-width: 180px;">
+                                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="{{ __('Reason (test, demo, owner, free…)') }}" aria-label="Revenue exclusion reason for payment {{ $payment->id }} from {{ $payment->user?->name ?? 'unknown user' }}" maxlength="255" required style="min-width: 180px;">
                                 @endunless
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">{{ $payment->excluded_from_revenue_at ? __('Include in revenue') : __('Exclude from revenue') }}</button>
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="{{ $payment->excluded_from_revenue_at ? 'Include in revenue' : 'Exclude from revenue' }} payment {{ $payment->id }} from {{ $payment->user?->name ?? 'unknown user' }}">{{ $payment->excluded_from_revenue_at ? __('Include in revenue') : __('Exclude from revenue') }}</button>
                             </form>
                         </td>
                     </tr>

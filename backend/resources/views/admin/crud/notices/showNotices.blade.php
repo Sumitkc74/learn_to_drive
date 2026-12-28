@@ -48,7 +48,7 @@
                 <tbody>
                     @forelse ($notices as $row)
                     <tr>
-                        <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="{{ __('Select row') }}"></td>
+                        <td class="ltd-col-narrow"><input type="checkbox" name="ids[]" value="{{ $row->id }}" form="bulk-delete-form" class="bulk-delete-row" aria-label="Select notice {{ $row->title }}"></td>
                         <td class="ltd-id">{{ $row->id }}</td>
                         <td class="ltd-col-wide">
                             <span class="ltd-lead ltd-clamp-2" title="{{ $row->title }}">{{ $row->title }}</span>
@@ -62,12 +62,12 @@
                         <td>@include('admin.crud.partials.creator', ['record' => $row])</td>
                         <td>
                             <div class="ltd-actions">
-                                <a href="{{ URL::to('/admin/edit-notice/'.$row->id) }}" class="btn btn-sm btn-info"><i class="nav-icon fas fa-edit"></i> Edit</a>
-                                <form action="{{ route($row->status === 'Archived' ? 'noticeUnarchive' : 'noticeArchive', $row->id) }}" method="POST" class="d-inline">@csrf @method('PATCH')<button class="btn btn-sm btn-outline-secondary">{{ $row->status === 'Archived' ? 'Restore as draft' : 'Archive' }}</button></form>
+                                <a href="{{ URL::to('/admin/edit-notice/'.$row->id) }}" class="btn btn-sm btn-info" aria-label="Edit notice {{ $row->title }}"><i class="nav-icon fas fa-edit" aria-hidden="true"></i> Edit</a>
+                                <form action="{{ route($row->status === 'Archived' ? 'noticeUnarchive' : 'noticeArchive', $row->id) }}" method="POST" class="d-inline">@csrf @method('PATCH')<button class="btn btn-sm btn-outline-secondary" aria-label="{{ $row->status === 'Archived' ? 'Restore notice as draft' : 'Archive notice' }} {{ $row->title }}">{{ $row->status === 'Archived' ? 'Restore as draft' : 'Archive' }}</button></form>
                                 <form action="{{ route('deleteNotice' , $row->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger" data-confirm="Move this notice to Trash?"><i class="nav-icon fas fa-trash"></i> Delete</button>
+                                    <button type="submit" class="btn btn-sm btn-danger" aria-label="Delete notice {{ $row->title }}" data-confirm="Move this notice to Trash?"><i class="nav-icon fas fa-trash" aria-hidden="true"></i> Delete</button>
                                 </form>
                             </div>
                         </td>

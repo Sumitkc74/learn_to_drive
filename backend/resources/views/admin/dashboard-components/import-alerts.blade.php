@@ -22,7 +22,7 @@
                 <tr>
                     <td>{{ $label }}</td>
                     <td>@if($count === null)<span class="badge badge-secondary">Unavailable</span>@elseif($count > 0)<span class="badge badge-danger">{{ number_format($count) }}</span>@else<span class="badge badge-success">0</span>@endif</td>
-                    <td><a href="{{ $url }}">Open</a></td>
+                    <td><a href="{{ $url }}" aria-label="Open {{ $label }}">Open</a></td>
                 </tr>
             @endforeach
             </tbody>
