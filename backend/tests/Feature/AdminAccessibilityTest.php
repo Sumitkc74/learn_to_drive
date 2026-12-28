@@ -220,6 +220,20 @@ class AdminAccessibilityTest extends TestCase
         $css = file_get_contents(public_path('dist/css/admin-theme.css'));
         $this->assertMatchesRegularExpression('/\.ltd-users-table__wrap\s*\{[^}]*overflow-wrap:\s*anywhere/', $css);
         $this->assertMatchesRegularExpression('/\.ltd-body \.table-responsive\s*\{[^}]*overflow-x:\s*auto/', $css);
+        // Live visual fixes: fixed 40px avatar, one-line action group,
+        // and scroll clearance so the fixed AI Assistant toggle never
+        // covers the last row.
+        $this->assertStringContainsString('ltd-users-table__avatar', $html);
+        $this->assertStringContainsString('ltd-users-table__action-group', $html);
+        $this->assertMatchesRegularExpression('/\.ltd-users-table__avatar\s*\{[^}]*width:\s*40px[^}]*height:\s*40px/', $css);
+        $this->assertMatchesRegularExpression('/\.ltd-users-table__action-group\s*\{[^}]*flex-wrap:\s*nowrap/', $css);
+        $this->assertMatchesRegularExpression('/body:has\(\.admin-chat\) \.ltd-content\s*\{[^}]*padding-bottom:/', $css);
+        // Card theming must target .ltd-content (the layout main), not
+        // the never-present .content: the dead selector left Bootstrap
+        // white cards under dark-theme near-white text (white-on-white
+        // reviewer demo card).
+        $this->assertMatchesRegularExpression('/\.ltd-body \.ltd-content \.card,/', $css);
+        $this->assertDoesNotMatchRegularExpression('/\.ltd-body \.content \.card/', $css);
     }
 
     public function test_settings_units_are_programmatically_associated(): void

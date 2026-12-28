@@ -47,8 +47,9 @@
                 ['Premium', $premiumTotal],
                 ['Booking commission', $revenue['commission_paisa'] ?? null],
                 ['Enrollment fees', $revenue['enrollment_fees_paisa'] ?? null],
+                ['Class/packages', $revenue['class_packages_paisa'] ?? null],
             ] as [$label, $paisa])
-                <div class="col-12 col-md-4 mb-2 mb-md-0">
+                <div class="col-12 col-sm-6 col-md-3 mb-2 mb-md-0">
                     <div class="ltd-revenue-summary">
                         <div class="ltd-stat-card__label">{{ $label }}</div>
                         <div class="ltd-revenue-summary__value">{{ $money($paisa) }}
@@ -81,7 +82,7 @@
                     </tr>
                 @endforeach
                 <tr>
-                    <td><strong>Total platform revenue</strong><br><span class="text-muted small">Premium + booking commission + enrollment fees</span></td>
+                    <td><strong>Total platform revenue</strong><br><span class="text-muted small">Premium + booking commission + enrollment fees + class/packages</span></td>
                     <td><span class="text-muted">{{ $total > 0 ? '100%' : '—' }}</span></td>
                     <td class="text-right"><strong>{{ $money($total) }}</strong></td>
                 </tr>

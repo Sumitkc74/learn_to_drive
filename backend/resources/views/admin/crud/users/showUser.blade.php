@@ -61,9 +61,10 @@
                         <td>{{ $row->phoneNumber }}</td>
                         <td>{{ $row->role }}</td>
                         <td><span class="badge badge-{{ $row->is_active ? 'success' : 'danger' }}">{{ $row->is_active ? 'Active' : 'Suspended' }}</span></td>
-                        <td><img src="{{ $row->avatar_url }}" alt="" width="70" height="70" style="object-fit:cover;border-radius:8px"></td>
+                        <td><img src="{{ $row->avatar_url }}" alt="" width="40" height="40" class="ltd-users-table__avatar"></td>
                         <td>@include('admin.crud.partials.creator', ['record' => $row])</td>
                         <td class="ltd-users-table__actions">
+                            <div class="ltd-users-table__action-group">
                             @if($row->canBeManagedBy(auth()->user()))
                                 <a href="{{ route('showUser', $row->id) }}" class="btn btn-sm btn-outline-primary" aria-label="View {{ $row->name }}"><i class="nav-icon fas fa-eye" aria-hidden="true"></i> View</a>
                                 @unless(\App\Support\DemoPrivacy::isDemoAdmin())
@@ -81,6 +82,7 @@
                                     <span class="text-muted" aria-label="No actions available">&mdash;</span>
                                 @endif
                             @endif
+                            </div>
                         </td>
                     </tr>
                     @empty<tr><td colspan="9" class="text-muted text-center">No users match. Adjust your filters.</td></tr>@endforelse

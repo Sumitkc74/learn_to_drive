@@ -45,7 +45,7 @@ class AdminRevenueBreakdownTest extends TestCase
         // Groups make clear what is added and what is not.
         $this->assertStringContainsString('Counts toward platform revenue', $html);
         $this->assertStringContainsString('Booking money — already split above, not added again', $html);
-        $this->assertStringContainsString('Premium + booking commission + enrollment fees', $html);
+        $this->assertStringContainsString('Premium + booking commission + enrollment fees + class/packages', $html);
         // Summary tiles + share of total (500 of 950 = 52.6%).
         $this->assertStringContainsString('52.6% of total', $html);
         $this->assertStringContainsString('aria-label="Premium — manual share of total platform revenue"', $html);
@@ -55,6 +55,22 @@ class AdminRevenueBreakdownTest extends TestCase
         // Drill-down links to the payment lists.
         $this->assertStringContainsString(route('admin.premium-payments.index'), $html);
         $this->assertStringContainsString(route('admin.school-payments'), $html);
+    }
+
+    public function test_summary_tiles_add_up_to_total_including_class_packages(): void
+    {
+        // Total includes class/packages (DashboardController), so the
+        // KPI tiles must too or they visibly mismatch the total.
+        $html = $this->render($this->revenue([
+            'total_paisa' => 125000,
+            'class_packages_paisa' => 30000,
+        ]));
+
+        $this->assertStringContainsString('Class/packages', $html);
+        // 500 + 250 + 200 + 300 = 1,250 total.
+        $this->assertStringContainsString('Rs 1,250', $html);
+        $this->assertStringContainsString('Rs 300', $html);
+        $this->assertStringContainsString('(24% of total)', $html);
     }
 
     public function test_breakdown_keeps_paisa_decimals_and_says_when_revenue_is_zero(): void

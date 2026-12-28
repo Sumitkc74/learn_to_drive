@@ -20,6 +20,7 @@
              forms and signing out stay available. --}}
         <style>
             .ltd-demo-banner{position:sticky;top:0;z-index:1050;margin:0;padding:.6rem 1rem;background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5;font-weight:600}
+            body.ltd-theme-dark .ltd-demo-banner{background:#3a2f04;color:#ffe69c;border-bottom-color:#664d03}
             body.ltd-demo-readonly form[method="post" i]:not(#logout-form),
             body.ltd-demo-readonly a[href*="/admin/add-"],
             body.ltd-demo-readonly a[href*="/admin/edit-"],
