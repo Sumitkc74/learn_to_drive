@@ -29,7 +29,7 @@
     <h2 class="ltd-panel__title">{{ $resource->title }}</h2>
     <p>{{ $resource->source_name }} <span class="badge badge-secondary">{{ $resource->status }}</span></p>
     <p class="small text-muted">Added by {{ $resource->creator?->name ?? ($resource->created_by ? 'Former admin' : 'System') }} on {{ \App\Support\NepalTime::format($resource->fetched_at, 'M j, Y') }}</p>
-    <div class="d-flex flex-wrap mb-3" style="gap:.75rem">
+    <div class="d-flex flex-wrap mb-3 ltd-gap">
         <a class="btn btn-outline-secondary" href="{{ $resource->source_url }}" target="_blank" rel="noopener noreferrer">Open Source Page</a>
         <a class="btn btn-outline-secondary" href="{{ $resource->asset_url }}" target="_blank" rel="noopener noreferrer">Open Source File</a>
     </div>
@@ -118,7 +118,7 @@
             <div class="form-group"><label for="resource-category">Licence category</label><select id="resource-category" name="licence_category" class="form-control @error('licence_category') is-invalid @enderror" required><option value="">Select category</option>@foreach(['A/K', 'B', 'All', 'Other', 'Unknown'] as $value)<option @selected(old('licence_category') === $value)>{{ $value }}</option>@endforeach</select>@error('licence_category')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
             <div class="form-group"><label for="resource-edition">Edition or publication date</label><input id="resource-edition" name="edition" value="{{ old('edition') }}" maxlength="100" class="form-control @error('edition') is-invalid @enderror" placeholder="Use Unknown if the source does not specify it" required>@error('edition')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
             <div class="form-group"><label for="approval-notes">Review notes</label><textarea id="approval-notes" name="review_notes" maxlength="3000" rows="3" class="form-control @error('review_notes') is-invalid @enderror" required>{{ old('decision') === 'Approved' ? old('review_notes') : '' }}</textarea>@if(old('decision') === 'Approved')@error('review_notes')<div class="invalid-feedback">{{ $message }}</div>@enderror @endif</div>
-            <label class="d-flex" style="gap:.5rem"><input type="checkbox" name="confirmed" value="1" required><span>I inspected the saved file and recorded any edition, accuracy, or reuse concerns in my notes.</span></label>
+            <label class="d-flex ltd-gap-sm"><input type="checkbox" name="confirmed" value="1" required><span>I inspected the saved file and recorded any edition, accuracy, or reuse concerns in my notes.</span></label>
             @error('confirmed')<div class="text-danger small">{{ $message }}</div>@enderror
             <p class="small text-muted mb-0">Approval retains a reference for content preparation. It does not publish questions, exam papers, or traffic signs.</p>
         </div>

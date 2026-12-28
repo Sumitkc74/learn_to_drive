@@ -42,13 +42,13 @@
 @if(!empty($history))
 <h2>Report history ({{ $dataset }})</h2>
 <p class="text-muted">Finished admin runs are archived; newest first, up to 20 shown. Command-line runs overwrite the latest report only and do not appear here.</p>
-<table class="table"><thead><tr><th scope="col">Finished</th><th scope="col">Mode</th><th scope="col">Model</th><th scope="col">Score</th><th scope="col"></th></tr></thead><tbody>
+<div class="table-responsive" tabindex="0" role="region" aria-label="Chat evaluation report history table"><table class="table"><thead><tr><th scope="col">Finished</th><th scope="col">Mode</th><th scope="col">Model</th><th scope="col">Score</th><th scope="col"></th></tr></thead><tbody>
 @foreach($history as $item)
     <tr><td>{{ $item['finished_at_nepal'] ?? '—' }}</td><td>{{ $item['mode'] }}</td><td>{{ $item['model'] }}</td>
     <td>{{ $item['passed'] }}/{{ $item['total'] }} ({{ $item['percent'] }}%)</td>
     <td>@if($selectedHistory === $item['file'])<strong>Viewing</strong>@else<a href="{{ route('admin.chat-evaluation', ['dataset' => $dataset, 'history' => $item['file']]) }}" aria-label="View {{ $dataset }} report finished {{ $item['finished_at_nepal'] ?? 'unknown time' }} scoring {{ $item['passed'] }} of {{ $item['total'] }}">View</a>@endif</td></tr>
 @endforeach
-</tbody></table>
+</tbody></table></div>
 @if($selectedHistory)<p><a href="{{ route('admin.chat-evaluation', ['dataset' => $dataset]) }}">Back to latest {{ $dataset }} report</a></p>@endif
 @endif
 

@@ -8,7 +8,7 @@
     @if(($report['mode'] ?? '') === 'stub')<br><em>Stub run validates the harness only; it is not a model-quality number.</em>@endif
 </p>
 <p class="text-muted">Showing {{ count($report['rows'] ?? []) }} of {{ $report['all_rows_count'] ?? count($report['rows'] ?? []) }} rows. Filters change the rows shown, never the headline score. Answers are rendered as safe markdown: raw HTML and unsafe links are stripped.</p>
-<table class="table"><thead><tr><th scope="col">ID</th><th scope="col">Type</th><th scope="col">Prompt</th><th scope="col">Result</th><th scope="col">Answer / error</th></tr></thead><tbody>
+<div class="table-responsive" tabindex="0" role="region" aria-label="Chat evaluation results table"><table class="table"><thead><tr><th scope="col">ID</th><th scope="col">Type</th><th scope="col">Prompt</th><th scope="col">Result</th><th scope="col">Answer / error</th></tr></thead><tbody>
 @forelse($report['rows'] ?? [] as $row)
     <tr>
         <td>{{ $row['id'] }}</td><td>{{ $row['type'] }}</td><td>{{ $row['prompt'] ?? '' }}</td>
@@ -18,4 +18,4 @@
 @empty
     <tr><td colspan="5">No rows match these filters.</td></tr>
 @endforelse
-</tbody></table>
+</tbody></table></div>

@@ -2,14 +2,14 @@
 @section('title', 'Import Progress')
 @section('content')
 <div class="ltd-page-header"><div><h1>Import Progress</h1><p class="text-muted">PDF extraction and translation jobs. Completed processing still requires content review.</p></div><a href="{{ route('learningContent') }}" class="btn btn-outline-secondary">Learning Content</a></div>
-<div class="ltd-panel mb-3"><div class="d-flex flex-wrap" style="gap:1rem">@foreach(['Queued'=>'Queued','Running'=>'Processing','Review'=>'Awaiting review','Generating'=>'Generating PDF','Failed'=>'Failed','Completed'=>'Completed','Cancelled'=>'Cancelled'] as $value=>$label)<a href="{{ route('importProgress',['status'=>$value]) }}">{{ $label }} <strong>{{ $counts[$value] ?? 0 }}</strong></a>@endforeach</div></div>
+<div class="ltd-panel mb-3"><div class="d-flex flex-wrap ltd-gap-lg">@foreach(['Queued'=>'Queued','Running'=>'Processing','Review'=>'Awaiting review','Generating'=>'Generating PDF','Failed'=>'Failed','Completed'=>'Completed','Cancelled'=>'Cancelled'] as $value=>$label)<a href="{{ route('importProgress',['status'=>$value]) }}">{{ $label }} <strong>{{ $counts[$value] ?? 0 }}</strong></a>@endforeach</div></div>
 <div class="ltd-panel">
-<form method="GET" class="d-flex flex-wrap align-items-end mb-3" style="gap:.75rem">
+<form method="GET" class="d-flex flex-wrap align-items-end mb-3 ltd-gap">
 <label>Job type<select name="type" class="form-control"><option value="">All types</option>@foreach(['extraction'=>'Question extraction','translation'=>'PDF translation'] as $value=>$label)<option value="{{ $value }}" @selected(request('type')===$value)>{{ $label }}</option>@endforeach</select></label>
 <label>Status<select name="status" class="form-control"><option value="">All statuses</option>@foreach(['Queued','Running','Review','Generating','Completed','Failed','Cancelled'] as $value)<option @selected(request('status')===$value)>{{ $value }}</option>@endforeach</select></label>
 <button class="btn btn-primary mb-2">Filter</button><a class="btn btn-outline-secondary mb-2" href="{{ route('importProgress') }}">Reset</a><a class="btn btn-outline-primary mb-2" href="{{ request()->fullUrl() }}">Refresh Progress</a>
 </form>
-<div class="table-responsive"><table class="table"><thead><tr><th scope="col">Job / source</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Updated</th><th scope="col">Next step</th></tr></thead><tbody>
+<div class="table-responsive" tabindex="0" role="region" aria-label="Import progress table"><table class="table"><thead><tr><th scope="col">Job / source</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Updated</th><th scope="col">Next step</th></tr></thead><tbody>
 @forelse($runs as $run)
 @php
     $translation = $run->type === 'translation';

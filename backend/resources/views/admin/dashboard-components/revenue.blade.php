@@ -60,7 +60,7 @@
             @endforeach
         </div>
 
-        <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Revenue breakdown table"><table class="table table-sm table-hover mb-0">
             <caption class="ltd-visually-hidden">Revenue by source. Booking gross and school payout are shown for context and are not added to total platform revenue.</caption>
             <thead><tr><th scope="col">Source</th><th scope="col">Share of total</th><th scope="col" class="text-right">Amount</th></tr></thead>
             <tbody>

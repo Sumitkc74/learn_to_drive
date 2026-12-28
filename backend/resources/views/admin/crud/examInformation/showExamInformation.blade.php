@@ -30,7 +30,7 @@
             'confirm' => __('Delete the selected exam information? This cannot be undone.'),
         ])
 
-        <div class="table-responsive">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Exam information table">
             <table class="table table-hover align-middle ltd-list-table">
                 <thead>
                 <tr>

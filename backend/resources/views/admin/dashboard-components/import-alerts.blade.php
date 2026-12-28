@@ -15,7 +15,7 @@
     @if($alertTotal === 0 && !$alertUnknown)
         <p class="text-muted mb-2">Nothing needs attention here right now.</p>
     @else
-        <div class="table-responsive"><table class="table table-sm table-hover mb-2">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Import alerts table"><table class="table table-sm table-hover mb-2">
             <thead><tr><th scope="col">Alert</th><th scope="col">Count</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
             <tbody>
             @foreach($alertRows as [$label, $count, $url])

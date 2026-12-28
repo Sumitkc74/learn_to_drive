@@ -2,7 +2,7 @@
 <div class="ltd-section-heading"><h2 class="ltd-panel__title">Content Readiness</h2><a href="{{ route('contentReadiness') }}">Review questions</a></div>
 @if($contentReadiness)
 <p>{{ number_format($contentReadiness['drafts']) }} draft and {{ number_format($contentReadiness['published'] ?? 0) }} published questions. Counts can overlap; these checks do not automatically approve content for publication. A published count above zero is already visible to learners, so fix those first.</p>
-<div class="table-responsive"><table class="table table-sm table-hover mb-2">
+<div class="table-responsive" tabindex="0" role="region" aria-label="Content readiness table"><table class="table table-sm table-hover mb-2">
 <thead><tr><th scope="col">Check</th><th scope="col">Draft</th><th scope="col">Published</th><th scope="col">Total</th></tr></thead>
 <tbody>
 @foreach(\App\Services\ContentReadiness::LABELS as $key=>$label)
@@ -33,7 +33,7 @@
 @else<p>Disk capacity is unavailable.</p>@endif
 <p class="small text-muted">Tracked source downloads: {{ number_format($systemHealth['resource_bytes']/1048576,1) }} MB. This excludes previews, OCR tools and logs.</p>
 </div></div>
-<h3 class="h6">Official source checks</h3><div class="table-responsive"><table class="table table-sm"><thead><tr><th scope="col">Source</th><th scope="col">Last result</th><th scope="col">Checked</th><th scope="col">Resources found</th></tr></thead><tbody>
+<h3 class="h6">Official source checks</h3><div class="table-responsive" tabindex="0" role="region" aria-label="Official source checks table"><table class="table table-sm"><thead><tr><th scope="col">Source</th><th scope="col">Last result</th><th scope="col">Checked</th><th scope="col">Resources found</th></tr></thead><tbody>
 @forelse($systemHealth['sources'] as $source)<tr><td>{{ $source['name'] }}</td><td><span class="badge {{ $source['status'] === 'Failed' ? 'badge-danger' : ($source['status'] === 'Success' ? 'badge-success' : 'badge-secondary') }}">{{ $source['status'] }}</span></td><td>{{ $source['checked_at'] ? \Carbon\Carbon::parse($source['checked_at'])->diffForHumans() : 'Not recorded' }}</td><td>{{ $source['found'] ?? '—' }}</td></tr>@empty<tr><td colspan="4" class="text-muted text-center">No official sources recorded yet.</td></tr>@endforelse
 </tbody></table></div><p class="small text-muted mb-0">Results are recorded when you check a source. Loading this dashboard does not contact external websites. No earlier check history is assumed.</p>
 @else

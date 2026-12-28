@@ -1939,3 +1939,184 @@ body:has(.admin-chat) .ltd-footer { padding-bottom: 5rem; }
 
 /* Analytics chart fills its panel without overflowing small screens. */
 .ltd-chart-panel canvas { width: 100% !important; max-width: 100%; }
+
+/* ---------- Scrollable admin tables ----------
+   Every admin table sits in a .table-responsive region (tabindex="0"
+   role="region" with a label, so keyboard users can scroll it). The
+   region caps its height and scrolls on BOTH axes: a wide or long
+   table grows scrollbars inside its own box instead of widening or
+   lengthening the whole page. The header row sticks to the top of
+   the region while the body scrolls under it. */
+html:has(body.ltd-body),
+body.ltd-body { overflow-x: clip; }
+.ltd-app,
+.ltd-main,
+.ltd-content { max-width: 100%; min-width: 0; }
+/* Flex/grid children default to min-width:auto, which lets a wide
+   table force its column (and the page) wider than the viewport. */
+.ltd-content .row > *,
+.ltd-stats > *,
+.ltd-panel,
+.ltd-content .card { min-width: 0; max-width: 100%; }
+.ltd-body .table-responsive {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    max-height: 70vh;
+    max-height: min(70dvh, 42rem);
+    overflow-x: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) var(--surface-secondary);
+}
+.ltd-body .table-responsive:focus-visible {
+    outline: 2px solid var(--yellow-dark);
+    outline-offset: -2px;
+}
+.ltd-body .table-responsive::-webkit-scrollbar { width: 8px; height: 8px; }
+.ltd-body .table-responsive > .table { width: 100%; margin-bottom: 0; }
+.ltd-body .table-responsive .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-shadow: inset 0 -1px 0 var(--border);
+}
+.ltd-body .table-responsive .table thead th:first-child { border-top-left-radius: 10px; }
+.ltd-body .table-responsive .table thead th:last-child { border-top-right-radius: 10px; }
+/* Long unbroken values (emails, URLs, error text) wrap inside their
+   cell instead of stretching the table; buttons/badges keep their
+   normal word breaks. */
+.ltd-body .table tbody td { overflow-wrap: anywhere; }
+.ltd-body .table tbody td .btn,
+.ltd-body .table tbody td .badge { overflow-wrap: normal; }
+@media (max-width: 640px) {
+    .ltd-body .table-responsive {
+        max-height: 65vh;
+        max-height: min(65dvh, 42rem);
+    }
+}
+
+/* ---------- Consistent admin spacing and type ----------
+   One rhythm for every admin page, built from the values the theme
+   already used most: 1rem between blocks, 0.65rem between controls,
+   1.7rem page titles, 1rem panel titles. Before this, bare h1/h2
+   fell back to Bootstrap's 2.5rem/2rem while panel titles were
+   1rem, panels without a margin utility touched each other, and
+   button/table gaps varied page by page (inline styles included —
+   those now use the .ltd-gap* classes below). */
+:root {
+    --ltd-gap: 0.65rem;
+    --ltd-space: 1rem;
+    --ltd-space-lg: 1.5rem;
+    --ltd-radius: 12px;
+    --ltd-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Nirmala UI', 'Mangal', sans-serif;
+}
+body.ltd-body {
+    font-family: var(--ltd-font);
+    font-size: 1rem;
+    line-height: 1.55;
+}
+.ltd-gap-sm { gap: 0.5rem; }
+.ltd-gap { gap: var(--ltd-gap); }
+.ltd-gap-lg { gap: var(--ltd-space); }
+.ltd-value-lg { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+.ltd-value-md { font-size: 1.15rem; font-weight: 800; line-height: 1.2; }
+
+/* Headings: same family/weight/colour everywhere; only size steps. */
+.ltd-content h1,
+.ltd-content h2,
+.ltd-content h3,
+.ltd-content h4 {
+    font-family: var(--ltd-font);
+    color: var(--text);
+    line-height: 1.25;
+}
+.ltd-content h1 { font-size: 1.7rem; font-weight: 800; margin: 0 0 var(--ltd-space); }
+.ltd-page-header h1 { margin: 0; }
+.ltd-content h2:not(.ltd-panel__title):not(.ltd-form-section__title):not(.modal-title):not(.h4):not(.h5):not(.h6) {
+    font-size: 1.25rem;
+    font-weight: 800;
+    margin: var(--ltd-space-lg) 0 0.75rem;
+}
+.ltd-content h3:not(.ltd-panel__title):not(.ltd-form-section__title):not(.h4):not(.h5):not(.h6) {
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin: 1.25rem 0 0.5rem;
+}
+.ltd-content h4:not(.h5):not(.h6) { font-size: 1rem; font-weight: 700; margin: 1rem 0 0.5rem; }
+.ltd-content > h2:first-child,
+.ltd-content > h3:first-child,
+.ltd-panel > h2:first-child,
+.ltd-panel > h3:first-child { margin-top: 0; }
+.ltd-panel__title { font-size: 1rem; font-weight: 800; margin: 0 0 var(--ltd-space); }
+
+/* Sentences and lists. */
+.ltd-content p { margin: 0 0 var(--ltd-space); line-height: 1.55; }
+.ltd-content p:last-child { margin-bottom: 0; }
+.ltd-page-header p { margin-top: 0.35rem; }
+.ltd-content ul:not(.ltd-breadcrumb):not(.pagination),
+.ltd-content ol { margin: 0 0 var(--ltd-space); padding-left: 1.25rem; }
+.ltd-content li + li { margin-top: 0.25rem; }
+.ltd-content .ltd-breadcrumb li + li,
+.ltd-content .pagination li + li { margin-top: 0; }
+
+/* Blocks never touch: panels/cards/alerts/tables keep one gap even
+   when the template forgot a margin utility. */
+.ltd-content .ltd-panel:not([class*="mb-"]) + .ltd-panel,
+.ltd-content .card:not([class*="mb-"]) + .card,
+.ltd-content .ltd-panel:not([class*="mb-"]) + .card,
+.ltd-content .card:not([class*="mb-"]) + .ltd-panel { margin-top: var(--ltd-space); }
+.ltd-content .alert {
+    margin-bottom: var(--ltd-space);
+    padding: 0.85rem 1rem;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+.ltd-content .table-responsive { margin-bottom: var(--ltd-space); }
+.ltd-content .table-responsive:last-child { margin-bottom: 0; }
+.ltd-content .table { font-size: 0.92rem; line-height: 1.45; }
+.ltd-content .table thead th,
+.ltd-content .table tbody td { padding: 0.65rem 0.75rem; }
+.ltd-content .table-sm thead th,
+.ltd-content .table-sm tbody td { padding: 0.45rem 0.6rem; }
+
+/* Buttons and controls: one size/padding/radius per tier. */
+.ltd-content .btn {
+    font-family: var(--ltd-font);
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.4;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+}
+.ltd-content .btn-sm {
+    font-size: 0.82rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 7px;
+}
+.ltd-content .btn.mr-1 { margin-right: 0.5rem !important; }
+.ltd-content .btn-group { gap: 0; }
+.ltd-content .form-control {
+    font-family: var(--ltd-font);
+    font-size: 0.92rem;
+    line-height: 1.45;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+}
+.ltd-content label { line-height: 1.4; margin-bottom: 0.4rem; }
+.ltd-content .badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.35;
+    padding: 0.3rem 0.55rem;
+    border-radius: 999px;
+}
+.ltd-content .pagination { margin: var(--ltd-space) 0 0; gap: 0.35rem; flex-wrap: wrap; }
+/* Component subtitles/footers keep their tighter designed spacing. */
+.ltd-section-heading p { margin: -0.55rem 0 1rem; }
+.ltd-form-card__intro p,
+.ltd-table-pagination p { margin: 0; }

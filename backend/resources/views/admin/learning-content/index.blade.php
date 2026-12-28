@@ -12,11 +12,11 @@
             <button class="btn btn-outline-primary">Save PDF for Review</button>
         </form>
     </details>
-    <form action="{{ route('learningContent') }}" method="GET" class="d-flex align-items-end flex-wrap mb-3" style="gap:1rem">
+    <form action="{{ route('learningContent') }}" method="GET" class="d-flex align-items-end flex-wrap mb-3 ltd-gap-lg">
         <div class="flex-grow-1"><label for="content-category">Content category</label><select id="content-category" name="kind" class="form-control"><option value="">All content</option>@foreach($categories as $value => $label)<option value="{{ $value }}" @selected($category === $value)>{{ $label }}</option>@endforeach</select></div>
         <button type="submit" class="btn btn-outline-primary">Show Category</button>
     </form>
-    <form action="{{ route('learningContent.fetch') }}" method="POST" class="d-flex align-items-end flex-wrap" style="gap:1rem">
+    <form action="{{ route('learningContent.fetch') }}" method="POST" class="d-flex align-items-end flex-wrap ltd-gap-lg">
         @csrf
         <div class="flex-grow-1">
             <label for="official-source">Official source by content category</label>
@@ -44,7 +44,7 @@
         'status' => ['label' => 'Review status', 'options' => ['Pending' => 'Pending', 'Approved' => 'Approved', 'Rejected' => 'Rejected']],
         'kind' => ['label' => 'Content category', 'options' => $categories],
     ]])
-    <div class="table-responsive"><table class="table table-hover"><thead><tr><th scope="col">Resource</th><th scope="col">Source</th><th scope="col">Added by</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead><tbody>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Learning content table"><table class="table table-hover"><thead><tr><th scope="col">Resource</th><th scope="col">Source</th><th scope="col">Added by</th><th scope="col">Status</th><th scope="col">Review</th></tr></thead><tbody>
     @forelse($imports as $item)
         <tr>
             <td style="min-width:200px;max-width:350px;overflow-wrap:anywhere"><a href="{{ route('learningContent.show', $item) }}">{{ $item->title }}</a><div class="small text-muted">{{ $categories[$item->kind] ?? $item->kind }}</div></td>

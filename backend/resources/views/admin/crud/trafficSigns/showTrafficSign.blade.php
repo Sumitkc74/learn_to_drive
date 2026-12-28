@@ -34,7 +34,7 @@
             'confirm' => __('Delete the selected traffic signs? This cannot be undone.'),
         ])
 
-        <div class="table-responsive">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Traffic signs table">
             <table class="table table-hover align-middle ltd-list-table">
                 <thead>
                 <tr>

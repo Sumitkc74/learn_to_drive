@@ -236,6 +236,117 @@ class AdminAccessibilityTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/\.ltd-body \.content \.card/', $css);
     }
 
+    public function test_every_admin_table_scrolls_inside_its_own_region(): void
+    {
+        // A wide/long table must scroll inside its container on both
+        // axes, never widen or lengthen the page. Scan every admin
+        // template: each <table> must sit directly inside a labelled,
+        // keyboard-focusable .table-responsive region.
+        $files = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator(resource_path('views/admin'))
+        );
+        $tables = 0;
+        $wrapped = 0;
+        foreach ($files as $file) {
+            if (!$file->isFile() || !str_ends_with($file->getFilename(), '.blade.php')) {
+                continue;
+            }
+            $blade = file_get_contents($file->getPathname());
+            $count = preg_match_all('/<table\b/', $blade);
+            if ($count === 0) {
+                continue;
+            }
+            $tables += $count;
+            $inRegion = preg_match_all(
+                '/<div class="table-responsive[^"]*" tabindex="0" role="region" aria-label="[^"]+">\s*<table\b/',
+                $blade
+            );
+            $wrapped += $inRegion;
+            $this->assertSame(
+                $count,
+                $inRegion,
+                $file->getFilename() . ' has a table outside a labelled scrollable region'
+            );
+        }
+        // Guard against the scan silently matching nothing.
+        $this->assertGreaterThanOrEqual(48, $tables);
+        $this->assertSame($tables, $wrapped);
+
+        // The region caps its height, scrolls both ways, keeps the
+        // header visible, and flex/grid ancestors cannot be forced
+        // wider than the page by table content.
+        $css = file_get_contents(public_path('dist/css/admin-theme.css'));
+        $this->assertMatchesRegularExpression(
+            '/\.ltd-body \.table-responsive\s*\{[^}]*max-height:[^}]*overflow-x:\s*auto[^}]*overflow-y:\s*auto/s',
+            $css
+        );
+        $this->assertMatchesRegularExpression(
+            '/\.table-responsive \.table thead th\s*\{[^}]*position:\s*sticky[^}]*top:\s*0/s',
+            $css
+        );
+        $this->assertMatchesRegularExpression('/body\.ltd-body\s*\{[^}]*overflow-x:\s*clip/', $css);
+        $this->assertMatchesRegularExpression(
+            '/\.ltd-content \.row > \*[^}]*min-width:\s*0/s',
+            $css
+        );
+
+        // Rendered spot-checks, including a page whose tables used to
+        // be bare (AI usage).
+        $this->admin();
+        foreach ([
+            '/admin/users' => 'aria-label="Users table"',
+            '/admin/ai-usage' => 'aria-label="Recent AI calls table"',
+            '/admin/health' => 'aria-label="Recent errors table"',
+        ] as $url => $needle) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString(
+                'class="table-responsive" tabindex="0" role="region" ' . $needle,
+                $html,
+                "$url missing its scrollable table region"
+            );
+        }
+    }
+
+    public function test_admin_spacing_and_type_are_consistent(): void
+    {
+        // One spacing/type rhythm across admin pages: shared tokens,
+        // a single heading scale (bare h1/h2 no longer fall back to
+        // Bootstrap's 2.5rem/2rem beside 1rem panel titles), one gap
+        // between blocks/tables/buttons, and no per-page inline
+        // gap/font-size styles drifting from it.
+        $css = file_get_contents(public_path('dist/css/admin-theme.css'));
+        foreach ([
+            '/--ltd-gap:\s*0\.65rem/',
+            '/--ltd-space:\s*1rem/',
+            '/body\.ltd-body\s*\{[^}]*font-family:\s*var\(--ltd-font\)[^}]*line-height:\s*1\.55/s',
+            '/\.ltd-content h1\s*\{[^}]*font-size:\s*1\.7rem[^}]*font-weight:\s*800/s',
+            '/\.ltd-content h2:not\(\.ltd-panel__title\)[^{]*\{[^}]*font-size:\s*1\.25rem/s',
+            '/\.ltd-panel__title\s*\{[^}]*font-size:\s*1rem/s',
+            '/\.ltd-content p\s*\{[^}]*margin:\s*0 0 var\(--ltd-space\)/s',
+            '/\.ltd-content \.table-responsive\s*\{[^}]*margin-bottom:\s*var\(--ltd-space\)/s',
+            '/\.ltd-content \.btn\s*\{[^}]*font-size:\s*0\.9rem[^}]*padding:\s*0\.5rem 1rem[^}]*border-radius:\s*8px/s',
+            '/\.ltd-content \.btn-sm\s*\{[^}]*font-size:\s*0\.82rem/s',
+            '/\.ltd-gap\s*\{[^}]*gap:\s*var\(--ltd-gap\)/s',
+        ] as $pattern) {
+            $this->assertMatchesRegularExpression($pattern, $css);
+        }
+
+        $files = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator(resource_path('views/admin'))
+        );
+        foreach ($files as $file) {
+            if (!$file->isFile() || !str_ends_with($file->getFilename(), '.blade.php')) {
+                continue;
+            }
+            $blade = file_get_contents($file->getPathname());
+            $this->assertDoesNotMatchRegularExpression(
+                '/style="[^"]*(gap:|font-size)/',
+                $blade,
+                $file->getFilename() . ' has an inline gap/font-size style; use the shared .ltd-gap*/.ltd-value* classes'
+            );
+        }
+    }
+
     public function test_repeated_row_actions_are_named_per_record(): void
     {
         // Every list page repeats the same visible action text per row

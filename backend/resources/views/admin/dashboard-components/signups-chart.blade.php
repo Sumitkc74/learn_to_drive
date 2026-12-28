@@ -33,7 +33,7 @@
     @if($signupLabelsList->isNotEmpty())
         <details class="ltd-chart-data">
             <summary id="ltd-signups-data-summary">Signups data table</summary>
-            <div class="table-responsive">
+            <div class="table-responsive" tabindex="0" role="region" aria-label="User signups data table">
                 <table class="table table-sm">
                     <caption class="ltd-visually-hidden">New user signups per {{ $signupPeriod }}, last {{ $analyticsRange ?? 180 }} days</caption>
                     <thead>

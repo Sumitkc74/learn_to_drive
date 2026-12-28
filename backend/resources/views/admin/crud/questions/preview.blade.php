@@ -9,7 +9,7 @@
 <p class="mb-2">Review state: <strong>{{ $question->review_state ?? 'draft' }}</strong> · Visibility: <strong>{{ $question->status }}</strong>
 @if($question->source_document)<br>Source: {{ $question->source_document }}@if($question->source_page), page {{ $question->source_page }}@endif @if($question->source_url) (<a href="{{ $question->source_url }}" rel="noopener noreferrer" target="_blank">source link</a>)@endif @endif
 <br><a href="{{ route('admin.questions.reviewHistory', $question->id) }}">Review history</a></p>
-<form method="POST" action="{{ route('admin.questions.review', $question->id) }}" class="d-flex flex-wrap" style="gap:.5rem">@csrf
+<form method="POST" action="{{ route('admin.questions.review', $question->id) }}" class="d-flex flex-wrap ltd-gap-sm">@csrf
 <input name="note" maxlength="2000" class="form-control" style="max-width:320px" placeholder="Note (required to request changes)" aria-label="Review note">
 <button name="action" value="submit" aria-label="Submit question {{ $question->id }}: {{ $question->question }}" class="btn btn-outline-primary">Submit for review</button>
 <button name="action" value="approve" aria-label="Approve question {{ $question->id }}: {{ $question->question }}" class="btn btn-outline-success">Approve</button>

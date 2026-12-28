@@ -36,7 +36,7 @@
             ],
         ])
 
-        <div class="table-responsive">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Users table">
             <table class="table table-hover align-middle ltd-users-table">
                 <caption class="ltd-visually-hidden">App users, with role, account status and actions for each user</caption>
                 <thead>

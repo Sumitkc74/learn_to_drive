@@ -34,7 +34,7 @@
             'confirm' => __('Delete the selected questions? They will be moved to Trash.'),
         ])
 
-        <div class="table-responsive">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Questions table">
             <table class="table table-hover align-middle ltd-list-table">
                 <thead>
                     <tr>

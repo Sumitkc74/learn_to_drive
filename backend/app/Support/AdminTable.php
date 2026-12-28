@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class AdminTable
 {
@@ -23,12 +24,23 @@ class AdminTable
                     $method = $index === 0 ? 'where' : 'orWhere';
                     $builder->{$method}($column, $like, '%' . $search . '%');
                 }
-                // A numeric search term also matches the record ID exactly,
-                // so an admin can jump straight to a record by its ID. The
-                // column is qualified with the model's table so the condition
-                // stays unambiguous if the query joins other tables.
-                if (ctype_digit($search)) {
-                    $builder->orWhere($builder->getModel()->getTable().'.id', $search);
+                // A search term that could be a record ID also matches
+                // the ID exactly, so an admin can jump straight to a
+                // record by its ID. The column is qualified with the
+                // model's table so the condition stays unambiguous if
+                // the query joins other tables. The term must fit the
+                // key type first: premium payments have UUID ids, and
+                // comparing a numeric term (e.g. searching "500")
+                // against a Postgres uuid column is a hard SQL error
+                // (invalid input syntax for type uuid), not just no
+                // match — SQLite silently tolerated it, so only the
+                // Postgres CI job caught it.
+                $model = $builder->getModel();
+                $idSearch = $model->getIncrementing()
+                    ? ctype_digit($search)
+                    : Str::isUuid($search);
+                if ($idSearch) {
+                    $builder->orWhere($model->getTable().'.id', $search);
                 }
             });
         }

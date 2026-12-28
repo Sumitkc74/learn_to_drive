@@ -28,7 +28,7 @@
             'confirm' => __('Delete the selected vision tests? This cannot be undone.'),
         ])
 
-        <div class="table-responsive">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Vision tests table">
             <table class="table table-hover align-middle ltd-list-table">
                 <thead>
                     <tr>
@@ -47,7 +47,7 @@
                             <td class="ltd-id">{{ $row->id }}</td>
                             <td class="ltd-col-narrow">@if($row->getFirstMediaUrl())<img src="{{ $row->getFirstMediaUrl() }}" alt="Vision test {{ $row->testNumber }}" class="ltd-thumb">@else<span class="text-muted small">{{ __('No image') }}</span>@endif</td>
                             <td>
-                                <span class="ltd-lead d-block" style="font-size:1.15rem">{{ $row->testNumber }}</span>
+                                <span class="ltd-lead d-block ltd-value-md">{{ $row->testNumber }}</span>
                                 <span class="ltd-sub">{{ __('Vision test') }}</span>
                             </td>
                             <td>@include('admin.crud.partials.creator', ['record' => $row])</td>

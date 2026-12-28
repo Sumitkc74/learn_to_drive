@@ -24,8 +24,8 @@
 @if(!$user->is_active && $user->suspension_reason)<div class="alert alert-warning"><strong>Suspension reason:</strong> {{ $user->suspension_reason }}</div>@endif
 
 @unless(\App\Support\DemoPrivacy::isDemoAdmin())
-<div class="ltd-panel mb-4"><h3 class="ltd-panel__title">Account Controls</h3><div class="d-flex flex-wrap align-items-end" style="gap:12px">
-    @if($user->is_active)<form action="{{ route('suspendUser', $user->id) }}" method="POST" class="d-flex flex-wrap align-items-end" style="gap:8px">@csrf @method('PATCH')<div><label for="suspension_reason" class="small text-muted">Reason (optional)</label><input id="suspension_reason" name="suspension_reason" maxlength="500" class="form-control" placeholder="Reason for suspension"></div><button class="btn btn-warning" type="submit" data-confirm="Suspend this account and revoke its API sessions?"><i class="fas fa-user-lock mr-1"></i>Suspend</button></form>
+<div class="ltd-panel mb-4"><h3 class="ltd-panel__title">Account Controls</h3><div class="d-flex flex-wrap align-items-end ltd-gap">
+    @if($user->is_active)<form action="{{ route('suspendUser', $user->id) }}" method="POST" class="d-flex flex-wrap align-items-end ltd-gap-sm">@csrf @method('PATCH')<div><label for="suspension_reason" class="small text-muted">Reason (optional)</label><input id="suspension_reason" name="suspension_reason" maxlength="500" class="form-control" placeholder="Reason for suspension"></div><button class="btn btn-warning" type="submit" data-confirm="Suspend this account and revoke its API sessions?"><i class="fas fa-user-lock mr-1"></i>Suspend</button></form>
     @else<form action="{{ route('reactivateUser', $user->id) }}" method="POST">@csrf @method('PATCH')<button class="btn btn-success" type="submit"><i class="fas fa-user-check mr-1"></i>Reactivate</button></form>@endif
     <form action="{{ route('revokeUserTokens', $user->id) }}" method="POST">@csrf @method('DELETE')<button class="btn btn-outline-danger" type="submit" data-confirm="Sign this user out of all API sessions?"><i class="fas fa-sign-out-alt mr-1"></i>Revoke API Sessions</button></form>
 </div></div>
@@ -42,7 +42,7 @@
     @if($attempts->isEmpty())
         <div class="text-center py-5"><i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i><h4>No attempts yet</h4><p class="text-muted mb-0">This user has not completed any recorded practice or exam attempts.</p></div>
     @else
-        <div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th scope="col">Date</th><th scope="col">Questions</th><th scope="col">Correct</th><th scope="col">Score</th></tr></thead><tbody>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Exam and learning history table"><table class="table table-hover align-middle"><thead><tr><th scope="col">Date</th><th scope="col">Questions</th><th scope="col">Correct</th><th scope="col">Score</th></tr></thead><tbody>
         @forelse ($attempts as $attempt)<tr><td>{{ \App\Support\NepalTime::format($attempt->created_at, 'M j, Y g:i A') }}</td><td>{{ $attempt->question_count }}</td><td>{{ $attempt->correct_count }}</td><td><span class="badge badge-{{ $attempt->score_percentage >= 80 ? 'success' : ($attempt->score_percentage >= 60 ? 'warning' : 'danger') }}">{{ $attempt->score_percentage }}%</span></td></tr>@empty<tr><td colspan="4" class="text-muted text-center">No exam attempts recorded for this user yet.</td></tr>@endforelse
         </tbody></table></div>
     @endif

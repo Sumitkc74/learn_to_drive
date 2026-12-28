@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\PremiumPayment;
 use App\Models\Question;
 use App\Models\User;
+use Illuminate\Support\Str;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -104,5 +106,43 @@ class AdminTableFeaturesTest extends TestCase
             ->assertOk()
             ->assertSee('Which sign requires a complete stop?')
             ->assertDontSee('When should headlights be used?');
+    }
+
+    public function test_premium_payment_numeric_search_does_not_compare_against_uuid_id(): void
+    {
+        // Premium payments have UUID ids. A numeric search term used
+        // to add an exact id match, which Postgres rejects outright
+        // (invalid input syntax for type uuid) while SQLite tolerated
+        // it — so this only failed in the Postgres CI job. Numeric
+        // terms must search the text fields only; a full UUID still
+        // jumps straight to the payment.
+        $admin = User::where('is_seed_admin', true)->firstOrFail();
+        $learner = User::factory()->create(['role' => 'User']);
+        $payment = PremiumPayment::create([
+            'id' => (string) Str::uuid(),
+            'user_id' => $learner->id,
+            'gateway' => 'manual',
+            'live' => true,
+            'amount_paisa' => 50000,
+            'access_days' => 0,
+            'status' => 'Paid',
+            'provider_id' => 'REF500XYZ',
+            'paid_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.premium-payments.index', ['search' => '500']))
+            ->assertOk()
+            ->assertSee('REF500XYZ');
+
+        $this->actingAs($admin)
+            ->get(route('admin.premium-payments.index', ['search' => '123456']))
+            ->assertOk()
+            ->assertDontSee('REF500XYZ');
+
+        $this->actingAs($admin)
+            ->get(route('admin.premium-payments.index', ['search' => $payment->id]))
+            ->assertOk()
+            ->assertSee('REF500XYZ');
     }
 }

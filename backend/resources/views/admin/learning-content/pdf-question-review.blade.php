@@ -2,7 +2,7 @@
 @section('title', 'Review Extracted Question')
 @section('content')
 <div class="ltd-page-header"><div><h1>Review Question {{ $candidate->number }}</h1><p>PDF page {{ $candidate->page }} · {{ $candidate->status }}</p></div><a class="btn btn-outline-secondary" href="{{ route('pdfQuestions', ['resource' => $candidate->resource] + $filters) }}">Back to Candidates</a></div>
-<nav class="d-flex mb-3" style="gap:.5rem" aria-label="Question review navigation">
+<nav class="d-flex mb-3 ltd-gap-sm" aria-label="Question review navigation">
 @if($previous)<a class="btn btn-outline-secondary" href="{{ route('pdfQuestions.show', ['candidate' => $previous] + $filters) }}">Previous Question</a>@endif
 @if($next)<a class="btn btn-outline-primary" href="{{ route('pdfQuestions.show', ['candidate' => $next] + $filters) }}">Next Question</a>@else<span class="text-muted">Last question in this filtered list.</span>@endif
 </nav>
@@ -28,7 +28,7 @@
 <div class="ltd-pdf-review">
 <aside class="ltd-panel ltd-pdf-preview" aria-label="Source PDF page preview">
     <h2 class="ltd-panel__title">Source PDF</h2>
-    <div class="d-flex flex-wrap align-items-center mb-2" style="gap:.5rem">
+    <div class="d-flex flex-wrap align-items-center mb-2 ltd-gap-sm">
         <button type="button" class="btn btn-sm btn-outline-secondary" id="pdf-previous" aria-label="Previous PDF page">Previous</button>
         <label for="preview-page" class="mb-0">Page</label><input id="preview-page" type="number" min="1" max="1000" value="{{ $candidate->page }}" class="form-control form-control-sm" style="width:5rem">
         <button type="button" class="btn btn-sm btn-outline-secondary" id="pdf-go">Go</button>

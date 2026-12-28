@@ -12,7 +12,7 @@
     </div>
 
     @if(config('demo.scenarios_enabled') && !\App\Support\DemoPrivacy::isDemoAdmin())
-    <div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center" style="gap:12px">
+    <div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center ltd-gap">
         <div style="flex:1 1 320px">
             <strong>Reviewer demo sample data</strong>
             <p class="text-muted mb-0">Reset only the sample courses, waitlist, private-session proposal, and demo accounts to their fresh state for the next reviewer. Real schools, learner accounts, and content are not touched.</p>
