@@ -1,20 +1,20 @@
 {
-    "generated_at": "2026-12-28",
+    "generated_at": "2026-12-29",
     "source": "CI",
     "ci": {
         "status": "success",
-        "commit_sha": "cbd0f0f73889dfa895130cf39b61b8903ad0a68d",
-        "run_url": "https:\/\/github.com\/Sumitkc74\/learn_to_drive\/actions\/runs\/52235086836"
+        "commit_sha": "f4ddb71c69f366580419e0ac77e9d7da777bb4db",
+        "run_url": "https:\/\/github.com\/Sumitkc74\/learn_to_drive\/actions\/runs\/52434917346"
     },
     "tests": {
-        "total": 1396,
-        "passed": 1389,
+        "total": 1417,
+        "passed": 1410,
         "failed": 0,
         "skipped": 7
     },
     "coverage": {
-        "line_percent": 90.44,
-        "lines_covered": 10630,
-        "lines_total": 11753
+        "line_percent": 90.53,
+        "lines_covered": 11069,
+        "lines_total": 12227
     }
 }
