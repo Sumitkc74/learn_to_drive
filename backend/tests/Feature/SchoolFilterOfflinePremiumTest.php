@@ -98,4 +98,25 @@ class SchoolFilterOfflinePremiumTest extends TestCase
             $this->assertFileExists(public_path("images/demo/{$shot}.jpg"));
         }
     }
+
+    public function test_demo_screenshot_cards_share_one_thumbnail_box(): void
+    {
+        // Mixed capture shapes (960x500 pages, 640x828 portrait admin)
+        // must not set card height: every screenshot sits in the same
+        // fixed-aspect contain box, so no row stretches tall.
+        $content = $this->get(route('learn.demo'))->assertOk()->getContent();
+        $this->assertSame(10, substr_count($content, 'card screenshot-card'));
+        $this->assertStringContainsString('grid screenshot-grid', $content);
+        $this->assertStringNotContainsString('style="width:100%;height:auto', $content);
+        $css = file_get_contents(public_path('css/learner.css'));
+        $this->assertMatchesRegularExpression('/\.screenshot-card img\{[^}]*aspect-ratio:48\/25;[^}]*object-fit:contain;/', $css);
+        $this->assertMatchesRegularExpression('/\.screenshot-grid\{align-items:start\}/', $css);
+        // The schools capture had a blank, tile-less map along its
+        // bottom; the shipped image is cropped above it (960x308)
+        // until a recapture with tiles loaded replaces it.
+        [$width, $height] = getimagesize(public_path('images/demo/schools.jpg'));
+        $this->assertSame([960, 308], [$width, $height]);
+        $this->assertStringContainsString('images/demo/schools.jpg', $content);
+        $this->assertMatchesRegularExpression('/schools\.jpg" width="960" height="308"/', $content);
+    }
 }

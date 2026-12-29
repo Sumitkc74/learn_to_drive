@@ -145,12 +145,14 @@ the Postgres restore.
   isolated-copy smoke test in backup-restore.md step 4 remains a
   manual step before any production switch.
 
-## Encrypted remote restore drill — owner-run procedure (not yet executed)
+## Encrypted remote restore drill — owner-run procedure (blocked on owner age key, not yet executed)
 
 The automated drill above never touches the real encrypted R2 copy:
 the age private key is owner-held and must never be put on the
-server or in CI. This drill closes that gap manually. It has **not
-been run yet**; record the date and result here when it is.
+server or in CI. This drill closes that gap manually. It is
+**blocked on the owner** (only the owner holds the private key)
+and has **not been run yet**; record the date and result here
+when it is.
 
 Run it on the owner's machine (Windows PowerShell shown), against a
 scratch folder — never over a live install:
@@ -191,7 +193,9 @@ scratch folder — never over a live install:
 Until a dated run is recorded above, the honest status is:
 encrypted-archive restore is unit-tested (encrypt → decrypt →
 verified zip) and the unencrypted restore is drilled, but a real
-R2 `.zip.age` copy has not been restored end to end.
+R2 `.zip.age` copy has not been restored end to end. Status:
+**blocked on the owner age key** — not done, and no live restore
+is claimed.
 
 ## Local encrypted-restore substitute — run 28 Dec 2026
 
@@ -234,6 +238,8 @@ integrity `ok`, 0 FK violations, checksum match on all 3.
 `RESULT=PASS` — local substitute only, same limits as above.
 Backup catch-up/alert tests re-run same day:
 `BackupScheduleStatusTest` 14/14. The 20.6-day gap's exact live
-cause still needs production logs / R2 listing (see
-`backup-restore.md`); catch-up prevents a silent repeat once
-deployed, it does not prove what happened then.
+cause is still unproven and needs production logs / R2 listing
+(see `backup-restore.md`); catch-up is implemented and is meant
+to prevent a silent repeat once deployed and running (no
+production catch-up run recorded yet), and it does not prove
+what happened then.

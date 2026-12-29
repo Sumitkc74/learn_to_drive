@@ -30,4 +30,4 @@ Dashboard requests read local data only and perform no external source checks, O
 
 To refresh workers after this change, use `php artisan queue:restart`, then start the dedicated worker as documented in [admin workflow optimizations](admin-workflow-optimizations.md).
 
-Diagram classification counts, ambiguous rows, the live-row check after deploy, and the A/K415 decision options are recorded in [diagram classification and A/K415](diagram-classification-and-ak415.md).
+Diagram classification counts, ambiguous rows, the live-row check after deploy, and the A/K415 decision options are recorded in [diagram classification and A/K415](diagram-classification-and-ak415.md). Seeded expectation (local audit, Dec 28, 2026): required-diagram rows 200/200 attached (0 missing), 16 optional rows with no illustration; the 12 live-only rows are unverified until this readiness check runs against the live bank — no live result is recorded here.

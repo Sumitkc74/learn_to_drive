@@ -1,4 +1,4 @@
-# Limitations (honest list, Dec 27, 2026)
+# Limitations (honest list, Dec 28, 2026)
 
 What Learn to Drive does **not** do yet, or only does in demo form.
 Kept current so portfolio claims never outrun the product.
@@ -38,6 +38,15 @@ Kept current so portfolio claims never outrun the product.
   Nepali translations **56/60 ok, 4/60 awkward** (one fixed to
   English per his note, three unchanged without a correction).
   Not independently validated.
+- Diagram state (seeded bank, audited locally Dec 28, 2026):
+  required-diagram questions are **200/200 with a diagram attached**
+  (0 missing), and **16 optional** sign questions describe the sign
+  in words and have no illustration (not a defect). The **12
+  live-only rows** that are not in the seed data have **not been
+  verified live**; their classification is unverified until the
+  post-deploy readiness check in
+  [diagram-classification-and-ak415.md](diagram-classification-and-ak415.md)
+  runs against the live bank. No live verification is claimed here.
 - AI study chat answers can be wrong. The frozen v1 40-prompt
   evaluation scored 37/40 (92.5%) on a real Gemini run
   (`gemini-3.5-flash-lite`, 27 Dec 2026 Nepal time, refusals 8/8),
@@ -87,15 +96,23 @@ Kept current so portfolio claims never outrun the product.
   ~24 hours but exclude uploads. The Backups page flags overdue
   (older than 7 days + 6-hour grace) and the largest gap among
   retained copies (newest 7), so older missed runs are invisible.
-  A daily check emails the owner when a backup is overdue and a
-  failed run alerts immediately, but the weekly schedule itself has
-  no catch-up: a missed Sunday waits a week
+  A daily check emails the owner when a backup is overdue, a
+  failed run alerts immediately, and missed-run **catch-up is
+  implemented** (Dec 28, 2026: the daily check runs the missed
+  backup itself, at most once per 20 hours by default) — but no
+  catch-up run against production has been recorded yet, so its
+  live behaviour is unverified. The exact cause of the earlier
+  ~20.6-day gap between retained backups is **unproven**; it needs
+  production logs / an R2 listing
   ([backup-restore.md](backup-restore.md)).
   Production (Postgres) backups are dump-checked, not test-restored
   on the server — restore proof is the CI drill
   ([backup-restore-drill.md](backup-restore-drill.md)) — and an
   age-encrypted backup's contents cannot be re-verified server-side
-  at all, only its checksum.
+  at all, only its checksum. The owner-run age-key restore drill
+  (real R2 `.zip.age` decrypted with the owner's private key) is
+  **blocked on the owner** and has not been executed; the local
+  substitute drill is not production proof.
 - Gemini dollar cost per chat/evaluation is unknown: the price env
   vars (`GEMINI_CHAT_INPUT_PRICE_PER_1M` /
   `GEMINI_CHAT_OUTPUT_PRICE_PER_1M`) are unset, so cost reports are

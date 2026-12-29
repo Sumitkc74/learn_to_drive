@@ -275,6 +275,13 @@ public function test_school_dialog_carousel_starts_with_main_photo_and_has_dots(
         $this->assertStringContainsString('Tiles &copy; Esri', $mapJs);
         $this->assertStringContainsString('school-map-alert', $mapJs);
         $this->assertStringContainsString('alert.hidden = false', $mapJs);
+        // Hung tiles (no load, no error — a grey box with markers)
+        // must fall back too, and the status line may only claim
+        // the map is ready after a tile has actually painted.
+        $this->assertStringContainsString('armWatchdog', $mapJs);
+        $this->assertStringContainsString('if (panel.hidden) { armWatchdog(); return; }', $mapJs);
+        $this->assertStringContainsString('layerLoaded = true', $mapJs);
+        $this->assertSame(1, substr_count($mapJs, 'status.dataset.ready'));
 
         // Copy link is built from the current form values; filters
         // collapse only on small screens with JS on.

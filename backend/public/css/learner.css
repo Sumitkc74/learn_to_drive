@@ -735,3 +735,14 @@ html.js .nav-toggle span{background:currentColor}
 h3.notice-list-title{margin:0}
 .notice-item-title{margin:0;font-size:16px;letter-spacing:0}
 .directory-chips [aria-current=page]{background:var(--ink);color:var(--paper)}
+
+/* Demo screenshot cards: one fixed thumbnail box for every capture.
+   Captures have mixed shapes (960x500 learner pages, 640x828 portrait
+   admin pages); height:auto made the portrait pair ~2.5x taller than
+   their row neighbours and grid stretch padded the rest of the row
+   with empty card. Contain (not cover) keeps each whole screenshot
+   visible, letterboxed on the same soft ground as .thumbnail. */
+.screenshot-grid{align-items:start}
+.screenshot-card img{display:block;width:100%;aspect-ratio:48/25;object-fit:contain;background:#f8fafc;border-radius:9px}
+.screenshot-card p{margin:12px 0 0}
+html[data-theme=dark] .screenshot-card img{background:#29323d}

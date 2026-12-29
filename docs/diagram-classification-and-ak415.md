@@ -4,6 +4,13 @@ Local audit, 28 Dec 2026. No content was invented, no diagram was
 created, and A/K415 was not changed or published. This doc is the
 record to check the live bank against after the next deploy.
 
+**Recorded state (Dec 28, 2026):** seeded required-diagram rows
+**200/200 attached (0 missing)**; **16 optional** rows with no
+illustration (not a defect); **12 live-only rows unverified** —
+they are not in the seed data and no live check of them is claimed
+in this doc. Live verification still needs the post-deploy
+readiness check below.
+
 ## How classification works
 
 One classifier decides whether a question needs a diagram:

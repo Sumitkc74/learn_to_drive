@@ -102,6 +102,10 @@ together:
 - Weekly: external-link check, and the R2 backup (Sunday 22:45
   Nepal time) — database/media archive with manifest verification
   and optional age encryption, uploaded to the private R2 bucket.
+  A daily overdue check (03:10 Nepal time) emails the owner and,
+  since Dec 28, 2026, runs a missed backup as catch-up (throttled;
+  implemented and unit-tested, no production catch-up run recorded
+  yet — see [backup-restore.md](backup-restore.md)).
 
 ## External integrations
 

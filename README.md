@@ -138,6 +138,12 @@ published questions (998 of the 1,000 official-pool rows — A/K 415
 and the duplicate B 336 stay Draft — plus 118 authored English,
 Nepali and traffic-sign questions from `RealContentSeeder`). The
 live database can differ where an admin has edited content.
+Seeded diagram audit (local, Dec 28, 2026): required-diagram
+questions 200/200 with a diagram attached, 16 optional sign
+questions described in words with no illustration (not a defect);
+12 live-only rows are not in the seed data and their live
+classification is unverified until the post-deploy readiness check
+runs (see [docs/diagram-classification-and-ak415.md](docs/diagram-classification-and-ak415.md)).
 Latest CI: see the badge above / Actions tab. Coverage: CI runs PHPUnit with PCOV (`--coverage-text`,
 `--coverage-clover=coverage.xml`, source = `backend/app` per
 `phpunit.xml`); the measured line-coverage % is printed in each CI
@@ -292,7 +298,7 @@ I used AI-assisted development tools to help draft and expand parts of Learn to 
 
 - The demo runs on Northflank (always-on container, auto-deploys on push; the Render service is suspended). The entrypoint runs migrations and seeders on boot. The old Render setup is kept only as a dated record in [docs/render-aiven-deployment.md](docs/render-aiven-deployment.md).
 - Local disk on the container is ephemeral, so media and backups live on Cloudflare R2; seeded sign diagrams and library PDFs are re-attached on boot if their files are missing.
-- A weekly scheduled backup (Sundays 22:45 Nepal time) creates and verifies an age-encrypted archive and uploads it to the private R2 bucket, keeping the 7 most recent copies. A daily check emails the owner if the backup is overdue, and a failed run alerts immediately (see [docs/backup-restore.md](docs/backup-restore.md)).
+- A weekly scheduled backup (Sundays 22:45 Nepal time) creates and verifies an age-encrypted archive and uploads it to the private R2 bucket, keeping the 7 most recent copies. A daily check emails the owner if the backup is overdue, a failed run alerts immediately, and missed-run catch-up is implemented (the daily check runs the missed backup, at most once per 20 hours by default; no production catch-up run recorded yet). The exact cause of an earlier ~20.6-day gap between retained backups is unproven, and the owner-run age-key restore drill is blocked on the owner and not yet executed (see [docs/backup-restore.md](docs/backup-restore.md) and [docs/backup-restore-drill.md](docs/backup-restore-drill.md)).
 - The Northflank container is always on, so there is no wake-up wait; the small free-tier size (0.2 vCPU / 512 MB) is the main limit.
 - After each deploy, run the post-deploy smoke test for the public school directory. It first waits for the app to respond (up to about 2 minutes, so a slow boot does not cause a false failure; pass `--no-wait` to skip), then checks that `/learn/schools` returns HTTP 200, that A–Z and Z–A sorting return opposite orders, and that search handles both a match and an empty result:
 

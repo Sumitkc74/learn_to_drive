@@ -2,6 +2,16 @@
 
 # Local backup and recovery
 
+**Recorded state (Dec 28, 2026; no live verification in this
+update):** missed-run catch-up is implemented in code (daily
+overdue check runs the missed `backup:r2`, throttled; unit-tested
+with fakes) but no catch-up run against production has been
+recorded yet. The exact cause of the earlier ~20.6-day retained
+gap is unproven without production logs / an R2 listing. The
+owner-run age-key restore drill (real R2 `.zip.age` + owner's
+private key) is blocked on the owner and not yet executed — see
+[backup-restore-drill.md](backup-restore-drill.md).
+
 The current deployment uses Aiven PostgreSQL 18; SQLite is the local/test
 engine. Backups support both (a `pg_dump` plain-format `database.sql` on
 Postgres, a snapshotted `database.sqlite` on SQLite) plus the public,
@@ -78,7 +88,7 @@ application backup (database + uploads).
 
 ## Backup encryption
 
-When BACKUP_AGE_PUBLIC_KEY is set (Render dashboard, same age1 key as the
+When BACKUP_AGE_PUBLIC_KEY is set (host environment settings, same age1 key as the
 EcoVate/MealMate backups), every backup is encrypted with age after it is
 created and verified, and only the encrypted `.zip.age` file is stored,
 downloaded or uploaded to R2 — the plaintext zip is deleted. The matching
@@ -175,7 +185,7 @@ logs or R2 listing were available), but the code/schedule explains
 how such a gap happens silently, and each mechanism below was real
 before the alert above:
 
-1. **No catch-up.** `backup:r2` is `weeklyOn(Sunday, 22:45
+1. **No catch-up (before Dec 28, 2026).** `backup:r2` is `weeklyOn(Sunday, 22:45
    Asia/Kathmandu)`. Laravel's scheduler only runs a job when
    `schedule:work` is alive at that minute; a missed slot is not
    retried later — the next chance is 7 days later. Two consecutive
@@ -197,8 +207,10 @@ before the alert above:
    window are invisible, and a manual backup resets the clock
    without fixing the scheduled job.
 
-Fixes in place: the daily overdue email, immediate failure email,
-and missed-run catch-up above — a missed Sunday slot now self-heals
+Fixes implemented in code: the daily overdue email, immediate
+failure email, and missed-run catch-up above (no production
+catch-up run recorded yet, so live self-healing is unverified) —
+once deployed and running, a missed Sunday slot self-heals
 at the next daily 03:10 check (if the container and R2 access are
 back), bounding a scheduler outage to roughly a day past the
 7-day-plus-6-hour overdue threshold instead of whole weeks. Still

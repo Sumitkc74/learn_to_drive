@@ -45,17 +45,18 @@
     // map and keep the school list usable.
     let tileErrors = 0;
     let fellBack = false;
+    let layerLoaded = false;
+    let watchdog;
+    const points = [];
     const osmAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
     const esriAttribution = 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012';
-    const addTiles = (url, attribution) => L.tileLayer(url, {
-        maxZoom: 19,
-        subdomains: 'abcd',
-        attribution
-    }).on('tileload', () => { tileErrors = 0; })
-      .on('tileerror', () => {
-        // A few failed tiles do not mean the map is broken; only a
-        // run of failures with no successful tile in between does.
-        if (++tileErrors < 6) return;
+    // Tiles can also hang without ever erroring (blocked or stalled
+    // network): no tileload, no tileerror, just a grey box with
+    // markers — exactly what the demo screenshot captured. The
+    // watchdog treats "no tile painted in 10s while visible" the
+    // same as a run of tile errors: fall back once, then hide.
+    const failover = () => {
+        clearTimeout(watchdog);
         status.textContent = fallback;
         if (!fellBack) {
             fellBack = true;
@@ -65,10 +66,42 @@
             return;
         }
         mapFailed();
-    }).addTo(map);
+    };
+    const armWatchdog = () => {
+        clearTimeout(watchdog);
+        watchdog = setTimeout(() => {
+            if (layerLoaded) return;
+            // Hidden on small screens until tapped open: tiles may
+            // not paint at zero size, so only count visible time.
+            if (panel.hidden) { armWatchdog(); return; }
+            failover();
+        }, 10000);
+    };
+    const addTiles = (url, attribution) => {
+        layerLoaded = false;
+        armWatchdog();
+        return L.tileLayer(url, {
+            maxZoom: 19,
+            subdomains: 'abcd',
+            attribution
+        }).on('tileload', () => {
+            tileErrors = 0;
+            if (!layerLoaded) {
+                layerLoaded = true;
+                clearTimeout(watchdog);
+                // Only claim the map is ready once a tile has
+                // actually painted; until then the status line
+                // keeps the plain fallback wording.
+                status.textContent = points.length ? status.dataset.ready : status.dataset.empty;
+            }
+        }).on('tileerror', () => {
+            // A few failed tiles do not mean the map is broken; only a
+            // run of failures with no successful tile in between does.
+            if (++tileErrors < 6) return;
+            failover();
+        }).addTo(map);
+    };
     let tiles = addTiles('https://tile.openstreetmap.de/{z}/{x}/{y}.png', osmAttribution);
-
-    const points = [];
     directory.querySelectorAll('[data-school-marker][data-lat][data-lng]').forEach(card => {
         const point = [Number(card.dataset.lat), Number(card.dataset.lng)];
         if (!point.every(Number.isFinite) || Math.abs(point[0]) > 90 || Math.abs(point[1]) > 180) return;
@@ -85,5 +118,7 @@
     };
     if (!panel.hidden) fit();
     toggle.addEventListener('click', () => { if (!panel.hidden) fit(); });
-    status.textContent = points.length ? status.dataset.ready : status.dataset.empty;
+    // Container height is viewport-based; re-measure once late
+    // assets settle so tiles cover the whole panel, not part of it.
+    window.addEventListener('load', () => { if (!panel.hidden) map.invalidateSize(); });
 })();
