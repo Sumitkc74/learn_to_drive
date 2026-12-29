@@ -106,6 +106,30 @@ rule none of the three is `full`, so the recount would be
 rows, which may move other rows too. Do not quote 25/30 as the human
 result until that re-evaluation is done and recorded.
 
+## Sumit's sheet notes on the 5 rows (checked 29 Dec 2026 PST)
+
+Recorded verbatim from the rescore sheet. These notes explain his
+28 Dec 2026 verdicts; they change no verdict and no headline
+(human 28/30, automatic 18/30 stay as recorded).
+
+| Row | His verdict | His note (verbatim) | Rubric mapping |
+| --- | --- | --- | --- |
+| `ne-sign-2` | wrong | “just the introduction. wrong” | Agrees with rubric: generic non-answer, completeness `fail`, not correct. |
+| `ne-cite-1` | wrong | “just the introduction. in another language.” | Agrees with rubric: generic non-answer + language adherence `fail`, not correct. |
+| `ne-bank-5` | grounded-correct | “it is correct but too much information than needed.” | Verbosity noted; the note does not address the missing mirror check, so completeness stays `partial` under this rubric — not `full`. |
+| `ne-cite-2` | grounded-correct | “it is correct but no source” | Content accepted, citation gap acknowledged by the rater himself: citation correctness `fail`/`partial` at best under this rubric — not `full`, although his recorded verdict stays grounded-correct. |
+| `cite-3` | grounded-correct | “it is correct. source can be mentioned better” | Citation weakness acknowledged; rubric reading still treats the answer as an unsupported abstention (records claimed not to cover helmets) — not `full`, although his recorded verdict stays grounded-correct. |
+
+So the notes narrow the disagreement but do not close it: on the
+two wrong rows rater and rubric agree; on the three
+grounded-correct rows his own notes concede the verbosity/citation
+weaknesses the rubric penalises. The conservative recount above
+(**25/30**, only `full` rows counted) therefore remains the
+prepared rubric reading, subject to a full 30-row re-evaluation —
+it is not Sumit's result and must not be quoted as his. His
+recorded human result remains **28/30** (single-rater, not
+independent).
+
 ## Per-row scoring template (all 30 rows)
 
 Copy this table (or the CSV sheet) before filling it in. Score blind:
