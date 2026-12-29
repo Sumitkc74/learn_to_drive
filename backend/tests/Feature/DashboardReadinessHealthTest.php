@@ -62,6 +62,14 @@ class DashboardReadinessHealthTest extends TestCase
                 ],
             ],
         ], $counts);
+        // Unverified-answers workload is prominent on the dashboard:
+        // a banner above the readiness table naming the total, the
+        // published subset, and the queue link.
+        $dashboard = $this->get(route('adminDashboard'))->assertOk()->getContent();
+        $this->assertStringContainsString('3 answers are not verified yet', $dashboard);
+        $this->assertStringContainsString('1 of them are published', $dashboard);
+        $this->assertStringContainsString('Review unverified answers', $dashboard);
+        $this->assertLessThan(strpos($dashboard, 'Content readiness table'), strpos($dashboard, 'answers are not verified yet'));
         $this->get(route('contentReadiness', ['issue' => 'image']))->assertOk()->assertViewHas('questions', fn ($items) => $items->count() === 1 && $items->first()->id === $sign->id);
         $sign->addMediaFromString(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5XcAAAAASUVORK5CYII='))->usingFileName('sign.png')->toMediaCollection('question-images');
         $this->assertSame(0, app(ContentReadiness::class)->summary()['image']);
@@ -87,6 +95,24 @@ class DashboardReadinessHealthTest extends TestCase
         $this->assertNull($question->fresh()->answer_verified_by);
         $this->post(route('contentReadiness.verify', $question), ['confirmed' => 1, 'review_hash' => $hash])->assertStatus(409);
         $this->assertDatabaseHas('audit_logs', ['subject_type' => 'Question', 'subject_id' => $question->id, 'event' => 'updated']);
+    }
+
+    public function test_readiness_shows_developer_reviewed_samples_separately_and_marks_nothing_verified(): void
+    {
+        $this->admin();
+        $question = $this->question(['status' => 'Published']);
+        // The recorded offline samples are shown under their own
+        // heading, next to the live formal count (0/1 here), and
+        // viewing the page does not verify anything.
+        $this->get(route('contentReadiness'))
+            ->assertOk()
+            ->assertSee('Developer-reviewed samples (not formal verification)')
+            ->assertSee('210/210 agree')
+            ->assertSee('101/101 agree/ok')
+            ->assertSee('56/60 ok, 4/60 awkward')
+            ->assertSee('Formal verification above is 0/1');
+        $this->assertNull($question->fresh()->answer_verified_at);
+        $this->assertNull($question->fresh()->answer_verified_by);
     }
 
     public function test_incomplete_questions_cannot_be_verified_but_published_complete_ones_can(): void

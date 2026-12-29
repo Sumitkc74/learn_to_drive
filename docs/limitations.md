@@ -127,11 +127,14 @@ Kept current so portfolio claims never outrun the product.
   regeneration/invalidation, and auth guards
   (`SecurityRateSessionGuardTest`, 13 tests, Dec 27, 2026), plus a
   secret scan in CI (clean locally Dec 27, 2026, 3,505 files) and
-  `npm audit --omit=dev` (0 vulnerabilities locally, now a CI step).
-- Not done: `composer audit` (no Composer binary locally, not in
-  CI — PHP dependency scan unverified), SAST (CodeQL/Semgrep),
-  container/DAST scanning, and any independent penetration test.
-  A clean secret/npm scan is not proof the app is secure.
+  `npm audit --omit=dev` (0 vulnerabilities locally, now a CI step),
+  and `composer audit --locked` (clean locally Dec 28, 2026 after
+  patching egulias/email-validator, league/commonmark, and
+  nette/utils; the CI step is still report-only on `origin/master`
+  until its `continue-on-error` is removed).
+- Not done: SAST (CodeQL/Semgrep), container/DAST scanning, and any
+  independent penetration test. A clean secret/npm/composer scan is
+  not proof the app is secure.
 
 ## Human / independent validation — blocked
 

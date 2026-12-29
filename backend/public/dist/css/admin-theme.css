@@ -2171,3 +2171,25 @@ body.ltd-body {
 .ltd-content .ltd-import-alerts .table tbody td { padding: 0.35rem 0.6rem; }
 .ltd-import-alerts__count,
 .ltd-import-alerts__action { width: 1%; white-space: nowrap; }
+
+/* Sticky action column for wide admin tables: opt in with
+   .ltd-table-sticky-actions on the table; the last column (Action)
+   stays pinned to the right edge of the .table-responsive scroll
+   region while the rest scrolls under it, so View/Edit/Delete are
+   reachable without scrolling to the far right first. Backgrounds
+   reuse the theme surface variables, so dark mode stays readable;
+   the corner header sits above both sticky axes. */
+.ltd-body .table.ltd-table-sticky-actions thead th:last-child,
+.ltd-body .table.ltd-table-sticky-actions tbody td:last-child {
+    position: sticky;
+    right: 0;
+    box-shadow: inset 1px 0 0 var(--border);
+}
+.ltd-body .table.ltd-table-sticky-actions tbody td:last-child {
+    z-index: 1;
+    background: var(--surface);
+}
+.ltd-body .table.ltd-table-sticky-actions thead th:last-child {
+    z-index: 3;
+    background: var(--surface-secondary);
+}

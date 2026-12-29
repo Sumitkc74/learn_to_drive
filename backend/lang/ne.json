@@ -1992,5 +1992,8 @@
   "Report an issue with this question, question :number": "यो प्रश्नमा समस्या रिपोर्ट गर्नुहोस्, प्रश्न :number",
   "Page not found": "पृष्ठ भेटिएन",
   "The page you are looking for could not be found. It may have moved.": "तपाईंले खोज्नुभएको पृष्ठ भेटिएन। यो सरेको हुन सक्छ।",
-  "Go to the home page": "गृहपृष्ठमा जानुहोस्"
+  "Go to the home page": "गृहपृष्ठमा जानुहोस्",
+  "Loading map…": "नक्सा लोड हुँदैछ…",
+  "About this map": "यो नक्साबारे",
+  "Markers show each school's saved location and may be approximate. Check the address in the school list before you travel. Map tiles are from OpenStreetMap, with Esri as a backup.": "चिन्हहरूले प्रत्येक विद्यालयको सुरक्षित स्थान देखाउँछन् र अनुमानित हुन सक्छन्। यात्रा गर्नुअघि विद्यालय सूचीमा ठेगाना जाँच गर्नुहोस्। नक्साका टाइलहरू OpenStreetMap बाट हुन्, Esri ब्याकअप हो।"
 }

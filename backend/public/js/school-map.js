@@ -6,6 +6,7 @@
     const panel = document.getElementById('school-map-panel');
     const status = document.getElementById('school-map-status');
     const alert = document.getElementById('school-map-alert');
+    const loading = document.getElementById('school-map-loading');
     const toggle = directory.querySelector('[data-map-toggle]');
     let map;
     const showMap = visible => {
@@ -21,6 +22,8 @@
     // plain-English note visible above the (still usable) list. The
     // note lives outside the panel, so hiding the panel cannot hide it.
     const mapFailed = () => {
+        if (loading) loading.hidden = true;
+        panel.removeAttribute('aria-busy');
         showMap(false);
         toggle.hidden = true;
         if (alert) alert.hidden = false;
@@ -89,6 +92,8 @@
             if (!layerLoaded) {
                 layerLoaded = true;
                 clearTimeout(watchdog);
+                if (loading) loading.hidden = true;
+                panel.removeAttribute('aria-busy');
                 // Only claim the map is ready once a tile has
                 // actually painted; until then the status line
                 // keeps the plain fallback wording.
@@ -101,6 +106,7 @@
             failover();
         }).addTo(map);
     };
+    panel.setAttribute('aria-busy', 'true');
     let tiles = addTiles('https://tile.openstreetmap.de/{z}/{x}/{y}.png', osmAttribution);
     directory.querySelectorAll('[data-school-marker][data-lat][data-lng]').forEach(card => {
         const point = [Number(card.dataset.lat), Number(card.dataset.lng)];

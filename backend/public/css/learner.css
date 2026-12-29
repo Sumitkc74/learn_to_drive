@@ -746,3 +746,15 @@ h3.notice-list-title{margin:0}
 .screenshot-card img{display:block;width:100%;aspect-ratio:48/25;object-fit:contain;background:#f8fafc;border-radius:9px}
 .screenshot-card p{margin:12px 0 0}
 html[data-theme=dark] .screenshot-card img{background:#29323d}
+
+/* School map loading feedback: spinner pill over the map until the
+   first tile paints (school-map.js hides it on tileload, and on
+   total failure the panel hides with the list fallback note). */
+.school-map-loading { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 500; display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--paper); color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.18); font-size: 14px; white-space: nowrap; }
+.school-map-loading[hidden] { display: none; }
+.school-map-spinner { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--ink); animation: school-map-spin .8s linear infinite; }
+@keyframes school-map-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .school-map-spinner { animation: none; } }
+.school-map-about { padding: 0 14px 8px; text-align: center; color: var(--muted); font-size: 14px; }
+.school-map-about summary { cursor: pointer; }
+.school-map-about p { margin: 6px 0 0; }

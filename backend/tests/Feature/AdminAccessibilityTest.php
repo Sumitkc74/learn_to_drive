@@ -228,6 +228,13 @@ class AdminAccessibilityTest extends TestCase
         $this->assertMatchesRegularExpression('/\.ltd-users-table__avatar\s*\{[^}]*width:\s*40px[^}]*height:\s*40px/', $css);
         $this->assertMatchesRegularExpression('/\.ltd-users-table__action-group\s*\{[^}]*flex-wrap:\s*nowrap/', $css);
         $this->assertMatchesRegularExpression('/body:has\(\.admin-chat\) \.ltd-content\s*\{[^}]*padding-bottom:/', $css);
+        // Sticky action column: the users table opts in and the last
+        // column pins to the right of the scroll region, themed with
+        // the surface variables so dark mode stays readable.
+        $this->assertStringContainsString('ltd-table-sticky-actions', $html);
+        $this->assertMatchesRegularExpression('/\.ltd-table-sticky-actions tbody td:last-child\s*\{[^}]*position:\s*sticky[^}]*right:\s*0/s', $css);
+        $this->assertMatchesRegularExpression('/\.ltd-table-sticky-actions tbody td:last-child\s*\{[^}]*background:\s*var\(--surface\)/s', $css);
+        $this->assertMatchesRegularExpression('/\.ltd-table-sticky-actions thead th:last-child\s*\{[^}]*z-index:\s*3/s', $css);
         // Card theming must target .ltd-content (the layout main), not
         // the never-present .content: the dead selector left Bootstrap
         // white cards under dark-theme near-white text (white-on-white

@@ -21,10 +21,16 @@ yet. Re-measure before quoting a figure as current.
   line-coverage percentage is printed in each CI run's summary and
   the Clover report is uploaded as the `coverage` artifact, so any
   run's numbers can be checked against its artifact.
-- Measured **Dec 23, 2026** (CI run #16): **89.34% lines**
-  (8,628/9,658), 71.44% methods, 43.08% classes. Line coverage is
-  the headline figure; class coverage is lower because many classes
-  are only partly exercised.
+- Latest published **Dec 29, 2026** (CI, commit `f4ddb71`, run
+  https://github.com/Sumitkc74/learn_to_drive/actions/runs/52434917346):
+  **1,417 tests — 1,410 passed, 0 failed, 7 skipped — and 90.53%
+  lines** (11,069/12,227), from `backend/config/test-metrics.json`
+  on `origin/master` as checked Dec 28, 2026 (PST). Earlier snapshot
+  Dec 23, 2026 (CI run #16): 89.34% lines (8,628/9,658), 71.44%
+  methods, 43.08% classes. Line coverage is the headline figure;
+  class coverage is lower because many classes are only partly
+  exercised. Re-check the metrics file before quoting either figure
+  as current: CI republishes it on every green master run.
 
 - Demo page figures: the test count and line coverage on
   `/learn/demo` are read from the generated
@@ -35,14 +41,14 @@ yet. Re-measure before quoting a figure as current.
   regenerates the file from the JUnit + Clover reports
   (`backend/scripts/write-test-metrics.php`) and commits it back
   with `[skip ci]`, so the next deploy publishes the new figures.
-  Until CI has published, the committed file is a dated snapshot
-  (test count listed locally Dec 26, 2026 with
-  `phpunit --list-tests`: 1,308 — a count of test cases, not a
-  passing claim, so `passed`/`failed` stay `null` in the snapshot;
-  coverage from the Dec 23 CI run above) and the demo page labels
-  it as one; a missing or invalid file shows "not published yet"
-  instead of stale numbers. Both CI steps are gated on
-  `success()` (publish also requires a master push), and
+  CI has published: `origin/master` already carries the Dec 29,
+  2026 CI figures above, so the Dec 26, 2026 dated snapshot
+  (1,308 listed test cases, `passed`/`failed` null, Dec 23
+  coverage) that older working trees still hold is superseded —
+  do not quote it. A missing or invalid file shows "not published
+  yet" instead of stale numbers. The publish job
+  (`publish-metrics`) needs both the SQLite and PostgreSQL backend
+  jobs to succeed and only runs on a master push, and
   `write-test-metrics.php` itself refuses a JUnit report with
   failures/errors, so a red run writes nothing. The file also
   carries a `ci` block — status, measured commit SHA and run URL
@@ -50,27 +56,24 @@ yet. Re-measure before quoting a figure as current.
   "CI run passed for commit …" with a link to that run. Outside
   CI (including the committed dated snapshot) those fields are
   `null` and no CI line is shown; they are never invented.
-- CI shape: `.github/workflows/tests.yml` is the canonical backend
-  workflow — secret scan + complexity guard, PHPUnit with coverage
+- CI shape (verified against `origin/master`, Dec 28, 2026 PST):
+  `.github/workflows/tests.yml` is the canonical backend
+  workflow — a `secret-scan` job, PHPUnit with coverage
   on SQLite (`set -o pipefail`, so a failing suite cannot hide
   behind `tee`), the same suite on a PostgreSQL 18 service (the
   live database engine and major version — production Aiven runs
   18, and the job installs the 18 client for the backup drill;
   `phpunit.xml` sets the SQLite env without
   `force="true"`, so the job env wins, and a step fails loudly if
-  the driver is not `pgsql`), then the test-metrics publish.
-  `.github/workflows/ci.yml` only builds frontend assets and runs
-  the Flutter checks; the PHP suite no longer runs twice per push.
-  Note: workflow files are edited through the GitHub web UI when
-  the automation token lacks the Workflows permission, so the
-  `guards` job and the success-gated metrics publish in the local
-  `tests.yml` only take effect once that file is pushed through
-  the web UI. The old workflow wrote `.github/test-metrics.json`
-  on `always()` — including red runs. That file is already absent
-  locally; its copy on `master` must be deleted through the
-  GitHub web UI **after** the new `tests.yml` lands (deleting it
-  first would let the old workflow recreate it on the next master
-  push), then verified absent after the following CI run.
+  the driver is not `pgsql`), then the gated test-metrics publish
+  above. There is no `.github/test-metrics.json` on `master` and
+  no `ci.yml` workflow there either (only `tests.yml` and
+  `release.yml`, which promotes a green master commit to the
+  `release` branch); a local `ci.yml` for frontend/Flutter checks
+  exists in some working trees but is not on `origin/master`, so
+  those checks do not gate a push yet. The complexity guard
+  (`scripts/complexity-report.py --check`) likewise runs locally,
+  not as a CI job on `master`.
 
 Coverage measures which lines ran during tests, not whether the
 assertions are strong. Behaviour is covered separately by feature
@@ -126,7 +129,7 @@ the docs say so instead of substituting an estimate.
   Slack, Stripe, age, JWT, pasted private keys), and secret-looking
   literal assignments; `.env.example` files must hold placeholders
   only. Findings print file and line, never the value. It runs in
-  CI (`guards` job) and locally via the pre-push hook — enable once
+  CI (`secret-scan` job) and locally via the pre-push hook — enable once
   per clone with `git config core.hooksPath .githooks`. Root and
   `backend/` `.gitignore` both ignore `.env*` (except
   `.env.example` / `.env.staging.example`), key material, and
@@ -137,7 +140,7 @@ the docs say so instead of substituting an estimate.
 - `python scripts/complexity-report.py` ranks `backend/app` PHP
   files by a branch-keyword count (a cyclomatic-complexity proxy:
   how many decision points a reader must hold in mind), lines, and
-  methods; `--check` fails CI only on a new outlier (over 1,400
+  methods; `--check` fails (locally; not a CI job on `master` yet) only on a new outlier (over 1,400
   lines or 120 branches). Measured Dec 26, 2026 over 291 files:
   highest branch count is
   `app/Http/Controllers/School/PartnerController.php` (105 branches,
@@ -256,14 +259,18 @@ Scan inventory, audited locally Dec 27, 2026:
   files scanned.
 - **JS dependency audit**: `npm audit --omit=dev` run locally
   Dec 27, 2026: 0 vulnerabilities (info/low/moderate/high/critical
-  all 0). Added as a step in `.github/workflows/ci.yml` frontend
-  job (local, takes effect on push).
-- **PHP dependency audit**: NOT in CI and not run locally — no
-  Composer binary in the local workspace, so `composer audit` is
-  unverified. Proposed next step: add `composer audit` after
-  `composer install` in the `tests.yml` backend job and fix or
-  explicitly accept whatever it first reports; do not claim a clean
-  PHP dependency scan until that run exists.
+  all 0). A step was drafted for a local `.github/workflows/ci.yml`
+  frontend job, but that workflow is not on `origin/master`
+  (checked Dec 28, 2026 PST), so the audit does not gate pushes
+  yet.
+- **PHP dependency audit**: `composer audit --locked` run locally
+  Dec 28, 2026: clean (no advisories) after updating
+  egulias/email-validator 4.0.5→4.0.7, league/commonmark
+  2.11.4→2.12.0, and nette/utils v4.1.6→v4.1.7 (nesbot/carbon
+  already 3.17.0). The `tests.yml` backend job has a Composer audit
+  step; on `origin/master` it is still `continue-on-error` (report
+  only), so it becomes a hard gate only once that line is removed
+  via the GitHub web UI and the updated lock file is pushed.
 - **No SAST/DAST/pen test**: no CodeQL/Semgrep/Trivy step, no
   dynamic scan, and no independent penetration test. Those are
   human/independent-blocked (no second person / no budget), not

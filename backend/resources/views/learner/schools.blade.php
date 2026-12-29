@@ -91,6 +91,8 @@
             <div class="school-map-wrap">
             <aside id="school-map-panel" class="school-map-panel">
                 <div id="school-map" role="region" aria-label="{{ __('Driving school map') }}"></div>
+                <p class="school-map-loading" id="school-map-loading" role="status"><span class="school-map-spinner" aria-hidden="true"></span>{{ __('Loading map…') }}</p>
+                <details class="school-map-about"><summary>{{ __('About this map') }}</summary><p>{{ __('Markers show each school\'s saved location and may be approximate. Check the address in the school list before you travel. Map tiles are from OpenStreetMap, with Esri as a backup.') }}</p></details>
                 <p id="school-map-status" role="status" aria-live="polite" data-empty="{{ __('Map locations have not been added for these schools yet.') }}" data-ready="{{ __('Select a marker to view school details.') }}">{{ __('The school list is available if the map cannot load.') }}</p>
             </aside>
             </div>

@@ -278,6 +278,17 @@ public function test_school_dialog_carousel_starts_with_main_photo_and_has_dots(
         // Hung tiles (no load, no error — a grey box with markers)
         // must fall back too, and the status line may only claim
         // the map is ready after a tile has actually painted.
+        // Loading feedback until the first tile paints, plus the
+        // expandable about/source note (approximate markers, tile
+        // providers) — both present in the server-rendered page.
+        $this->assertStringContainsString('id="school-map-loading"', $content);
+        $this->assertStringContainsString('Loading map', $content);
+        $this->assertStringContainsString('school-map-about', $content);
+        $this->assertStringContainsString('About this map', $content);
+        $this->assertStringContainsString('may be approximate', $content);
+        $this->assertStringContainsString('school-map-loading', $mapJs);
+        $this->assertSame(2, substr_count($mapJs, 'loading.hidden = true'));
+        $this->assertStringContainsString("panel.setAttribute('aria-busy', 'true')", $mapJs);
         $this->assertStringContainsString('armWatchdog', $mapJs);
         $this->assertStringContainsString('if (panel.hidden) { armWatchdog(); return; }', $mapJs);
         $this->assertStringContainsString('layerLoaded = true', $mapJs);

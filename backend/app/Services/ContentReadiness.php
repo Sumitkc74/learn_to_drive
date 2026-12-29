@@ -29,6 +29,25 @@ class ContentReadiness
      * of them seeded answerable text questions, hiding any genuinely
      * required one among them.
      */
+    /**
+     * Offline packet reviews by the developer (single-rater, not
+     * independent). These are recorded samples only: they did not set
+     * answer_verified_at on any question and must never be counted as
+     * formal verification. Shown on the readiness page under their own
+     * heading so the two numbers cannot be mistaken for each other.
+     * Mapping and reasoning: docs/verification-reconciliation.md.
+     *
+     * @var list<array{label: string, result: string, detail: string}>
+     */
+    public const DEVELOPER_REVIEWED_SAMPLES = [
+        ['label' => 'Corrected answer keys', 'result' => '210/210 agree',
+            'detail' => 'A/K 138, B 72; Sumit, single-rater, 26 Dec 2026'],
+        ['label' => 'Validation questions (key and wording)', 'result' => '101/101 agree/ok',
+            'detail' => 'Sampled questions; Sumit, single-rater, 27 Dec 2026'],
+        ['label' => 'Validation translations', 'result' => '56/60 ok, 4/60 awkward',
+            'detail' => 'UI/content strings, not questions; Sumit, single-rater, 27 Dec 2026'],
+    ];
+
     public const LABELS = [
         'options' => 'Duplicate or invalid options',
         'answer' => 'Incomplete answers',

@@ -16,7 +16,9 @@ analytics, backups status and several learner pages were reworked
 afterwards), so treat these as a dated record, not current UI.
 Refreshing them needs a browser session against the live demo;
 newer admin captures exist in `docs/screenshots/` (25 December 2026)
-but are not shown here yet.
+but are not shown here yet. Partial: the screenshots were not
+refreshed in the 28 December 2026 batch (no browser capture in that
+pass), so the dated-record warning above still applies.
 
 **Homepage**
 
@@ -148,7 +150,7 @@ Latest CI: see the badge above / Actions tab. Coverage: CI runs PHPUnit with PCO
 `--coverage-clover=coverage.xml`, source = `backend/app` per
 `phpunit.xml`); the measured line-coverage % is printed in each CI
 run's summary and the Clover report is uploaded as the `coverage`
-artifact. Measured Dec 23, 2026 (CI run #16): **89.34% lines** (8,628/9,658), 71.44% methods, 43.08% classes.
+artifact. Latest published Dec 29, 2026 (CI, commit `f4ddb71`): **90.53% lines** (11,069/12,227) and 1,417 tests (1,410 passed, 0 failed, 7 skipped), from `backend/config/test-metrics.json` on `master`; the Dec 23, 2026 snapshot was 89.34% lines (8,628/9,658).
 Question-data audit: `php scripts/audit-questions.php`.
 
 Key trade-offs: Blade server-rendering over an SPA (SEO, low-end phones,
@@ -164,7 +166,7 @@ diagram is unmatched, rather than serving broken questions.
 - Lighthouse mobile: SEO and Accessibility 100 on audited pages after adding
   per-page meta descriptions, canonical/OG tags, sitemap, and contrast fixes.
 - Dated test/coverage and PageSpeed results with methodology:
-  [docs/quality.md](docs/quality.md) (coverage 89.34% lines, Dec 23, 2026;
+  [docs/quality.md](docs/quality.md) (coverage 90.53% lines, Dec 29, 2026;
   schools page Lighthouse mobile 99/100/96/100, Dec 24, 2026).
 - AI study chat, frozen v1 40-prompt evaluation: 37/40
   grounded-correct on a real Gemini run (`gemini-3.5-flash-lite`,
@@ -276,19 +278,21 @@ flutter analyze --no-pub
 flutter test --no-pub
 ```
 
-Current test counts (counted locally Dec 27, 2026): backend PHPUnit
-suite 1,409 test cases (`phpunit --list-tests` in `backend/`; the
-published figure in `backend/config/test-metrics.json` is the dated
-Dec 26, 2026 snapshot of 1,308 that CI regenerates — see
-[docs/quality.md](docs/quality.md));
+Current test counts: CI published 1,417 backend PHPUnit tests
+(1,410 passed, 0 failed, 7 skipped) on Dec 29, 2026 in
+`backend/config/test-metrics.json` on `master` (commit `f4ddb71`;
+CI regenerates the file on every green master run — see
+[docs/quality.md](docs/quality.md)); a local count can differ
+while unpushed tests exist.
 Flutter 30 test cases (28 `test`/`testWidgets` declarations, one
 looped over 3 screen sizes). Passing status is whatever the latest
 CI run shows (badge above); native installed-app testing is done
 separately on a physical device/emulator. CI
 (`.github/workflows/tests.yml`) runs the suite on SQLite and on
-PostgreSQL, plus a secret scan and complexity guard
-(`scripts/check-secrets.py`, `scripts/complexity-report.py`);
-`ci.yml` builds frontend assets and runs the Flutter checks.
+PostgreSQL, plus a secret scan (`scripts/check-secrets.py`); the
+complexity guard (`scripts/complexity-report.py`) runs locally.
+There is no `ci.yml` on `master` yet, so frontend/Flutter checks
+do not gate a push.
 
 ## AI-assisted development
 

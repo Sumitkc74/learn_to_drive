@@ -12,7 +12,15 @@
 <div class="table-responsive" tabindex="0" role="region" aria-label="Verification progress {{ strtolower($heading) }} table"><table class="table table-sm"><thead><tr><th scope="col">{{ $group==='by_category' ? 'Category' : 'Source' }}</th><th scope="col">Verified</th><th scope="col">Unverified</th><th scope="col">Total</th><th scope="col">% verified</th><th scope="col">Published verified</th></tr></thead><tbody>
 @foreach($verificationProgress[$group] as $row)<tr><td>{{ $row['key'] }}</td><td>{{ $row['verified'] }}</td><td>{{ $row['unverified'] }}</td><td>{{ $row['total'] }}</td><td>{{ $row['percent_verified'] }}%</td><td>{{ $row['published_verified'] }} / {{ $row['published'] }}</td></tr>@endforeach
 </tbody></table></div>
-@endforeach</div>
+@endforeach
+@php($formalVerified = collect($verificationProgress['by_category'])->sum('verified'))
+@php($formalTotal = collect($verificationProgress['by_category'])->sum('total'))
+<h3 class="h6 mt-3">Developer-reviewed samples (not formal verification)</h3>
+<p class="small text-muted">These offline sample reviews by the developer (single-rater, not independent) did not mark any question as verified. Formal verification above is {{ $formalVerified }}/{{ $formalTotal }}; a question counts there only after it is checked and verified here.</p>
+<ul class="small mb-0">
+@foreach(\App\Services\ContentReadiness::DEVELOPER_REVIEWED_SAMPLES as $sample)<li><strong>{{ $sample['label'] }}:</strong> {{ $sample['result'] }} — {{ $sample['detail'] }}</li>@endforeach
+</ul>
+</div>
 @endif
 @forelse($questions as $question)
 @php($optionIssues = app(\App\Services\ContentReadiness::class)->optionIssues($question))

@@ -156,6 +156,13 @@ human **28/30**. The flags were:
   keyword `helmet` appears only inside that non-answer, a shallow
   keyword pass. Improved: fail, `non_answer`.
 
+A predefined rubric for re-evaluating all 30 v2 rows under separate
+factual/completeness/citation/language dimensions, with these disputed
+rows and a blank per-row template, is prepared in
+[v2-rubric-reevaluation.md](v2-rubric-reevaluation.md). It changes no
+recorded verdict; its conservative recount (25/30) holds only subject
+to a full independent re-evaluation, and a second reviewer is blocked.
+
 Same pattern in v1 (condensed sheet): platform-2 (asked mock-exam
 length "30", answer gives 25 questions) and platform-4 (asked if
 Premium is one-time, answer declines to say) are labelled

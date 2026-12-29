@@ -1,6 +1,9 @@
 <section class="ltd-panel mb-4">
 <div class="ltd-section-heading"><h2 class="ltd-panel__title">Content Readiness</h2><a href="{{ route('contentReadiness') }}">Review questions</a></div>
 @if($contentReadiness)
+@if(($contentReadiness['verification'] ?? 0) > 0)
+<div class="alert alert-warning" role="alert"><strong>{{ number_format($contentReadiness['verification']) }} answers are not verified yet</strong>@if(($contentReadiness['verification_published'] ?? 0) > 0) — {{ number_format($contentReadiness['verification_published']) }} of them are published and already visible to learners, so check those first @endif. <a href="{{ route('contentReadiness',['issue'=>'verification']) }}">Review unverified answers</a></div>
+@endif
 <p>{{ number_format($contentReadiness['drafts']) }} draft and {{ number_format($contentReadiness['published'] ?? 0) }} published questions. Counts can overlap; these checks do not automatically approve content for publication. A published count above zero is already visible to learners, so fix those first.</p>
 <div class="table-responsive" tabindex="0" role="region" aria-label="Content readiness table"><table class="table table-sm table-hover mb-2">
 <thead><tr><th scope="col">Check</th><th scope="col">Draft</th><th scope="col">Published</th><th scope="col">Total</th></tr></thead>
