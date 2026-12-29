@@ -227,3 +227,13 @@ owner key, downloading from R2, restoring a Postgres `database.sql`
 dump, or restoring real uploaded files. The owner-run encrypted
 R2 drill above remains unexecuted, and the Postgres scratch
 restore remains CI-wired pending a green `backend-postgres` run.
+
+Re-run 28 Dec 2026 (same script, fresh scratch): wrong passphrase
+rejected; 3 restores 366 ms / 458 ms / 495 ms; counts exact,
+integrity `ok`, 0 FK violations, checksum match on all 3.
+`RESULT=PASS` — local substitute only, same limits as above.
+Backup catch-up/alert tests re-run same day:
+`BackupScheduleStatusTest` 14/14. The 20.6-day gap's exact live
+cause still needs production logs / R2 listing (see
+`backup-restore.md`); catch-up prevents a silent repeat once
+deployed, it does not prove what happened then.

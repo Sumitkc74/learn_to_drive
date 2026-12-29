@@ -199,3 +199,16 @@ Recommendation: option 1 now; revisit only if DoTM publishes a
 corrected edition (option 2). Do not do option 3 without an
 explicit decision to label the row as editorially corrected
 everywhere the pool is called official.
+
+## Decision recorded — 28 Dec 2026: keep Draft
+
+Decision: **A/K415 stays Draft** (option 1). No option is invented,
+the row is not published, and the readiness queue keeps showing the
+1 draft duplicate-option defect on purpose — it is the audit trail
+that the official pool itself contains the defect.
+
+Revisit only if DoTM publishes a corrected edition or errata
+(option 2); then cite it, bump the seeder VERSION, and update the
+tests that pin this duplicate. An editorial replacement (option 3)
+needs a separate explicit decision and labelling wherever the pool
+is called official; it has not been taken.

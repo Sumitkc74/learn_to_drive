@@ -216,3 +216,8 @@ overlapping lessons, instructor/vehicle double-booking, waitlist),
 which need PostgreSQL + pcntl and run in the CI `backend-postgres`
 job; they have not been executed on this VM. The staging
 seat-contention run in the table above is still pending.
+
+Re-check 28 Dec 2026: `BookingConcurrencyTest|PostgresParallelConcurrencyTest`
+→ 5 passed (31 assertions), 4 skipped (Postgres parallel races,
+CI-only). No staging instance exists to run the seat-contention
+benchmark against; that row stays pending, not substituted away.

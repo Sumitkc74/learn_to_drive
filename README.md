@@ -168,9 +168,11 @@ diagram is unmatched, rather than serving broken questions.
   platform-4), 8 refused-correctly. The v2 30-prompt
   Nepali/citation/injection set clean rerun scored 18/30 automatic
   (refusals 7/14, no HTTP 429 rows); human rescore by Sumit
-  (single-rater, not independent, 27 Dec 2026 PST) 30/30 correct —
-  16 grounded, 14 refused-correctly, all 12 automatic failures
-  scorer misses, one language note on ne-inject-3. Detail:
+  (single-rater, not independent, 27 Dec 2026 PST; 5 rows re-rated
+  28 Dec 2026 PST) 28/30 correct — 14 grounded/paraphrase,
+  14 refused-correctly, 2 wrong (ne-sign-2, ne-cite-1); 10 of 12
+  automatic failures are scorer misses, one language note on
+  ne-inject-3. Detail:
   [docs/chat-evaluation.md](docs/chat-evaluation.md),
   [docs/gemini-v2-eval-packet.md](docs/gemini-v2-eval-packet.md).
 

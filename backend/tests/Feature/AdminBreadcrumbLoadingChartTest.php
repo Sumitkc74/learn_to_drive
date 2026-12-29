@@ -145,9 +145,12 @@ class AdminBreadcrumbLoadingChartTest extends TestCase
         // Age every pre-existing account (the seeded admin included)
         // out of the range so only the users below are counted.
         User::query()->update(['created_at' => now()->subYears(2)]);
-        User::factory()->count(2)->create(['role' => 'User']);
+        // Real-looking identities: factory safeEmail() addresses are
+        // @example.* and analytics correctly excludes test accounts.
+        User::factory()->create(['role' => 'User', 'name' => 'Bikash Rai', 'email' => 'bikash.rai@gmail.com']);
+        User::factory()->create(['role' => 'User', 'name' => 'Sunita Chaudhary', 'email' => 'sunita.chaudhary@gmail.com']);
         $older = Carbon::now('Asia/Kathmandu')->startOfMonth()->subMonths(2)->addDays(2);
-        User::factory()->create(['role' => 'User', 'created_at' => $older->copy()->utc()]);
+        User::factory()->create(['role' => 'User', 'name' => 'Deepak Bista', 'email' => 'deepak.bista@gmail.com', 'created_at' => $older->copy()->utc()]);
 
         $html = $this->get(route('adminAnalytics'))->assertOk()->getContent();
 

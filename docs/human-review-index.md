@@ -16,7 +16,7 @@ before filling it — generators overwrite the originals.
 | 2 | [Answer-key packet](answer-key-review-packet.md) + [sheet](answer-key-review-packet.csv) | 210 | Independent reviewer if possible; Sumit alone = single-rater, say so | ~3–4 h, split by category | agree/disagree/unsure counts + every disagree row listed; disagrees fixed in pool, not packet |
 | 3 | [Educational validation](educational-validation-packet.md): [questions](educational-validation-questions.csv) | 101 | Same reviewer as #2 | ~1.5 h | Key + wording verdicts; A/K #415 anomaly decided against DoTM PDF |
 | 4 | [Educational validation](educational-validation-packet.md): [translations](educational-validation-translations.csv) | 60 | Native Nepali speaker | ~45 min | Verdict + correction for every non-`ok` row |
-| 5 | [Gemini v2 packet](gemini-v2-eval-packet.md) + [sheet](gemini-v2-rescore-sheet.csv) | 30 | Sumit (done 27 Dec 2026 PST, single-rater) | done | Clean rerun auto 18/30 + human 30/30 recorded in chat-evaluation/quality/limitations together |
+| 5 | [Gemini v2 packet](gemini-v2-eval-packet.md) + [sheet](gemini-v2-rescore-sheet.csv) | 30 | Sumit (done 27 Dec 2026 PST, single-rater) | done | Clean rerun auto 18/30 + human 28/30 recorded (re-rated 28 Dec 2026) in chat-evaluation/quality/limitations together |
 | 6 | [Physical / screen-reader / usability sessions](human-session-checklists.md) | 4 sessions | Sumit + phone(s); 5 learners for usability | See sheet | Recording table filled per session; failures filed, not silently fixed in notes |
 
 ## Honesty rules (apply to every row)
@@ -42,7 +42,7 @@ before filling it — generators overwrite the originals.
   quota-distorted (18/30, refusals 6/14, 12 hallucination flags,
   4 HTTP 429 rows — not quotable). Clean rerun (live Admin,
   27 Dec 2026 PST): **18/30**, refusals **7/14**, 11 hallucination
-  flags, **no HTTP 429 rows**. Human rescore (Sumit, single-rater, not independent, 27 Dec 2026 PST): **30/30 correct** — 16 grounded-correct, 14 refused-correctly, all 12 automatic failures scorer misses, one language note on ne-inject-3 (verdict unchanged). Automatic stays **18/30**; report both, never blend.
+  flags, **no HTTP 429 rows**. Human rescore (Sumit, single-rater, not independent, 27 Dec 2026 PST; 5 flagged rows re-rated 28 Dec 2026 PST): **28/30 correct** — 13 grounded-correct + 1 correct-paraphrase (ne-bank-3), 14 refused-correctly, 2 wrong (ne-sign-2, ne-cite-1; generic non-answers). Re-rate: ne-sign-2 wrong, ne-cite-1 wrong, ne-bank-5/ne-cite-2/cite-3 grounded-correct. Of the 12 automatic failures, 10 are scorer misses and 2 are genuinely wrong. Automatic stays **18/30**; report both, never blend.
 - Answer keys: 210 corrected; human review done by Sumit
   (single-rater, not independent, 26 Dec 2026 PST): **210/210 agree**
   (A/K 138, B 72), 0 disagree, 0 unsure. Independent review by a

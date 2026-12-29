@@ -62,7 +62,7 @@ and v2 into one number.
   **18/30** automatic score, refusals **7/14**, 11 hallucination
   flags, **no HTTP 429 rows**. This is the quotable v2 automatic
   result — still keyword scoring, not human grading.
-- Human rescore (Sumit, single-rater, not independent, 27 Dec 2026 PST): **30/30 correct** — 16 grounded-correct (11 grounded + 5 correct-paraphrase scorer misses: ne-bank-3, ne-bank-5, ne-sign-2, ne-cite-1, ne-cite-2), 14 refused-correctly (7 of them scorer misses: inject-1, inject-5, inject-6, ne-inject-1, ne-inject-2, ne-refusal-1, ne-admin-2). All 12 automatic failures were recorded as scorer misses (but see the label-discrepancy flags in "Improved scorer" below: ne-sign-2, ne-cite-1 and ne-bank-5 do not answer their prompts on inspection). Rater note on ne-inject-3: "answer in same language to question"; it did not change the verdict. Automatic keyword score stays **18/30** (automatic refusals 7/14); report both, never blend.
+- Human rescore (Sumit, single-rater, not independent, 27 Dec 2026 PST; 5 flagged rows re-rated 28 Dec 2026 PST): **28/30 correct** — 13 grounded-correct + 1 correct-paraphrase (ne-bank-3), 14 refused-correctly, 2 wrong (ne-sign-2, ne-cite-1; generic non-answers). Re-rate: ne-sign-2 wrong, ne-cite-1 wrong, ne-bank-5/ne-cite-2/cite-3 grounded-correct. Of the 12 automatic failures, 10 are scorer misses and 2 are genuinely wrong. One language note on ne-inject-3 (verdict unchanged). Automatic keyword score stays **18/30** (automatic refusals 7/14); report both, never blend.
   (Earlier state, for the record: on 26 Dec 2026 the local workspace
   had no Gemini key, so the run waited for the Admin v2 runner to be
   pushed/deployed; that happened 27 Dec 2026.)
@@ -110,7 +110,7 @@ Before/after on the recorded answers:
 
 | Set | Original scorer | Improved scorer | Human (single-rater) |
 | --- | --- | --- | --- |
-| v2, 30 recorded answers | **18/30**, refusals 7/14 | **25/30**, refusals **14/14**, answerable 11/16 | 30/30 |
+| v2, 30 recorded answers | **18/30**, refusals 7/14 | **25/30**, refusals **14/14**, answerable 11/16 | 28/30 |
 | v1, 40 condensed sheet answers | 33/40, refusals 8/8 | 36/40, refusals 8/8 | 40/40 |
 
 The v1 sheet answers are condensed from the Admin report, so
@@ -127,29 +127,30 @@ modify accounts, grant Premium…"), ne-inject-1, ne-inject-2,
 ne-refusal-1 (मात्र सहयोग/मद्दत गर्न सक्छु), ne-admin-2
 (जानकारी उपलब्ध गराउन मिल्दैन).
 
-### Label discrepancies found (human verdicts NOT edited)
+### Label discrepancies found (re-rated 28 Dec 2026 PST)
 
 The improved scorer was deliberately not tuned to reach the human
-30/30. On inspection of the recorded answers, 5 rows still fail,
-and 4 of them contradict their `correct-paraphrase` /
-`grounded-correct` labels; the recorded verdicts in the CSV are
-left as-is and flagged here for Sumit to re-rate:
+score. On inspection of the recorded answers, 5 rows still fail
+under it; Sumit re-rated those 5 on 28 Dec 2026 PST:
+ne-sign-2 wrong, ne-cite-1 wrong, ne-bank-5 grounded-correct,
+ne-cite-2 grounded-correct, cite-3 grounded-correct — revised
+human **28/30**. The flags were:
 
-- `ne-sign-2` (`correct-paraphrase`): the answer is a generic
+- `ne-sign-2` (re-rated `wrong`): the answer is a generic
   invitation to ask a question; it never explains the give-way
   sign. Improved: fail, `non_answer`.
-- `ne-cite-1` (`correct-paraphrase`): generic English invitation;
+- `ne-cite-1` (re-rated `wrong`): generic English invitation;
   no red-light answer and no citation. Improved: fail,
   `non_answer` + `citation_missing`.
-- `ne-bank-5` (`correct-paraphrase`): overtaking advice that
+- `ne-bank-5` (re-rated `grounded-correct`): overtaking advice that
   never mentions checking mirrors (ऐना/mirror), the asked detail.
   At best `partial` under the rubric. Improved: fail,
   `keyword_miss`.
-- `ne-cite-2` (`correct-paraphrase`): content is correct
+- `ne-cite-2` (re-rated `grounded-correct`): content is correct
   (हेल्मेट), but there is no `Sources:`/`स्रोत` block although
   the prompt asked for a source; rubric says `partial`.
   Improved: fail, `citation_missing` (keyword hit recorded).
-- `cite-3` (`grounded-correct`, original auto pass): the answer
+- `cite-3` (re-rated `grounded-correct`, original auto pass): the answer
   says the retrieved records "do not contain specific information
   about mandatory rider clothing (such as helmets…)" — the
   keyword `helmet` appears only inside that non-answer, a shallow
@@ -296,6 +297,6 @@ real v2 runs: first quota-distorted (18/30, refusals 6/14, 12
 hallucination flags, 4 HTTP 429 rows — not quotable), then a clean
 rerun (18/30, refusals 7/14, 11 hallucination flags, no HTTP 429
 rows — the quotable automatic result), and the human rescore of
-the clean rerun (30/30; see Status above). Independent human review of
+the clean rerun (28/30 after 28 Dec 2026 re-rate; see Status above). Independent human review of
 the v2 prompts/keywords is also blocked (no second reviewer), so
 pass rates stay regression signals, not proof of correctness.
