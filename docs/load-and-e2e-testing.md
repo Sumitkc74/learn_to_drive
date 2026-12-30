@@ -10,7 +10,7 @@ in [quality.md](quality.md) with its date, target and settings.
   test it** without explicit approval; the scripts default to
   `http://127.0.0.1:8000` and refuse remote targets unless
   `--allow-remote` (Node) / an explicit `BASE_URL` (k6) is given.
-- Demo logins create isolated demo accounts (pruned after 7 days) and
+- Demo logins create one isolated private demo copy per visitor with five role accounts (pruned after 24 hours) and
   are throttled to 10/min/IP, so each virtual user reuses one demo
   student instead of logging in per iteration.
 - Booking writes are opt-in (`--book` / `BOOK=1`) and cancel what they

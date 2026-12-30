@@ -375,6 +375,34 @@ List<Map<String, dynamic>> learnerItems(
   ];
 }
 
+/// Sample-data label for an API item (school, course, instructor,
+/// vehicle, ...). The backend sends `sample_data` (bool) and
+/// `sample_data_label` (the exact label, or null) and hides
+/// unconfirmed instructors/cars/prices/courses from public users, so
+/// only demo users see these fields. Render the label exactly as
+/// sent (translated); never invent one for unlabelled data. If the
+/// flag is set but the label is missing, fall back to the exact
+/// backend wording so sample data is never shown unlabelled.
+String sampleDataLabel(dynamic item) {
+  if (item is! Map) return '';
+  final label = item['sample_data_label'];
+  if (label is String && label.trim().isNotEmpty) return label.trim().tr;
+  if (item['sample_data'] == true) {
+    return 'Sample data, not provided by this school'.tr;
+  }
+  return '';
+}
+
+/// First sample-data label among [items] (e.g. a course and its
+/// nested school/vehicle/instructor), or '' when none is sample data.
+String firstSampleDataLabel(Iterable<dynamic> items) {
+  for (final item in items) {
+    final label = sampleDataLabel(item);
+    if (label.isNotEmpty) return label;
+  }
+  return '';
+}
+
 String learnerField(Map<dynamic, dynamic> item, List<String> keys) {
   for (final key in keys) {
     final value = item[key];

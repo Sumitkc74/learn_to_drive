@@ -118,7 +118,7 @@ file.onchange=()=>{const f=file.files[0];if(!f)return;f.text().then(t=>{
   }catch(e){alert("That file is not a Learn to Drive progress file.");}
 });};
 document.getElementById("signs").innerHTML="<h2>Traffic signs</h2>"+PACK.signs.map(s=>"<div class=card><strong>"+esc(s.name)+"</strong>"+(s.nepali_name?" · "+esc(s.nepali_name):"")+(s.image&&PACK.images[s.image]?"<img class=sign-img src=\""+PACK.images[s.image]+"\" alt=\""+esc(s.name)+"\">":"")+"<p>"+esc(s.description)+"</p></div>").join("");
-document.getElementById("notices").innerHTML="<h2>Notices</h2>"+PACK.notices.map(n=>"<div class=card><strong>"+esc(n.title)+"</strong><p>"+esc(n.description)+"</p></div>").join("");
+document.getElementById("notices").innerHTML="<h2>Notices</h2>"+PACK.notices.map(n=>"<div class=card><strong>"+esc(n.title)+"</strong>"+(n.original_published_at?"<p>Originally published: "+esc(n.original_published_at.slice(0,10))+"</p>":n.original_date_unknown?"<p>Original publication date unknown</p>":n.published_at?"<p>Announcement published: "+esc(n.published_at.slice(0,10))+"</p>":"")+"<p>"+esc(n.description)+"</p></div>").join("");
 show();
 JS
             .'</script></body></html>';
@@ -209,9 +209,13 @@ JS
             ->map(fn ($n) => [
                 'title' => $n->title, 'description' => $n->description, 'link' => $n->link,
                 // Original government publication date when recorded,
-                // never the import date.
+                // null when unknown — never the import, publish or
+                // created date. An announcement's published_at is its
+                // own publish date, flagged by is_announcement.
                 'published_at' => $n->displayDate()?->toIso8601String(),
                 'original_published_at' => $n->originalPublishedAt()?->toIso8601String(),
+                'is_announcement' => $n->isAnnouncement(),
+                'original_date_unknown' => $n->hasUnknownOriginalDate(),
             ])->all();
 
         $meta = $this->meta();

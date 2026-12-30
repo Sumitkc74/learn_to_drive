@@ -38,9 +38,7 @@ class SliceCSchoolTrustLabelsTest extends TestCase
             ->assertSee('Listing source: Example directory')
             ->assertSee('Open source')
             ->assertSee('Next re-check due')
-            ->assertSee('instructor names are demo staff')
-            ->assertSee('cars shown are demo vehicles')
-            ->assertSee('prices are demo prices')
+            ->assertDontSee('Sample data, not provided by this school')
             ->assertSee('Is this your school?');
         $this->get('/learn/schools')->assertOk()->assertSee('Listed school');
     }
@@ -117,7 +115,7 @@ class SliceCSchoolTrustLabelsTest extends TestCase
             ->assertSee('Details checked')
             ->assertSee('out of date')
             ->assertSee('Example directory')
-            ->assertSee('demo prices');
+            ->assertDontSee('Sample data, not provided by this school');
     }
 
     public function test_empty_school_search_offers_clear_action(): void

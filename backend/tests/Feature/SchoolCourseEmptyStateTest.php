@@ -11,7 +11,7 @@ class SchoolCourseEmptyStateTest extends TestCase
 
     private function school(): DrivingSchool
     {
-        return DrivingSchool::create(['name' => 'Bagmati Driving Center', 'status' => 'Approved']);
+        return $this->makePartner(DrivingSchool::create(['name' => 'Bagmati Driving Center', 'status' => 'Approved']));
     }
 
     public function test_school_page_with_no_courses_offers_private_session_and_other_schools(): void

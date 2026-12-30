@@ -18,6 +18,7 @@ class PracticeJourneyTest extends TestCase
             'name' => 'Nepal Driving Center', 'address' => 'Chabahil, Kathmandu',
             'status' => 'Approved', 'booking_mode' => $bookingMode, 'phone' => '01-5551234',
         ]);
+        $this->makePartner($school);
         SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $instructor->id, 'role' => 'Instructor']);
         $vehicle = LessonVehicle::create([
             'driving_school_id' => $school->id, 'instructor_id' => $instructor->id,

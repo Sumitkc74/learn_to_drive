@@ -23,6 +23,7 @@ class BookingToolsController extends Controller {
                 if ($row && $row->status==='Offered') LessonWaitlist::released($lesson);
                 return;
             }
+            if(($r->user()->is_demo??false)&&(int)($slot->vehicle->school->demo_session_id??0)!==(int)($r->user()->demo_session_id??0)) throw ValidationException::withMessages(['lesson'=>__('Demo changes stay in your private demo copy.')]);
             abort_unless(DrivingLesson::availableProvider()->whereKey($lesson)->exists() && !$slot->cancelled && $slot->starts_at->isFuture(),422);
             if($slot->vehicle->instructor_id===$r->user()->id) throw ValidationException::withMessages(['lesson'=>__('You can\'t join the waitlist for a lesson you\'re teaching.')]);
             abort_unless($slot->bookings()->where('status','Booked')->exists(),422);

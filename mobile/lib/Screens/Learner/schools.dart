@@ -33,8 +33,11 @@ Widget schoolCentrePage() => LearnerDataPage(
           membership['school']['status'] == 'Approved'
               ? () => Get.to(() => schoolPage(membership['driving_school_id']))
               : null,
-          subtitle:
-              '${membership['role'].toString().tr} · ${membership['school']['status'].toString().tr}',
+          subtitle: [
+            '${membership['role'].toString().tr} · ${membership['school']['status'].toString().tr}',
+            if (sampleDataLabel(membership['school']).isNotEmpty)
+              sampleDataLabel(membership['school']),
+          ].join('\n'),
         ),
       if ((data['schools'] as List).isEmpty)
         Text('You have not joined a school yet.'.tr),
@@ -111,6 +114,8 @@ Widget schoolPage(int id, {int page = 1}) => LearnerDataPage(
     final student = member['role'] == 'Student';
     return [
       Text(data['school']['name'], style: const TextStyle(fontSize: 24)),
+      if (sampleDataLabel(data['school']).isNotEmpty)
+        Text(sampleDataLabel(data['school'])),
       Text(member['role'].toString().tr),
       if (['Owner', 'Manager'].contains(member['role']))
         learnerTile('School reports', () => Get.to(() => schoolReportPage(id))),
@@ -142,13 +147,21 @@ Widget schoolPage(int id, {int page = 1}) => LearnerDataPage(
             'share_progress': value,
           }, refresh),
         ),
-      Text('Courses and batches'.tr, style: const TextStyle(fontSize: 20)),
-      for (final course in data['courses'])
+      if (((data['courses'] as List?) ?? const []).isNotEmpty ||
+          ((data['batches'] as List?) ?? const []).isNotEmpty)
+        Text('Courses and batches'.tr, style: const TextStyle(fontSize: 20)),
+      for (final course in ((data['courses'] as List?) ?? const []))
         ListTile(
           title: Text(course['title']),
-          subtitle: Text(course['description']),
+          subtitle: Text(
+            [
+              if ((course['description'] ?? '').toString().isNotEmpty)
+                course['description'],
+              if (sampleDataLabel(course).isNotEmpty) sampleDataLabel(course),
+            ].join('\n'),
+          ),
         ),
-      for (final batch in data['batches'])
+      for (final batch in ((data['batches'] as List?) ?? const []))
         Card(
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -156,7 +169,10 @@ Widget schoolPage(int id, {int page = 1}) => LearnerDataPage(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('${batch['name']} · ${batch['course_title']}'),
-                Text(batch['instructor_name']),
+                if ((batch['instructor_name'] ?? '').toString().isNotEmpty)
+                  Text(batch['instructor_name']),
+                if (sampleDataLabel(batch).isNotEmpty)
+                  Text(sampleDataLabel(batch)),
                 Text('${batch['starts_on']} — ${batch['ends_on']}'),
                 Text('${'Capacity'.tr}: ${batch['capacity']}'),
                 if (student && batch['closed'] != true && batch['closed'] != 1)
@@ -187,9 +203,7 @@ Widget schoolPage(int id, {int page = 1}) => LearnerDataPage(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(session['batch_name']),
-                Text(
-                  nepalTimeLabel(session['starts_at']),
-                ),
+                Text(nepalTimeLabel(session['starts_at'])),
                 Text(session['location']),
                 if (session['cancelled'] == true || session['cancelled'] == 1)
                   Text('Cancelled'.tr),

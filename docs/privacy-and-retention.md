@@ -6,7 +6,7 @@ Account (name, email, phone, profile image), learning activity
 reference, manual-payment screenshot for admin review), support
 tickets, study-chat turns, notifications, and operational logs
 (AI usage metadata, errors). Demo accounts are throwaway and pruned
-after 7 days; demo/simulated activity never counts as real users or
+after 24 hours; demo/simulated activity never counts as real users or
 revenue.
 
 ## Learner controls
@@ -34,7 +34,7 @@ Runs daily 02:50 Nepal time; windows live in
 | AI usage logs (no prompt text) | 365 days |
 | Premium study-chat turns (learner text) | 180 days |
 | Read in-app notifications | 180 days (unread kept) |
-| Demo accounts | 7 days |
+| Demo accounts and private demo copies | 24 hours |
 
 Never pruned by retention: payments, bookings, audit logs, learning
 content. Those are removed only through account/data deletion or an

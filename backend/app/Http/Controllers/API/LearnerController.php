@@ -46,7 +46,12 @@ class LearnerController extends Controller
             // legacy notice API); other types have none.
             'publish_at'=>$type==='notice'?$item->publish_at?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String():null,
             'original_published_at'=>$type==='notice'?$item->originalPublishedAt()?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String():null,
+            // Null for an imported notice with no recorded original
+            // date; never its import/publish/created date. An
+            // announcement's display date is its own publish date.
             'display_date'=>$type==='notice'?$item->displayDate()?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String():null,
+            'is_announcement'=>$type==='notice'?$item->isAnnouncement():null,
+            'original_date_unknown'=>$type==='notice'?$item->hasUnknownOriginalDate():null,
             'expires_at'=>$type==='notice'?$item->expires_at?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String():null,
             'media_url'=>method_exists($item,'getFirstMediaUrl')?$item->getFirstMediaUrl():null,
             'external_url'=>$type==='tutorial'?$item->videoLink:($type==='notice'?$item->link:null),

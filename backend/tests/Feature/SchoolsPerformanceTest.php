@@ -87,6 +87,7 @@ class SchoolsPerformanceTest extends TestCase
 
         $school = DrivingSchool::create(['name' => 'Nepal Driving Center',
             'address' => 'Chabahil', 'status' => 'Approved', 'class_seats' => 2]);
+        $this->makePartner($school);
         foreach (['Sita Tamang', 'Ram Bahadur'] as $i => $name) {
             $instructor = User::factory()->create(['name' => $name, 'is_active' => true]);
             SchoolMembership::create(['driving_school_id' => $school->id,

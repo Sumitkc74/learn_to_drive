@@ -41,6 +41,7 @@ class MobileDrivingController extends Controller
             'cancelled' => (bool) $lesson->cancelled,
             'booked' => $booked,
             'practice' => $school ? $school->isPracticeBooking() : true,
+            ...($school ? \App\Services\SampleSchoolData::payload(request()->user('sanctum'), $school) : ['sample_data'=>false,'sample_data_label'=>null,'sample_data_visible'=>true]),
             'school' => $school ? ['id' => $school->id, 'name' => $school->name, 'booking_mode' => $school->booking_mode] : null,
             'vehicle' => $lesson->vehicle ? ['id' => $lesson->vehicle->id, 'name' => $lesson->vehicle->name, 'transmission' => $lesson->vehicle->transmission, 'registration' => $lesson->vehicle->registration ?? null] : null,
             'instructor' => $lesson->vehicle?->instructor ? ['id' => $lesson->vehicle->instructor->id, 'name' => $lesson->vehicle->instructor->name] : null,
@@ -126,16 +127,19 @@ class MobileDrivingController extends Controller
 
     private function schoolPayload($s, array $ctx): array
     {
+        $sample = \App\Services\SampleSchoolData::payload($ctx['user'] ?? null, $s);
+        $visible = $sample['sample_data_visible'];
         return [
+            ...$sample,
             'id' => $s->id, 'name' => $s->name, 'address' => $s->address,
             'city' => $this->cityOf($s->address),
             'phone' => $s->phone, 'email' => $s->email,
             'booking_mode' => $s->booking_mode, 'practice' => $s->isPracticeBooking(),
-            'enrollment_fee_paisa' => $s->effectiveEnrollmentFeePaisa(),
-            'package_14_price_paisa' => $s->package_14_price_paisa,
-            'package_30_price_paisa' => $s->package_30_price_paisa,
-            'upcoming_courses_count' => $ctx['upcoming'][$s->id] ?? 0,
-            'transmissions' => $ctx['transmissions'][$s->id] ?? [],
+            'enrollment_fee_paisa' => $visible ? $s->effectiveEnrollmentFeePaisa() : null,
+            'package_14_price_paisa' => $visible ? $s->package_14_price_paisa : null,
+            'package_30_price_paisa' => $visible ? $s->package_30_price_paisa : null,
+            'upcoming_courses_count' => $visible ? ($ctx['upcoming'][$s->id] ?? 0) : 0,
+            'transmissions' => $visible ? ($ctx['transmissions'][$s->id] ?? []) : [],
             'logo_url' => $s->logoUrl(),
             // Partner vs listed + source provenance, same labels as
             // web: partner = real staff manage the page here, listed
@@ -158,6 +162,7 @@ class MobileDrivingController extends Controller
         $user = $request->user('sanctum');
         $memberships = $user ? $user->schoolMemberships()->get() : collect();
         return [
+            'user' => $user,
             'member_ids' => $memberships->pluck('driving_school_id')->all(),
             'enrollments' => $memberships->where('role', 'Student')->keyBy('driving_school_id'),
             'upcoming' => $this->upcomingCounts($schoolIds, $user?->id),
@@ -195,18 +200,22 @@ class MobileDrivingController extends Controller
         $availableOnly = $request->boolean('courses_available') || $request->boolean('available');
         $user = $request->user('sanctum');
         $like = \App\Support\SearchLike::operator(\App\Models\DrivingSchool::query());
-        $schools = \App\Models\DrivingSchool::where('status', 'Approved')
+        $schools = \App\Models\DrivingSchool::where('status', 'Approved')->where(fn($q)=>$q->whereNull('demo_session_id')->when($user?->demo_session_id,fn($d,$id)=>$d->orWhere('demo_session_id',$id)))
             ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
                 ->where('name', $like, '%'.$search.'%')->orWhere('address', $like, '%'.$search.'%')))
             ->when($location !== '', fn ($query) => $query->where('address', $like, '%'.$location.'%'))
+            ->when($transmission && !($user?->is_demo), fn ($query) => $query->whereHas('partnerMemberships'))
             ->when($transmission, fn ($query) => $query->whereExists(fn ($sub) => $sub->select(\Illuminate\Support\Facades\DB::raw(1))
                 ->from('lesson_vehicles')
                 ->whereColumn('lesson_vehicles.driving_school_id', 'driving_schools.id')
                 ->where('lesson_vehicles.transmission', $transmission)))
+            ->when(isset($data['max_price']) && !($user?->is_demo), fn ($query) => $query->whereHas('partnerMemberships'))
             ->when(isset($data['max_price']), fn ($query) => $query->whereNotNull('package_14_price_paisa')
                 ->where('package_14_price_paisa', '<=', $data['max_price'] * 100))
+            ->when(isset($data['min_price']) && !($user?->is_demo), fn ($query) => $query->whereHas('partnerMemberships'))
             ->when(isset($data['min_price']) && $data['min_price'] > 0, fn ($query) => $query->whereNotNull('package_14_price_paisa')
                 ->where('package_14_price_paisa', '>=', $data['min_price'] * 100))
+            ->when($availableOnly && !($user?->is_demo), fn ($query) => $query->whereHas('partnerMemberships'))
             ->when($availableOnly, fn ($query) => $query->whereIn('id',
                 \App\Models\DrivingLesson::availableProvider()
                     ->where('driving_lessons.cancelled', false)
@@ -245,7 +254,7 @@ class MobileDrivingController extends Controller
     {
         $data = $request->validate(['ids' => ['nullable', 'array', 'max:3'], 'ids.*' => ['integer']]);
         $ids = array_values(array_unique(array_map('intval', $data['ids'] ?? [])));
-        $schools = \App\Models\DrivingSchool::where('status', 'Approved')->whereIn('id', $ids)
+        $schools = \App\Models\DrivingSchool::where('status', 'Approved')->where(fn($q)=>$q->whereNull('demo_session_id')->when($request->user('sanctum')?->demo_session_id,fn($d,$id)=>$d->orWhere('demo_session_id',$id)))->whereIn('id', $ids)
             ->with('media')->withCount('partnerMemberships')->get()
             ->sortBy(fn ($s) => array_search($s->id, $ids))->values();
         foreach ($schools as $s) $s->primeMediaUrlParents();
@@ -265,15 +274,15 @@ class MobileDrivingController extends Controller
                 return [
                     ...$this->schoolPayload($s, $ctx),
                     'latitude' => $s->latitude, 'longitude' => $s->longitude,
-                    'class_seats' => $s->class_seats,
+                    'class_seats' => \App\Services\SampleSchoolData::canView($ctx['user'] ?? null,$s) ? $s->class_seats : null,
                     'class_start_time' => $s->classWindowStart(),
                     'class_end_time' => $s->classWindowEnd(),
-                    'instructor_count' => $staff->count(),
-                    'instructors' => $staff->map(fn ($i) => ['id' => $i->id, 'name' => $i->name])->values(),
-                    'vehicle_count' => $cars->count(),
-                    'vehicles' => $cars->map(fn ($v) => [
+                    'instructor_count' => \App\Services\SampleSchoolData::canView($ctx['user'] ?? null,$s) ? $staff->count() : 0,
+                    'instructors' => \App\Services\SampleSchoolData::canView($ctx['user'] ?? null,$s) ? $staff->map(fn ($i) => ['id' => $i->id, 'name' => $i->name])->values() : collect(),
+                    'vehicle_count' => \App\Services\SampleSchoolData::canView($ctx['user'] ?? null,$s) ? $cars->count() : 0,
+                    'vehicles' => \App\Services\SampleSchoolData::canView($ctx['user'] ?? null,$s) ? $cars->map(fn ($v) => [
                         'id' => $v->id, 'name' => $v->name, 'transmission' => $v->transmission,
-                    ])->values(),
+                    ])->values() : collect(),
                 ];
             })->values(),
         ]]);
@@ -291,11 +300,12 @@ class MobileDrivingController extends Controller
                 'phone' => $s->phone, 'email' => $s->email,
                 'latitude' => $s->latitude, 'longitude' => $s->longitude,
                 'booking_mode' => $s->booking_mode, 'practice' => $s->isPracticeBooking(),
-                'enrollment_fee_paisa' => $s->effectiveEnrollmentFeePaisa(),
+                ...$data['sampleData'],
+                'enrollment_fee_paisa' => $data['sampleData']['sample_data_visible'] ? $s->effectiveEnrollmentFeePaisa() : null,
                 'logo_url' => $s->logoUrl(),
-                'package_14_price_paisa' => $s->package_14_price_paisa,
-                'package_30_price_paisa' => $s->package_30_price_paisa,
-                'class_seats' => $data['effectiveSeats'],
+                'package_14_price_paisa' => $data['sampleData']['sample_data_visible'] ? $s->package_14_price_paisa : null,
+                'package_30_price_paisa' => $data['sampleData']['sample_data_visible'] ? $s->package_30_price_paisa : null,
+                'class_seats' => $data['sampleData']['sample_data_visible'] ? $data['effectiveSeats'] : null,
                 'class_start_time' => $s->classWindowStart(),
                 'class_end_time' => $s->classWindowEnd(),
                 'class_breaks' => $s->classBreaksList(),

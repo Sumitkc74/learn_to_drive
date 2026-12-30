@@ -14,6 +14,7 @@ class WaitlistQueueTest extends TestCase
     private function setupSchool(): array
     {
         $school = DrivingSchool::create(['name' => 'Queue School', 'status' => 'Approved']);
+        $this->makePartner($school);
         $users = [];
         foreach (['Owner', 'Instructor', 'Student', 'Student', 'Student', 'Student'] as $role) {
             $u = User::factory()->create(['is_active' => true]);

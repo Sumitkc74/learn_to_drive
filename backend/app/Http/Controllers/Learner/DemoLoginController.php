@@ -1,90 +1,61 @@
 <?php
 namespace App\Http\Controllers\Learner;
-use App\Models\{LearnerPracticeAttempt, Question, User};
+use App\Services\{DemoSessionService};
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, Hash};
-use Illuminate\Support\Str;
-/** One-click isolated demo accounts for reviewers. Every click creates a
- *  fresh throwaway user (never a shared account), so reviewers cannot
- *  see or affect each other or real users. Demo admins are read-only
- *  (DemoReadOnly middleware). Old demo users are pruned daily. */
+use Illuminate\Support\Facades\Auth;
+/** One-click private demo copy per visitor. Role switches reuse the
+ * same 24-hour session graph; demo admin stays read-only. */
 class DemoLoginController extends \App\Http\Controllers\Controller {
-    public function student(Request $request) {
-        $user = $this->createDemo('PremiumUser', 'Demo Student');
-        $this->seedProgress($user);
-        Auth::login($user);
-        $request->session()->regenerate();
-        return redirect()->route('learn.account')->with('status', __('You are exploring a demo student account. Nothing here affects real users.'));
-    }
-    public function admin(Request $request) {
-        $user = $this->createDemo('Admin', 'Demo Admin');
-        Auth::login($user);
-        $request->session()->regenerate();
-        return redirect()->route('adminDashboard');
-    }
-    // Mobile parity: same fresh isolated demo account per call, but a
-    // Sanctum token instead of a web session. The token expires with
-    // the account (demo users are pruned after 7 days). Demo admins
-    // stay read-only on API writes via DemoReadOnly middleware.
-    public function api(Request $request, string $kind) {
-        abort_unless(in_array($kind, ['student', 'admin'], true), 404);
-        $user = $kind === 'admin'
-            ? $this->createDemo('Admin', 'Demo Admin')
-            : $this->createDemo('PremiumUser', 'Demo Student');
-        if ($kind === 'student') $this->seedProgress($user);
-        $expiresAt = now()->addDays(7);
-        $token = $user->createToken('Demo Access Token', ['*', 'mfa-verified'], $expiresAt);
-        $payload = [
-            'user' => [
-                ...$user->only(['id', 'name', 'email', 'phoneNumber', 'role', 'profileImage']),
-                'is_demo' => true,
-                'premium' => $user->hasPremium(),
-                'read_only' => $kind === 'admin',
-            ],
-            'token' => [
-                'access_token' => $token->plainTextToken,
-                'token_type' => 'Bearer',
-                'expires_at' => $expiresAt->toIso8601String(),
-            ],
-        ];
-        return response()->json([
-            'status' => true,
-            'message' => $kind === 'admin'
-                ? __('You are exploring a read-only demo admin account.')
-                : __('You are exploring a demo student account. Nothing here affects real users.'),
-            'data' => $payload,
-            ...$payload,
-        ]);
-    }
-    private function createDemo(string $role, string $name): User {
-        return User::create([
-            'name' => $name,
-            'email' => 'demo-'.Str::lower(Str::random(16)).'@demo.learntodrive.invalid',
-            'password' => Hash::make(Str::random(48)),
-            'role' => $role,
-            'is_demo' => true,
-            'is_active' => true,
-            'profileImage' => '',
-            'phoneNumber' => '',
-            'email_verified_at' => now(),
-        ]);
-    }
-    private function seedProgress(User $user): void {
-        $questions = Question::where('status', 'Published')->servableInPractice()->inRandomOrder()->limit(15)->get();
-        foreach ($questions->chunk(5) as $index => $chunk) {
-            $snapshot = $chunk->map(fn ($q) => [
-                'id' => $q->id, 'text' => $q->question,
-                'options' => ['A' => $q->option1, 'B' => $q->option2, 'C' => $q->option3, 'D' => $q->option4],
-                'correct' => $q->correctOption, 'explanation' => $q->explanation, 'image_url' => $q->image_url, 'image_alt' => $q->image_url ? $q->imageAltText() : null,
-            ])->values()->all();
-            $answers = $chunk->mapWithKeys(fn ($q, $i) => [$q->id => $i === 0 ? ($q->correctOption === 'A' ? 'B' : 'A') : $q->correctOption])->all();
-            LearnerPracticeAttempt::create([
-                'user_id' => $user->id, 'mode' => 'practice',
-                'questions' => $snapshot, 'answers' => $answers,
-                'score' => max(0, $chunk->count() - 1),
-                'created_at' => now()->subDays(2 - $index), 'expires_at' => now()->subDays(2 - $index)->addHour(),
-                'completed_at' => now()->subDays(2 - $index)->addMinutes(10),
-            ]);
-        }
-    }
+ public function role(Request $request,string $role) {
+  abort_unless(array_key_exists($role,DemoSessionService::ROLES),404);
+  [$session,$token]=app(DemoSessionService::class)->resolve($request);
+  $user=$session->userForRole($role); abort_unless($user,404);
+  $session->forceFill(['last_role'=>$role])->save();
+  Auth::login($user); $request->session()->regenerate();
+  return redirect()->to($this->destination($role,$session))
+   ->with('status',__('Demo: :role. This private copy expires within 24 hours and never affects real users.',['role'=>__(DemoSessionService::roleLabel($role))]))
+   ->withCookie(app(DemoSessionService::class)->cookie($token,$session,$request));
+ }
+ public function student(Request $request){return $this->role($request,'premium');}
+ public function admin(Request $request){return $this->role($request,'admin');}
+ public function switchRole(Request $request,string $role){return $this->role($request,$role);}
+ public function reset(Request $request) {
+  $service=app(DemoSessionService::class); $session=$service->fromRequest($request);
+  abort_unless($session && $request->user()?->is_demo && (int)$request->user()->demo_session_id===(int)$session->id,403);
+  $role=$request->user()->demo_role ?: 'learner';
+  Auth::logout(); $session=$service->reset($session); $user=$session->userForRole($role);
+  Auth::login($user); $request->session()->regenerate();
+  return redirect()->to($this->destination($role,$session))->with('status',__('Demo reset. You have a fresh private copy.'));
+ }
+ public function exit(Request $request) {
+  $service=app(DemoSessionService::class); $session=$service->fromRequest($request);
+  Auth::logout(); $request->session()->invalidate(); $request->session()->regenerateToken();
+  if ($session) $session->delete();
+  return redirect()->route('learn.demo')->with('status',__('Demo closed and its private data deleted.'))
+   ->withCookie(cookie()->forget(DemoSessionService::COOKIE));
+ }
+ public function api(Request $request,string $kind) {
+  $role=match($kind){'student'=>'premium','admin'=>'admin',default=>$kind};
+  abort_unless(array_key_exists($role,DemoSessionService::ROLES),404);
+  [$session,$token]=app(DemoSessionService::class)->resolve($request);
+  $user=$session->userForRole($role); abort_unless($user,404);
+  $session->forceFill(['last_role'=>$role])->save();
+  $expiresAt=$session->expires_at;
+  $access=$user->createToken('Demo Access Token',['*','mfa-verified'],$expiresAt);
+  $payload=['user'=>[...$user->only(['id','name','email','phoneNumber','role','profileImage']),
+    'is_demo'=>true,'demo_role'=>$role,'premium'=>$user->hasPremium(),'read_only'=>$role==='admin'],
+   'demo'=>['role'=>$role,'expires_at'=>$expiresAt->toIso8601String(),'school_id'=>$session->school_id,
+    'sample_data_label'=>\App\Services\SampleSchoolData::LABEL],
+   'token'=>['access_token'=>$access->plainTextToken,'token_type'=>'Bearer','expires_at'=>$expiresAt->toIso8601String()]];
+  return response()->json(['status'=>true,'message'=>__('You are exploring a private demo copy. Nothing here affects real users.'),
+   'data'=>$payload,...$payload])->withCookie(app(DemoSessionService::class)->cookie($token,$session,$request));
+ }
+ private function destination(string $role,$session): string {
+  return match($role){
+   'admin'=>route('adminDashboard'),
+   'owner'=>$session->school_id ? route('learn.school.dashboard',['school_id'=>$session->school_id]) : route('learn.demo'),
+   'instructor'=>$session->school_id?route('learn.instructor.lessons'):route('learn.demo'),
+   default=>route('learn.account'),
+  };
+ }
 }

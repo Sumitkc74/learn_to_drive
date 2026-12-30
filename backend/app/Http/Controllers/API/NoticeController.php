@@ -30,8 +30,15 @@ class NoticeController extends Controller
                     'district' => $notice->district,
                     // Original government publication date vs the date
                     // imported here; null when not recorded/imported.
+                    // display_date is that original date for imported
+                    // notices (null when unknown — never the import,
+                    // publish or created date) and an announcement's
+                    // own publish date. publish_at is only when this
+                    // site publishes it, not a guessed original date.
                     'original_published_at' => $notice->originalPublishedAt()?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(),
                     'display_date' => $notice->displayDate()?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(),
+                    'is_announcement' => $notice->isAnnouncement(),
+                    'original_date_unknown' => $notice->hasUnknownOriginalDate(),
                     'imported_at' => $notice->importedAt()?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(),
                     'source_name' => $notice->source_name,
                     'source_url' => $notice->source_url,

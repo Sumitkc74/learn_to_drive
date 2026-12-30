@@ -41,7 +41,7 @@ class AdminDataContext
                 'premium_definition' => 'Active non-admin users with PremiumUser role OR premium_until in the future OR an active Student membership at an Approved school; role-granted access does not prove payment. Admins also have access but are excluded here.'],
             'content_totals' => [],
             'support_by_status' => $this->counts(SupportTicket::query(), 'status'),
-            'schools_by_status' => $this->counts(DrivingSchool::query(), 'status'),
+            'schools_by_status' => $this->counts(DrivingSchool::publicListing(), 'status'),
             'school_student_ranking' => $this->schoolStudentRanking(),
             'lesson_bookings_by_status' => $this->counts(LessonBooking::whereHas('learner', fn ($q) => $q->notDemo()), 'status'),
         ];

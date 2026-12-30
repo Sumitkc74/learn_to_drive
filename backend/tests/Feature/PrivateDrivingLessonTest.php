@@ -15,6 +15,7 @@ class PrivateDrivingLessonTest extends TestCase
     {
         $teacher = User::factory()->create(['is_active' => true]);
         $school = DrivingSchool::create(['name' => 'Lesson Academy', 'status' => 'Approved']);
+        $this->makePartner($school);
         SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $teacher->id, 'role' => 'Instructor']);
         $car = LessonVehicle::create(['driving_school_id' => $school->id, 'instructor_id' => $teacher->id,
             'name' => 'Training car', 'registration' => 'PRIVATE-'.$teacher->id, 'transmission' => 'Manual']);
@@ -306,6 +307,7 @@ class PrivateDrivingLessonTest extends TestCase
         // Another school with its own instructor and vehicle.
         $otherTeacher = User::factory()->create(['is_active' => true, 'name' => 'Other Instructor']);
         $otherSchool = DrivingSchool::create(['name' => 'Other Academy', 'status' => 'Approved']);
+        $this->makePartner($otherSchool);
         SchoolMembership::create(['driving_school_id' => $otherSchool->id, 'user_id' => $otherTeacher->id, 'role' => 'Instructor']);
         LessonVehicle::create(['driving_school_id' => $otherSchool->id, 'instructor_id' => $otherTeacher->id,
             'name' => 'Other Car', 'registration' => 'OTHER-'.$otherTeacher->id, 'transmission' => 'Automatic']);

@@ -79,10 +79,10 @@ class ChecklistVerificationTest extends TestCase
 
     public function test_agenda_label_and_school_location_price_filters(): void
     {
-        DrivingSchool::create(['name' => 'Alpha School', 'address' => 'Chabahil, Kathmandu',
-            'status' => 'Approved', 'booking_mode' => 'practice', 'package_14_price_paisa' => 800000]);
-        DrivingSchool::create(['name' => 'Beta School', 'address' => 'Baneshwor, Kathmandu',
-            'status' => 'Approved', 'booking_mode' => 'practice', 'package_14_price_paisa' => 1500000]);
+        $this->makePartner(DrivingSchool::create(['name' => 'Alpha School', 'address' => 'Chabahil, Kathmandu',
+            'status' => 'Approved', 'booking_mode' => 'practice', 'package_14_price_paisa' => 800000]));
+        $this->makePartner(DrivingSchool::create(['name' => 'Beta School', 'address' => 'Baneshwor, Kathmandu',
+            'status' => 'Approved', 'booking_mode' => 'practice', 'package_14_price_paisa' => 1500000]));
         $this->get(route('learn.schools', ['location' => 'Chabahil']))
             ->assertOk()->assertSee('Alpha School')->assertDontSee('Beta School');
         $this->get(route('learn.schools', ['min_price' => 10000]))

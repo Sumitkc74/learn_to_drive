@@ -1,7 +1,7 @@
 <?php
 namespace App\Services;
 
-use App\Models\AiUsageLog;
+use App\Models\{AiUsageLog,User};
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -37,6 +37,19 @@ class AiUsage
             if ($global !== null && $counted()->count() >= max(0, (int) $global)) {
                 $blocked = 'Daily AI limit reached for this feature. Try again tomorrow (Nepal time).';
             }
+            $actor = $userId !== null ? User::find($userId) : null;
+            $isDemo = (bool) ($actor?->is_demo ?? false);
+            if ($feature === 'learner_chat' && $isDemo) {
+                $allDemo = (int) config('demo.ai_all_demos_daily', 50);
+                if ($counted()->where('is_demo', true)->count() >= max(0,$allDemo)) {
+                    $blocked = 'The demo AI limit for today has been reached. Try again tomorrow (Nepal time).';
+                } elseif ($actor?->demo_session_id) {
+                    $perSession = (int) config('demo.ai_per_session_daily', 5);
+                    if ($counted()->where('demo_session_id', $actor->demo_session_id)->count() >= max(0,$perSession)) {
+                        $blocked = 'You have reached the demo AI limit for this visit. Try again tomorrow (Nepal time).';
+                    }
+                }
+            }
             $perUser = $limits['per_user_daily'] ?? null;
             if ($blocked === null && $perUser !== null && $userId !== null
                 && $counted()->where('user_id', $userId)->count() >= max(0, (int) $perUser)) {
@@ -46,7 +59,7 @@ class AiUsage
                 'day' => $day, 'feature' => $feature, 'user_id' => $userId,
                 'provider' => $provider, 'model' => $model,
                 'status' => $blocked ? 'blocked' : 'pending',
-                'input_chars' => max(0, $inputChars),
+                'input_chars' => max(0, $inputChars), 'is_demo' => $isDemo ?? false, 'demo_session_id' => $actor?->demo_session_id ?? null,
                 'error' => $blocked,
             ]);
             if ($blocked) {

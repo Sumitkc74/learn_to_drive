@@ -5,11 +5,17 @@
 <div class="page-heading"><p class="eyebrow">{{ __('PROJECT DEMO') }}</p><h1>{{ __('Learn to Drive, in five minutes.') }}</h1><p class="lead">{{ __('Nepal driving licence preparation in English and Nepali: official-pool practice, traffic signs, driving schools with real booking rules, and an AI study assistant for Premium members.') }}</p>
 <div class="actions"><a class="button" href="{{ route('learn.practice') }}">{{ __('Start practising ↗') }}</a><a class="button secondary" href="{{ route('learn.schools') }}">{{ __('Find schools') }}</a><a class="text-link" href="https://github.com/Sumitkc74/learn_to_drive" target="_blank" rel="noopener">{{ __('GitHub repository ↗') }}</a></div></div>
 
+<section class="section" aria-labelledby="demo-roles"><div class="section-heading"><div><p class="eyebrow">{{ __('TRY A ROLE') }}</p><h2 id="demo-roles">{{ __('Choose a demo role') }}</h2><p>{{ __('One private copy is shared across your role switches and expires within 24 hours. Sample school data is labelled and never changes the public listing.') }}</p></div></div>
+<div class="grid demo-role-grid">
+@foreach(\App\Services\DemoSessionService::ROLES as $key => $role)
+<article class="card"><h3>{{ __($role['label']) }}</h3><p>{{ __('Try this: :try', ['try' => __($role['try'])]) }}</p><form method="post" action="{{ route('learn.demo-login.role', $key) }}">@csrf<button class="button">{{ __('Try :role', ['role' => __($role['label'])]) }}</button></form></article>
+@endforeach
+</div></section>
 <section class="section"><div class="section-heading"><div><p class="eyebrow">{{ __('TRY IT') }}</p><h2>{{ __('A short walkthrough') }}</h2></div></div>
 <div class="grid">
 <a class="card" href="{{ route('learn.practice') }}"><span class="badge">01</span><h3>{{ __('Mock examination') }}</h3><p>{{ __('25 timed questions with explanations after. Choose Category A/K or B for only that category’s official DoTM 2082-83 pool; All categories mixes both official pools with app-written general questions. Pass mark 60% (15 of 25); this is a study mock, not the official exam.') }}</p><span class="text-link">{{ __('Open practice →') }}</span></a>
 <a class="card" href="{{ route('learn.flashcards') }}"><span class="badge">02</span><h3>{{ __('Traffic sign flashcards') }}</h3><p>{{ __('Guess the sign, reveal the meaning. Diagrams are the Nepal Department of Roads signs.') }}</p><span class="text-link">{{ __('Try flashcards →') }}</span></a>
-<a class="card" href="{{ route('learn.schools') }}"><span class="badge">03</span><h3>{{ __('Driving schools') }}</h3><p>{{ __('Search schools, see instructors and cars, and check class-package availability. Practice bookings are simulated and never reserve a real seat.') }}</p><span class="text-link">{{ __('Browse schools →') }}</span></a>
+<a class="card" href="{{ route('learn.schools') }}"><span class="badge">03</span><h3>{{ __('Driving schools') }}</h3><p>{{ __('Search sourced schools. In a demo session, sample instructors, cars, prices and courses are labelled and bookings are simulated.') }}</p><span class="text-link">{{ __('Browse schools →') }}</span></a>
 <a class="card" href="{{ route('learn.lessons') }}"><span class="badge">04</span><h3>{{ __('Book a lesson') }}</h3><p>{{ __('Available courses with car, instructor, Nepal time and price. A practice course is kept bookable for reviewers.') }}</p><span class="text-link">{{ __('See courses →') }}</span></a>
 <a class="card" href="{{ route('learn.premium') }}"><span class="badge">05</span><h3>{{ __('AI study assistant') }}</h3><p>{{ __('Premium members get a study chatbot in English or Nepali and revision modules built from their own mistakes.') }}</p><span class="text-link">{{ __('See Premium →') }}</span></a>
 <a class="card" href="{{ route('learn.library.home') }}"><span class="badge">06</span><h3>{{ __('Learning library') }}</h3><p>{{ __('Question banks, tutorials, vision practice and current transport notices in one place.') }}</p><span class="text-link">{{ __('Open the library →') }}</span></a>
@@ -36,12 +42,6 @@
 <article class="card screenshot-card"><img src="{{ asset('images/demo/tutorials.jpg') }}" width="960" height="500" decoding="async" alt="{{ __('Tutorials') }}" loading="lazy"><p>{{ __('Tutorials') }}</p></article>
 <article class="card screenshot-card"><img src="{{ asset('images/demo/admin-dashboard.jpg') }}" width="640" height="828" decoding="async" alt="{{ __('Admin dashboard') }}" loading="lazy"><p>{{ __('Admin dashboard') }}</p></article>
 <article class="card screenshot-card"><img src="{{ asset('images/demo/admin-backups.jpg') }}" width="640" height="828" decoding="async" alt="{{ __('Admin backups') }}" loading="lazy"><p>{{ __('Admin backups') }}</p></article>
-</div></section>
-<section class="section"><h2>{{ __('Explore without registering') }}</h2>
-<p>{{ __('One click creates your own isolated demo account. Demo data never affects real users, and the demo admin is read-only.') }}</p>
-<div class="actions">
-<form method="post" action="{{ route('learn.demo-login.student') }}">@csrf<button class="button">{{ __('Open demo student account') }}</button></form>
-<form method="post" action="{{ route('learn.demo-login.admin') }}">@csrf<button class="button secondary">{{ __('Open read-only demo admin') }}</button></form>
 </div></section>
 <section class="section"><h2>{{ __('Measured, not promised') }}</h2>
 <div class="grid">

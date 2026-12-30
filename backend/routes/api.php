@@ -84,7 +84,7 @@ Route::prefix('learner')->middleware([\App\Http\Middleware\ForceJsonResponse::cl
     Route::get('sample-questions', [$driving,'sampleQuestions']);
     Route::get('library-search', [$controller,'librarySearch']);
     Route::get('offline-pack', [$controller,'offlinePack']);
-    Route::post('demo-login/{kind}', [\App\Http\Controllers\Learner\DemoLoginController::class,'api'])->whereIn('kind',['student','admin'])->middleware('throttle:10,1');
+    Route::post('demo-login/{kind}', [\App\Http\Controllers\Learner\DemoLoginController::class,'api'])->whereIn('kind',['student','admin','learner','premium','owner','instructor'])->middleware('throttle:10,1');
     Route::get('library/{type}', [$controller,'library']);
     Route::get('library/{type}/{id}', [$controller,'detail'])->whereNumber('id');
     Route::middleware(['auth:sanctum', \App\Http\Middleware\MobileLearner::class, \App\Http\Middleware\DemoReadOnly::class])->group(function () use ($controller,$practice,$driving) {

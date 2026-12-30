@@ -17,6 +17,7 @@ class ClassPackageTest extends TestCase
             'name' => 'Nepal Driving Center', 'status' => 'Approved',
             'package_14_price_paisa' => 1500000, 'package_30_price_paisa' => 2800000,
         ], $prices));
+        $this->makePartner($school);
         $instructor = User::factory()->create(['name' => 'Sita Tamang', 'is_active' => true]);
         SchoolMembership::create([
             'driving_school_id' => $school->id, 'user_id' => $instructor->id, 'role' => 'Instructor',

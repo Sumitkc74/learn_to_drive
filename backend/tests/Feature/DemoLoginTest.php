@@ -9,7 +9,7 @@ class DemoLoginTest extends TestCase {
     use RefreshDatabase;
     public function test_demo_student_is_isolated_and_signed_in(): void {
         $this->post(route('learn.demo-login.student'))->assertRedirect(route('learn.account'));
-        $user = User::where('is_demo', true)->first();
+        $user = User::where('is_demo', true)->where('demo_role','premium')->first();
         $this->assertNotNull($user);
         $this->assertSame('PremiumUser', $user->role);
         $this->assertAuthenticatedAs($user);
@@ -131,19 +131,20 @@ class DemoLoginTest extends TestCase {
     }
     public function test_demo_admin_is_read_only(): void {
         $this->post(route('learn.demo-login.admin'))->assertRedirect(route('adminDashboard'));
-        $user = User::where('is_demo', true)->first();
+        $user = User::where('is_demo', true)->where('demo_role','admin')->first();
         $this->assertSame('Admin', $user->role);
         $this->post('/admin/schools', [])->assertForbidden();
     }
     public function test_demo_admin_can_open_a_fresh_demo_login(): void {
-        $this->post(route('learn.demo-login.admin'))->assertRedirect(route('adminDashboard'));
-        $first = User::where('is_demo', true)->first();
+        $response = $this->post(route('learn.demo-login.admin'))->assertRedirect(route('adminDashboard'));
+        $this->withCookie('demo_session', $response->getCookie('demo_session')->getValue());
+        $first = User::where('is_demo', true)->where('demo_role','admin')->first();
         // Already a demo admin: demo-login must not 403 (read-only
         // guard would otherwise trap the reviewer in this account).
         $this->post(route('learn.demo-login.admin'))->assertRedirect(route('adminDashboard'));
-        $second = User::where('is_demo', true)->whereKeyNot($first->id)->first();
-        $this->assertNotNull($second);
-        $this->assertAuthenticatedAs($second);
+        // Same visitor cookie: the private copy is reused, not duplicated.
+        $this->assertAuthenticatedAs($first);
+        $this->assertSame(1, \App\Models\DemoSession::count());
         $this->get(route('adminDashboard'))->assertOk();
         $this->post(route('learn.demo-login.student'))->assertRedirect(route('learn.account'));
         $this->get(route('learn.account'))->assertOk();

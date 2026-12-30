@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\{DrivingLesson, LessonVehicle, SchoolMembership};
+use App\Models\{DrivingLesson, DrivingSchool, LessonVehicle, SchoolMembership, User};
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,24 +18,27 @@ class SchoolDirectory
     // queries total (the profile dialog shows them on the right).
     // Same rule as the detail page: active instructors of the school,
     // cars registered at the school and owned by one of them.
-    public function staff(array $schoolIds): array
+    public function staff(array $schoolIds, ?User $viewer = null): array
     {
         if ($schoolIds === []) {
             return [];
         }
+        $schools = DrivingSchool::whereIn('id',$schoolIds)->withCount('partnerMemberships')->get()->keyBy('id');
+        $visibleIds = collect($schoolIds)->filter(fn($id)=>isset($schools[$id]) && SampleSchoolData::canView($viewer,$schools[$id]))->all();
         $instructors = SchoolMembership::where('role', 'Instructor')
-            ->whereIn('driving_school_id', $schoolIds)
+            ->whereIn('driving_school_id', $visibleIds)
             ->whereHas('user', fn ($u) => $u->where('is_active', true))
             ->with('user:id,name')->get()
             ->groupBy('driving_school_id')
             ->map(fn ($rows) => $rows->map->user->sortBy('name')->values());
-        $vehicles = LessonVehicle::whereIn('driving_school_id', $schoolIds)
+        $vehicles = LessonVehicle::whereIn('driving_school_id', $visibleIds)
             ->orderBy('name')->get()->groupBy('driving_school_id');
         $staff = [];
         foreach ($schoolIds as $id) {
             $schoolInstructors = $instructors[$id] ?? collect();
             $ids = $schoolInstructors->pluck('id')->all();
             $staff[$id] = [
+                'sample_data' => isset($schools[$id]) ? SampleSchoolData::payload($viewer,$schools[$id]) : [],
                 'instructors' => $schoolInstructors,
                 'vehicles' => ($vehicles[$id] ?? collect())
                     ->filter(fn ($v) => in_array($v->instructor_id, $ids))->values(),
@@ -48,7 +51,7 @@ class SchoolDirectory
     // each school (future, not cancelled, seat not booked or held for
     // someone else), so cards/dialogs can say "no upcoming courses"
     // up front instead of sending the user to an empty list.
-    public function upcomingCourseCounts(array $schoolIds, ?int $viewerId): array
+    public function upcomingCourseCounts(array $schoolIds, ?int $viewerId, ?User $viewer = null): array
     {
         if ($schoolIds === []) {
             return [];
@@ -64,15 +67,15 @@ class SchoolDirectory
             return \App\Support\PublicCache::remember('schools',
                 'course-counts:'.md5(implode(',', $schoolIds)),
                 \App\Support\PublicCache::TTL_COURSE_COUNTS,
-                fn () => $this->upcomingCourseCountsLive($schoolIds, null));
+                fn () => $this->upcomingCourseCountsLive($schoolIds, null, null));
         }
 
-        return $this->upcomingCourseCountsLive($schoolIds, $viewerId);
+        return $this->upcomingCourseCountsLive($schoolIds, $viewerId, $viewer);
     }
 
-    private function upcomingCourseCountsLive(array $schoolIds, ?int $viewerId): array
+    private function upcomingCourseCountsLive(array $schoolIds, ?int $viewerId, ?User $viewer = null): array
     {
-        return DrivingLesson::availableProvider()
+        return SampleSchoolData::lessonVisibility(DrivingLesson::availableProvider(), $viewer)
             ->where('driving_lessons.cancelled', false)
             ->where('driving_lessons.starts_at', '>', now())
             ->whereDoesntHave('bookings', fn ($b) => $b->where('status', 'Booked'))

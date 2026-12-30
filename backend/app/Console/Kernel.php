@@ -13,9 +13,8 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule): void
     {
         $schedule->command('schools:send-reminders')->hourly()->withoutOverlapping();
-        // One-click demo accounts are throwaway: prune after a week.
-        $schedule->call(fn () => \App\Models\User::where('is_demo', true)->where('created_at', '<', now()->subDays(7))->delete())
-            ->dailyAt('02:40')->timezone('Asia/Kathmandu')->name('prune-demo-users')->withoutOverlapping();
+        // Private demo copies expire after 24 hours.
+        $schedule->command('demo:prune-expired')->hourly()->name('prune-demo-sessions')->withoutOverlapping();
         $schedule->command('content:check-revisions')->dailyAt('03:00')->timezone('Asia/Kathmandu')->withoutOverlapping();
         $schedule->command('links:check')->weeklyOn(0, '03:30')->timezone('Asia/Kathmandu')->withoutOverlapping();
         // 15-minute jobs, staggered so they never poll the 1 GB DB together.

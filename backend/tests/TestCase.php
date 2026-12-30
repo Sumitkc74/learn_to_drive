@@ -17,6 +17,15 @@ abstract class TestCase extends BaseTestCase
         return parent::actingAs($user,$guard);
     }
 
+    /** Confirmed partner school: a real active Owner membership, so
+     * its instructors/cars/prices/courses are public (not sample). */
+    protected function makePartner(\App\Models\DrivingSchool $school): \App\Models\DrivingSchool
+    {
+        $owner = \App\Models\User::factory()->create(['is_active' => true, 'name' => 'School Owner', 'email' => 'owner.'.$school->id.'.'.uniqid().'@gmail.com']);
+        \App\Models\SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $owner->id, 'role' => 'Owner']);
+        return $school;
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

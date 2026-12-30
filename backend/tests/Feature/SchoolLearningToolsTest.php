@@ -8,7 +8,7 @@ class SchoolLearningToolsTest extends TestCase {
     use RefreshDatabase;
     private function setupSchool():array {
         $school=DrivingSchool::create(['name'=>'Tools School','status'=>'Approved']);$users=[];
-        foreach(['Owner','Instructor','Student','Student'] as $role){$u=User::factory()->create(['is_active'=>true]);$school->memberships()->create(['user_id'=>$u->id,'role'=>$role]);$users[]=$u;}
+        foreach(['Owner','Instructor','Student','Student'] as $i=>$role){$u=User::factory()->create(['is_active'=>true,'name'=>'Tools Person '.$i,'email'=>'tools.person.'.$i.'.'.uniqid().'@gmail.com']);$school->memberships()->create(['user_id'=>$u->id,'role'=>$role]);$users[]=$u;}
         [$owner,$teacher,$student,$other]=$users;
         $car=LessonVehicle::create(['driving_school_id'=>$school->id,'instructor_id'=>$teacher->id,'name'=>'Car','registration'=>'TOOLS-1','transmission'=>'Manual']);
         $slots=[];foreach([1,2,3] as $i)$slots[]=DrivingLesson::create(['lesson_vehicle_id'=>$car->id,'starts_at'=>now()->addDays($i),'ends_at'=>now()->addDays($i)->addHour(),'price_npr'=>1000,'meeting_point'=>'School']);

@@ -78,17 +78,33 @@ Future<void> drivingAction(
   }
 }
 
-String courseTitle(Map course) =>
-    '${course['school']?['name'] ?? ''} · ${course['vehicle']?['name'] ?? ''}';
+String courseTitle(Map course) => [
+  course['school']?['name'],
+  course['vehicle']?['name'],
+].where((part) => (part ?? '').toString().isNotEmpty).join(' · ');
 
 String courseSubtitle(Map course) => [
   nepalTimeLabel(course['starts_at']),
   if ((course['meeting_point'] ?? '').toString().isNotEmpty)
     course['meeting_point'],
   if (course['instructor'] != null) course['instructor']['name'],
-  'Rs. ${course['price_npr']}',
+  // Unconfirmed prices are hidden by the backend (null): show no
+  // price line rather than an invented or "Rs. null" one.
+  if (course['price_npr'] != null) 'Rs. ${course['price_npr']}',
   if (course['practice'] == true) 'Practice mode'.tr,
-].join('\n');
+  if (firstSampleDataLabel([
+    course,
+    course['school'],
+    course['vehicle'],
+    course['instructor'],
+  ]).isNotEmpty)
+    firstSampleDataLabel([
+      course,
+      course['school'],
+      course['vehicle'],
+      course['instructor'],
+    ]),
+].where((line) => line.toString().isNotEmpty).join('\n');
 
 Widget coursesPage() => LearnerDataPage(
   title: 'Available courses',
@@ -273,6 +289,10 @@ Widget bookingsPage() => LearnerDataPage(
                 '${'Accept by'.tr} ${nepalTimeLabel(entry['held_until'])}',
               if (entry['lesson'] != null)
                 nepalTimeLabel(entry['lesson']['starts_at']),
+              if (sampleDataLabel(entry).isNotEmpty) sampleDataLabel(entry),
+              if (entry['lesson'] != null &&
+                  sampleDataLabel(entry['lesson']).isNotEmpty)
+                sampleDataLabel(entry['lesson']),
             ].join('\n'),
           ),
         ),
@@ -347,6 +367,8 @@ class _PackagePickerState extends State<_PackagePicker> {
               ? 'Price not set yet'.tr
               : '${'Price'.tr}: Rs. ${(price / 100).toStringAsFixed(0)}',
         ),
+        if (price != null && sampleDataLabel(school).isNotEmpty)
+          Text(sampleDataLabel(school)),
         Wrap(
           spacing: 8,
           children: [
@@ -452,6 +474,7 @@ Widget schoolDetailPage(
       demoNote(data),
       if (school['practice'] == true) practiceNoticeCard(),
       Text(school['name'], style: const TextStyle(fontSize: 24)),
+      if (sampleDataLabel(school).isNotEmpty) Text(sampleDataLabel(school)),
       if ((school['address'] ?? '').toString().isNotEmpty)
         Text(school['address']),
       if ((school['phone'] ?? '').toString().isNotEmpty) Text(school['phone']),
@@ -464,11 +487,20 @@ Widget schoolDetailPage(
           onPressed: () => drivingAction('learner/schools/$id/enroll', refresh),
           child: Text('Enroll'.tr),
         ),
-      Text('Instructors'.tr, style: const TextStyle(fontSize: 20)),
-      for (final instructor in data['instructors'])
-        ListTile(title: Text(instructor['name'])),
-      Text('Vehicles'.tr, style: const TextStyle(fontSize: 20)),
-      for (final vehicle in data['vehicles'])
+      // Unconfirmed instructors/vehicles are hidden by the backend
+      // for public users: no heading or rows when none are sent.
+      if (((data['instructors'] as List?) ?? const []).isNotEmpty)
+        Text('Instructors'.tr, style: const TextStyle(fontSize: 20)),
+      for (final instructor in ((data['instructors'] as List?) ?? const []))
+        ListTile(
+          title: Text(instructor['name']),
+          subtitle: sampleDataLabel(instructor).isEmpty
+              ? null
+              : Text(sampleDataLabel(instructor)),
+        ),
+      if (((data['vehicles'] as List?) ?? const []).isNotEmpty)
+        Text('Vehicles'.tr, style: const TextStyle(fontSize: 20)),
+      for (final vehicle in ((data['vehicles'] as List?) ?? const []))
         ListTile(
           title: Text(vehicle['name']),
           subtitle: Text(
@@ -476,6 +508,11 @@ Widget schoolDetailPage(
               if (vehicle['registration'] != null) vehicle['registration'],
               if (vehicle['transmission'] != null) vehicle['transmission'],
               if (vehicle['instructor'] != null) vehicle['instructor']['name'],
+              if (firstSampleDataLabel([
+                vehicle,
+                vehicle['instructor'],
+              ]).isNotEmpty)
+                firstSampleDataLabel([vehicle, vehicle['instructor']]),
             ].join(' · '),
           ),
         ),

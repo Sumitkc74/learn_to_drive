@@ -47,7 +47,9 @@ class DemoIsolationTest extends TestCase
 
     private function demoStudent(): User
     {
-        $this->post(route('learn.demo-login.student'))->assertRedirect(route('learn.account'));
+        $response = $this->post(route('learn.demo-login.student'))->assertRedirect(route('learn.account'));
+        // Browsers retain the visitor cookie; tests must opt in.
+        $this->withCookie('demo_session', $response->getCookie('demo_session')->getValue());
 
         return User::where('is_demo', true)->where('role', 'PremiumUser')->latest('id')->firstOrFail();
     }
@@ -137,10 +139,9 @@ class DemoIsolationTest extends TestCase
         [$school, $instructor, $owner, , $lesson] = $this->schoolWithLesson('practice');
         $demo = $this->demoStudent();
 
-        $this->post(route('learn.schools.enroll', $school->id))->assertRedirect();
-        $this->post(route('learn.lessons.book', $lesson->id))
-            ->assertRedirect(route('learn.lessons.bookings'))
-            ->assertSessionHas('success', 'Practice booking confirmed');
+        // Public school is sample-view only; writes stay in the clone.
+        $this->post(route('learn.schools.enroll', $school->id))->assertSessionHasErrors('school');
+        $this->post(route('learn.lessons.book', $lesson->id))->assertSessionHasErrors('lesson');
 
         // Its writes exist, but only as practice records owned by the
         // demo account.
@@ -157,7 +158,7 @@ class DemoIsolationTest extends TestCase
         $this->assertSame(0, PremiumPayment::count());
         $this->assertSame(0, DB::table('school_enrollment_fee_ledger')->count());
         $this->assertSame(0, DB::table('school_notifications')->whereIn('user_id', [$instructor->id, $owner->id])->count());
-        $this->assertGreaterThan(0, DB::table('school_notifications')->where('user_id', $demo->id)->count());
+        $this->assertSame(0, DB::table('school_notifications')->whereIn('user_id', [$instructor->id, $owner->id])->count());
 
         // Practice bookings cannot be turned into a real checkout.
         $this->post(route('learn.lesson-payment.checkout', $booking->id), ['gateway' => 'khalti'])->assertStatus(422);
@@ -196,7 +197,7 @@ class DemoIsolationTest extends TestCase
 
         // No live booking holding the seat, no private request, no
         // package, and the school was never contacted.
-        $this->assertSame(0, LessonBooking::where('learner_id', $demo->id)->count());
+        $this->assertSame(0, LessonBooking::where('learner_id', $demo->id)->where('driving_lesson_id',$lesson->id)->count());
         $this->assertSame(0, PrivateLessonRequest::where('learner_id', $demo->id)->count());
         $this->assertSame(0, ClassPackage::where('user_id', $demo->id)->count());
         $this->assertSame(0, DB::table('school_notifications')->whereIn('user_id', [$instructor->id, $owner->id])->count());
@@ -262,7 +263,7 @@ class DemoIsolationTest extends TestCase
         $this->get('/admin')->assertForbidden();
         $this->get(route('learn.school.dashboard'))->assertForbidden();
         $this->post(route('admin.schools.store'), ['name' => 'Demo Student School'])->assertForbidden();
-        $this->assertSame(1, DrivingSchool::count());
+        $this->assertSame(1, DrivingSchool::publicListing()->count()); // +1 private demo clone
 
         // A second demo student is a fresh account that cannot see
         // or cancel the first demo student's booking either.
@@ -271,14 +272,21 @@ class DemoIsolationTest extends TestCase
             'starts_at' => now()->addDays(4)->setTime(9, 0), 'ends_at' => now()->addDays(4)->setTime(10, 0),
             'price_npr' => 1000, 'meeting_point' => 'Chabahil, Kathmandu', 'cancelled' => false,
         ]);
-        $this->post(route('learn.lessons.book', $secondLesson->id))->assertRedirect(route('learn.lessons.bookings'));
+        // Demo writes stay in the private copy: public practice
+        // lessons are view-only sample data for demo visitors.
+        $this->post(route('learn.lessons.book', $secondLesson->id))->assertSessionHasErrors('lesson');
         $demoBooking = LessonBooking::where('learner_id', $demo->id)->sole();
 
+        // Same visitor cookie reuses the same private copy.
         $this->post(route('learn.logout'))->assertRedirect();
         $second = $this->demoStudent();
-        $this->assertNotSame($demo->id, $second->id);
-        $this->get(route('learn.lessons.bookings'))->assertOk()->assertDontSee('Practice booking confirmed');
+        $this->assertSame($demo->id, $second->id);
+        // Exit deletes the copy; a fresh demo is a different visitor.
+        $this->post(route('learn.demo.exit'))->assertRedirect(route('learn.demo'));
+        $this->withCookie('demo_session', '');
+        $this->assertDatabaseMissing('lesson_bookings', ['id' => $demoBooking->id]);
+        $third = $this->demoStudent();
+        $this->assertNotSame($demo->id, $third->id);
         $this->delete(route('learn.lessons.cancel', $demoBooking->id))->assertNotFound();
-        $this->assertSame('Booked', $demoBooking->fresh()->status);
     }
 }

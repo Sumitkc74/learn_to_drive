@@ -15,9 +15,9 @@ class SchoolFilterOfflinePremiumTest extends TestCase
 
     private function school(string $name, string $address, int $pricePaisa): void
     {
-        DrivingSchool::create(['name' => $name, 'address' => $address,
+        $this->makePartner(DrivingSchool::create(['name' => $name, 'address' => $address,
             'status' => 'Approved', 'booking_mode' => 'practice',
-            'package_14_price_paisa' => $pricePaisa]);
+            'package_14_price_paisa' => $pricePaisa]));
     }
 
     public function test_location_filter_groups_areas_under_city_and_price_is_one_fieldset(): void

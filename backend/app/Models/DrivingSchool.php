@@ -64,7 +64,7 @@ class DrivingSchool extends Model implements HasMedia
         'rates_declined_at', 'rates_declined_reason', 'rates_declined_by', 'booking_mode',
         'package_14_price_paisa', 'package_30_price_paisa', 'class_seats',
         'class_start_time', 'class_end_time', 'class_breaks',
-        'source_name', 'source_url', 'last_verified_at'];
+        'source_name', 'source_url', 'last_verified_at', 'demo_session_id', 'source_school_id'];
 
     // Proposed rates and decline details are platform/school
     // negotiation state: never serialized by default (any member
@@ -235,6 +235,10 @@ class DrivingSchool extends Model implements HasMedia
             max(1, (int) config('schools.reverification_days', 180)));
     }
 
+    public function demoSession() { return $this->belongsTo(DemoSession::class); }
+    public function sourceSchool() { return $this->belongsTo(self::class, 'source_school_id'); }
+    public function scopePublicListing($query) { return $query->whereNull('demo_session_id'); }
+    public function isDemoClone(): bool { return $this->demo_session_id !== null; }
     public function memberships()
     {
         return $this->hasMany(SchoolMembership::class);

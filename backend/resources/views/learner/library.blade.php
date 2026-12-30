@@ -44,10 +44,10 @@
 
 @if($type==='notice')
     <div class="notice-list" id="library-results">
-        @php($prevDate=null)
+        @php($prevHeading=null)
         @forelse($items as $item)
-            @php($date=\App\Support\NepaliDate::formatBoth($item->displayDate()))
-            @if($date!==$prevDate)<h2 class="notice-date-group">{{ $item->originalPublishedAt() ? __('Originally published') : ($item->publish_at ? __('Published') : __('Added')) }} · {{ $date }}</h2>@php($prevDate=$date)@endif
+            @php($heading=__($item->displayDateLabel()).($item->displayDate() ? ' · '.\App\Support\NepaliDate::formatBoth($item->displayDate()) : ''))
+            @if($heading!==$prevHeading)<h2 class="notice-date-group">{{ $heading }}</h2>@php($prevHeading=$heading)@endif
             <a class="notice-list-row" href="{{ route('learn.detail',[$type,$item->id]) }}">
                 <h3 class="notice-list-title">{{ \App\Support\LearnerContent::text($item,$field) }}</h3>
                 <span class="notice-list-snippet">{{ \Illuminate\Support\Str::limit(strip_tags(\App\Support\LearnerContent::text($item,'description')),140) }}</span>

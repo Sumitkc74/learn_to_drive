@@ -22,6 +22,7 @@ class LessonBookingReturnTest extends TestCase
     {
         $teacher = User::factory()->create(['is_active' => true]);
         $school = DrivingSchool::create(['name' => 'Bagmati Driving Center', 'status' => 'Approved']);
+        $this->makePartner($school);
         SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $teacher->id, 'role' => 'Instructor']);
         $first = $this->makeLesson($school, $teacher, 'Swift', 'TEST-1', 2, 9);
         $second = $this->makeLesson($school, $teacher, 'Alto', 'TEST-2', 3, 11);
@@ -63,6 +64,7 @@ class LessonBookingReturnTest extends TestCase
         [$school, $first, $second, $learner] = $this->fixtures();
         $otherTeacher = User::factory()->create(['is_active' => true]);
         $otherSchool = DrivingSchool::create(['name' => 'Nepal Driving Center', 'status' => 'Approved']);
+        $this->makePartner($otherSchool);
         SchoolMembership::create(['driving_school_id' => $otherSchool->id, 'user_id' => $otherTeacher->id, 'role' => 'Instructor']);
         $this->makeLesson($otherSchool, $otherTeacher, 'Corolla', 'TEST-3', 2, 13);
 

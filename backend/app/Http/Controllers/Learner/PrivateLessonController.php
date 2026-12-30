@@ -18,16 +18,18 @@ class PrivateLessonController extends Controller
             'time' => ['nullable', 'date_format:H:i'], 'duration' => ['nullable', 'integer', 'min:15', 'max:180'],
             'meeting_point' => ['nullable', 'string', 'max:255'],
         ]);
-        $schools = DrivingSchool::where('status', 'Approved')->orderBy('name')->get(['id', 'name']);
-        $school = isset($data['school']) ? DrivingSchool::where('status', 'Approved')->findOrFail($data['school']) : null;
-        $instructorIds = LessonVehicle::query()->when($school, fn ($q) => $q->where('driving_school_id', $school->id))->distinct()->pluck('instructor_id');
+        $schools = DrivingSchool::where('status', 'Approved')->where(fn($q)=>$q->whereNull('demo_session_id')->when($request->user()?->demo_session_id,fn($d,$id)=>$d->orWhere('demo_session_id',$id)))->orderBy('name')->get(['id', 'name','demo_session_id']);
+        $school = isset($data['school']) ? DrivingSchool::where('status', 'Approved')->where(fn($q)=>$q->whereNull('demo_session_id')->when($request->user()?->demo_session_id,fn($d,$id)=>$d->orWhere('demo_session_id',$id)))->withCount('partnerMemberships')->findOrFail($data['school']) : null;
+        $sampleData = $school ? \App\Services\SampleSchoolData::payload($request->user(), $school) : null;
+        $visibleSchoolIds = $schools->filter(fn($x)=>\App\Services\SampleSchoolData::canView($request->user(), $x->loadCount('partnerMemberships')))->pluck('id');
+        $instructorIds = LessonVehicle::query()->whereIn('driving_school_id',$visibleSchoolIds)->when($school, fn ($q) => $q->where('driving_school_id', $school->id))->distinct()->pluck('instructor_id');
         $instructors = User::whereIn('id', $instructorIds)->where('is_active', true)
             ->whereHas('schoolMemberships', fn ($m) => $m->where('role', 'Instructor')
                 ->when($school, fn ($q) => $q->where('driving_school_id', $school->id))
                 ->whereHas('school', fn ($s) => $s->where('status', 'Approved')))
             ->orderBy('name')->get(['id', 'name']);
         $instructor = isset($data['instructor']) ? $instructors->firstWhere('id', (int) $data['instructor']) : null;
-        $vehicles = LessonVehicle::query()->when($school, fn ($q) => $q->where('driving_school_id', $school->id))
+        $vehicles = LessonVehicle::query()->whereIn('driving_school_id',$visibleSchoolIds)->when($school, fn ($q) => $q->where('driving_school_id', $school->id))
             ->when($instructor, fn ($q) => $q->where('instructor_id', $instructor->id))
             ->with(['instructor:id,name', 'school:id,name'])->orderBy('name')->get(['id', 'name', 'transmission', 'driving_school_id', 'instructor_id']);
         $vehicle = isset($data['vehicle']) ? $vehicles->firstWhere('id', (int) $data['vehicle']) : null;
@@ -93,7 +95,7 @@ class PrivateLessonController extends Controller
         $canSubmit = $school && $instructor && $vehicle && $day && $time && $meetingPoint;
         $myRequests = $request->user() ? PrivateLessonRequest::where('learner_id', $request->user()->id)
             ->with(['school:id,name', 'instructor:id,name', 'vehicle', 'lesson'])->latest('id')->paginate(15) : null;
-        return view('learner.private-lessons', compact('schools', 'school', 'instructors', 'instructor', 'vehicles', 'vehicle',
+        return view('learner.private-lessons', compact('schools', 'school', 'sampleData', 'instructors', 'instructor', 'vehicles', 'vehicle',
             'dayChips', 'day', 'timeChips', 'time', 'duration', 'meetingPresets', 'meetingPoint', 'canSubmit', 'myRequests'));
     }
 
@@ -138,6 +140,9 @@ class PrivateLessonController extends Controller
             $school = DrivingSchool::where('status', 'Approved')->lockForUpdate()->findOrFail($data['driving_school_id']);
             // Demo accounts are isolated: practice requests only,
             // never a real request at a live school.
+            if (($request->user()->is_demo ?? false) && (int)($school->demo_session_id ?? 0) !== (int)($request->user()->demo_session_id ?? 0)) {
+                throw ValidationException::withMessages(['driving_school_id' => __('Demo changes stay in your private demo copy. Request a session at your demo school.')]);
+            }
             if (($request->user()->is_demo ?? false) && !$school->isPracticeBooking()) {
                 throw ValidationException::withMessages(['driving_school_id' => __('Demo accounts can only make practice requests. This school takes live bookings, so a demo account cannot request a real session.')]);
             }
@@ -182,8 +187,7 @@ class PrivateLessonController extends Controller
             // flow, so a practice request is labelled as practice
             // instead of looking like a real reservation request. A
             // demo account's request never notifies the instructor.
-            if (!($request->user()->is_demo ?? false))
-                \App\Services\SchoolNotifications::send($instructor->id, $record->isPracticeBooking()
+            \App\Services\SchoolNotifications::send($instructor->id, $record->isPracticeBooking()
                     ? 'Practice request: a learner requested a simulated private session. No real seat is reserved.'
                     : 'A learner requested a private session. Check your lesson schedule.');
             return $record;

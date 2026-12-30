@@ -8,7 +8,7 @@ Route::get('sitemap.xml', function () {
         '/learn/library/tutorial', '/learn/library/vision-test', '/learn/library/notice',
         '/learn/sign-flashcards', '/learn/licence-journey', '/learn/trial-prep', '/learn/premium', '/learn/private-lessons', '/learn/demo',
         '/learn/privacy', '/learn/terms', '/learn/cookies', '/learn/data-deletion', '/learn/changelog'];
-    foreach (\App\Models\DrivingSchool::where('status', 'Approved')->pluck('id') as $id) {
+    foreach (\App\Models\DrivingSchool::publicListing()->where('status', 'Approved')->pluck('id') as $id) {
         $urls[] = '/learn/schools/'.$id;
     }
     $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
@@ -41,6 +41,10 @@ Route::prefix('learn')->name('learn.')->group(function () {
     Route::view('changelog','learner.changelog')->name('changelog');
     Route::post('demo-login/student',[\App\Http\Controllers\Learner\DemoLoginController::class,'student'])->middleware('throttle:10,1')->name('demo-login.student');
     Route::post('demo-login/admin',[\App\Http\Controllers\Learner\DemoLoginController::class,'admin'])->middleware('throttle:10,1')->name('demo-login.admin');
+    Route::post('demo-login/{role}',[\App\Http\Controllers\Learner\DemoLoginController::class,'role'])->whereIn('role',['learner','premium','owner','instructor','admin'])->middleware('throttle:20,1')->name('demo-login.role');
+    Route::post('demo/switch/{role}',[\App\Http\Controllers\Learner\DemoLoginController::class,'switchRole'])->whereIn('role',['learner','premium','owner','instructor','admin'])->middleware('throttle:20,1')->name('demo.switch');
+    Route::post('demo/reset',[\App\Http\Controllers\Learner\DemoLoginController::class,'reset'])->middleware('throttle:10,1')->name('demo.reset');
+    Route::post('demo/exit',[\App\Http\Controllers\Learner\DemoLoginController::class,'exit'])->middleware('throttle:10,1')->name('demo.exit');
     Route::get('offline',[\App\Http\Controllers\Learner\OfflinePackController::class,'page'])->name('offline');
     Route::get('offline-pack',[\App\Http\Controllers\Learner\OfflinePackController::class,'html'])->name('offline-pack');
     Route::get('offline-pack.json',[\App\Http\Controllers\Learner\OfflinePackController::class,'json'])->name('offline-pack.json');

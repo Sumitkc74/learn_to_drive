@@ -35,9 +35,10 @@
                 @include('learner.school-source', ['school' => $school])
                 <p><a href="{{ route('learn.report', ['school', $school->id]) }}">{{ __('Report incorrect school information') }}</a></p>
             </section>
+            @if($staff['sample_data']['sample_data_visible'] ?? false)
             <section class="school-profile-section">
                 <h3 class="school-staff-heading">{{ __('Instructors') }}</h3>
-                @if($school->isPracticeBooking())<p class="directory-muted">{{ __('Practice mode: instructor names are demo staff for trying bookings. They are not confirmed by the school.') }}</p>@endif
+                @if($staff['sample_data']['sample_data_label'] ?? null)<p class="directory-muted">{{ $staff['sample_data']['sample_data_label'] }}</p>@endif
                 @if(!empty($staff) && $staff['instructors']->isNotEmpty())
                 <ul class="school-staff-list">
                     @foreach($staff['instructors'] as $instructor)
@@ -49,6 +50,7 @@
                 <p class="directory-muted">{{ __('No instructors listed yet.') }}</p>
                 @endif
             </section>
+            @endif
             <section id="school-lessons-{{ $school->id }}" class="school-profile-section">
                 @if(isset($upcomingCourseCount) && $upcomingCourseCount < 1)
                 <p class="directory-muted" role="status">{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}.</p>

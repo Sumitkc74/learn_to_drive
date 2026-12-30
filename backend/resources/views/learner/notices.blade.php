@@ -47,12 +47,12 @@
         <span role="status" aria-live="polite">{{ trans_choice(':count notice|:count notices', $items->total()) }}@if(filled($filters['location'] ?? null)) &middot; {{ $filters['location'] }}@endif</span>
         <a href="{{ route('learn.library', ['type' => 'notice'] + array_replace($filters, ['sort' => ($filters['sort'] ?? '') === 'oldest' ? 'newest' : 'oldest'])) }}">{{ ($filters['sort'] ?? '') === 'oldest' ? __('Oldest first') : __('Newest first') }} &#8597;</a>
     </div>
-    @php($listedDate = null)
+    @php($listedHeading = null)
     @forelse($items as $item)
-        @php($date = $item->displayDate() ? \App\Support\NepaliDate::formatBoth($item->displayDate()) : null)
-        @if($date !== $listedDate)
-            <h2 class="notice-date">{{ $date }}</h2>
-            @php($listedDate = $date)
+        @php($heading = __($item->displayDateLabel()).($item->displayDate() ? ' · '.\App\Support\NepaliDate::formatBoth($item->displayDate()) : ''))
+        @if($heading !== $listedHeading)
+            <h2 class="notice-date">{{ $heading }}</h2>
+            @php($listedHeading = $heading)
         @endif
         <a class="notice-list-item" href="{{ route('learn.detail', ['notice', $item->id]) }}">
             <span class="directory-icon">@include('learner.icon', ['icon' => 'document'])</span>

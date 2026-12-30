@@ -8,9 +8,8 @@
 
 <section class="section"><div class="section-heading"><div><p class="eyebrow">{{ __('MORE THAN QUESTIONS') }}</p><h2>{{ __('Schools, booking and an AI study assistant') }}</h2></div></div>
 <div class="grid">
-<a class="card" href="{{ route('learn.schools') }}"><span class="badge">{{ __('DRIVING SCHOOLS') }}</span><h3>{{ __('Find a school near you.') }}</h3><p>{{ __('Compare instructors, cars and class packages, then check availability in Nepal time.') }}</p><span class="text-link">{{ __('Find schools →') }}</span></a>
+<a class="card" href="{{ route('learn.schools') }}"><span class="badge">{{ __('DRIVING SCHOOLS') }}</span><h3>{{ __('Find a school near you.') }}</h3><p>{{ __('Find sourced school details, then check confirmed availability in Nepal time.') }}</p><span class="text-link">{{ __('Find schools →') }}</span></a>
 <a class="card" href="{{ route('learn.premium') }}"><span class="badge">{{ __('PREMIUM') }}</span><h3>{{ __('Ask the AI study assistant.') }}</h3><p>{{ __('Explanations in English or Nepali, grounded in the learning library, with revision built from your mistakes.') }}</p><span class="text-link">{{ __('See Premium →') }}</span></a>
-<a class="card" href="{{ route('learn.demo') }}"><span class="badge">{{ __('PROJECT DEMO') }}</span><h3>{{ __('See everything in five minutes.') }}</h3><p>{{ __('A guided tour of practice, schools, booking and the technology behind them.') }}</p><span class="text-link">{{ __('Open the demo →') }}</span></a>
 </div></section>
 
 <section class="section learning-journey"><div class="section-heading"><div><p class="eyebrow">{{ __('NOT SURE WHERE TO START?') }}</p><h2>{{ __('Your next three steps') }}</h2></div></div><div class="grid">

@@ -26,12 +26,12 @@ class DrivingLessonController extends Controller
             'date' => ['nullable', 'date_format:Y-m-d'], 'car' => ['nullable', 'string', 'max:100'],
             'instructor' => ['nullable', 'string', 'max:100'],
             'school' => ['nullable', 'integer', 'min:1'], 'availability'=>['nullable','in:available,booked']]);
-        $school = isset($data['school']) ? \App\Models\DrivingSchool::where('status', 'Approved')->findOrFail($data['school']) : null;
-        $schools = \App\Models\DrivingSchool::where('status', 'Approved')->orderBy('name')->get(['id', 'name']);
+        $school = isset($data['school']) ? \App\Models\DrivingSchool::where('status', 'Approved')->where(fn($q)=>$q->whereNull('demo_session_id')->when($request->user()?->demo_session_id,fn($d,$id)=>$d->orWhere('demo_session_id',$id)))->findOrFail($data['school']) : null;
+        $schools = \App\Models\DrivingSchool::where('status', 'Approved')->where(fn($q)=>$q->whereNull('demo_session_id')->when($request->user()?->demo_session_id,fn($d,$id)=>$d->orWhere('demo_session_id',$id)))->orderBy('name')->get(['id', 'name','demo_session_id']);
         // Dropdown options: cars/instructors with an upcoming course at
         // the selected institute, or across all institutes when none is
         // selected, so every option leads to at least one course.
-        $upcomingVehicles = \App\Models\LessonVehicle::whereHas('school', fn ($s) => $s->where('status', 'Approved'))
+        $upcomingVehicles = \App\Models\LessonVehicle::whereHas('school', fn ($s) => $s->where('status', 'Approved')->where(fn($q)=>$q->where(fn($p)=>$p->whereNull('demo_session_id')->whereHas('partnerMemberships'))->when($request->user()?->is_demo,fn($d)=>$d->orWhere(fn($x)=>$x->whereNull('demo_session_id')->whereDoesntHave('partnerMemberships'))->when($request->user()?->demo_session_id,fn($y,$id)=>$y->orWhere('demo_session_id',$id)))))
             ->whereHas('instructor', fn ($u) => $u->where('is_active', true)
                 ->whereHas('schoolMemberships', fn ($m) => $m->where('role', 'Instructor')
                     ->whereColumn('school_memberships.driving_school_id', 'lesson_vehicles.driving_school_id')))
@@ -41,7 +41,7 @@ class DrivingLessonController extends Controller
         $instructors = User::whereIn('id', (clone $upcomingVehicles)->select('instructor_id'))
             ->orderBy('name')->get(['id', 'name']);
         $viewerId = $request->user()?->id;
-        $lessons = DrivingLesson::availableProvider()->where('cancelled', false)->where('starts_at', '>', now())
+        $lessons = \App\Services\SampleSchoolData::lessonVisibility(DrivingLesson::availableProvider(), $request->user())->where('cancelled', false)->where('starts_at', '>', now())
             ->when(($data['availability']??'available')==='booked',
                 fn($q)=>$q->whereHas('bookings',fn($b)=>$b->where('status','Booked')),
                 // "Available" must mean bookable by this viewer: a seat
@@ -141,6 +141,9 @@ class DrivingLessonController extends Controller
             }
             // Demo accounts are isolated: they may only make practice
             // bookings, never hold a real seat at a live school.
+            if (($request->user()->is_demo ?? false) && (int)($slot->vehicle->school->demo_session_id ?? 0) !== (int)($request->user()->demo_session_id ?? 0)) {
+                throw ValidationException::withMessages(['lesson' => __('Demo changes stay in your private demo copy. Book a course at your demo school.')]);
+            }
             if (($request->user()->is_demo ?? false) && !$slot->vehicle->school->isPracticeBooking()) {
                 throw ValidationException::withMessages(['lesson' => __('Demo accounts can only make practice bookings. This school takes live bookings, so a demo account cannot reserve a real seat.')]);
             }

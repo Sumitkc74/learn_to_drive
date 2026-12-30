@@ -1,6 +1,6 @@
 @extends('learner.layout')
 @section('title', $school->name)
-@section('description', __(':school in :address. See instructors, cars, class packages, and available courses.', ['school' => $school->name, 'address' => $school->address ?: 'Nepal']))
+@section('description', __(':school in :address. Sourced school details and contact information.', ['school' => $school->name, 'address' => $school->address ?: 'Nepal']))
 @section('content')
 <div class="page-heading school-heading"><a class="school-back" href="{{ route('learn.schools') }}">← {{ __('Back to schools') }}</a><h1>{{ $school->name }}</h1>@if($school->address)<p class="muted">{{ $school->address }}</p>@endif
 @include('learner.school-source', ['school' => $school])<p><a href="{{ route('learn.report', ['school', $school->id]) }}">{{ __('Report incorrect school information') }}</a></p></div>
@@ -45,10 +45,11 @@
     <div class="school-detail-actions"><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a><a class="button secondary" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('View available courses') }}</a></div>
     @endif
     </section>
+@if($sampleData['sample_data_visible'])
+@if($sampleData['sample_data_label'])<p class="directory-muted">{{ $sampleData['sample_data_label'] }}</p>@endif
 <section class="school-detail-section">
     <h2 class="school-staff-heading">{{ __('Instructors') }}</h2>
-    @if($school->isPracticeBooking())<p class="directory-muted">{{ __('Practice mode: instructor names are demo staff for trying bookings. They are not confirmed by the school.') }}</p>@endif
-    @if($instructors->isNotEmpty())
+        @if($instructors->isNotEmpty())
     <ul class="school-staff-list">
         @foreach($instructors as $instructor)
         @php $car = $vehicles->firstWhere('instructor_id', $instructor->id); @endphp
@@ -61,8 +62,7 @@
 </section>
 <section class="school-detail-section">
     <h2 class="school-staff-heading">{{ __('Vehicles') }}</h2>
-    @if($school->isPracticeBooking())<p class="directory-muted">{{ __('Practice mode: cars shown are demo vehicles, not the school\'s confirmed fleet.') }}</p>@endif
-    @if($vehicles->isNotEmpty())
+        @if($vehicles->isNotEmpty())
     <ul class="school-staff-list">
         @foreach($vehicles as $vehicle)
         {{-- Public profile shows the car, not its plate, like the booking pages. --}}
@@ -73,13 +73,15 @@
     <p class="muted">{{ __('No vehicles listed yet.') }}</p>
     @endif
 </section>
+@endif
     </div>
     </div>
 </section>
+@if($sampleData['sample_data_visible'])
 <section class="card stack">
     <h2>{{ __('Class packages') }}</h2>
-    @if($school->isPracticeBooking())<p class="directory-muted">{{ __('Practice mode: prices are demo prices. Payment is simulated and no real seat is reserved. Confirm the real price with the school.') }}</p>@endif
-    <p>{{ __('14 days') }} — @if($school->packagePricePaisa(14) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(14) === 0){{ __('Free') }}@else Rs {{ rtrim(rtrim(number_format($school->packagePricePaisa(14) / 100, 2), '0'), '.') }}@endif
+    @if($sampleData['sample_data_label'])<p class="directory-muted">{{ $sampleData['sample_data_label'] }}</p>@endif
+        <p>{{ __('14 days') }} — @if($school->packagePricePaisa(14) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(14) === 0){{ __('Free') }}@else Rs {{ rtrim(rtrim(number_format($school->packagePricePaisa(14) / 100, 2), '0'), '.') }}@endif
     · {{ __('30 days') }} — @if($school->packagePricePaisa(30) === null)<span class="muted">{{ __('Price not set yet') }}</span>@elseif($school->packagePricePaisa(30) === 0){{ __('Free') }}@else Rs {{ rtrim(rtrim(number_format($school->packagePricePaisa(30) / 100, 2), '0'), '.') }}@endif</p>
     <p>{{ trans_choice(':count seat per class|:count seats per class', $effectiveSeats, ['count' => $effectiveSeats]) }} · {{ $school->classWindowStart() }}–{{ $school->classWindowEnd() }}@foreach($school->classBreaksList() as $break) · {{ __('Break') }} {{ $break['start'] }}–{{ $break['end'] }}@endforeach</p>
     <p class="muted">{{ __('Pick a daily time and it is locked in as your appointment every day of the package. Book at least 24 hours before your first session. Your instructor may vary by availability.') }}</p>
@@ -216,7 +218,8 @@
     <p><a href="{{ route('learn.login') }}">{{ __('Sign in to book a package') }}</a></p>
     @endauth
 </section>
-@unless($school->isPartner())
+@endif
+@unless($school->isPartner() || $school->demo_session_id)
 <section class="card stack">
     <h2>{{ __('Is this your school?') }}</h2>
     <p>{{ __('This is a directory listing. If you run this school, claim it so you can manage its page, instructors, cars and prices. An admin checks your claim first; nothing changes until it is approved.') }}</p>

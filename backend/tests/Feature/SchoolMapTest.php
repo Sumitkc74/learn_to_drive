@@ -109,6 +109,7 @@ class SchoolMapTest extends TestCase
         $teacher = User::factory()->create(['is_active' => true, 'name' => 'Dialog Instructor']);
         $school = DrivingSchool::create(['name' => 'Dialog Academy', 'status' => 'Approved',
             'address' => 'Lakeside', 'phone' => '9800000001', 'email' => 'dialog@example.com']);
+        $this->makePartner($school);
         SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $teacher->id, 'role' => 'Instructor']);
         $car = LessonVehicle::create(['driving_school_id' => $school->id, 'instructor_id' => $teacher->id,
             'name' => 'Dialog car', 'registration' => 'DIALOG-1', 'transmission' => 'Manual']);
@@ -178,13 +179,14 @@ public function test_school_dialog_carousel_starts_with_main_photo_and_has_dots(
         $this->assertStringContainsString('only-card', $dialogs);
         $this->assertStringNotContainsString('data-carousel-prev', $dialogs);
         $this->assertStringNotContainsString('data-carousel-dot=', $dialogs);
-        $this->assertStringContainsString('No instructors listed yet.', $dialogs);
+        $this->assertStringNotContainsString('No instructors listed yet.', $dialogs); // listed school: sample staff hidden publicly
     }
 
     public function test_school_dialog_shows_no_lesson_or_sign_in_prompt_to_guests(): void
     {
         $teacher = User::factory()->create(['is_active' => true]);
         $school = DrivingSchool::create(['name' => 'Guest Academy', 'status' => 'Approved']);
+        $this->makePartner($school);
         SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $teacher->id, 'role' => 'Instructor']);
         $car = LessonVehicle::create(['driving_school_id' => $school->id, 'instructor_id' => $teacher->id,
             'name' => 'Guest car', 'registration' => 'GUEST-1', 'transmission' => 'Manual']);
@@ -223,11 +225,11 @@ public function test_school_dialog_carousel_starts_with_main_photo_and_has_dots(
 
     public function test_map_tiles_mobile_filters_and_shareable_search_link(): void
     {
-        DrivingSchool::create(['name' => 'Lakeside Academy', 'status' => 'Approved',
+        $this->makePartner(DrivingSchool::create(['name' => 'Lakeside Academy', 'status' => 'Approved',
             'address' => 'Lakeside, Pokhara', 'latitude' => 28.2, 'longitude' => 83.9,
-            'package_14_price_paisa' => 1000000]);
-        DrivingSchool::create(['name' => 'Capital Academy', 'status' => 'Approved',
-            'address' => 'Thamel, Kathmandu', 'package_14_price_paisa' => 800000]);
+            'package_14_price_paisa' => 1000000]));
+        $this->makePartner(DrivingSchool::create(['name' => 'Capital Academy', 'status' => 'Approved',
+            'address' => 'Thamel, Kathmandu', 'package_14_price_paisa' => 800000]));
 
         // A shared link carries every filter in the URL and reopens
         // with the same search applied and shown in the form.

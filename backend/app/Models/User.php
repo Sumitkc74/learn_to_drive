@@ -36,6 +36,8 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'phone_verified_at',
         'must_change_password',
         'is_demo',
+        'demo_session_id',
+        'demo_role',
         'licence_category',
         'exam_date',
     ];
@@ -67,6 +69,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'phone_verification_expires_at' => 'datetime',
         'is_seed_admin' => 'boolean',
         'is_active' => 'boolean',
+        'is_demo' => 'boolean',
         'suspended_at' => 'datetime',
         'last_login_at' => 'datetime',
         'exam_date' => 'date',
@@ -199,6 +202,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         return $actor->is_seed_admin || $this->role !== 'Admin';
     }
 
+    public function demoSession() { return $this->belongsTo(DemoSession::class); }
     public function histories()
     {
         return $this->hasMany(UserHistory::class);

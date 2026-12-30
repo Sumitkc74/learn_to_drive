@@ -73,8 +73,7 @@ class PersonaUsabilityReviewTest extends TestCase
 
         $this->withSession(['learner_locale' => 'ne'])->get(route('learn.schools.show', $school->id))
             ->assertOk()
-            ->assertSee('अभ्यास मोड: मूल्यहरू डेमो मूल्य हुन्।')
-            ->assertSee('वास्तविक सिट आरक्षित हुँदैन')
+            ->assertDontSee('अभ्यास मोड: मूल्यहरू डेमो मूल्य हुन्।')
             ->assertSee('यो निर्देशिका सूची हो।')
             ->assertDontSee('Practice mode: prices are demo prices')
             ->assertDontSee('This is a directory listing.');

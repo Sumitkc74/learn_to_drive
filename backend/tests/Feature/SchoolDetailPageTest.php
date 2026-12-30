@@ -19,6 +19,7 @@ class SchoolDetailPageTest extends TestCase
             'name' => 'Nepal Driving Center', 'address' => 'Chabahil',
             'phone' => '01-1234567', 'status' => 'Approved',
         ]);
+        $this->makePartner($school);
         $instructor = User::factory()->create(['name' => 'Sita Tamang', 'is_active' => true]);
         SchoolMembership::create([
             'driving_school_id' => $school->id, 'user_id' => $instructor->id,
@@ -54,6 +55,7 @@ class SchoolDetailPageTest extends TestCase
             'name' => 'Nepal Driving Center', 'address' => 'Chabahil',
             'phone' => '01-1234567', 'status' => 'Approved',
         ]);
+        $this->makePartner($school);
         $instructor = User::factory()->create(['name' => 'Sita Tamang', 'is_active' => true]);
         SchoolMembership::create([
             'driving_school_id' => $school->id, 'user_id' => $instructor->id,
@@ -77,6 +79,7 @@ class SchoolDetailPageTest extends TestCase
     public function test_school_page_carousel_starts_with_main_photo_and_has_dots(): void
     {
         $school = DrivingSchool::create(['name' => 'Carousel Academy', 'status' => 'Approved']);
+        $this->makePartner($school);
         $school->addMedia(UploadedFile::fake()->image('main.png'))->toMediaCollection(SchoolMedia::LOGO_COLLECTION);
         $school->addMedia(UploadedFile::fake()->image('yard.png'))->toMediaCollection(SchoolMedia::GALLERY_COLLECTION);
         $school->addMedia(UploadedFile::fake()->image('cabin.png'))->toMediaCollection(SchoolMedia::GALLERY_COLLECTION);
@@ -101,12 +104,14 @@ class SchoolDetailPageTest extends TestCase
     public function test_unapproved_school_page_is_not_found(): void
     {
         $school = DrivingSchool::create(['name' => 'Pending School', 'status' => 'Pending']);
+        $this->makePartner($school);
         $this->get('/learn/schools/'.$school->id)->assertNotFound();
     }
 
     public function test_schools_popup_links_to_full_details(): void
     {
         $school = DrivingSchool::create(['name' => 'Nepal Driving Center', 'status' => 'Approved']);
+        $this->makePartner($school);
         $this->get('/learn/schools')
             ->assertOk()
             ->assertSee('/learn/schools/'.$school->id, false)

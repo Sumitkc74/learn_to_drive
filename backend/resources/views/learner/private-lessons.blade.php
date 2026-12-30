@@ -3,6 +3,7 @@
 @section('description', __('Request a private driving session with an instructor and car at a driving school.'))
 @section('content')
 <div class="page-heading"><h1>{{ __('Request a private session') }}</h1></div>
+@if($sampleData['sample_data_label'] ?? null)<p class="directory-muted">{{ $sampleData['sample_data_label'] }}</p>@endif
 <p>{{ __('Choose an instructor and vehicle, then request a time. The instructor proposes a price, and you accept or decline it before anything is booked.') }} {{ __('All times are Nepal time.') }}</p>
 <form method="get" action="{{ route('learn.private-lessons') }}" class="filters">
     <label>{{ __('School') }}<select name="school" onchange="this.form.instructor.value='';this.form.submit()"><option value="">{{ __('All schools') }}</option>@foreach($schools as $s)<option value="{{ $s->id }}" @selected($school && $school->id === $s->id)>{{ $s->name }}</option>@endforeach</select></label>

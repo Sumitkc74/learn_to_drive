@@ -13,11 +13,11 @@ class LearnerFlutterParityApiTest extends TestCase
 
     private function school(array $attrs = []): DrivingSchool
     {
-        return DrivingSchool::create(array_merge([
+        return $this->makePartner(DrivingSchool::create(array_merge([
             'name' => 'Alpha Driving', 'address' => 'Baneshwor, Kathmandu',
             'status' => 'Approved', 'booking_mode' => 'practice',
             'package_14_price_paisa' => 800000, 'package_30_price_paisa' => 1500000,
-        ], $attrs));
+        ], $attrs)));
     }
 
     private function vehicleWithCourse(DrivingSchool $school, string $transmission = 'Manual'): LessonVehicle
@@ -145,10 +145,10 @@ class LearnerFlutterParityApiTest extends TestCase
             ->getJson('/api/learner/account')->assertOk()
             ->assertJsonPath('data.user.id', $student->json('data.user.id'));
 
-        // Every call is a fresh isolated account.
+        // No visitor cookie in API tests: every call is a fresh isolated copy (5 role accounts each).
         $again = $this->postJson('/api/learner/demo-login/student')->assertOk();
         $this->assertNotSame($student->json('data.user.id'), $again->json('data.user.id'));
-        $this->assertSame(2, User::where('is_demo', true)->count());
+        $this->assertSame(10, User::where('is_demo', true)->count());
 
         $this->postJson('/api/learner/demo-login/teacher')->assertNotFound();
     }

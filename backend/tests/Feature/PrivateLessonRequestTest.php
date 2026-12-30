@@ -14,6 +14,7 @@ class PrivateLessonRequestTest extends TestCase
     {
         $teacher = User::factory()->create(['is_active' => true]);
         $school = DrivingSchool::create(['name' => 'Lesson Academy', 'status' => 'Approved']);
+        $this->makePartner($school);
         SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $teacher->id, 'role' => 'Instructor']);
         $car = LessonVehicle::create(['driving_school_id' => $school->id, 'instructor_id' => $teacher->id,
             'name' => 'Training car', 'registration' => 'PRIVATE-' . $teacher->id, 'transmission' => 'Manual']);

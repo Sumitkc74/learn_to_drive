@@ -47,6 +47,7 @@ String schoolSummary(Map<String, dynamic> school) => [
   ]).isNotEmpty)
     '${learnerField(school, ['courses_available', 'available_courses'])} ${'courses available'.tr}',
   if (school['practice'] == true) 'Practice mode'.tr,
+  sampleDataLabel(school),
   learnerField(school, ['enrollment_status']),
 ].where((line) => line.isNotEmpty).join('\n');
 
@@ -307,6 +308,8 @@ class SchoolComparePage extends StatelessWidget {
                       learnerField(school, ['name', 'title']),
                       style: const TextStyle(fontSize: 20),
                     ),
+                    if (sampleDataLabel(school).isNotEmpty)
+                      Text(sampleDataLabel(school)),
                     if (_schoolPrice(school).isNotEmpty)
                       Text('${'Price'.tr}: ${_schoolPrice(school)}'),
                     for (final row in rows.entries)
@@ -324,6 +327,8 @@ class SchoolComparePage extends StatelessWidget {
                             'name',
                             'title',
                             'practice',
+                            'sample_data',
+                            'sample_data_label',
                             'min_price',
                             'price',
                             'from_price',

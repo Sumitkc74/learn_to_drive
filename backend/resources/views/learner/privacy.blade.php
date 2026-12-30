@@ -30,7 +30,7 @@
 <p>{{ __('If you cannot sign in, use the public deletion request form instead. We will contact you at the email you give us to verify the request before deleting anything.') }} <a href="{{ route('learn.data-deletion') }}">{{ __('Request data deletion without signing in') }}</a></p>
 <h2 class="legal-heading">{{ __('6. How long we keep data') }}</h2>
 <p>{{ __('Account, learning, booking, and payment records are kept while your account exists, so your progress and receipts stay available. If you ask us to delete your account, we delete these records; payment records we must keep for accounting may be kept longer, without your learning activity.') }}</p>
-<p>{{ __('Some records are deleted automatically: demo accounts after 7 days, password-reset tokens after 7 days, idle sign-in sessions and failed background jobs after 30 days, read notifications and Premium study-chat turns after 180 days, and AI usage logs (provider, model, and status only, no prompt text) after 365 days.') }}</p>
+<p>{{ __('Some records are deleted automatically: demo accounts and their private demo copies after 24 hours, password-reset tokens after 7 days, idle sign-in sessions and failed background jobs after 30 days, read notifications and Premium study-chat turns after 180 days, and AI usage logs (provider, model, and status only, no prompt text) after 365 days.') }}</p>
 <h2 class="legal-heading">{{ __('7. Cookies') }}</h2>
 <p>{{ __('We use a small number of cookies that are needed for the site to work, such as keeping you signed in and remembering your language. See our') }} <a href="{{ route('learn.cookies') }}">{{ __('Cookie Policy') }}</a>.</p>
 <h2 class="legal-heading">{{ __('8. Changes to this policy') }}</h2>

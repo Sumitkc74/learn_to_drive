@@ -97,7 +97,7 @@ together:
   mock-exam finalisation, due notice notifications.
 - Daily (early morning Nepal time): recurring-lesson generation,
   notice archiving, lesson/package completion marking, enrollment
-  expiry, demo-account pruning (after 7 days), source-revision
+  expiry, demo-session pruning (after 24 hours), source-revision
   checks, and enabled official-content/notice imports.
 - Weekly: external-link check, and the R2 backup (Sunday 22:45
   Nepal time) — database/media archive with manifest verification

@@ -38,15 +38,17 @@ class SchoolMapController extends Controller
         // cache key so A-Z and Z-A results stay distinct.
         $like = \App\Support\SearchLike::operator(DrivingSchool::query());
         $schools = \App\Support\PublicCache::remember('schools',
-            'list2:'.md5($search.'|'.$sort.'|'.$transmission.'|'.($availableOnly ? 1 : 0).'|'.$maxPrice.'|'.$minPrice.'|'.$location.'|'.max(1, (int) $request->query('page', 1))),
+            'list3:'.(($request->user()?->is_demo ?? false) ? 'demo:' : 'public:').md5($search.'|'.$sort.'|'.$transmission.'|'.($availableOnly ? 1 : 0).'|'.$maxPrice.'|'.$minPrice.'|'.$location.'|'.max(1, (int) $request->query('page', 1))),
             \App\Support\PublicCache::TTL_SCHOOLS,
-            fn () => DrivingSchool::where('status', 'Approved')
+            fn () => DrivingSchool::publicListing()->where('status', 'Approved')
                 ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q
                     ->where('name', $like, '%'.$search.'%')->orWhere('address', $like, '%'.$search.'%')))
+                ->when($transmission && !($request->user()?->is_demo ?? false), fn ($query) => $query->whereHas('partnerMemberships'))
                 ->when($transmission, fn ($query) => $query->whereExists(fn ($sub) => $sub->select(DB::raw(1))
                     ->from('lesson_vehicles')
                     ->whereColumn('lesson_vehicles.driving_school_id', 'driving_schools.id')
                     ->where('lesson_vehicles.transmission', $transmission)))
+                ->when(($maxPrice || $minPrice || $availableOnly) && !($request->user()?->is_demo ?? false), fn ($query) => $query->whereHas('partnerMemberships'))
                 ->when($maxPrice, fn ($query) => $query->whereNotNull('package_14_price_paisa')->where('package_14_price_paisa', '<=', $maxPrice * 100))
                 ->when($minPrice, fn ($query) => $query->whereNotNull('package_14_price_paisa')->where('package_14_price_paisa', '>=', $minPrice * 100))
                 ->when($location !== '', fn ($query) => $query->where('address', $like, '%'.$location.'%'))
@@ -71,7 +73,7 @@ class SchoolMapController extends Controller
             \App\Support\PublicCache::TTL_SCHOOLS,
             function () {
                 $groups = [];
-                foreach (DrivingSchool::where('status', 'Approved')->whereNotNull('address')->pluck('address') as $address) {
+                foreach (DrivingSchool::publicListing()->where('status', 'Approved')->whereNotNull('address')->pluck('address') as $address) {
                     $parts = array_values(array_filter(array_map('trim', explode(',', $address))));
                     if ($parts === []) continue;
                     $city = preg_replace('/-\d+$/', '', end($parts));
@@ -88,11 +90,11 @@ class SchoolMapController extends Controller
             });
         $schoolIds = $schools->pluck('id')->all();
         $schoolStaff = \App\Support\PublicCache::remember('schools',
-            'staff:'.md5(implode(',', $schoolIds)),
+            'staff2:'.(($request->user()?->is_demo ?? false) ? 'demo:' : 'public:').md5(implode(',', $schoolIds)),
             \App\Support\PublicCache::TTL_SCHOOLS,
-            fn () => app(\App\Services\SchoolDirectory::class)->staff($schoolIds));
+            fn () => app(\App\Services\SchoolDirectory::class)->staff($schoolIds, $request->user()));
         $upcomingCourseCounts = app(\App\Services\SchoolDirectory::class)->upcomingCourseCounts(
-            $schoolIds, $request->user()?->id);
+            $schoolIds, $request->user()?->id, $request->user());
         foreach ($schools as $school) {
             $school->primeMediaUrlParents();
         }
@@ -113,10 +115,10 @@ class SchoolMapController extends Controller
     {
         $data = $request->validate(['ids' => ['nullable', 'array', 'max:3'], 'ids.*' => ['integer']]);
         $ids = array_values(array_unique($data['ids'] ?? []));
-        $schools = DrivingSchool::where('status', 'Approved')->whereIn('id', $ids)->withCount('partnerMemberships')->get()
+        $schools = DrivingSchool::publicListing()->where('status', 'Approved')->whereIn('id', $ids)->withCount('partnerMemberships')->get()
             ->sortBy(fn ($s) => array_search($s->id, $ids))->values();
-        $staff = app(\App\Services\SchoolDirectory::class)->staff($schools->pluck('id')->all());
-        $upcoming = app(\App\Services\SchoolDirectory::class)->upcomingCourseCounts($schools->pluck('id')->all(), $request->user()?->id);
+        $staff = app(\App\Services\SchoolDirectory::class)->staff($schools->pluck('id')->all(), $request->user());
+        $upcoming = app(\App\Services\SchoolDirectory::class)->upcomingCourseCounts($schools->pluck('id')->all(), $request->user()?->id, $request->user());
         return view('learner.school-compare', compact('schools', 'staff', 'upcoming'));
     }
 
@@ -126,15 +128,20 @@ class SchoolMapController extends Controller
     {
         // Public school parts cached; enrolment, packages, swaps and
         // slot availability below are per-user/live and stay uncached.
-        [$school, $instructors, $vehicles] = \App\Support\PublicCache::remember('schools',
-            'detail2:'.$school, \App\Support\PublicCache::TTL_SCHOOLS,
-            function () use ($school) {
-                $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
-                    ->with('media')->withCount('partnerMemberships')->firstOrFail();
-                return [$school, $this->schoolInstructors($school),
-                    LessonVehicle::where('driving_school_id', $school->id)
-                        ->with('instructor:id,name')->orderBy('name')->get()];
-            });
+        $viewer = $request->user();
+        $loadDetail = function () use ($school, $viewer) {
+            $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
+                ->with('media')->withCount('partnerMemberships')->firstOrFail();
+            abort_if($school->demo_session_id !== null && !\App\Services\SampleSchoolData::canView($viewer, $school), 404);
+            $visible = \App\Services\SampleSchoolData::canView($viewer, $school);
+            return [$school, $visible ? $this->schoolInstructors($school) : collect(),
+                $visible ? LessonVehicle::where('driving_school_id', $school->id)
+                    ->with('instructor:id,name')->orderBy('name')->get() : collect()];
+        };
+        [$school, $instructors, $vehicles] = ($viewer?->is_demo ?? false)
+            ? $loadDetail()
+            : \App\Support\PublicCache::remember('schools', 'detail3:'.$school, \App\Support\PublicCache::TTL_SCHOOLS, $loadDetail);
+        $sampleData = \App\Services\SampleSchoolData::payload($viewer, $school);
         $school->primeMediaUrlParents();
         // Prime the slot-maths caches from the cached detail data:
         // instructors/vehicles were already loaded above, so
@@ -173,7 +180,7 @@ class SchoolMapController extends Controller
         // Slot seats render only inside the signed-in booking form;
         // guests get an empty list and none of the live queries.
         $slots = collect();
-        if ($request->user()) {
+        if ($request->user() && $sampleData['sample_data_visible']) {
         $rangeStart = Carbon::parse($packageStart.' 00:00', 'Asia/Kathmandu')->utc();
         $intervals = $this->busyIntervals($school, $rangeStart,
             $rangeStart->copy()->addDays($packageDays + 1), $request->user()->id);
@@ -237,9 +244,9 @@ class SchoolMapController extends Controller
             $alternatives = null;
         }
 
-        $upcomingCourseCount = app(\App\Services\SchoolDirectory::class)->upcomingCourseCounts([$school->id], $request->user()?->id)[$school->id] ?? 0;
+        $upcomingCourseCount = app(\App\Services\SchoolDirectory::class)->upcomingCourseCounts([$school->id], $request->user()?->id, $request->user())[$school->id] ?? 0;
 
-        return view('learner.school', compact('school', 'instructors', 'vehicles', 'enrollment', 'isMember', 'upcomingCourseCount',
+        return view('learner.school', compact('school', 'instructors', 'vehicles', 'sampleData', 'enrollment', 'isMember', 'upcomingCourseCount',
             'packageDays', 'packageMinutes', 'packageStart', 'slots', 'myPackages', 'alternatives',
             'incomingSwapRequests', 'outgoingSwapRequests', 'effectiveSeats'));
     }
@@ -624,6 +631,11 @@ class SchoolMapController extends Controller
         ];
     }
 
+    private function requireDemoOwnSchool($user, DrivingSchool $school, string $field='school'): void {
+        if (($user->is_demo ?? false) && (int)($school->demo_session_id ?? 0) !== (int)($user->demo_session_id ?? 0)) {
+            throw ValidationException::withMessages([$field => __('Demo changes stay in your private demo copy. Switch to the demo school to try this.')]);
+        }
+    }
     public function bookPackage(Request $request, int $school)
     {
         $data = $request->validate([
@@ -646,6 +658,7 @@ class SchoolMapController extends Controller
             \App\Models\User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
                 ->lockForUpdate()->firstOrFail();
+            $this->requireDemoOwnSchool($user, $school, 'days');
             $this->requireEnrolledLearner($request, $school);
             $price = $school->packagePricePaisa((int) $data['days']);
             if ($price === null) {
@@ -1089,7 +1102,7 @@ class SchoolMapController extends Controller
             'claim_phone' => ['required', 'string', 'max:30'],
             'claim_proof' => ['required', 'string', 'min:20', 'max:1000'],
         ]);
-        $school = DrivingSchool::whereKey($school)->where('status', 'Approved')->firstOrFail();
+        $school = DrivingSchool::publicListing()->whereKey($school)->where('status', 'Approved')->firstOrFail();
         if ($school->isPartner()) {
             throw ValidationException::withMessages(['claim_proof' => __('This school already has staff managing it here, so it cannot be claimed. Contact the school or support instead.')]);
         }
@@ -1117,6 +1130,7 @@ class SchoolMapController extends Controller
         DB::transaction(function () use ($school, $user) {
             $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
                 ->lockForUpdate()->firstOrFail();
+            $this->requireDemoOwnSchool($user, $school);
             User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             // Stale pending requests expire instead of blocking forever.
             \App\Services\SchoolEnrollment::expireStaleJoinRequests($school->id, $user->id);
@@ -1152,6 +1166,7 @@ class SchoolMapController extends Controller
         $alreadyActive = DB::transaction(function () use ($school, $user, &$schoolName) {
             $school = DrivingSchool::whereKey($school)->where('status', 'Approved')
                 ->lockForUpdate()->firstOrFail();
+            $this->requireDemoOwnSchool($user, $school);
             $schoolName = $school->name;
             User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             // Role check inside the transaction, under the locks.

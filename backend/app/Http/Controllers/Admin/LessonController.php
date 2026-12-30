@@ -17,7 +17,7 @@ class LessonController extends Controller
 {
     public function lessons(Request $request)
     {
-        $schools = DrivingSchool::orderBy('name')->pluck('name', 'id');
+        $schools = DrivingSchool::publicListing()->orderBy('name')->pluck('name', 'id');
         $lessons = AdminTable::paginate(
             DrivingLesson::with(['vehicle.school', 'vehicle.instructor', 'bookings' => fn ($q) => $q->where('status', 'Booked')->with('learner:id,name,email')])->withCount('bookings'),
             $request,
@@ -72,7 +72,7 @@ class LessonController extends Controller
 
     public function bookings(Request $request)
     {
-        $schools = DrivingSchool::orderBy('name')->pluck('name', 'id');
+        $schools = DrivingSchool::publicListing()->orderBy('name')->pluck('name', 'id');
         $bookings = AdminTable::paginate(
             LessonBooking::with(['lesson.vehicle.school', 'lesson.vehicle.instructor', 'learner:id,name,email', 'payment']),
             $request,
