@@ -28,11 +28,17 @@ class UserController extends Controller
     public function allUser(Request $request)
     {
         $demoAdmin = DemoPrivacy::isDemoAdmin();
+        // Demo admin lists only its visitor copy (the five synthetic
+        // role accounts, shown as-is); real accounts are not listed
+        // or searchable at all. The demo=1 filter is ignored for
+        // them so it cannot widen the scope to other visitors.
         $users = AdminTable::paginate(
-            User::with('creator')->when($request->query('demo') === '1', fn ($q) => $q->where('is_demo', true), fn ($q) => $q->notDemo()),
+            $demoAdmin
+                ? DemoPrivacy::visitorUsers()->with('creator')
+                : User::with('creator')->when($request->query('demo') === '1', fn ($q) => $q->where('is_demo', true), fn ($q) => $q->notDemo()),
             $request,
-            $demoAdmin ? ['role'] : ['name', 'email', 'phoneNumber', 'role'],
-            $demoAdmin ? ['id', 'role', 'is_active', 'last_login_at', 'created_at'] : ['id', 'name', 'email', 'role', 'is_active', 'last_login_at', 'created_at'],
+            $demoAdmin ? ['name', 'role'] : ['name', 'email', 'phoneNumber', 'role'],
+            ['id', 'name', 'email', 'role', 'is_active', 'last_login_at', 'created_at'],
             [
                 'role' => ['allowed' => ['User', 'PremiumUser', 'Admin']],
                 'verification' => [
@@ -62,7 +68,13 @@ class UserController extends Controller
             ]
         );
         if ($demoAdmin) {
-            DemoPrivacy::maskUsers($users->items());
+            // Visitor accounts are synthetic; only a creator outside
+            // the copy (should not happen) would still be masked.
+            foreach ($users->items() as $row) {
+                if ($row->creator && ! DemoPrivacy::isVisitorUser($row->creator)) {
+                    DemoPrivacy::maskUser($row->creator);
+                }
+            }
         }
 
         return view('admin.crud.users.showUser', compact('users'));
@@ -79,14 +91,19 @@ class UserController extends Controller
 
     public function showUser($id)
     {
-        $user = User::with(['histories' => fn ($query) => $query->latest()])->findOrFail($id);
+        $user = User::with(['creator', 'histories' => fn ($query) => $query->latest()])->findOrFail($id);
 
         if (!$user->canBeManagedBy(auth()->user())) {
             abort(403, 'You are not allowed to view this account.');
         }
 
         if (DemoPrivacy::isDemoAdmin()) {
-            DemoPrivacy::maskUser($user);
+            // Outside the visitor copy the record does not exist for
+            // a demo admin (404, not a masked real record).
+            abort_unless(DemoPrivacy::isVisitorUser($user), 404);
+            if ($user->relationLoaded('creator') && $user->creator && ! DemoPrivacy::isVisitorUser($user->creator)) {
+                DemoPrivacy::maskUser($user->creator);
+            }
         }
 
         $attempts = $user->histories;

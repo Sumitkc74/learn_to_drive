@@ -302,6 +302,18 @@ Widget bookingsPage() => LearnerDataPage(
 
 Widget schoolsPage() => const SchoolsPage();
 
+/// Price line for the class-package picker, or null when no price
+/// line should show. A hidden (null) price on sample data shows
+/// the sample-data label instead (rendered by the picker), never
+/// "Price not set yet" and never an invented price; that wording
+/// is only for a real school that has not set a price.
+String? packagePriceLine(dynamic school, dynamic pricePaisa) {
+  if (pricePaisa != null) {
+    return '${'Price'.tr}: Rs. ${(pricePaisa / 100).toStringAsFixed(0)}';
+  }
+  return sampleDataLabel(school).isNotEmpty ? null : 'Price not set yet'.tr;
+}
+
 class _PackagePicker extends StatefulWidget {
   const _PackagePicker({
     required this.schoolId,
@@ -362,13 +374,11 @@ class _PackagePickerState extends State<_PackagePicker> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Class packages'.tr, style: const TextStyle(fontSize: 20)),
-        Text(
-          price == null
-              ? 'Price not set yet'.tr
-              : '${'Price'.tr}: Rs. ${(price / 100).toStringAsFixed(0)}',
-        ),
-        if (price != null && sampleDataLabel(school).isNotEmpty)
-          Text(sampleDataLabel(school)),
+        if (packagePriceLine(school, price) != null)
+          Text(packagePriceLine(school, price)!),
+        // Sample label stands in for a hidden sample price, and
+        // accompanies a shown sample price.
+        if (sampleDataLabel(school).isNotEmpty) Text(sampleDataLabel(school)),
         Wrap(
           spacing: 8,
           children: [

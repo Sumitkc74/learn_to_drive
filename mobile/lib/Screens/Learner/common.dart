@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:learn_to_drive/Services/learner_api.dart';
 import 'package:learn_to_drive/Services/safe_links.dart';
+import 'demo_role_bar.dart';
 
 Widget learnerImage(dynamic url, {dynamic semanticLabel}) {
   if (url is! String || SafeLinks.parse(url, media: true) == null) {
@@ -85,42 +86,53 @@ class _LearnerDataPageState extends State<LearnerDataPage>
         ...?widget.actions,
       ],
     ),
-    body: FutureBuilder<Map<String, dynamic>>(
-      future: result,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(snapshot.error.toString().tr),
-                    TextButton(onPressed: refresh, child: Text('Retry'.tr)),
-                  ],
+    body: Column(
+      children: [
+        // Demo role-switch bar; empty for real accounts/guests.
+        connectedDemoRoleBar(),
+        Expanded(
+          child: FutureBuilder<Map<String, dynamic>>(
+            future: result,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(snapshot.error.toString().tr),
+                          TextButton(
+                            onPressed: refresh,
+                            child: Text('Retry'.tr),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              return SafeArea(
+                top: false,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1000),
+                    child: ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: widget.builder(snapshot.data!, refresh),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          );
-        }
-        if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        return SafeArea(
-          top: false,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1000),
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: widget.builder(snapshot.data!, refresh),
-              ),
-            ),
+              );
+            },
           ),
-        );
-      },
+        ),
+      ],
     ),
   );
 }

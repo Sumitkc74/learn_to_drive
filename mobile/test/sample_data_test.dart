@@ -163,6 +163,7 @@ void main() {
   Map<String, dynamic> detailPayload({
     required bool sample,
     required bool withPeople,
+    bool hidePrice = false,
   }) => {
     'data': {
       'school': {
@@ -170,7 +171,7 @@ void main() {
         'address': 'Pokhara',
         'phone': '',
         'practice': false,
-        'package_14_price_paisa': sample ? 500000 : null,
+        'package_14_price_paisa': sample && !hidePrice ? 500000 : null,
         'package_30_price_paisa': null,
         'class_start_time': '07:00',
         'class_end_time': '18:00',
@@ -242,5 +243,43 @@ void main() {
     expect(find.text('Instructors'), findsNothing);
     expect(find.text('Vehicles'), findsNothing);
     expect(find.text('Price not set yet'), findsOneWidget);
+  });
+
+  test('package price line: sample hidden price shows no price line', () {
+    final sample = {'sample_data': true, 'sample_data_label': label};
+    // Hidden sample price: no "Price not set yet", no invented price;
+    // the picker renders the sample label in its place.
+    expect(packagePriceLine(sample, null), isNull);
+    expect(packagePriceLine(sample, 500000), 'Price: Rs. 5000');
+    // Real school without a price keeps the not-set wording.
+    expect(
+      packagePriceLine({'sample_data': false, 'sample_data_label': null}, null),
+      'Price not set yet',
+    );
+    expect(packagePriceLine({'name': 'Beta'}, 900000), 'Price: Rs. 9000');
+  });
+
+  testWidgets('package picker labels sample data when price is hidden', (
+    tester,
+  ) async {
+    LearnerApi.client = MockClient(
+      (request) async => http.Response(
+        jsonEncode(
+          detailPayload(sample: true, withPeople: false, hidePrice: true),
+        ),
+        200,
+      ),
+    );
+    tester.view.physicalSize = const Size(1200, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(GetMaterialApp(home: schoolDetailPage(1)));
+    await tester.pumpAndSettle();
+    expect(find.text('Class packages'), findsOneWidget);
+    expect(find.text('Price not set yet'), findsNothing);
+    expect(find.textContaining('Rs.'), findsNothing);
+    // School header label + picker label standing in for the price.
+    expect(find.text(label), findsNWidgets(2));
+    expect(find.text('Book package'), findsNothing);
   });
 }

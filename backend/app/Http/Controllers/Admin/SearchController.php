@@ -26,23 +26,29 @@ class SearchController extends Controller
         $sections = [];
         if ($search !== '') {
             $demoAdmin = DemoPrivacy::isDemoAdmin();
+            // Demo admin search is scoped to the visitor's own copy
+            // for people/schools/lessons/bookings (synthetic demo
+            // names only; email/phone are never searchable), while
+            // shared public content sections stay searchable.
+            $visitorUsers = fn ($q) => $q->whereIn('id', DemoPrivacy::visitorUserIds());
+            $visitorSchools = fn ($q) => $q->whereIn('id', DemoPrivacy::visitorSchools()->select('driving_schools.id'));
+            $visitorLessons = fn ($q) => $q->whereHas('vehicle', fn ($v) => $v->whereIn('driving_school_id', DemoPrivacy::visitorSchools()->select('driving_schools.id')));
+            $visitorBookings = fn ($q) => $q->whereIn('learner_id', DemoPrivacy::visitorUserIds());
             foreach ([
-                // Demo admin: no user search at all (labels are names
-                // and searching email/phone would confirm who exists).
-                ...($demoAdmin ? [] : [['Users', User::class, 'allUser', 'name', ['name', 'email', 'phoneNumber']]]),
-                ['Questions', Question::class, 'allQuestion', 'question', ['question', 'option1', 'option2', 'option3', 'option4', 'category', 'explanation']],
-                ['Notices', Notice::class, 'allNotice', 'title', ['title', 'nepaliTitle', 'description', 'nepaliDescription']],
-                ['Traffic Signs', TrafficSign::class, 'allTrafficSign', 'name', ['name', 'nepaliSignName', 'description']],
-                ['Vision Tests', VisionTest::class, 'allVisionTest', 'testNumber', ['testNumber']],
-                ['Question Banks', ExamPaper::class, 'allExamPaper', 'name', ['name', 'description']],
-                ['Exam Information', ExamInformation::class, 'allExamInformation', 'name', ['name', 'description']],
-                ['Tutorials', Tutorial::class, 'allTutorial', 'title', ['title', 'description', 'videoLink']],
-                ['Driving Schools', DrivingSchool::class, 'admin.schools.index', 'name', ['name', 'address', 'email', 'phone']],
-                ['Lessons', DrivingLesson::class, 'admin.lessons.index', 'meeting_point', ['meeting_point']],
-                ['Lesson bookings', LessonBooking::class, 'admin.lesson-bookings.index', 'id', ['status']],
-            ] as [$title, $model, $route, $label, $columns]) {
+                ['Users', User::class, 'allUser', 'name', $demoAdmin ? ['name'] : ['name', 'email', 'phoneNumber'], $demoAdmin ? $visitorUsers : null],
+                ['Questions', Question::class, 'allQuestion', 'question', ['question', 'option1', 'option2', 'option3', 'option4', 'category', 'explanation'], null],
+                ['Notices', Notice::class, 'allNotice', 'title', ['title', 'nepaliTitle', 'description', 'nepaliDescription'], null],
+                ['Traffic Signs', TrafficSign::class, 'allTrafficSign', 'name', ['name', 'nepaliSignName', 'description'], null],
+                ['Vision Tests', VisionTest::class, 'allVisionTest', 'testNumber', ['testNumber'], null],
+                ['Question Banks', ExamPaper::class, 'allExamPaper', 'name', ['name', 'description'], null],
+                ['Exam Information', ExamInformation::class, 'allExamInformation', 'name', ['name', 'description'], null],
+                ['Tutorials', Tutorial::class, 'allTutorial', 'title', ['title', 'description', 'videoLink'], null],
+                ['Driving Schools', DrivingSchool::class, 'admin.schools.index', 'name', $demoAdmin ? ['name', 'address'] : ['name', 'address', 'email', 'phone'], $demoAdmin ? $visitorSchools : null],
+                ['Lessons', DrivingLesson::class, 'admin.lessons.index', 'meeting_point', ['meeting_point'], $demoAdmin ? $visitorLessons : null],
+                ['Lesson bookings', LessonBooking::class, 'admin.lesson-bookings.index', 'id', ['status'], $demoAdmin ? $visitorBookings : null],
+            ] as [$title, $model, $route, $label, $columns, $scope]) {
                 $like = \App\Support\SearchLike::operator($model::query());
-                $query = $model::query()->where(function ($builder) use ($columns, $search, $like) {
+                $query = $model::query()->when($scope, $scope)->where(function ($builder) use ($columns, $search, $like) {
                     foreach ($columns as $column) {
                         $builder->orWhere($column, $like, '%'.$search.'%');
                     }

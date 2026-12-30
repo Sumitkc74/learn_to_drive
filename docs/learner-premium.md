@@ -22,6 +22,8 @@ Transcripts are stored in premium_chat_turns and visible only to the owner. The 
 
 PREMIUM_CHAT_DAILY_LIMIT defaults to 30 attempts per user per Nepal day. Failed calls also count to control repeated provider usage; a five-per-minute limit also applies. Gemini API usage may incur provider charges even though this upgrade flow does not collect payment. No live paid call is performed by automated tests.
 
+Demo accounts are capped separately and more tightly: 5 learner-chat calls per demo session per Nepal day (`DEMO_AI_PER_SESSION_DAILY_LIMIT`, default `5`) and 50 across all demo sessions combined per Nepal day (`DEMO_AI_ALL_DEMOS_DAILY_LIMIT`, default `50`), whichever is reached first. The defaults are in `backend/config/demo.php`; see [Local demo preview](demo-preview.md#premium-demo-ai-caps).
+
 Run `php artisan migrate` after deployment and `php artisan test --filter=LearnerPremiumTest` to check access, revision behavior, conversation privacy and quota handling.
 
 ## Personalized practice and focused explanations

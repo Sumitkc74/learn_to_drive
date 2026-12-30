@@ -118,6 +118,65 @@ class DemoPlanTest extends TestCase {
         }
         $this->assertTrue($second->fresh()->starts_at->equalTo(now()->addDays(4)->startOfSecond()) || $second->fresh()->starts_at->diffInMinutes(now()->addDays(4)) < 1);
     }
+    public function test_demo_admin_dashboard_users_and_search_show_only_visitor_copy(): void {
+        $this->listedSchool();
+        $real = User::factory()->create(['name'=>'Real Secret Learner','email'=>'real.secret@example.org','is_active'=>true]);
+        \App\Models\PremiumPayment::create(['id'=>(string) \Illuminate\Support\Str::uuid(),'user_id'=>$real->id,'gateway'=>'khalti','live'=>true,'amount_paisa'=>50000,'access_days'=>0,'status'=>'Paid','paid_at'=>now()]);
+        \App\Models\Question::create(['question'=>'What does a red light mean?','option1'=>'Stop','option2'=>'Rush','option3'=>'Ignore','option4'=>'Speed','correctOption'=>'A','explanation'=>'Wait.','status'=>'Published','category'=>'General','difficulty'=>'Easy']);
+        // Another visitor's copy must not leak into this one either.
+        $otherSession = DemoSession::create(['token_hash'=>hash('sha256','other-visitor'),'expires_at'=>now()->addDay()]);
+        User::factory()->create(['is_demo'=>true,'demo_session_id'=>$otherSession->id,'role'=>'Admin']);
+
+        $this->enterDemo('admin')->assertRedirect(route('adminDashboard'));
+        $this->get(route('adminDashboard'))->assertOk()
+            ->assertViewHas('users', fn ($u) => $u['total'] === 5 && $u['demo'] === 5)
+            ->assertViewHas('operations', fn ($o) => $o['schools'] === 1 && $o['lesson_bookings'] === 2 && $o['premium_payments'] === 0)
+            ->assertViewHas('revenue', fn ($r) => $r['total_paisa'] === 0 && $r['simulated_paisa'] === 0)
+            ->assertViewHas('signupCounts', fn ($c) => $c->last() === 5)
+            ->assertViewHas('performance', fn ($perf) => $perf['attempts'] > 0 && $perf['active_learners'] === 2)
+            ->assertViewHas('recentActivity', fn ($a) => $a->isEmpty())
+            ->assertViewHas('chatFailures', fn ($a) => $a->isEmpty())
+            ->assertViewHas('reviewWorkload', fn ($w) => $w->pending === 0)
+            ->assertViewHas('contentReadiness', fn ($v) => $v === null)
+            ->assertViewHas('systemHealth', fn ($v) => $v === null)
+            ->assertDontSee('Real Secret Learner')->assertDontSee('real.secret@example.org');
+        $this->get(route('adminAnalytics'))->assertOk()
+            ->assertViewHas('users', fn ($u) => $u['total'] === 5)
+            ->assertDontSee('Real Secret Learner');
+
+        $this->get(route('allUser'))->assertOk()
+            ->assertViewHas('users', fn ($u) => $u->total() === 5)
+            ->assertSee('Demo Learner')->assertDontSee('Real Secret Learner');
+        $this->get(route('allUser', ['demo'=>'1']))->assertOk()
+            ->assertViewHas('users', fn ($u) => $u->total() === 5);
+        $this->get(route('showUser', $real->id))->assertNotFound();
+        $visitorLearner = DemoSession::where('id', auth()->user()->demo_session_id)->firstOrFail()->userForRole('learner');
+        $this->get(route('showUser', $visitorLearner->id))->assertOk()->assertSee('Demo Learner');
+
+        // Search: visitor accounts and the cloned school only (the
+        // clone shares the listed school's name, so count 1 proves
+        // the real school row is excluded).
+        $this->get(route('adminSearch', ['q'=>'Demo Learner']))->assertOk()
+            ->assertViewHas('sections', fn ($sections) => collect($sections)->firstWhere('title', 'Users')['count'] === 1);
+        $this->get(route('adminSearch', ['q'=>'Real Secret']))->assertOk()
+            ->assertViewHas('sections', fn ($sections) => collect($sections)->firstWhere('title', 'Users') === null)
+            ->assertDontSee('real.secret@example.org');
+        $this->get(route('adminSearch', ['q'=>'Real Listed School']))->assertOk()
+            ->assertViewHas('sections', fn ($sections) => collect($sections)->firstWhere('title', 'Driving Schools')['count'] === 1);
+        $this->get(route('adminSearch', ['q'=>'Booked']))->assertOk()
+            ->assertViewHas('sections', fn ($sections) => collect($sections)->firstWhere('title', 'Lesson bookings')['count'] === 2);
+    }
+    public function test_legacy_demo_admin_without_session_aggregates_only_itself(): void {
+        $this->listedSchool();
+        User::factory()->create(['name'=>'Real Secret Learner','is_active'=>true]);
+        $legacy = User::factory()->create(['role'=>'Admin','is_demo'=>true,'is_active'=>true]);
+        $this->actingAs($legacy)->get(route('adminDashboard'))->assertOk()
+            ->assertViewHas('users', fn ($u) => $u['total'] === 1 && $u['demo'] === 1)
+            ->assertViewHas('operations', fn ($o) => $o['schools'] === 0 && $o['lesson_bookings'] === 0)
+            ->assertDontSee('Real Secret Learner');
+        $this->actingAs($legacy)->get(route('allUser'))->assertOk()
+            ->assertViewHas('users', fn ($u) => $u->total() === 1);
+    }
     public function test_demo_admin_read_only_but_can_switch_and_exit(): void {
         $this->listedSchool();
         $this->enterDemo('admin')->assertRedirect(route('adminDashboard'));

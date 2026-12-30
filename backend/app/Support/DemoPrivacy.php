@@ -15,8 +15,11 @@ use Illuminate\Contracts\Auth\Authenticatable;
  * Privacy boundary for the one-click demo admin.
  *
  * DemoReadOnly already blocks every mutating request; this class is the
- * read side. A demo admin may see that records exist and how the admin
- * panel is laid out, but never a real person's name, email or phone.
+ * read side. Dashboard counts/lists, global search and the users list
+ * are scoped to the visitor's own demo copy (visitorUsers() below);
+ * the remaining admin lists still show real records with identity
+ * masked, so a demo admin never sees a real person's name, email or
+ * phone anywhere.
  * Masking happens in the controller, before the view is rendered, so
  * personal details never reach the HTML at all (not CSS-hidden).
  *
@@ -34,6 +37,63 @@ class DemoPrivacy
         return $user instanceof User
             && (bool) ($user->is_demo ?? false)
             && $user->role === 'Admin';
+    }
+
+    /**
+     * Visitor-copy scoping: a demo admin's aggregates and lists are
+     * computed from their own demo session (the five role accounts
+     * and the cloned school), never from real records. A legacy demo
+     * admin without a session scopes to itself only, so it still
+     * cannot aggregate real data. Callers must check isDemoAdmin()
+     * first; these queries are meaningless for a real admin.
+     */
+    public static function sessionId(): ?int
+    {
+        $user = auth()->user();
+
+        return self::isDemoAdmin($user) ? $user->demo_session_id : null;
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<User> */
+    public static function visitorUsers()
+    {
+        $sessionId = self::sessionId();
+        if ($sessionId !== null) {
+            return User::where('demo_session_id', $sessionId);
+        }
+
+        return User::whereKey(auth()->id() ?? 0);
+    }
+
+    /** Subquery of visitor-copy user ids, for whereIn() on other tables. */
+    public static function visitorUserIds()
+    {
+        return self::visitorUsers()->select('users.id');
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Builder<DrivingSchool> */
+    public static function visitorSchools()
+    {
+        $sessionId = self::sessionId();
+        if ($sessionId === null) {
+            // Never fall back to demo_session_id IS NULL: those are
+            // the real listed schools.
+            return DrivingSchool::whereRaw('1 = 0');
+        }
+
+        return DrivingSchool::where('demo_session_id', $sessionId);
+    }
+
+    public static function isVisitorUser(?User $user): bool
+    {
+        if (! $user || ! self::isDemoAdmin()) {
+            return false;
+        }
+        $sessionId = self::sessionId();
+
+        return $sessionId !== null
+            ? $user->demo_session_id === $sessionId
+            : $user->id === auth()->id();
     }
 
     public static function maskName(?int $id = null): string

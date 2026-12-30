@@ -252,7 +252,7 @@ All configuration is through `backend/.env` (see `backend/.env.example`). Key gr
 | Storage / R2 | `FILESYSTEM_DISK`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_BUCKET`, `AWS_LEARNING_CONTENT_BUCKET`, `AWS_ENDPOINT` |
 | Backups | `BACKUP_AGE_PUBLIC_KEY` |
 | Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` |
-| AI | `GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_TRANSLATION_MODEL`, `PDF_TRANSLATION_DRIVER`, plus the `AI_*` / `*_CHAT_*` daily-limit variables |
+| AI | `GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_TRANSLATION_MODEL`, `PDF_TRANSLATION_DRIVER`, plus the `AI_*` / `*_CHAT_*` daily-limit variables and the demo caps `DEMO_AI_PER_SESSION_DAILY_LIMIT` (default 5 per demo session/day) / `DEMO_AI_ALL_DEMOS_DAILY_LIMIT` (default 50 across all demos/day) |
 | Premium | `PREMIUM_PAYMENTS_ENABLED`, `PREMIUM_PAYMENTS_LIVE`, `PREMIUM_PRICE_PAISA`, `PREMIUM_LIFETIME` |
 | Gateways | eSewa/Khalti merchant variables documented in `.env.example`; leave unset to keep checkout gated off |
 | Notices / content | `DOTM_NOTICES_URL`, `DOTM_LISTING_URLS`, `CONTENT_AI_SCREENING`, `CONTENT_AI_DAILY_LIMIT` |

@@ -8,11 +8,13 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * Demo admin privacy: the read side of DemoReadOnly. A demo admin sees
- * the panel layout and aggregates, but real names, emails, phones,
- * chat messages and audit identities are masked before rendering,
- * write controls are hidden, and a read-only banner is persistent.
- * A real admin still sees everything.
+ * Demo admin privacy: the read side of DemoReadOnly. Dashboard,
+ * search and the users list are scoped to the visitor's demo copy
+ * (this fixture's legacy demo admin has no session, so its copy is
+ * itself only); the remaining lists show real records with names,
+ * emails, phones, chat messages and audit identities masked before
+ * rendering. Write controls are hidden and a read-only banner is
+ * persistent. A real admin still sees everything.
  */
 class DemoAdminPrivacyTest extends TestCase
 {
@@ -47,14 +49,15 @@ class DemoAdminPrivacyTest extends TestCase
             ->assertDontSee('owner.secret@example.org');
     }
 
-    public function test_users_list_and_detail_are_masked_with_banner_and_no_write_controls(): void
+    public function test_users_list_and_detail_are_scoped_to_visitor_copy_with_banner_and_no_write_controls(): void
     {
         $this->actingAs($this->demoAdmin)->get(route('allUser'))->assertOk()
             ->assertSee('Demo admin')
-            ->assertSee('read-only. Personal details are masked and changes are disabled.')
+            ->assertSee('Dashboard, search and users show your own demo copy')
             ->assertSee('ltd-demo-readonly', false)
-            ->assertSee('User #'.$this->real->id)
-            ->assertSee('user-'.$this->real->id.'@masked.invalid')
+            ->assertViewHas('users', fn ($users) => $users->total() === 1
+                && $users->items()[0]->id === $this->demoAdmin->id)
+            ->assertDontSee('User #'.$this->real->id)
             ->assertDontSee('Add User')
             ->assertDontSee('> Edit', false)
             ->assertDontSee('Delete this user?')
@@ -64,11 +67,11 @@ class DemoAdminPrivacyTest extends TestCase
         $this->actingAs($this->demoAdmin)->get(route('allUser', ['search' => 'asha.secret@example.org']))
             ->assertOk()->assertViewHas('users', fn ($users) => $users->total() === 0);
 
-        $this->actingAs($this->demoAdmin)->get(route('showUser', $this->real->id))->assertOk()
-            ->assertSee('User #'.$this->real->id)
-            ->assertDontSee('Edit Account')
-            ->assertDontSee('Account Controls')
-            ->tap(fn ($r) => $this->assertNoRealPii($r));
+        // A real account outside the copy does not exist for them.
+        $this->actingAs($this->demoAdmin)->get(route('showUser', $this->real->id))->assertNotFound();
+        // (Its own Admin record stays 403 via canBeManagedBy, as for
+        // any non-seed admin; visitor-learner detail is covered in
+        // DemoPlanTest.)
 
         // Write forms themselves are refused, not just unlinked.
         $this->actingAs($this->demoAdmin)->get(route('addUser'))->assertForbidden();
@@ -82,7 +85,7 @@ class DemoAdminPrivacyTest extends TestCase
         $this->actingAs($this->actor)->get(route('allUser'))->assertOk()
             ->assertSee('Asha Secretname')->assertSee('asha.secret@example.org')
             ->assertSee('9812345678')->assertSee('Add User')
-            ->assertDontSee('Personal details are masked');
+            ->assertDontSee('show your own demo copy');
     }
 
     public function test_ai_usage_and_chat_failures_are_masked(): void
@@ -104,9 +107,12 @@ class DemoAdminPrivacyTest extends TestCase
             ->assertSee('gemini-test')
             ->tap(fn ($r) => $this->assertNoRealPii($r));
 
+        // Dashboard lists are visitor-copy only: the real failed
+        // chat is absent entirely, not merely masked.
         $this->actingAs($this->demoAdmin)->get(route('adminDashboard'))->assertOk()
             ->assertSee('Failed Study Chats')
-            ->assertSee('Message hidden in demo view.')
+            ->assertSee('No failed study chats.')
+            ->assertViewHas('chatFailures', fn ($turns) => $turns->isEmpty())
             ->assertDontSee('My private question about fees')
             ->tap(fn ($r) => $this->assertNoRealPii($r));
 
@@ -183,7 +189,7 @@ class DemoAdminPrivacyTest extends TestCase
         // Banner + hiding hooks on an unrelated admin page; no AI widget.
         $this->actingAs($this->demoAdmin)->get(route('allQuestion'))->assertOk()
             ->assertSee('ltd-demo-banner', false)
-            ->assertSee('Personal details are masked and changes are disabled.')
+            ->assertSee('other lists mask personal details, and changes are disabled.')
             ->assertDontSee('adminChatToggle', false)
             ->assertDontSee('AI Assistant');
 

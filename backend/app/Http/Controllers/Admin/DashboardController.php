@@ -35,10 +35,19 @@ class DashboardController extends Controller
 {
     public function index()
     {
+        // Demo admin: dashboard panels describe the visitor's own
+        // demo copy only. Content-readiness, system-health and
+        // import-alert panels are real operational state with no
+        // visitor-copy equivalent, so they render unavailable/empty
+        // instead of leaking real queue and infrastructure counts.
+        $demoAdmin = DemoPrivacy::isDemoAdmin();
+
         return view('admin.dashboard', $this->dashboardData() + [
-            'contentReadiness' => $this->safe(fn () => app(ContentReadiness::class)->summary()),
-            'systemHealth' => $this->safe(fn () => app(AdminSystemHealth::class)->snapshot()),
-            'importAlerts' => $this->importAlerts(),
+            'contentReadiness' => $demoAdmin ? null : $this->safe(fn () => app(ContentReadiness::class)->summary()),
+            'systemHealth' => $demoAdmin ? null : $this->safe(fn () => app(AdminSystemHealth::class)->snapshot()),
+            'importAlerts' => $demoAdmin
+                ? ['failed_sources' => 0, 'needs_review' => 0, 'failed_ai' => 0, 'failed_ai_today' => 0, 'expiring' => 0, 'declined_rates' => 0, 'link_check' => null]
+                : $this->importAlerts(),
         ]);
     }
 
@@ -79,7 +88,11 @@ class DashboardController extends Controller
         // now() here was UTC midnight, so attempts used a window
         // shifted 5h45m from the labelled range.
         $rangeStart = $rangeDays === null ? null : Carbon::now('Asia/Kathmandu')->subDays($rangeDays - 1)->startOfDay();
-        $users = $this->safe(fn () => ['total' => User::notDemoOrTestAccount()->count(), 'premium' => User::notDemoOrTestAccount()->withPremiumAccess()->count(), 'verified' => User::notDemoOrTestAccount()->whereNotNull('email_verified_at')->whereNotNull('phone_verified_at')->count(), 'new_this_month' => User::notDemoOrTestAccount()->where('created_at', '>=', now()->startOfMonth())->count(), 'demo' => User::where('is_demo', true)->count()], ['total' => null, 'premium' => null, 'verified' => null, 'new_this_month' => null, 'demo' => null]);
+        // Demo admin aggregates come from the visitor's demo copy
+        // (its five role accounts), never from real accounts.
+        $demoAdmin = DemoPrivacy::isDemoAdmin();
+        $userBase = fn () => $demoAdmin ? DemoPrivacy::visitorUsers() : User::notDemoOrTestAccount();
+        $users = $this->safe(fn () => ['total' => $userBase()->count(), 'premium' => $userBase()->withPremiumAccess()->count(), 'verified' => $userBase()->whereNotNull('email_verified_at')->whereNotNull('phone_verified_at')->count(), 'new_this_month' => $userBase()->where('created_at', '>=', now()->startOfMonth())->count(), 'demo' => $demoAdmin ? DemoPrivacy::visitorUsers()->count() : User::where('is_demo', true)->count()], ['total' => null, 'premium' => null, 'verified' => null, 'new_this_month' => null, 'demo' => null]);
         $questions = $this->safe(fn () => [
             'total' => Question::count(),
             'published' => Question::where('status', 'Published')->count(),
@@ -92,7 +105,18 @@ class DashboardController extends Controller
             'published_verified' => Question::where('status', 'Published')->whereNotNull('answer_verified_at')->count(),
             'published_unverified' => Question::where('status', 'Published')->whereNull('answer_verified_at')->count(),
         ], ['total' => null, 'published' => null, 'draft' => null, 'archived' => null, 'verified' => null, 'published_verified' => null, 'published_unverified' => null]);
-        $operations = $this->safe(fn () => ['schools' => DrivingSchool::publicListing()->count(), 'schools_pending' => DrivingSchool::publicListing()->where('status', 'Pending')->count(), 'lesson_bookings' => LessonBooking::whereHas('learner', fn ($q) => $q->notDemoOrTestAccount())->where('booking_mode', 'live')->count(), 'school_payments' => SchoolLessonPayment::where('live', true)->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live')->whereHas('learner', fn ($u) => $u->notDemoOrTestAccount()))->count(), 'school_paid_paisa' => SchoolLessonPayment::where('status', 'Paid')->where('live', true)->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live')->whereHas('learner', fn ($u) => $u->notDemoOrTestAccount()))->sum('amount_paisa'), 'premium_payments' => PremiumPayment::where('live', true)->whereHas('user', fn ($q) => $q->notDemoOrTestAccount())->count()], ['schools' => null, 'schools_pending' => null, 'lesson_bookings' => null, 'school_payments' => null, 'school_paid_paisa' => null, 'premium_payments' => null]);
+        $operations = $this->safe(function () use ($demoAdmin) {
+            if ($demoAdmin) {
+                // Visitor copy: cloned school, its practice bookings
+                // and any payments those demo accounts made.
+                $bookings = fn () => LessonBooking::whereIn('learner_id', DemoPrivacy::visitorUserIds());
+                $schoolPayments = fn () => SchoolLessonPayment::whereHas('booking', fn ($q) => $q->whereIn('learner_id', DemoPrivacy::visitorUserIds()));
+
+                return ['schools' => DemoPrivacy::visitorSchools()->count(), 'schools_pending' => DemoPrivacy::visitorSchools()->where('status', 'Pending')->count(), 'lesson_bookings' => $bookings()->count(), 'school_payments' => $schoolPayments()->count(), 'school_paid_paisa' => $schoolPayments()->where('status', 'Paid')->sum('amount_paisa'), 'premium_payments' => PremiumPayment::whereIn('user_id', DemoPrivacy::visitorUserIds())->count()];
+            }
+
+            return ['schools' => DrivingSchool::publicListing()->count(), 'schools_pending' => DrivingSchool::publicListing()->where('status', 'Pending')->count(), 'lesson_bookings' => LessonBooking::whereHas('learner', fn ($q) => $q->notDemoOrTestAccount())->where('booking_mode', 'live')->count(), 'school_payments' => SchoolLessonPayment::where('live', true)->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live')->whereHas('learner', fn ($u) => $u->notDemoOrTestAccount()))->count(), 'school_paid_paisa' => SchoolLessonPayment::where('status', 'Paid')->where('live', true)->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live')->whereHas('learner', fn ($u) => $u->notDemoOrTestAccount()))->sum('amount_paisa'), 'premium_payments' => PremiumPayment::where('live', true)->whereHas('user', fn ($q) => $q->notDemoOrTestAccount())->count()];
+        }, ['schools' => null, 'schools_pending' => null, 'lesson_bookings' => null, 'school_payments' => null, 'school_paid_paisa' => null, 'premium_payments' => null]);
         $passingScore = AppSetting::read('exam_passing_score');
         // The attempt scan decodes every learner attempt in PHP, so cache
         // the aggregates for 5 minutes instead of recomputing them on
@@ -111,9 +135,12 @@ class DashboardController extends Controller
         // text rows are skipped here because the same completed
         // attempt is already counted from its snapshot, and counting
         // both would double every web attempt.
-        $cached = $this->safe(function () use ($passingScore, $rangeStart) {
-            $cacheKey = 'admin_dashboard_performance_v4_real_accounts_'.($rangeStart?->toDateString() ?? 'all').'_'.$passingScore;
-            return Cache::remember($cacheKey, 300, function () use ($passingScore, $rangeStart) {
+        $cached = $this->safe(function () use ($passingScore, $rangeStart, $demoAdmin) {
+            // Per-visitor cache key: a demo admin must never read the
+            // real-account aggregates from cache, nor pollute them.
+            $scopeKey = $demoAdmin ? 'demo_'.(DemoPrivacy::sessionId() ?? 'user_'.auth()->id()) : 'real_accounts';
+            $cacheKey = 'admin_dashboard_performance_v4_'.$scopeKey.'_'.($rangeStart?->toDateString() ?? 'all').'_'.$passingScore;
+            return Cache::remember($cacheKey, 300, function () use ($passingScore, $rangeStart, $demoAdmin) {
                 $attemptCount = 0;
                 $scoreTotal = 0;
                 $passed = 0;
@@ -146,7 +173,9 @@ class DashboardController extends Controller
                     }
                 };
 
-                $completed = LearnerPracticeAttempt::whereHas('user', fn ($q) => $q->notDemoOrTestAccount())
+                $completed = ($demoAdmin
+                    ? LearnerPracticeAttempt::whereIn('user_id', DemoPrivacy::visitorUserIds())
+                    : LearnerPracticeAttempt::whereHas('user', fn ($q) => $q->notDemoOrTestAccount()))
                     ->whereNotNull('completed_at');
                 if ($rangeStart !== null) {
                     $completed->where('completed_at', '>=', $rangeStart->copy()->utc());
@@ -188,7 +217,9 @@ class DashboardController extends Controller
                     }
                 }
 
-                $legacy = UserHistory::whereHas('user', fn ($q) => $q->notDemoOrTestAccount());
+                $legacy = $demoAdmin
+                    ? UserHistory::whereIn('user_id', DemoPrivacy::visitorUserIds())
+                    : UserHistory::whereHas('user', fn ($q) => $q->notDemoOrTestAccount());
                 if ($rangeStart !== null) {
                     $legacy->where('created_at', '>=', $rangeStart->copy()->utc());
                 }
@@ -211,7 +242,9 @@ class DashboardController extends Controller
                 // Completion: sessions started in the range (practice
                 // attempts only; legacy history has no started state)
                 // and how many of those were completed.
-                $startedQuery = LearnerPracticeAttempt::whereHas('user', fn ($q) => $q->notDemoOrTestAccount());
+                $startedQuery = $demoAdmin
+                    ? LearnerPracticeAttempt::whereIn('user_id', DemoPrivacy::visitorUserIds())
+                    : LearnerPracticeAttempt::whereHas('user', fn ($q) => $q->notDemoOrTestAccount());
                 if ($rangeStart !== null) {
                     $startedQuery->where('created_at', '>=', $rangeStart->copy()->utc());
                 }
@@ -257,13 +290,18 @@ class DashboardController extends Controller
             default => [collect(range(5, 0))->map(fn ($offset) => Carbon::now('Asia/Kathmandu')->startOfMonth()->subMonths($offset)), fn ($start) => $start->copy()->addMonth(), 'M Y'],
         };
         $signupLabels = $bucketStarts->map(fn ($start) => $start->format($labelFormat));
-        $signupCounts = $this->safe(fn () => $bucketStarts->map(fn ($start) => User::notDemoOrTestAccount()->where('created_at', '>=', $start->copy()->utc())->where('created_at', '<', $bucketEnd($start)->utc())->count()), $bucketStarts->map(fn () => null));
-        $recentActivity = $this->safe(fn () => AuditLog::with('actor')->latest()->take(8)->get(), collect());
+        $signupCounts = $this->safe(fn () => $bucketStarts->map(fn ($start) => $userBase()->where('created_at', '>=', $start->copy()->utc())->where('created_at', '<', $bucketEnd($start)->utc())->count()), $bucketStarts->map(fn () => null));
+        // Dashboard lists are visitor-copy only for a demo admin:
+        // audit activity by its own accounts, failed chats from its
+        // own accounts, and no real content-review/extraction queue.
+        $recentActivity = $this->safe(fn () => ($demoAdmin ? AuditLog::whereIn('actor_id', DemoPrivacy::visitorUserIds()) : AuditLog::query())->with('actor')->latest()->take(8)->get(), collect());
         $mostMissed = $this->safe(fn () => $this->mostMissedQuestions($cached['misses'], $cached['seen'] ?? []), collect());
-        $reviewWorkload = $this->safe(fn () => PdfQuestionImport::where('status', 'Pending')->selectRaw('COUNT(*) AS pending, COALESCE(SUM(CASE WHEN needs_answer THEN 1 ELSE 0 END),0) AS answers, COALESCE(SUM(CASE WHEN needs_diagram THEN 1 ELSE 0 END),0) AS diagrams, COALESCE(SUM(CASE WHEN is_ocr THEN 1 ELSE 0 END),0) AS ocr')->first(), (object) ['pending' => null, 'answers' => null, 'diagrams' => null, 'ocr' => null]);
-        $reviewBanks = $this->safe(fn () => PdfQuestionImport::where('status', 'Pending')->select('learning_content_import_id')->selectRaw('COUNT(*) AS pending')->groupBy('learning_content_import_id')->orderByDesc('pending')->limit(6)->with('resource:id,title')->get(), collect());
-        $extractionIssues = $this->safe(fn () => PdfExtractionRun::whereIn('status', ['Queued', 'Running', 'Failed'])->with('resource:id,title')->latest('id')->limit(5)->get(), collect());
-        $chatFailures = $this->safe(fn () => PremiumChatTurn::where('status', 'Failed')->with('user:id,name,email')->latest('id')->limit(10)->get(), collect());
+        $reviewWorkload = $demoAdmin
+            ? (object) ['pending' => 0, 'answers' => 0, 'diagrams' => 0, 'ocr' => 0]
+            : $this->safe(fn () => PdfQuestionImport::where('status', 'Pending')->selectRaw('COUNT(*) AS pending, COALESCE(SUM(CASE WHEN needs_answer THEN 1 ELSE 0 END),0) AS answers, COALESCE(SUM(CASE WHEN needs_diagram THEN 1 ELSE 0 END),0) AS diagrams, COALESCE(SUM(CASE WHEN is_ocr THEN 1 ELSE 0 END),0) AS ocr')->first(), (object) ['pending' => null, 'answers' => null, 'diagrams' => null, 'ocr' => null]);
+        $reviewBanks = $demoAdmin ? collect() : $this->safe(fn () => PdfQuestionImport::where('status', 'Pending')->select('learning_content_import_id')->selectRaw('COUNT(*) AS pending')->groupBy('learning_content_import_id')->orderByDesc('pending')->limit(6)->with('resource:id,title')->get(), collect());
+        $extractionIssues = $demoAdmin ? collect() : $this->safe(fn () => PdfExtractionRun::whereIn('status', ['Queued', 'Running', 'Failed'])->with('resource:id,title')->latest('id')->limit(5)->get(), collect());
+        $chatFailures = $this->safe(fn () => PremiumChatTurn::where('status', 'Failed')->when($demoAdmin, fn ($q) => $q->whereIn('user_id', DemoPrivacy::visitorUserIds()))->with('user:id,name,email')->latest('id')->limit(10)->get(), collect());
         if (DemoPrivacy::isDemoAdmin()) {
             foreach ($recentActivity as $entry) {
                 DemoPrivacy::maskUser($entry->actor);
@@ -278,10 +316,10 @@ class DashboardController extends Controller
             }
         }
 
-        $revenue = $this->safe(fn () => $this->revenue(), ['total_paisa' => null, 'premium_manual_paisa' => null, 'premium_esewa_paisa' => null, 'premium_khalti_paisa' => null, 'bookings_paisa' => null, 'session_bookings_paisa' => null, 'private_sessions_paisa' => null, 'class_packages_paisa' => null, 'commission_paisa' => null, 'school_payout_paisa' => null, 'enrollment_fees_paisa' => null, 'simulated_paisa' => null]);
+        $revenue = $this->safe(fn () => $this->revenue($demoAdmin), ['total_paisa' => null, 'premium_manual_paisa' => null, 'premium_esewa_paisa' => null, 'premium_khalti_paisa' => null, 'bookings_paisa' => null, 'session_bookings_paisa' => null, 'private_sessions_paisa' => null, 'class_packages_paisa' => null, 'commission_paisa' => null, 'school_payout_paisa' => null, 'enrollment_fees_paisa' => null, 'simulated_paisa' => null]);
 
         $licenceBreakdown = $cached['licence_breakdown'] ?? [];
-        return compact('users', 'questions', 'operations', 'performance', 'licenceBreakdown', 'signupLabels', 'signupCounts', 'recentActivity', 'mostMissed', 'reviewWorkload', 'reviewBanks', 'extractionIssues', 'chatFailures', 'revenue');
+        return compact('users', 'questions', 'operations', 'performance', 'licenceBreakdown', 'signupLabels', 'signupCounts', 'recentActivity', 'mostMissed', 'reviewWorkload', 'reviewBanks', 'extractionIssues', 'chatFailures', 'revenue') + ['demoAdminScope' => $demoAdmin];
     }
 
     /**
@@ -296,17 +334,22 @@ class DashboardController extends Controller
      * enrollment fees. Refunded payments have status Refunded, so
      * the Paid filter already excludes them.
      */
-    private function revenue(): array
+    private function revenue(bool $demoAdmin = false): array
     {
+        // Demo admin: only payments by the visitor's own demo
+        // accounts count; real revenue is never aggregated for them.
+        // Their practice payments land in the simulated row below.
         // Base closures keep the old notDemo rule for the separate
         // simulated row; revenue rows use the stricter closures that
         // also exclude test accounts.
-        $premium = fn () => PremiumPayment::where('status', 'Paid')->countsTowardRevenue()->whereHas('user', fn ($q) => $q->notDemo());
+        $premium = fn () => PremiumPayment::where('status', 'Paid')->countsTowardRevenue()
+            ->when($demoAdmin, fn ($q) => $q->whereIn('user_id', DemoPrivacy::visitorUserIds()), fn ($q) => $q->whereHas('user', fn ($u) => $u->notDemo()));
         $bookings = fn () => SchoolLessonPayment::where('status', 'Paid')->countsTowardRevenue()
-            ->whereHas('booking.learner', fn ($q) => $q->notDemo());
-        $premiumReal = fn () => PremiumPayment::where('status', 'Paid')->countsTowardRevenue()->whereHas('user', fn ($q) => $q->notDemoOrTestAccount());
+            ->when($demoAdmin, fn ($q) => $q->whereHas('booking', fn ($b) => $b->whereIn('learner_id', DemoPrivacy::visitorUserIds())), fn ($q) => $q->whereHas('booking.learner', fn ($u) => $u->notDemo()));
+        $premiumReal = fn () => PremiumPayment::where('status', 'Paid')->countsTowardRevenue()
+            ->when($demoAdmin, fn ($q) => $q->whereIn('user_id', DemoPrivacy::visitorUserIds()), fn ($q) => $q->whereHas('user', fn ($u) => $u->notDemoOrTestAccount()));
         $bookingsReal = fn () => SchoolLessonPayment::where('status', 'Paid')->countsTowardRevenue()
-            ->whereHas('booking.learner', fn ($q) => $q->notDemoOrTestAccount());
+            ->when($demoAdmin, fn ($q) => $q->whereHas('booking', fn ($b) => $b->whereIn('learner_id', DemoPrivacy::visitorUserIds())), fn ($q) => $q->whereHas('booking.learner', fn ($u) => $u->notDemoOrTestAccount()));
         $byGateway = fn (string $gateway) => (int) $premiumReal()->where('live', true)->where('gateway', $gateway)->sum('amount_paisa');
         $manual = $byGateway('manual');
         $esewa = $byGateway('esewa');
@@ -328,7 +371,7 @@ class DashboardController extends Controller
         $payout = (int) $liveBookings()->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(school_payout_paisa, amount_paisa - COALESCE(commission_paisa, 0))'));
         // Enrollment fees recorded as owed by live schools for real
         // learners (ledger entries arise when a fee is charged).
-        $enrollment = \Illuminate\Support\Facades\Schema::hasTable('school_enrollment_fee_ledger')
+        $enrollment = ! $demoAdmin && \Illuminate\Support\Facades\Schema::hasTable('school_enrollment_fee_ledger')
             ? (int) \Illuminate\Support\Facades\DB::table('school_enrollment_fee_ledger as ledger')
                 ->join('driving_schools', 'driving_schools.id', '=', 'ledger.driving_school_id')
                 ->whereIn('ledger.user_id', User::notDemoOrTestAccount()->select('users.id'))
@@ -344,7 +387,7 @@ class DashboardController extends Controller
             + (int) $bookings()->where(fn ($q) => $q->where('live', false)
                 ->orWhereHas('booking', fn ($b) => $b->where('booking_mode', '!=', 'live')))->sum('amount_paisa')
             + (int) ClassPackage::where('booking_mode', '!=', 'live')
-                ->whereHas('user', fn ($q) => $q->notDemo())->sum('price_paisa');
+                ->when($demoAdmin, fn ($q) => $q->whereIn('user_id', DemoPrivacy::visitorUserIds()), fn ($q) => $q->whereHas('user', fn ($u) => $u->notDemo()))->sum('price_paisa');
 
         return [
             'total_paisa' => $manual + $esewa + $khalti + $commission + $enrollment + $packageTotal,

@@ -117,7 +117,22 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertSee('Upgrade to Premium')
             ->assertSee('Pay with')
             ->assertSee('Students enrolled at an approved driving school get Premium')
-            ->assertSee('Regular practice and the learning library remain available without Premium.')
+            ->assertSee('Regular practice, retrying questions you missed and the learning library remain available without Premium. AI explanations can be mistaken; refer to published resources and current official guidance.')
+            ->assertDontSee('Your Gemini study coach')
+            ->assertDontSee('Personalized practice & revision')
+            ->assertDontSee('Open chatbot')
+            ->assertDontSee('Build my practice set');
+        // With online checkout gated off and real manual payment open, the
+        // same signed-in page must say eSewa/Khalti is coming soon and point
+        // to the admin instead of offering gateway checkout.
+        config(['payments.enabled'=>false,'payments.live'=>false,'payments.amount_paisa'=>50000,'payments.lifetime'=>true,'payments.manual.enabled'=>true,'payments.manual.demo'=>false,'payments.manual.esewa_id'=>'9800000001','payments.manual.khalti_id'=>null,'payments.manual.bank_details'=>null]);
+        $this->actingAs($user)->get(route('learn.premium'))->assertOk()
+            ->assertSee('Upgrade to Premium')
+            ->assertSee('Online eSewa/Khalti payment is coming soon. For now, contact the admin for Premium access below — the admin handles payment and activates Premium after checking it.')
+            ->assertSee('Online eSewa/Khalti payment is coming soon. For now, contact the admin for Premium access — the admin handles payment and activates Premium after checking it.')
+            ->assertSee('Contact the admin to pay')
+            ->assertSee('Contact the admin for Premium access: pay Rs 500.00 to one of these accounts, then submit your details below. The admin checks the payment and activates Premium.')
+            ->assertDontSee('Pay with')
             ->assertDontSee('Your Gemini study coach')
             ->assertDontSee('Personalized practice & revision')
             ->assertDontSee('Open chatbot')

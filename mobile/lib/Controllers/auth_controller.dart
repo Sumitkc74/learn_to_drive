@@ -11,12 +11,13 @@ import 'package:learn_to_drive/Screens/navigator.dart';
 import 'package:learn_to_drive/Screens/AuthScreen/login.dart';
 import 'package:learn_to_drive/Services/learner_api.dart';
 
-/// Normalizes a demo-login payload (POST learner/demo-login/student|admin)
+/// Normalizes a demo-login payload (POST learner/demo-login/{role})
 /// whose token may be a string or a map and whose user may be nested
 /// under data. Returns null when no usable token/user is present.
 ({CurrentUser user, AccessToken token})? normalizeDemoSession(
-  Map<String, dynamic> payload,
-) {
+  Map<String, dynamic> payload, {
+  String? demoRole,
+}) {
   final root = payload['data'] is Map
       ? Map<String, dynamic>.from(payload['data'])
       : payload;
@@ -43,6 +44,11 @@ import 'package:learn_to_drive/Services/learner_api.dart';
           (user['phoneNumber'] ?? user['phone_number'] ?? user['phone'])
               ?.toString(),
       role: user['role']?.toString(),
+      // The requested demo role marks this as a demo session for
+      // the role-switch bar; a backend-sent demo_role also counts.
+      demoRole: CurrentUser.validDemoRole(
+        demoRole ?? user['demo_role'] ?? user['demoRole'],
+      ),
     ),
     token: AccessToken(
       accessToken: tokenValue,
@@ -162,15 +168,20 @@ class AuthController extends GetxController {
     }
   }
 
+  /// Signs in to a demo account. Also used by the demo bar:
+  /// Switch role passes the picked role, Reset passes the current
+  /// role again for a fresh demo session. The legacy 'student'
+  /// kind canonicalizes to 'premium', as on the backend.
   Future<void> demoLogin(String role) async {
-    if (loading.value) return;
+    final canonical = CurrentUser.validDemoRole(role);
+    if (loading.value || canonical == null) return;
     loading.value = true;
     try {
       final result = await LearnerApi.call(
-        'learner/demo-login/$role',
+        'learner/demo-login/$canonical',
         method: 'POST',
       );
-      final session = normalizeDemoSession(result);
+      final session = normalizeDemoSession(result, demoRole: canonical);
       if (session == null) {
         Get.snackbar(
           'Sign-in failed'.tr,

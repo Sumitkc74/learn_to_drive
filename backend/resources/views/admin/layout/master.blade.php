@@ -53,7 +53,7 @@
                 @include('learner.demo-bar')@include('admin.layout.header')
 
                 @if($demoAdmin)
-                <p class="ltd-demo-banner" role="status">Demo admin &mdash; read-only. Personal details are masked and changes are disabled.</p>
+                <p class="ltd-demo-banner" role="status">Demo admin &mdash; read-only. Dashboard, search and users show your own demo copy; other lists mask personal details, and changes are disabled.</p>
                 @endif
 
                 <main class="ltd-content" id="ltd-main-content" tabindex="-1" aria-label="Admin content">

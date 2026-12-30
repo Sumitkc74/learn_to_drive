@@ -58,3 +58,21 @@ The scenario accounts are `demo.scenario.instructor@example.test`,
 `DEMO_SCENARIO_PASSWORD` is set in the deployment environment; when set, that
 password is applied to all four accounts on each run so reviewers can sign in.
 Never commit that password.
+
+## Premium demo AI caps
+
+Demo accounts using the Premium learner study chat are capped more tightly
+than real Premium users, so a public demo cannot spend the whole Gemini
+allowance. Per Nepal calendar day, whichever limit is reached first applies:
+
+- **5 AI chat calls per demo session**
+  (`DEMO_AI_PER_SESSION_DAILY_LIMIT`, default `5`).
+- **50 AI chat calls across all demo sessions combined**
+  (`DEMO_AI_ALL_DEMOS_DAILY_LIMIT`, default `50`).
+
+The defaults live in `backend/config/demo.php`; set the environment variables
+in the deployment environment to change them. Only pending and successful
+calls count toward the caps — failed provider calls and blocked attempts do
+not consume demo allowance. These caps are in addition to the ordinary
+per-user and global learner-chat caps, and they apply only to demo accounts
+using the learner chat.
