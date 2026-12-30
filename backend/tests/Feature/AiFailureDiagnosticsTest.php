@@ -133,7 +133,24 @@ class AiFailureDiagnosticsTest extends TestCase
             'status' => 'failed', 'error' => null,
         ]);
 
-        foreach ([$this->admin(demo: true), $this->admin()] as $viewer) {
+        // Dashboard lists are visitor-copy only for a demo admin
+        // (DemoPrivacy / DemoAdminPrivacyTest): the real learner's
+        // failures never reach the demo dashboard at all. The demo
+        // admin's own visitor-copy failures do, reclassified and
+        // with the message hidden — a legacy demo admin without a
+        // demo session scopes to itself.
+        $demoAdmin = $this->admin(demo: true);
+        PremiumChatTurn::create([
+            'user_id' => $demoAdmin->id, 'message' => 'Demo private question',
+            'status' => 'Failed',
+            'error' => 'Chat unavailable (HTTP 503) for asha.secret@example.org AIzaSyFAKEKEY1234567890',
+        ]);
+        PremiumChatTurn::create([
+            'user_id' => $demoAdmin->id, 'message' => 'Older demo private question',
+            'status' => 'Failed', 'error' => null,
+        ]);
+
+        foreach ([$demoAdmin, $this->admin()] as $viewer) {
             $this->actingAs($viewer)->get(route('adminDashboard'))->assertOk()
                 ->assertSee('The AI provider was unavailable (HTTP 503). Try again later.')
                 ->assertSee('No reason was recorded for this older failure.')
@@ -145,9 +162,18 @@ class AiFailureDiagnosticsTest extends TestCase
                 ->assertDontSee('AIzaSyFAKEKEY')
                 ->assertDontSee('HTTP 429 quota for');
         }
-        // Demo view still hides the learner's own words.
-        $this->actingAs($this->admin(demo: true))->get(route('adminDashboard'))
-            ->assertOk()->assertDontSee('My private question');
+        // Demo view hides every learner's own words and identity:
+        // the real learner is absent from the dashboard list, and
+        // masked on the AI usage page.
+        $this->actingAs($demoAdmin)->get(route('adminDashboard'))->assertOk()
+            ->assertSee('Message hidden in demo view.')
+            ->assertDontSee('My private question')
+            ->assertDontSee('Demo private question')
+            ->assertDontSee('Asha Secretname')
+            ->assertDontSee('asha.secret@example.org');
+        $this->get(route('admin.ai-usage'))->assertOk()
+            ->assertDontSee('Asha Secretname')
+            ->assertDontSee('asha.secret@example.org');
     }
 
     public function test_historical_v2_reconciliation_panel_and_empty_history(): void

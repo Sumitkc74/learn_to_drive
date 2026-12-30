@@ -5,8 +5,6 @@
 <div class="page-heading"><h1>{{ __('Available courses') }}</h1><p>{{ __('Book a course with a car and instructor together. Each course is one driving session: the time shown is when it starts and ends in Nepal time, and the price is for that one session.') }}</p></div>
 @if($lessons->contains(fn ($l) => ($l->vehicle->school->booking_mode ?? 'practice') !== 'live'))@include('learner.practice-notice')@endif
 @if(auth()->user()?->is_demo && $lessons->contains(fn($l)=>!$l->vehicle->school->isPartner()))<p class="directory-muted">{{ __('Sample data, not provided by this school') }}</p>@endif
-
-<p><a class="button small secondary" href="{{ route('learn.calendar', ['scope' => 'browse']) }}">{{ __('Lesson calendar') }}</a></p>
 @auth<p><a href="{{ route('learn.lessons.bookings') }}">{{ __('My driving bookings') }}</a></p>@endauth
 @php($schoolHasNoCourses = $school && $lessons->isEmpty() && !collect(['transmission', 'date', 'car', 'instructor'])->contains(fn ($key) => request()->filled($key)) && request('availability') !== 'booked')
 @if($schoolHasNoCourses)
@@ -24,6 +22,7 @@
     <label>{{ __('Transmission') }}<select name="transmission"><option value="">{{ __('All') }}</option>@foreach(['Manual','Automatic'] as $type)<option value="{{ $type }}" @selected(request('transmission') === $type)>{{ __($type) }}</option>@endforeach</select></label>
     <button class="button">{{ __('Search') }}</button> <a href="{{ route('learn.lessons', $school ? ['school' => $school->id] : []) }}">{{ __('Clear') }}</a>
 </form>
+@include('learner.lessons.booking-calendar')
 <nav class="directory-chips" aria-label="{{ __('View') }}"><a class="directory-pill" href="{{ request()->fullUrlWithQuery(['view' => 'list']) }}" @if(request('view') !== 'calendar') aria-current="page" @endif>{{ __('List') }}</a><a class="directory-pill" href="{{ request()->fullUrlWithQuery(['view' => 'calendar']) }}" @if(request('view') === 'calendar') aria-current="page" @endif>{{ __('Agenda') }}</a></nav>
 <div class="lesson-list" id="lesson-results">@php($prevDay = null)@forelse($lessons as $lesson)
 @if(request('view') === 'calendar' && $lesson->starts_at->timezone('Asia/Kathmandu')->format('Y-m-d') !== $prevDay)<h2 class="notice-date-group">{{ $lesson->starts_at->timezone('Asia/Kathmandu')->format('l, d M Y') }}</h2>@php($prevDay = $lesson->starts_at->timezone('Asia/Kathmandu')->format('Y-m-d'))@endif

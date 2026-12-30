@@ -85,6 +85,13 @@ class DemoFreshReviewerTest extends TestCase
         $school = DrivingSchool::create(['name' => 'Nepal Driving Center', 'address' => 'Chabahil',
             'status' => 'Approved', 'booking_mode' => 'practice']);
         SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $instructor->id, 'role' => 'Instructor']);
+        // Partner school: real learners and guests only see courses
+        // from a school with a real Owner/Manager; a Listed school's
+        // sample courses are demo-only (SampleSchoolData). A factory
+        // @example.* address is a test account and would not count.
+        $owner = User::factory()->create(['is_active' => true, 'is_demo' => false,
+            'name' => 'Nepal Driving Center Owner', 'email' => 'owner@nepal-driving-center.com.np']);
+        SchoolMembership::create(['driving_school_id' => $school->id, 'user_id' => $owner->id, 'role' => 'Owner']);
         $vehicle = LessonVehicle::create(['driving_school_id' => $school->id, 'instructor_id' => $instructor->id,
             'name' => 'Maruti Suzuki Alto', 'registration' => 'BA-2-CHA-1234', 'transmission' => 'Manual']);
         $lesson = DrivingLesson::create(['lesson_vehicle_id' => $vehicle->id,

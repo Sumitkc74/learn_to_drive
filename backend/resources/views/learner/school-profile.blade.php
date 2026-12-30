@@ -37,17 +37,28 @@
             </section>
             @if($staff['sample_data']['sample_data_visible'] ?? false)
             <section class="school-profile-section">
-                <h3 class="school-staff-heading">{{ __('Instructors') }}</h3>
-                @if($staff['sample_data']['sample_data_label'] ?? null)<p class="directory-muted">{{ $staff['sample_data']['sample_data_label'] }}</p>@endif
+                <h3 class="school-staff-heading">{{ __('Available instructors') }}</h3>
+                @if($staff['sample_data']['sample_data_label'] ?? null)<p class="directory-muted school-sample-label">{{ $staff['sample_data']['sample_data_label'] }}</p>@endif
                 @if(!empty($staff) && $staff['instructors']->isNotEmpty())
                 <ul class="school-staff-list">
                     @foreach($staff['instructors'] as $instructor)
-                    @php $car = $staff['vehicles']->firstWhere('instructor_id', $instructor->id); @endphp
-                    <li><span class="school-staff-name">{{ $instructor->name }}</span>@if($car)<span class="school-staff-detail">{{ $car->name }}@if($car->transmission) · {{ __($car->transmission) }}@endif</span>@endif</li>
+                    <li><span class="school-staff-name">{{ $instructor->name }}</span></li>
                     @endforeach
                 </ul>
                 @else
                 <p class="directory-muted">{{ __('No instructors listed yet.') }}</p>
+                @endif
+            </section>
+            <section class="school-profile-section">
+                <h3 class="school-staff-heading">{{ __('Available vehicles') }}</h3>
+                @if(!empty($staff) && $staff['vehicles']->isNotEmpty())
+                <ul class="school-staff-list">
+                    @foreach($staff['vehicles'] as $vehicle)
+                    <li><span class="school-staff-name">{{ $vehicle->name }}</span>@if($vehicle->transmission)<span class="school-staff-detail">{{ __($vehicle->transmission) }}</span>@endif</li>
+                    @endforeach
+                </ul>
+                @else
+                <p class="directory-muted">{{ __('No vehicles listed yet.') }}</p>
                 @endif
             </section>
             @endif

@@ -28,6 +28,32 @@ class DemoPlanTest extends TestCase {
             ->assertSee('Instructor')->assertSee('Read-only Admin')->assertSee('Try this:');
         $this->get(route('learn.home'))->assertOk()->assertSee('Project demo');
     }
+    public function test_demo_logins_visible_in_nav_and_on_home_for_guests_and_signed_in_users(): void {
+        $demoUrl = route('learn.demo').'#demo-roles';
+        // Guest: highlighted nav link plus a visible home strip, footer kept.
+        $this->get(route('learn.home'))->assertOk()
+            ->assertSee('demo-nav-link', false)->assertSee('Demo logins')
+            ->assertSee('demo-home-strip', false)
+            ->assertSee('Try the demo, no sign-up needed')
+            ->assertSee('Choose a demo role')
+            ->assertSee($demoUrl, false)
+            ->assertSee('Project demo');
+        // Signed-in (non-demo) user still sees the nav demo link
+        // (home itself redirects signed-in users to their account).
+        $this->actingAs(User::factory()->create())
+            ->get(route('learn.library.home'))->assertOk()
+            ->assertSee('demo-nav-link', false)->assertSee('Demo logins')
+            ->assertSee($demoUrl, false);
+        // Role cards are at the top of /learn/demo, before the walkthrough.
+        $content = $this->get(route('learn.demo'))->assertOk()
+            ->assertSee('id="demo-roles"', false)
+            ->assertSeeInOrder(['Try Learner', 'Try Premium learner', 'Try School owner', 'Try Instructor', 'Try Read-only Admin'])
+            ->getContent();
+        $this->assertLessThan(strpos($content, 'A short walkthrough'), strpos($content, 'Choose a demo role'));
+        foreach (['learner', 'premium', 'owner', 'instructor', 'admin'] as $role) {
+            $this->assertStringContainsString(route('learn.demo-login.role', $role), $content);
+        }
+    }
     public function test_five_roles_share_one_private_copy_and_booking_is_visible_to_owner_and_instructor(): void {
         $this->listedSchool();
         $this->enterDemo('learner')->assertRedirect(route('learn.account'));

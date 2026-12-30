@@ -9,7 +9,8 @@ class DemoPreviewState {
         if(!app()->environment('local','testing'))throw new \RuntimeException('Demo reset is restricted to local/testing.');
         if(is_file($this->path()))return;
         $users=array_values(array_map(fn($u)=>$u->id,$accounts));
-        $schools=DB::table('driving_schools')->whereIn('name',['[DEMO] Kathmandu Driving Academy','[DEMO] Pokhara Learning School'])->pluck('id');
+        // Real sourced preview schools (see DemoPreviewSeeder).
+        $schools=DB::table('driving_schools')->whereIn('name',['Nepal Driving Center','ABC Driving and Pre-Test Center'])->pluck('id');
         $cars=DB::table('lesson_vehicles')->whereIn('driving_school_id',$schools)->whereIn('instructor_id',$users)->whereIn('registration',['DEMO-CAR-1','DEMO-CAR-2'])->pluck('id');
         $lessons=DB::table('driving_lessons')->whereIn('lesson_vehicle_id',$cars)->where('meeting_point','like','[DEMO]%')->pluck('id');
         $courses=DB::table('school_courses')->whereIn('driving_school_id',$schools)->where('title','like','[DEMO]%')->pluck('id');

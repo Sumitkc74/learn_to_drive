@@ -112,7 +112,12 @@
         const point = [Number(card.dataset.lat), Number(card.dataset.lng)];
         if (!point.every(Number.isFinite) || Math.abs(point[0]) > 90 || Math.abs(point[1]) > 180) return;
         const name = card.querySelector('[data-school-name]')?.textContent || '';
-        const icon = L.divIcon({className: 'school-marker', html: '<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><path d="M12 31C12 31 2 19.5 2 11a10 10 0 1 1 20 0C22 19.5 12 31 12 31z" fill="var(--accent)" stroke="#292929" stroke-width="2"/><circle cx="12" cy="11" r="3.5" fill="#292929"/></svg>', iconSize: [24, 32], iconAnchor: [12, 32]});
+        // A map pin, never a circle marker: teardrop body with the
+        // tip anchored on the school's point. The body fill comes
+        // from learner.css (.school-pin-body) — a CSS variable in
+        // an SVG fill presentation attribute is invalid, so the
+        // old pin rendered solid dark and read as a circle/blob.
+        const icon = L.divIcon({className: 'school-marker', html: '<svg viewBox="0 0 30 42" width="30" height="42" aria-hidden="true" focusable="false"><path class="school-pin-body" d="M15 41C15 41 3 26.5 3 15a12 12 0 1 1 24 0C27 26.5 15 41 15 41z"/><circle class="school-pin-centre" cx="15" cy="15" r="5"/></svg>', iconSize: [30, 42], iconAnchor: [15, 42], popupAnchor: [0, -42]});
         L.marker(point, {title: name, alt: name, icon}).addTo(map)
             .on('click', () => window.openSchoolDialog?.(card.dataset.schoolId));
         points.push(point);

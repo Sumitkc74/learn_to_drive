@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import 'package:learn_to_drive/Services/learner_api.dart';
 import 'package:learn_to_drive/Services/session.dart';
 import 'common.dart';
-import 'lesson_calendar.dart';
 import 'parity.dart';
 
 // Native parity with the web driving flows: courses with held-seat
@@ -120,7 +119,6 @@ Widget coursesPage() => LearnerDataPage(
       ))
         practiceNoticeCard(),
       Text('All course times are shown in Nepal time.'.tr),
-      if (Session.isAuthenticated) calendarTile('browse'),
       if (((data['courses'] as List?) ?? const []).isEmpty)
         Text('No upcoming courses are available right now'.tr),
       AgendaList(
@@ -236,7 +234,6 @@ Widget bookingsPage() => LearnerDataPage(
   builder: (result, refresh) {
     final data = result['data'];
     return [
-      calendarTile('mine'),
       learnerTile('Browse courses', () => Get.to(coursesPage)),
       if (((data['bookings'] as List?) ?? const []).any(
         (b) => b['practice'] == true,

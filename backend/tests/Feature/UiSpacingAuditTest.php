@@ -72,6 +72,58 @@ class UiSpacingAuditTest extends TestCase
         $this->assertStringContainsString('$attentionRows', $alerts);
     }
 
+    public function test_learner_plain_container_buttons_are_spaced(): void
+    {
+        $css = file_get_contents(public_path('css/learner.css'));
+
+        // Round 2: buttons next to each other in a plain container
+        // (article/card/form) touched, including when they wrapped.
+        $this->assertMatchesRegularExpression(
+            '/\.button \+ \.button, \.button \+ \.directory-pill,\s*\.directory-pill \+ \.button, \.directory-pill \+ \.directory-pill \{\s*margin-left: 10px; margin-top: 10px;/',
+            $css
+        );
+        // Gap containers must not double-space their children.
+        $this->assertStringContainsString(
+            '> :is(.button, .directory-pill) + :is(.button, .directory-pill),',
+            $css
+        );
+        $this->assertStringContainsString('p:has(> .button) > .button + .button {', $css);
+        // Dialog footers and the study-chat form row had no gap.
+        $this->assertStringContainsString(
+            '.directory-dialog footer { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }',
+            $css
+        );
+        $this->assertStringContainsString(
+            '.study-chat-panel form > div { gap: 12px; flex-wrap: wrap; }',
+            $css
+        );
+    }
+
+    public function test_admin_form_wrapped_and_plain_container_buttons_are_spaced(): void
+    {
+        $css = file_get_contents(public_path('dist/css/admin-theme.css'));
+
+        // Round 2: Edit link next to Archive/Delete inline forms,
+        // and wrapped plain rows, still touched after round 1.
+        $this->assertStringContainsString('.ltd-body .btn + form.d-inline,', $css);
+        $this->assertStringContainsString('.ltd-body form.d-inline + .btn,', $css);
+        $this->assertStringContainsString('.ltd-body form.d-inline + form.d-inline {', $css);
+        $this->assertStringContainsString('.ltd-body .btn + .btn { margin-top: 0.5rem; }', $css);
+        // Plain action containers are wrapping flex rows with a gap.
+        $this->assertMatchesRegularExpression('/\.ltd-body \.ltd-actions \{\s*display: flex;\s*flex-wrap: wrap;\s*gap: 0\.5rem;/', $css);
+        $this->assertMatchesRegularExpression('/\.ltd-body \.card-footer,\s*\.ltd-body \.ltd-settings-card__actions \{\s*display: flex;/', $css);
+        $this->assertStringContainsString('.ltd-body .ltd-page-header > div:has(> .btn, > form.d-inline) {', $css);
+        $this->assertStringContainsString('.ltd-body .modal-footer { gap: 0.5rem; }', $css);
+        $this->assertStringContainsString('.ltd-body .modal-footer > * { margin: 0; }', $css);
+        // Sibling margins are reset inside gap/flex containers and
+        // segmented controls stay connected on purpose.
+        $this->assertStringContainsString(
+            '> :is(.btn, form.d-inline) + :is(.btn, form.d-inline) {',
+            $css
+        );
+        $this->assertStringContainsString('.btn-group, .btn-toolbar,', $css);
+    }
+
     public function test_forgot_password_submit_row_wraps(): void
     {
         $blade = file_get_contents(resource_path('views/auth/passwords/email.blade.php'));

@@ -33,7 +33,8 @@ class SchoolDetailPageTest extends TestCase
         $this->get('/learn/schools/'.$school->id)
             ->assertOk()
             ->assertSee('Nepal Driving Center')
-            ->assertSee('Instructors')
+            ->assertSee('Available instructors')
+            ->assertSee('Available vehicles')
             ->assertSee('Sita Tamang')
             ->assertSee('Maruti Suzuki Alto')
             // Public profile hides the plate, like the booking pages.
@@ -41,9 +42,21 @@ class SchoolDetailPageTest extends TestCase
             // Readable rows: eyebrow headings, name line, muted detail line.
             ->assertSee('school-staff-heading', false)
             ->assertSee('<span class="school-staff-name">Sita Tamang</span>', false)
-            ->assertSee('<span class="school-staff-detail">Maruti Suzuki Alto · Manual</span>', false)
             ->assertSee('<span class="school-staff-name">Maruti Suzuki Alto</span>', false)
-            ->assertSee('<span class="school-staff-detail">Manual · Sita Tamang</span>', false);
+            ->assertSee('<span class="school-staff-detail">Manual</span>', false)
+            // Sections are not mixed: no car under the instructor,
+            // no instructor name under the vehicle.
+            ->assertDontSee('Maruti Suzuki Alto · Manual')
+            ->assertDontSee('Manual · Sita Tamang');
+        // Order: sourced contact, instructors, vehicles, packages.
+        $content = $this->get('/learn/schools/'.$school->id)->assertOk()->getContent();
+        $this->assertLessThan(strpos($content, 'Available instructors'), strpos($content, 'school-contact-heading'));
+        $this->assertLessThan(strpos($content, 'Available vehicles'), strpos($content, 'Available instructors'));
+        $this->assertLessThan(strpos($content, 'Class packages'), strpos($content, 'Available vehicles'));
+        $instructors = substr($content, strpos($content, 'Available instructors'));
+        $instructors = substr($instructors, 0, strpos($instructors, 'Available vehicles'));
+        $this->assertStringContainsString('Sita Tamang', $instructors);
+        $this->assertStringNotContainsString('Maruti Suzuki Alto', $instructors);
     }
 
     // Regression: slot maths (slots x days) must not re-query
@@ -97,8 +110,8 @@ class SchoolDetailPageTest extends TestCase
         // browser cache after deploys, leaving carousel arrows dead.
         $this->assertMatchesRegularExpression('/js\/school-dialog\.js\?v=\d+/', $content);
         $this->assertStringContainsString('school-detail-section', $content);
-        // Instructors/cars sit beside the carousel, not below packages.
-        $this->assertLessThan(strpos($content, 'Class packages'), strpos($content, 'Instructors'));
+        // Instructors/vehicles sit beside the carousel, not below packages.
+        $this->assertLessThan(strpos($content, 'Class packages'), strpos($content, 'Available instructors'));
     }
 
     public function test_unapproved_school_page_is_not_found(): void

@@ -146,12 +146,17 @@ class SchoolMapController extends Controller
         // Prime the slot-maths caches from the cached detail data:
         // instructors/vehicles were already loaded above, so
         // packageCapacity/busyIntervals must not re-query them
-        // (3 remote round-trips on every detail load).
-        $this->instructorCache[$school->id] = $instructors;
-        $instructorIds = $instructors->pluck('id')->all();
-        $this->packageVehicleCache[$school->id] = $vehicles
-            ->filter(fn ($v) => in_array($v->instructor_id, $instructorIds))->values();
-        $this->vehicleIdCache[$school->id] = $vehicles->pluck('id')->all();
+        // (3 remote round-trips on every detail load). Only when the
+        // sample data was visible: priming the empty guest view of a
+        // listed school would hide its instructors from a later demo
+        // view served by this same controller instance.
+        if ($sampleData['sample_data_visible']) {
+            $this->instructorCache[$school->id] = $instructors;
+            $instructorIds = $instructors->pluck('id')->all();
+            $this->packageVehicleCache[$school->id] = $vehicles
+                ->filter(fn ($v) => in_array($v->instructor_id, $instructorIds))->values();
+            $this->vehicleIdCache[$school->id] = $vehicles->pluck('id')->all();
+        }
         // Guests never see slots or swaps (the booking form is
         // signed-in only), so skip the swap-expiry write and all
         // slot computation for them — that was ~9 live queries

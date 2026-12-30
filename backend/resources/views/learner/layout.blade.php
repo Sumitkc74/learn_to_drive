@@ -18,6 +18,7 @@
 <a href="{{ route('learn.schools') }}" @if(request()->routeIs('learn.schools')) aria-current="page" @endif>{{ __('Find schools') }}</a>
 <a href="{{ route('learn.practice') }}" @if(request()->routeIs('learn.practice','learn.practice.*','learn.flashcards')) aria-current="page" @endif>{{ __('Practice') }}</a>
 <a href="{{ route('learn.library','notice') }}" @if(request()->route('type')==='notice') aria-current="page" @endif>{{ __('Notices') }}</a>
+<a class="demo-nav-link" href="{{ route('learn.demo') }}#demo-roles" @if(request()->routeIs('learn.demo')) aria-current="page" @endif>{{ __('Demo logins') }}</a>
 @guest
 <a href="{{ route('learn.premium') }}" @if(request()->routeIs('learn.premium','learn.premium.*')) aria-current="page" @endif>{{ __('Plans') }}</a>
 @endguest
@@ -44,4 +45,4 @@
 @if(auth()->check() && auth()->user()->hasPremium() && !request()->routeIs('learn.premium.chat','learn.mfa.*'))
 @include('learner.chat-widget')
 @endif
-<script src="{{ asset('js/learner-auth.js').'?v='.filemtime(public_path('js/learner-auth.js')) }}" defer></script><script src="{{ asset('js/edit-form.js') }}" defer></script><script src="{{ asset('js/learner-navigation.js').'?v='.filemtime(public_path('js/learner-navigation.js')) }}" defer></script><script src="{{ asset('js/password-toggle.js').'?v='.filemtime(public_path('js/password-toggle.js')) }}" defer></script><script src="{{ asset('js/submit-once.js').'?v='.filemtime(public_path('js/submit-once.js')) }}" defer></script><script src="{{ asset('js/learner-skeleton.js').'?v='.filemtime(public_path('js/learner-skeleton.js')) }}" defer></script><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}</script></body></html>
+<script src="{{ asset('js/learner-auth.js').'?v='.filemtime(public_path('js/learner-auth.js')) }}" defer></script><script src="{{ asset('js/learner-navigation.js').'?v='.filemtime(public_path('js/learner-navigation.js')) }}" defer></script><script src="{{ asset('js/password-toggle.js').'?v='.filemtime(public_path('js/password-toggle.js')) }}" defer></script><script src="{{ asset('js/submit-once.js').'?v='.filemtime(public_path('js/submit-once.js')) }}" defer></script><script src="{{ asset('js/learner-skeleton.js').'?v='.filemtime(public_path('js/learner-skeleton.js')) }}" defer></script><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}</script></body></html>

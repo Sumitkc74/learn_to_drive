@@ -25,7 +25,8 @@ class DrivingLessonController extends Controller
         $data = $request->validate(['transmission' => ['nullable', Rule::in(['Manual', 'Automatic'])],
             'date' => ['nullable', 'date_format:Y-m-d'], 'car' => ['nullable', 'string', 'max:100'],
             'instructor' => ['nullable', 'string', 'max:100'],
-            'school' => ['nullable', 'integer', 'min:1'], 'availability'=>['nullable','in:available,booked']]);
+            'school' => ['nullable', 'integer', 'min:1'], 'availability'=>['nullable','in:available,booked'],
+            'month' => ['nullable', 'date_format:Y-m']]);
         $school = isset($data['school']) ? \App\Models\DrivingSchool::where('status', 'Approved')->where(fn($q)=>$q->whereNull('demo_session_id')->when($request->user()?->demo_session_id,fn($d,$id)=>$d->orWhere('demo_session_id',$id)))->findOrFail($data['school']) : null;
         $schools = \App\Models\DrivingSchool::where('status', 'Approved')->where(fn($q)=>$q->whereNull('demo_session_id')->when($request->user()?->demo_session_id,fn($d,$id)=>$d->orWhere('demo_session_id',$id)))->orderBy('name')->get(['id', 'name','demo_session_id']);
         // Dropdown options: cars/instructors with an upcoming course at
@@ -102,7 +103,89 @@ class DrivingLessonController extends Controller
             ->where('status', 'Offered')->where('held_until', '>', now())->get()
             ->keyBy('driving_lesson_id');
         $openLessonId = $request->integer('lesson') ?: null;
-        return view('learner.lessons.index', compact('lessons', 'school', 'schools', 'cars', 'instructors', 'waiting', 'heldOffers', 'openLessonId'));
+        $calendar = $this->bookingCalendar($request, $data, $school);
+        return view('learner.lessons.index', compact('lessons', 'school', 'schools', 'cars', 'instructors', 'waiting', 'heldOffers', 'openLessonId', 'calendar'));
+    }
+
+    /**
+     * Month view of real course availability for the booking calendar
+     * (learner.lessons.booking-calendar). Days are Nepal dates. The
+     * school/car/instructor/transmission filters match the course list
+     * below it, but the date and availability filters do not apply
+     * here: the calendar is how a day is chosen, and a day whose
+     * courses are all booked or held must still show as full (its
+     * link opens that day's waitlist view) instead of disappearing.
+     * A seat held for another waitlisted learner counts as full for
+     * this viewer, exactly as in the available list; the offer holder
+     * still sees the day as available.
+     *
+     * @return array{month:\Carbon\Carbon, prevMonth:?string, nextMonth:string,
+     *     today:string, selected:?string, leadingBlanks:int,
+     *     days:list<array{date:\Carbon\Carbon, key:string, status:string,
+     *     available:int, full:int, bsDay:?int, bsLabel:?string}>}
+     */
+    private function bookingCalendar(Request $request, array $data, $school): array
+    {
+        $tz = 'Asia/Kathmandu';
+        $today = \Carbon\Carbon::now($tz)->startOfDay();
+        $month = isset($data['month'])
+            ? \Carbon\Carbon::createFromFormat('Y-m', $data['month'], $tz)->startOfMonth()
+            : (isset($data['date'])
+                ? \Carbon\Carbon::parse($data['date'], $tz)->startOfMonth()
+                : $today->copy()->startOfMonth());
+        // Past months are not bookable; clamp instead of rendering a
+        // calendar of dead days. Past days in the current month still
+        // render, marked past and not linked.
+        if ($month->lt($today->copy()->startOfMonth())) {
+            $month = $today->copy()->startOfMonth();
+        }
+        $monthEnd = $month->copy()->addMonth();
+        $viewerId = $request->user()?->id;
+        $monthLessons = \App\Services\SampleSchoolData::lessonVisibility(DrivingLesson::availableProvider(), $request->user())
+            ->where('cancelled', false)->where('starts_at', '>', now())
+            ->where('starts_at', '>=', $month->copy()->utc())
+            ->where('starts_at', '<', $monthEnd->copy()->utc())
+            ->when($school, fn ($q) => $q->whereHas('vehicle', fn ($v) => $v->where('driving_school_id', $school->id)))
+            ->when($data['transmission'] ?? null, fn ($q, $type) => $q->whereHas('vehicle', fn ($v) => $v->where('transmission', $type)))
+            ->when($data['car'] ?? null, fn ($q, $car) => $q->whereHas('vehicle', fn ($v) => ctype_digit($car)
+                ? $v->whereKey((int) $car)
+                : $v->where('name', \App\Support\SearchLike::operator($v), '%'.$car.'%')))
+            ->when($data['instructor'] ?? null, fn ($q, $name) => $q->whereHas('vehicle', fn ($v) => ctype_digit($name)
+                ? $v->where('instructor_id', (int) $name)
+                : $v->whereHas('instructor', fn ($u) => $u->where('name', \App\Support\SearchLike::operator($u), '%'.$name.'%'))))
+            ->withExists(['bookings as is_booked' => fn ($b) => $b->where('status', 'Booked')])
+            ->get(['id', 'starts_at']);
+        $heldBy = DB::table('lesson_waitlist')->whereIn('driving_lesson_id', $monthLessons->pluck('id'))
+            ->where('status', 'Offered')->where('held_until', '>', now())
+            ->pluck('user_id', 'driving_lesson_id');
+        $byDay = [];
+        foreach ($monthLessons as $lesson) {
+            $key = $lesson->starts_at->copy()->timezone($tz)->format('Y-m-d');
+            $heldForOther = isset($heldBy[$lesson->id]) && (int) $heldBy[$lesson->id] !== (int) $viewerId;
+            $byDay[$key] ??= ['available' => 0, 'full' => 0];
+            $byDay[$key][($lesson->is_booked || $heldForOther) ? 'full' : 'available']++;
+        }
+        $days = [];
+        for ($day = $month->copy(); $day->lt($monthEnd); $day->addDay()) {
+            $key = $day->format('Y-m-d');
+            $counts = $byDay[$key] ?? ['available' => 0, 'full' => 0];
+            $status = $day->lt($today) ? 'past'
+                : ($counts['available'] > 0 ? 'available'
+                : ($counts['full'] > 0 ? 'full' : 'unavailable'));
+            $bs = \App\Support\NepaliDate::fromAd($day);
+            $days[] = ['date' => $day->copy(), 'key' => $key, 'status' => $status,
+                'available' => $counts['available'], 'full' => $counts['full'],
+                'bsDay' => $bs['day'] ?? null,
+                'bsLabel' => \App\Support\NepaliDate::formatBs($day)];
+        }
+        return ['month' => $month,
+            'prevMonth' => $month->gt($today->copy()->startOfMonth()) ? $month->copy()->subMonth()->format('Y-m') : null,
+            'nextMonth' => $monthEnd->format('Y-m'),
+            'today' => $today->format('Y-m-d'),
+            'selected' => $data['date'] ?? null,
+            // Nepal weeks start on Sunday.
+            'leadingBlanks' => (int) $month->dayOfWeek,
+            'days' => $days];
     }
 
     public function bookings(Request $request)

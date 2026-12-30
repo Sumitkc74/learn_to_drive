@@ -134,13 +134,17 @@ class SchoolMapTest extends TestCase
         $this->assertStringContainsString('Lakeside', $dialogs);
         $this->assertStringContainsString('9800000001', $dialogs);
         $this->assertStringContainsString('dialog@example.com', $dialogs);
-        // Instructors and their cars fill the right side of the dialog.
+        // Separate instructor and vehicle sections fill the right
+        // side of the dialog; they are not mixed into one list.
+        $this->assertStringContainsString('Available instructors', $dialogs);
+        $this->assertStringContainsString('Available vehicles', $dialogs);
         $this->assertStringContainsString('Dialog Instructor', $dialogs);
         $this->assertStringContainsString('Dialog car', $dialogs);
-        // Readable rows: eyebrow heading, name line, muted car line.
+        // Readable rows: eyebrow heading, name line, muted detail line.
         $this->assertStringContainsString('school-staff-heading', $dialogs);
         $this->assertStringContainsString('<span class="school-staff-name">Dialog Instructor</span>', $dialogs);
-        $this->assertStringContainsString('<span class="school-staff-detail">Dialog car', $dialogs);
+        $this->assertStringContainsString('<span class="school-staff-name">Dialog car</span>', $dialogs);
+        $this->assertStringNotContainsString('<span class="school-staff-detail">Dialog car', $dialogs);
         $this->assertStringNotContainsString('DIALOG-1', $dialogs);
         $this->assertStringNotContainsString('1,500', $dialogs);
         $this->assertStringNotContainsString('School gate', $dialogs);
@@ -307,5 +311,34 @@ public function test_school_dialog_carousel_starts_with_main_photo_and_has_dots(
         $this->assertStringContainsString('.school-filters-more{display:contents}', $css);
         $this->assertStringContainsString('html.js .school-filters-more{display:none}', $css);
         $this->assertStringContainsString('html.js .school-filters-more.is-open{display:flex;', $css);
+    }
+
+    public function test_school_markers_are_pins_never_circles(): void
+    {
+        // The one marker creation site in the app: an SVG teardrop
+        // pin (divIcon) anchored at its tip, keeping the school
+        // name as title/alt and the click-to-open-dialog behaviour.
+        $mapJs = file_get_contents(public_path('js/school-map.js'));
+        $this->assertStringContainsString('L.divIcon', $mapJs);
+        $this->assertStringContainsString('school-pin-body', $mapJs);
+        $this->assertStringContainsString('iconAnchor: [15, 42]', $mapJs);
+        $this->assertStringContainsString('L.marker(point, {title: name, alt: name, icon})', $mapJs);
+        $this->assertStringContainsString('openSchoolDialog', $mapJs);
+        // No circle markers anywhere in the learner JS or views.
+        $this->assertStringNotContainsString('circleMarker', $mapJs);
+        $this->assertStringNotContainsString('L.circle', $mapJs);
+        foreach (glob(public_path('js/*.js')) as $jsFile) {
+            $js = file_get_contents($jsFile);
+            $this->assertStringNotContainsString('circleMarker', $js, basename($jsFile));
+            $this->assertStringNotContainsString('L.circle', $js, basename($jsFile));
+        }
+        // fill="var(--accent)" is invalid as an SVG presentation
+        // attribute and rendered the pin solid dark (read as a
+        // circle); the fills must come from CSS classes instead.
+        $this->assertStringNotContainsString('fill="var(', $mapJs);
+        $css = file_get_contents(public_path('css/learner.css'));
+        $this->assertMatchesRegularExpression('/\.school-pin-body \{[^}]*fill: var\(--accent\);/', $css);
+        $this->assertMatchesRegularExpression('/\.school-pin-centre \{[^}]*fill: #fff;/', $css);
+        $this->assertMatchesRegularExpression('/\.school-marker \{[^}]*background: none;[^}]*border: 0;/', $css);
     }
 }

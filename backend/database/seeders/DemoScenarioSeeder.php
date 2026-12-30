@@ -39,7 +39,6 @@ class DemoScenarioSeeder extends Seeder
         'full' => ['Full course — Academy reception', '[DEMO] Full course — Academy reception'],
         'private' => ['Private session — Academy reception', '[DEMO] Private session — Academy reception'],
     ];
-    private const OLD_SCHOOL = '[DEMO] Kathmandu Driving Academy';
 
     // Reviewer reset: always move the scenarios to the fresh
     // predictable dates (+7/+8/+9 days, 09:00 Nepal time) instead of
@@ -469,25 +468,26 @@ class DemoScenarioSeeder extends Seeder
     private function realSchool(): ?DrivingSchool
     {
         return DrivingSchool::where('status', 'Approved')->where('name', 'Nepal Driving Center')->first()
-            ?? DrivingSchool::where('status', 'Approved')->where('name', '!=', self::OLD_SCHOOL)->orderBy('id')->first();
+            ?? DrivingSchool::where('status', 'Approved')
+                ->whereNotIn('name', \App\Services\InventedSchoolCleanup::NAMES)->orderBy('id')->first();
     }
 
-    // Move scenario rows off the old fictional school and remove it once
-    // nothing scenario-owned remains there.
+    // Move scenario rows off any old fictional school, then remove
+    // invented-name rows under the shared guard (exact known names,
+    // no real bookings/payments — see InventedSchoolCleanup). A row
+    // with real data stays for admin review instead of being deleted.
     private function retireOldDemoSchool(DrivingSchool $school, array $accounts): void
     {
-        $old = DrivingSchool::where('name', self::OLD_SCHOOL)->first();
-        if (! $old || $old->id === $school->id) return;
-        SchoolMembership::where('driving_school_id', $old->id)
-            ->whereIn('user_id', collect($accounts)->pluck('id'))->delete();
-        PrivateLessonRequest::where('driving_school_id', $old->id)
-            ->where(fn ($q) => $q->where('scenario_key', 'private')
-                ->orWhereIn('meeting_point', self::OLD_MARKERS['private']))
-            ->update(['driving_school_id' => $school->id]);
-        if (! SchoolMembership::where('driving_school_id', $old->id)->exists()
-            && ! LessonVehicle::where('driving_school_id', $old->id)->exists()) {
-            $old->delete();
+        foreach (DrivingSchool::whereIn('name', \App\Services\InventedSchoolCleanup::NAMES)->get() as $old) {
+            if ($old->id === $school->id) continue;
+            SchoolMembership::where('driving_school_id', $old->id)
+                ->whereIn('user_id', collect($accounts)->pluck('id'))->delete();
+            PrivateLessonRequest::where('driving_school_id', $old->id)
+                ->where(fn ($q) => $q->where('scenario_key', 'private')
+                    ->orWhereIn('meeting_point', self::OLD_MARKERS['private']))
+                ->update(['driving_school_id' => $school->id]);
         }
+        \App\Services\InventedSchoolCleanup::cleanup();
     }
 
     /** @return array<string, User> */

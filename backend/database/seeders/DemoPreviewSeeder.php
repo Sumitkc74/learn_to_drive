@@ -30,14 +30,27 @@ class DemoPreviewSeeder extends Seeder
                 if($user->wasRecentlyCreated) $user->forceFill(['email_verified_at'=>now(),'premium_until'=>$role==='premium'?now()->addMonth():null])->save();
                 $accounts[$role]=$user;
             }
-            $school=DrivingSchool::firstOrCreate(['name'=>'[DEMO] Kathmandu Driving Academy'],[
-                'address'=>'Demonstration location, Kathmandu (not a real school)','email'=>'demo.school@example.test',
-                'status'=>'Approved','latitude'=>27.7172,'longitude'=>85.3240,
+            // Real sourced listings only — no invented school names,
+            // even locally. Identity fields match the Dec 25 2026
+            // source check recorded in DemoScenarioSeeder; the demo
+            // accounts/cars/courses below stay labelled [DEMO]/sample.
+            // The Pokhara school is seeded Pending only so the local
+            // preview can show the approval queue.
+            $school=DrivingSchool::firstOrCreate(['name'=>'Nepal Driving Center'],[
+                'address'=>'Chabahil, Kathmandu','phone'=>'01-4586995','email'=>'demo.school@example.test',
+                'status'=>'Approved','latitude'=>27.7211,'longitude'=>85.3421,'booking_mode'=>'practice',
+                'source_name'=>'Babal.Review listing','source_url'=>'https://babal.review/entity/nepal-driving-center',
+                'last_verified_at'=>'2026-12-25',
             ]);
-            $pendingSchool=DrivingSchool::firstOrCreate(['name'=>'[DEMO] Pokhara Learning School'],[
-                'address'=>'Demonstration location, Pokhara (not a real school)','status'=>'Pending','email'=>'demo.pokhara@example.test',
-                'latitude'=>28.2096,'longitude'=>83.9856,
+            $pendingSchool=DrivingSchool::firstOrCreate(['name'=>'ABC Driving and Pre-Test Center'],[
+                'address'=>'Mahendra Pul Road, Pokhara','phone'=>'9846040789','status'=>'Pending','email'=>'demo.pokhara@example.test',
+                'latitude'=>28.219688,'longitude'=>83.998577,'booking_mode'=>'practice',
+                'source_name'=>'nearif.com listing, Mahendra Pul Rd, Pokhara',
+                'source_url'=>'https://www.nearif.com/business/abc-driving-and-pre-test-center-pvt-ltd',
+                'last_verified_at'=>'2026-12-25',
             ]);
+            if(!$school->isPracticeBooking() || !$pendingSchool->isPracticeBooking())
+                throw new \RuntimeException('Preview school is live; demo preview refused.');
             $pendingSchool->memberships()->firstOrCreate(['user_id'=>$accounts['owner']->id],['role'=>'Owner']);
             foreach($accounts as $role=>$user) $school->memberships()->firstOrCreate(['user_id'=>$user->id],[
                 'role'=>match($role){'owner'=>'Owner','manager'=>'Manager','instructor'=>'Instructor',default=>'Student'},

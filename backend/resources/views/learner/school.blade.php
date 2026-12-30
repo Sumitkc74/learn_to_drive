@@ -10,6 +10,49 @@
         @include('learner.school-carousel', ['school' => $school, 'eagerCarousel' => true])
     </div>
     <div class="school-detail-side">
+    {{-- Order: sourced details first (name/address/source/re-check in
+         the heading above, contact + directions here), then separate
+         instructor and vehicle sections, then enrolment/courses. --}}
+    @if($school->phone || $school->email || ($school->latitude !== null && $school->longitude !== null))
+    <section class="school-detail-section" aria-labelledby="school-contact-heading">
+        <h2 class="school-staff-heading" id="school-contact-heading">{{ __('Contact') }}</h2>
+        <ul class="school-contact-list">
+        @if($school->phone)<li class="school-phone"><a href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}">{{ $school->phone }}</a> <a class="directory-pill school-call" href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}" aria-label="{{ __('Call school') }}" title="{{ __('Call school') }}">@include('learner.icon', ['icon' => 'phone'])</a></li>@endif
+        @if($school->email)<li><a href="mailto:{{ $school->email }}">{{ $school->email }}</a></li>@endif
+        @if($school->latitude !== null && $school->longitude !== null)
+        <li><a href="https://www.openstreetmap.org/directions?to={{ rawurlencode($school->latitude.','.$school->longitude) }}" target="_blank" rel="noopener noreferrer">{{ __('Get directions') }} &#8599;</a></li>
+        @endif
+        </ul>
+    </section>
+    @endif
+@if($sampleData['sample_data_visible'])
+<section class="school-detail-section" aria-labelledby="school-instructors-heading">
+    <h2 class="school-staff-heading" id="school-instructors-heading">{{ __('Available instructors') }}</h2>
+    @if($sampleData['sample_data_label'])<p class="directory-muted school-sample-label">{{ $sampleData['sample_data_label'] }}</p>@endif
+    @if($instructors->isNotEmpty())
+    <ul class="school-staff-list">
+        @foreach($instructors as $instructor)
+        <li><span class="school-staff-name">{{ $instructor->name }}</span></li>
+        @endforeach
+    </ul>
+    @else
+    <p class="muted">{{ __('No instructors listed yet.') }}</p>
+    @endif
+</section>
+<section class="school-detail-section" aria-labelledby="school-vehicles-heading">
+    <h2 class="school-staff-heading" id="school-vehicles-heading">{{ __('Available vehicles') }}</h2>
+    @if($vehicles->isNotEmpty())
+    <ul class="school-staff-list">
+        @foreach($vehicles as $vehicle)
+        {{-- Public profile shows the car, not its plate, like the booking pages. --}}
+        <li><span class="school-staff-name">{{ $vehicle->name }}</span>@if($vehicle->transmission)<span class="school-staff-detail">{{ __($vehicle->transmission) }}</span>@endif</li>
+        @endforeach
+    </ul>
+    @else
+    <p class="muted">{{ __('No vehicles listed yet.') }}</p>
+    @endif
+</section>
+@endif
     @auth
     @if($enrollment && $enrollment->isEnrollmentActive())
     <section class="school-detail-section">
@@ -25,18 +68,6 @@
     </section>
     @endif
     @endauth
-    @if($school->phone || $school->email || ($school->latitude !== null && $school->longitude !== null))
-    <section class="school-detail-section">
-        <h2 class="school-staff-heading">{{ __('Contact') }}</h2>
-        <ul class="school-contact-list">
-        @if($school->phone)<li class="school-phone"><a href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}">{{ $school->phone }}</a> <a class="directory-pill school-call" href="tel:{{ preg_replace('/[^+0-9]/', '', $school->phone) }}" aria-label="{{ __('Call school') }}" title="{{ __('Call school') }}">@include('learner.icon', ['icon' => 'phone'])</a></li>@endif
-        @if($school->email)<li><a href="mailto:{{ $school->email }}">{{ $school->email }}</a></li>@endif
-        @if($school->latitude !== null && $school->longitude !== null)
-        <li><a href="https://www.openstreetmap.org/directions?to={{ rawurlencode($school->latitude.','.$school->longitude) }}" target="_blank" rel="noopener noreferrer">{{ __('Get directions') }} &#8599;</a></li>
-        @endif
-        </ul>
-    </section>
-    @endif
     <section class="school-detail-section">
     @if(isset($upcomingCourseCount) && $upcomingCourseCount < 1)
     <p class="school-detail-note" role="status">{{ __('No upcoming courses at :school right now', ['school' => $school->name]) }}.</p>
@@ -45,35 +76,6 @@
     <div class="school-detail-actions"><a class="button" href="{{ route('learn.private-lessons', ['school' => $school->id]) }}">{{ __('Request a private session') }}</a><a class="button secondary" href="{{ route('learn.lessons', ['school' => $school->id]) }}">{{ __('View available courses') }}</a></div>
     @endif
     </section>
-@if($sampleData['sample_data_visible'])
-@if($sampleData['sample_data_label'])<p class="directory-muted">{{ $sampleData['sample_data_label'] }}</p>@endif
-<section class="school-detail-section">
-    <h2 class="school-staff-heading">{{ __('Instructors') }}</h2>
-        @if($instructors->isNotEmpty())
-    <ul class="school-staff-list">
-        @foreach($instructors as $instructor)
-        @php $car = $vehicles->firstWhere('instructor_id', $instructor->id); @endphp
-        <li><span class="school-staff-name">{{ $instructor->name }}</span>@if($car)<span class="school-staff-detail">{{ $car->name }}@if($car->transmission) · {{ __($car->transmission) }}@endif</span>@endif</li>
-        @endforeach
-    </ul>
-    @else
-    <p class="muted">{{ __('No instructors listed yet.') }}</p>
-    @endif
-</section>
-<section class="school-detail-section">
-    <h2 class="school-staff-heading">{{ __('Vehicles') }}</h2>
-        @if($vehicles->isNotEmpty())
-    <ul class="school-staff-list">
-        @foreach($vehicles as $vehicle)
-        {{-- Public profile shows the car, not its plate, like the booking pages. --}}
-        <li><span class="school-staff-name">{{ $vehicle->name }}</span>@if($vehicle->transmission || $vehicle->instructor)<span class="school-staff-detail">{{ collect([$vehicle->transmission ? __($vehicle->transmission) : null, $vehicle->instructor?->name])->filter()->implode(' · ') }}</span>@endif</li>
-        @endforeach
-    </ul>
-    @else
-    <p class="muted">{{ __('No vehicles listed yet.') }}</p>
-    @endif
-</section>
-@endif
     </div>
     </div>
 </section>

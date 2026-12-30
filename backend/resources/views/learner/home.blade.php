@@ -6,6 +6,8 @@
 <div class="road-art" aria-hidden="true"><div class="art-label">{{ __('ONE STEP CLOSER') }}</div><svg viewBox="0 0 420 400"><path d="M210 430V290Q210 230 290 230T365 150Q365 80 285 80H180Q100 80 100 0" fill="none" stroke="#3B3B3B" stroke-width="90"/><path d="M210 430V290Q210 230 290 230T365 150Q365 80 285 80H180Q100 80 100 0" fill="none" stroke="#FFDE17" stroke-width="3" stroke-dasharray="14 13"/><circle cx="110" cy="280" r="46" fill="#FFDE17"/><path d="M110 307V253m-18 20 18-20 18 20" fill="none" stroke="#2a2a2a" stroke-width="6"/><circle cx="296" cy="329" r="12" fill="#FFDE17"/></svg><div class="art-note">{{ __('LEARN · PRACTISE · PROGRESS') }}</div></div></section>
 
 
+<section class="card demo-home-strip" aria-labelledby="demo-home-title"><div><p class="eyebrow">{{ __('TRY A ROLE') }}</p><h2 id="demo-home-title">{{ __('Try the demo, no sign-up needed') }}</h2><p>{{ __('Open a one-click demo as a learner, Premium member, school owner, instructor, or read-only admin.') }}</p></div><a class="button" href="{{ route('learn.demo') }}#demo-roles">{{ __('Choose a demo role') }}</a></section>
+
 <section class="section"><div class="section-heading"><div><p class="eyebrow">{{ __('MORE THAN QUESTIONS') }}</p><h2>{{ __('Schools, booking and an AI study assistant') }}</h2></div></div>
 <div class="grid">
 <a class="card" href="{{ route('learn.schools') }}"><span class="badge">{{ __('DRIVING SCHOOLS') }}</span><h3>{{ __('Find a school near you.') }}</h3><p>{{ __('Find sourced school details, then check confirmed availability in Nepal time.') }}</p><span class="text-link">{{ __('Find schools →') }}</span></a>

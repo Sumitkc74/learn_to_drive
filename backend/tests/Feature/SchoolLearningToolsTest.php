@@ -78,7 +78,7 @@ class SchoolLearningToolsTest extends TestCase {
         try{
             $state=new \App\Services\DemoPreviewState($file);
             $accounts=User::where('email','like','demo.%@example.test')->get()->all();$state->capture($accounts);
-            $school=DrivingSchool::where('name','[DEMO] Kathmandu Driving Academy')->first();$original=$school->address;$school->update(['address'=>'Edited preview']);
+            $school=DrivingSchool::where('name','Nepal Driving Center')->first();$original=$school->address;$school->update(['address'=>'Edited preview']);
             $state->restore(false);$this->assertSame('Edited preview',$school->fresh()->address);
             $state->restore(true);$this->assertSame($original,$school->fresh()->address);
             $real=User::factory()->create();$school->memberships()->create(['user_id'=>$real->id,'role'=>'Student']);
