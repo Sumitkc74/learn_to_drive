@@ -3,8 +3,8 @@
     "source": "CI",
     "ci": {
         "status": "success",
-        "commit_sha": "adc29b636a343aa48e45020990b05e714ba35ea0",
-        "run_url": "https://github.com/Sumitkc74/learn_to_drive/actions/runs/52661903068"
+        "commit_sha": "6a5cebe0c1e95e7545433bc2703ec28256754d0d",
+        "run_url": "https:\/\/github.com\/Sumitkc74\/learn_to_drive\/actions\/runs\/52671988534"
     },
     "tests": {
         "total": 1419,
