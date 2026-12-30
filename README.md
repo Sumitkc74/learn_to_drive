@@ -98,7 +98,7 @@ pass), so the dated-record warning above still applies.
 - **Storage:** Cloudflare R2 for public media, protected learning content, and private backups; local disk fallback for development.
 - **Email:** Resend HTTP API transport (the free hosting tier blocks outbound SMTP), with standard Laravel mailers also supported.
 - **AI:** Google Gemini for study/admin chat, PDF translation, and content screening, behind per-user and global usage caps.
-- **Payments:** eSewa and Khalti gateway code plus a manual-payment review flow. Online checkout is gated off in the demo until merchant credentials are configured; demo receiving details are shown for manual payments.
+- **Payments:** eSewa and Khalti gateway code plus a manual-payment review flow. Online eSewa/Khalti payment is coming soon (gated off until merchant credentials are configured); for now learners contact the admin for Premium access and the admin handles payment, with demo receiving details shown for manual payments in the demo.
 - **Hosting (demo):** Northflank (always-on container, auto-deploys on push), Aiven PostgreSQL, Cloudflare R2.
 
 ## Architecture

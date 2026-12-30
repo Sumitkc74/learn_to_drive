@@ -49,7 +49,7 @@
     </div>
     @php($listedDate = null)
     @forelse($items as $item)
-        @php($date = ($item->publish_at ?? $item->created_at)?->copy()->timezone('Asia/Kathmandu')->format('j M Y'))
+        @php($date = $item->displayDate()?->copy()->timezone('Asia/Kathmandu')->format('j M Y'))
         @if($date !== $listedDate)
             <h2 class="notice-date">{{ $date }}</h2>
             @php($listedDate = $date)
@@ -59,6 +59,7 @@
             <span><h3 class="notice-item-title">{{ \App\Support\LearnerContent::text($item, 'title') }}</h3>
                 <span class="notice-summary">{{ \Illuminate\Support\Str::limit(strip_tags(\App\Support\LearnerContent::text($item, 'description')), 135) }}</span>
                 <small>{{ __(\App\Models\Notice::CATEGORIES[$item->category] ?? 'General') }}@if($item->source_name) &middot; {{ $item->source_name }}@endif</small>
+                @include('learner.notice-dates', ['item' => $item, 'compact' => true])
             </span>
             <span aria-hidden="true">&#8599;</span>
         </a>

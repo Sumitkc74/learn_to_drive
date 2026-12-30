@@ -1998,5 +1998,11 @@
   "Go to the home page": "गृहपृष्ठमा जानुहोस्",
   "Loading map…": "नक्सा लोड हुँदैछ…",
   "About this map": "यो नक्साबारे",
-  "Markers show each school's saved location and may be approximate. Check the address in the school list before you travel. Map tiles are from OpenStreetMap, with Esri as a backup.": "चिन्हहरूले प्रत्येक विद्यालयको सुरक्षित स्थान देखाउँछन् र अनुमानित हुन सक्छन्। यात्रा गर्नुअघि विद्यालय सूचीमा ठेगाना जाँच गर्नुहोस्। नक्साका टाइलहरू OpenStreetMap बाट हुन्, Esri ब्याकअप हो।"
+  "Markers show each school's saved location and may be approximate. Check the address in the school list before you travel. Map tiles are from OpenStreetMap, with Esri as a backup.": "चिन्हहरूले प्रत्येक विद्यालयको सुरक्षित स्थान देखाउँछन् र अनुमानित हुन सक्छन्। यात्रा गर्नुअघि विद्यालय सूचीमा ठेगाना जाँच गर्नुहोस्। नक्साका टाइलहरू OpenStreetMap बाट हुन्, Esri ब्याकअप हो।",
+  "Originally published": "मूल रूपमा प्रकाशित",
+  "Contact the admin for Premium access after signup. Online eSewa/Khalti payment is coming soon; the admin handles payment for now.": "साइनअप गरेपछि प्रिमियम पहुँचका लागि एडमिनलाई सम्पर्क गर्नुहोस्। अनलाइन इसेवा/खल्ती भुक्तानी चाँडै आउँदैछ; अहिलेका लागि एडमिनले भुक्तानी सम्हाल्छन्।",
+  "Online eSewa/Khalti payment is coming soon. For now, contact the admin for Premium access below — the admin handles payment and activates Premium after checking it.": "अनलाइन इसेवा/खल्ती भुक्तानी चाँडै आउँदैछ। अहिलेका लागि तल प्रिमियम पहुँचका लागि एडमिनलाई सम्पर्क गर्नुहोस् — एडमिनले भुक्तानी सम्हाल्छन् र जाँच गरेपछि प्रिमियम सक्रिय गर्छन्।",
+  "After creating your account, contact the admin for Premium access. Online eSewa/Khalti payment is coming soon; the admin handles payment for now.": "खाता बनाएपछि प्रिमियम पहुँचका लागि एडमिनलाई सम्पर्क गर्नुहोस्। अनलाइन इसेवा/खल्ती भुक्तानी चाँडै आउँदैछ; अहिलेका लागि एडमिनले भुक्तानी सम्हाल्छन्।",
+  "Contact the admin to pay": "भुक्तानीका लागि एडमिनलाई सम्पर्क गर्नुहोस्",
+  "Contact the admin for Premium access: pay Rs :amount to one of these accounts, then submit your details below. The admin checks the payment and activates Premium.": "प्रिमियम पहुँचका लागि एडमिनलाई सम्पर्क गर्नुहोस्: यी खातामध्ये एउटामा रु :amount भुक्तानी गर्नुहोस्, त्यसपछि तल आफ्नो विवरण पेश गर्नुहोस्। एडमिनले भुक्तानी जाँच गरेर प्रिमियम सक्रिय गर्छन्।"
 }

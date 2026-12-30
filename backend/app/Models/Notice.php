@@ -71,6 +71,26 @@ class Notice extends Model
         return $this->governmentImport?->fetched_at ?? $this->created_at;
     }
 
+    /** Date shown to learners: original government publication date when
+     *  recorded, else this site's publish/added date. The import date
+     *  (when we fetched it) is never the headline date. */
+    public function displayDate(): ?\Illuminate\Support\Carbon
+    {
+        return $this->originalPublishedAt() ?? $this->publish_at ?? $this->created_at;
+    }
+
+    private const DISPLAY_DATE_SQL = 'COALESCE((SELECT source_published_at FROM government_notice_imports WHERE government_notice_imports.id = notices.government_notice_import_id), notices.publish_at, notices.created_at)';
+
+    public function scopeOrderByDisplayDate($query, string $direction = 'desc')
+    {
+        return $query->orderByRaw(self::DISPLAY_DATE_SQL.' '.(strtolower($direction) === 'asc' ? 'ASC' : 'DESC'));
+    }
+
+    public function scopeWhereDisplayDateAtLeast($query, $date)
+    {
+        return $query->whereRaw(self::DISPLAY_DATE_SQL.' >= ?', [$date]);
+    }
+
     public function scopeVisibleToLearners($query)
     {
         return $query->where('status', 'Published')

@@ -71,7 +71,7 @@ class LibraryController extends \App\Http\Controllers\Controller {
             $query->orderByRaw("(SELECT CASE WHEN file_name IN ('question-bank-english.pdf','question-bank-nepali.pdf') THEN 0 ELSE 1 END FROM media WHERE media.model_type = ? AND media.model_id = {$table}.id ORDER BY media.id LIMIT 1)",[(new $class)->getMorphClass()]);
         }
         if($type==='notice'){
-            if(($data['period'] ?? null)==='30d') $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->subDays(30)]);
+            if(($data['period'] ?? null)==='30d') $query->whereDisplayDateAtLeast(now()->subDays(30));
             if(!empty($data['category'])){
                 if($data['category']==='distribution') $query->where(fn($q)=>$q->where('title',$like,'%licence%')->orWhere('title',$like,'%distribution%')->orWhere('title',$like,'%printed%'));
                 else $query->where('category',ucfirst($data['category']));
@@ -83,9 +83,9 @@ class LibraryController extends \App\Http\Controllers\Controller {
             if(!empty($data['office'])) $query->where('transport_office',$data['office']);
             if(!empty($data['district'])) $query->where('district',$data['district']);
             if(!empty($data['location'])) $query->where(fn($q)=>$q->where('title',$like,'%'.$data['location'].'%')->orWhere('description',$like,'%'.$data['location'].'%')->orWhere('nepaliTitle',$like,'%'.$data['location'].'%')->orWhere('nepaliDescription',$like,'%'.$data['location'].'%')->orWhere('transport_office',$like,'%'.$data['location'].'%')->orWhere('district',$like,'%'.$data['location'].'%'));
-            if(!empty($data['days'])) $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->subDays((int)$data['days'])]);
-            if(($data['period'] ?? null)==='year') $query->whereRaw('COALESCE(publish_at, created_at) >= ?', [now()->startOfYear()]);
-            $query->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id');
+            if(!empty($data['days'])) $query->whereDisplayDateAtLeast(now()->subDays((int)$data['days']));
+            if(($data['period'] ?? null)==='year') $query->whereDisplayDateAtLeast(now()->startOfYear());
+            $query->orderByDisplayDate()->orderByDesc('id');
         }
         else $query->latest('id');
         $items=$type==='notice'

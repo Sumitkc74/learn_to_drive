@@ -54,7 +54,7 @@ class PremiumPriceAndNoticesLinkTest extends TestCase
         $this->actingAs($user)->get(route('learn.premium'))
             ->assertOk()
             ->assertSee('Premium is Rs 750.00, a one-time payment for lifetime access')
-            ->assertSee('Online checkout (Khalti / eSewa) is coming soon.')
+            ->assertSee('Online eSewa/Khalti payment is coming soon. For now, contact the admin for Premium access')
             ->assertDontSee('Rs 500');
     }
 

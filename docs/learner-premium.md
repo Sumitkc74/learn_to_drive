@@ -6,7 +6,7 @@ The Premium page is `/learn/premium`. Existing `PremiumUser` accounts and admins
 
 ## Upgrade workflow
 
-When online checkout is not configured, Request Premium upgrade creates a Support conversation. An open request is reused. No payment is taken and a request does not grant access.
+Online eSewa/Khalti payment is coming soon. For now the learner contacts the admin for Premium access: Request Premium upgrade creates a Support conversation (an open request is reused), or the learner submits a manual payment for admin review. The admin handles payment and activates Premium after checking it; a request alone does not grant access.
 
 Admins review the request under Support, then edit the learner under Users and change their role to **Premium User**. Reply to the support conversation and resolve it once complete. To remove access, change the role back to User. Admin-granted PremiumUser roles have no automatic expiration. Gateway purchases use expiring paid access; see premium-payments.md. There is no recurring billing.
 

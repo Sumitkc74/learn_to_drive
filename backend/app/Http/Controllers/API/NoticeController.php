@@ -14,7 +14,7 @@ class NoticeController extends Controller
             $page = Notice::visibleToLearners()->with('governmentImport')
                 ->when($request->query('office'), fn ($q, $office) => $q->where('transport_office', $office))
                 ->when($request->query('district'), fn ($q, $district) => $q->where('district', $district))
-                ->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id')
+                ->orderByDisplayDate()->orderByDesc('id')
                 ->paginate(min(100, max(1, (int) $request->query('per_page', 50))));
             $notices = $page->getCollection()->map(function($notice) {
                 return [
@@ -31,6 +31,7 @@ class NoticeController extends Controller
                     // Original government publication date vs the date
                     // imported here; null when not recorded/imported.
                     'original_published_at' => $notice->originalPublishedAt()?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(),
+                    'display_date' => $notice->displayDate()?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(),
                     'imported_at' => $notice->importedAt()?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String(),
                     'source_name' => $notice->source_name,
                     'source_url' => $notice->source_url,

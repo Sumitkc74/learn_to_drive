@@ -139,7 +139,7 @@ class LegalPagesTest extends TestCase
         config(['payments.manual.enabled' => true, 'payments.manual.demo' => false, 'payments.manual.esewa_id' => '9800000001', 'payments.amount_paisa' => 50000, 'payments.lifetime' => true, 'payments.days' => 0]);
 
         $this->get(route('learn.premium'))->assertOk()
-            ->assertSee('Request a manual upgrade after signup. Online checkout is coming soon.')
+            ->assertSee('Contact the admin for Premium access after signup. Online eSewa/Khalti payment is coming soon; the admin handles payment for now.')
             ->assertSee('Rs 500.00')
             ->assertSee('Lifetime access')
             ->assertDontSee('Try the Premium payment demo')

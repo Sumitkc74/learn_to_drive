@@ -12,7 +12,7 @@
 @auth<div class="actions">@foreach($gateways as $gateway)<form method="post" action="{{ route('learn.payments.checkout') }}">@csrf<input type="hidden" name="gateway" value="{{ $gateway }}"><button class="button">{{ __('Pay with') }} {{ $gateway==='esewa'?'eSewa':'Khalti' }}</button></form>@endforeach</div>@endauth
 @endif
 @elseif($offer->priceConfigured())
-<p>{{ __('Online checkout (Khalti / eSewa) is coming soon.') }} @include('learner.premium-price')</p>
+<p>{{ __('Online eSewa/Khalti payment is coming soon. For now, contact the admin for Premium access — the admin handles payment and activates Premium after checking it.') }} @include('learner.premium-price')</p>
 @else
 <p>{{ __('Premium pricing is not available right now. The price and access period will be shown before you pay.') }}</p>
 @endif
@@ -29,7 +29,7 @@
 @endauth @endunless
 @endif
 @if(!$lifetimePaid && ($offer->manualAvailable() || $pendingManual))
-<h3>{{ __($offer->manualDemo() ? 'Simulate a payment' : ($offer->manualReal() ? 'Pay manually' : 'Manual payment')) }}</h3>
+<h3>{{ __($offer->manualDemo() ? 'Simulate a payment' : ($offer->manualReal() ? 'Contact the admin to pay' : 'Manual payment')) }}</h3>
 @if($pendingManual)
 <p>{{ __('Your manual payment is waiting for review.') }} <a href="{{ route('learn.payments.show',$pendingManual) }}">{{ __('View status →') }}</a></p>
 @elseif($manualMethods)
@@ -37,7 +37,7 @@
 @if($offer->manualDemo())
 <p>{{ __('Simulate a Rs :amount payment. Choose a method and enter sample details.', ['amount' => number_format(config('payments.amount_paisa')/100, 2)]) }}</p>
 @else
-<p>{{ __('Pay Rs :amount to one of these accounts, then submit your details below.', ['amount' => number_format(config('payments.amount_paisa')/100, 2)]) }}</p>
+<p>{{ __('Contact the admin for Premium access: pay Rs :amount to one of these accounts, then submit your details below. The admin checks the payment and activates Premium.', ['amount' => number_format(config('payments.amount_paisa')/100, 2)]) }}</p>
 @endif
 <ul>
 @if(in_array('esewa',$manualMethods))<li>{{ __('eSewa ID:') }} {{ config('payments.manual.esewa_id') }}</li>@endif

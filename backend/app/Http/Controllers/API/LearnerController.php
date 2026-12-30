@@ -45,6 +45,8 @@ class LearnerController extends Controller
             // Notices carry their publish time (Nepal offset, like the
             // legacy notice API); other types have none.
             'publish_at'=>$type==='notice'?$item->publish_at?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String():null,
+            'original_published_at'=>$type==='notice'?$item->originalPublishedAt()?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String():null,
+            'display_date'=>$type==='notice'?$item->displayDate()?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String():null,
             'expires_at'=>$type==='notice'?$item->expires_at?->copy()->setTimezone('Asia/Kathmandu')->toIso8601String():null,
             'media_url'=>method_exists($item,'getFirstMediaUrl')?$item->getFirstMediaUrl():null,
             'external_url'=>$type==='tutorial'?$item->videoLink:($type==='notice'?$item->link:null),
@@ -59,7 +61,7 @@ class LearnerController extends Controller
             'category'=>'nullable|in:Exam,Licence,Renewal,Vehicle,General,Mandatory,Prohibitory,Warning,Information,distribution,exam,licence,renewal,vehicle,general',
             'location'=>'nullable|string|max:100','period'=>'nullable|in:30d,year','days'=>'nullable|integer|min:1|max:365']);
         $query=$class::query();
-        if($type==='notice')$query->visibleToLearners();else $query->with('media');
+        if($type==='notice')$query->visibleToLearners()->with('governmentImport');else $query->with('media');
         $like=\App\Support\SearchLike::operator($query);
         if(!empty($data['q']))$query->where($field,$like,'%'.$data['q'].'%');
         if(in_array($type,['question-bank','exam-information']) && !empty($data['language']))$query->where('language',$data['language']);
@@ -68,15 +70,15 @@ class LearnerController extends Controller
         if($type==='notice'){
             // Same category/location/period rules as the web notices
             // library, including the licence-distribution shortcut.
-            if(($data['period'] ?? null)==='30d')$query->whereRaw('COALESCE(publish_at, created_at) >= ?',[now()->subDays(30)]);
-            if(($data['period'] ?? null)==='year')$query->whereRaw('COALESCE(publish_at, created_at) >= ?',[now()->startOfYear()]);
-            if(!empty($data['days']))$query->whereRaw('COALESCE(publish_at, created_at) >= ?',[now()->subDays((int)$data['days'])]);
+            if(($data['period'] ?? null)==='30d')$query->whereDisplayDateAtLeast(now()->subDays(30));
+            if(($data['period'] ?? null)==='year')$query->whereDisplayDateAtLeast(now()->startOfYear());
+            if(!empty($data['days']))$query->whereDisplayDateAtLeast(now()->subDays((int)$data['days']));
             if(!empty($data['category'])){
                 if($data['category']==='distribution')$query->where(fn($q)=>$q->where('title',$like,'%licence%')->orWhere('title',$like,'%distribution%')->orWhere('title',$like,'%printed%'));
                 else $query->where('category',ucfirst($data['category']));
             }
             if(!empty($data['location']))$query->where(fn($q)=>$q->where('title',$like,'%'.$data['location'].'%')->orWhere('description',$like,'%'.$data['location'].'%'));
-            $query->orderByRaw('COALESCE(publish_at, created_at) DESC')->orderByDesc('id');
+            $query->orderByDisplayDate()->orderByDesc('id');
         }else $query->latest('id');
         $page=$query->paginate(12);
         return response()->json(['data'=>$page->getCollection()->map(fn($item)=>$this->resource($type,$item)),

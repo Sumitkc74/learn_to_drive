@@ -64,8 +64,8 @@ class ManualPremiumPaymentTest extends TestCase {
         $user=User::factory()->create(['is_active'=>true]);
         config(['payments.manual.demo'=>false]);
         $this->actingAs($user)->get(route('learn.premium'))->assertOk()
-            ->assertSee('You can pay manually below.')->assertSee('Pay manually')
-            ->assertSee('Pay Rs 500.00 to one of these accounts, then submit your details below.')
+            ->assertSee('contact the admin for Premium access below')->assertSee('Contact the admin to pay')
+            ->assertSee('Contact the admin for Premium access: pay Rs 500.00 to one of these accounts, then submit your details below.')
             ->assertSee('Submit manual payment')->assertSee('we will look into a refund')
             ->assertDontSee('Simulate a payment')->assertDontSee('sample details')->assertDontSee('Submit demo payment')
             ->assertDontSee('Demo only');

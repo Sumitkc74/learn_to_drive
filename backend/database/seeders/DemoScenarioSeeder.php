@@ -553,6 +553,28 @@ class DemoScenarioSeeder extends Seeder
      * only: bookings are simulated and reserve no real seat. Idempotent
      * by scenario_key; a booked/past slot rolls to a fresh date.
      */
+    /**
+     * Seeded courses obey the same instructor/vehicle conflict rule as
+     * course creation: if the candidate hour clashes with another
+     * lesson, class session, private request or package, move it a
+     * day at a time (same clock time) until it is free. This also
+     * repairs already-seeded overlaps (e.g. practice-course 11:00 and
+     * practice-course-2 10:30 on the same day) on the next boot.
+     */
+    private function freeStart(LessonVehicle $vehicle, Carbon $candidate, ?int $excludeLessonId = null, ?int $excludePrivateRequestId = null): Carbon
+    {
+        $opts = array_filter(['excludeLessonId' => $excludeLessonId, 'excludePrivateRequestId' => $excludePrivateRequestId]);
+        for ($shift = 0; $shift <= 60; $shift++) {
+            $start = $candidate->copy()->addDays($shift);
+            $end = $start->copy()->addHour();
+            if (! \App\Services\Availability::vehicleBusy($vehicle->id, $start, $end, $opts)
+                && ! ($vehicle->instructor_id && \App\Services\Availability::instructorBusy((int) $vehicle->instructor_id, $start, $end, $opts))) {
+                return $start;
+            }
+        }
+        throw new \RuntimeException('No free demo course slot in the next 60 days.');
+    }
+
     private function ensurePracticeCourses(): void
     {
         foreach (DrivingSchool::where('status', 'Approved')->get() as $school) {
@@ -567,6 +589,9 @@ class DemoScenarioSeeder extends Seeder
                 $start = now('Asia/Kathmandu')->addDays(5 + ($school->id % 7))->setTime(11, 0)->second(0)->utc();
                 $lesson->starts_at = $start;
                 $lesson->ends_at = $start->copy()->addHour();
+            }
+            if (! $lesson->bookings()->where('status', 'Booked')->exists()) {
+                $lesson->starts_at = $this->freeStart($vehicle, $lesson->starts_at->copy(), $lesson->exists ? $lesson->id : null);
             }
             $lesson->forceFill([
                 'ends_at' => $lesson->starts_at->copy()->addHour(),
@@ -587,6 +612,9 @@ class DemoScenarioSeeder extends Seeder
                 $second->starts_at = $start;
                 $second->ends_at = $start->copy()->addHour();
             }
+            if (! $second->bookings()->where('status', 'Booked')->exists()) {
+                $second->starts_at = $this->freeStart($vehicle, $second->starts_at->copy(), $second->exists ? $second->id : null);
+            }
             $second->forceFill([
                 'ends_at' => $second->starts_at->copy()->addHour(),
                 'price_npr' => 1200,
@@ -606,6 +634,10 @@ class DemoScenarioSeeder extends Seeder
             $lesson->starts_at = $start;
             $lesson->ends_at = $start->copy()->addHour();
         }
+        // The full course is booked by design, so it may move only
+        // before resetFull() re-books it; shifting a day keeps the
+        // instructor/vehicle conflict rule the demo page promises.
+        $lesson->starts_at = $this->freeStart($vehicle, $lesson->starts_at->copy(), $lesson->exists ? $lesson->id : null);
         $lesson->forceFill([
             'ends_at' => $lesson->starts_at->copy()->addHour(),
             'price_npr' => 1000,
@@ -645,7 +677,7 @@ class DemoScenarioSeeder extends Seeder
                     $slot->forceFill(['cancelled' => true])->save();
                 }
             }
-            $start = now('Asia/Kathmandu')->addDays(7)->setTime(9, 0)->second(0)->utc();
+            $start = $this->freeStart($vehicle, now('Asia/Kathmandu')->addDays(7)->setTime(9, 0)->second(0)->utc(), $primary->exists ? $primary->id : null);
             $primary->forceFill([
                 'starts_at' => $start, 'ends_at' => $start->copy()->addHour(),
                 'price_npr' => 1000, 'meeting_point' => self::MEETING_POINT,
@@ -749,6 +781,7 @@ class DemoScenarioSeeder extends Seeder
             $startsAt = now('Asia/Kathmandu')->addDays(9)->setTime(9, 0)->second(0)->utc();
         }
 
+        $startsAt = $this->freeStart($vehicle, Carbon::parse($startsAt)->utc(), null, $request->exists ? $request->id : null);
         $request->forceFill([
             'driving_school_id' => $school->id,
             'instructor_id' => $instructor->id,

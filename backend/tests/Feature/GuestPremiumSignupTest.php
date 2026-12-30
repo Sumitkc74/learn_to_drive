@@ -53,7 +53,7 @@ class GuestPremiumSignupTest extends TestCase {
             ->assertSee('Create an account to request Premium')
             ->assertSee('href="'.route('learn.register').'" data-auth-open="signup"',false)
             ->assertDontSee('Premium — coming soon')
-            ->assertSee('Request a manual upgrade after signup. Online checkout is coming soon.')
+            ->assertSee('Contact the admin for Premium access after signup. Online eSewa/Khalti payment is coming soon; the admin handles payment for now.')
             ->assertSee('/learn/register?premium=1',false)
             ->assertDontSee('data-open-upgrade-dialog',false)
             ->assertDontSee('id="premium-upgrade"',false)
@@ -141,8 +141,8 @@ class GuestPremiumSignupTest extends TestCase {
     public function test_register_page_with_premium_flag_explains_manual_upgrade(): void {
         config(['payments.amount_paisa'=>50000,'payments.lifetime'=>true,'payments.manual.enabled'=>true,'payments.manual.demo'=>false,'payments.manual.esewa_id'=>'9800000001']);
         $this->get(route('learn.register', ['premium' => 1]))->assertOk()
-            ->assertSee('After creating your account, you will need to request a manual upgrade')
-            ->assertSee('online checkout is coming soon');
+            ->assertSee('After creating your account, contact the admin for Premium access.')
+            ->assertSee('Online eSewa/Khalti payment is coming soon; the admin handles payment for now.');
     }
     public function test_register_page_without_premium_flag_shows_no_manual_upgrade_note(): void {
         $this->get(route('learn.register'))->assertOk()

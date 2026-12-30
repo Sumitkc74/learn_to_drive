@@ -82,7 +82,7 @@ class SliceAPremiumMetricsMonitoringTest extends TestCase
         config(['payments.manual.demo' => false]);
         $this->assertTrue(app(PremiumOffer::class)->manualReal());
         $this->get(route('learn.premium'))
-            ->assertSee('Request a manual upgrade after signup. Online checkout is coming soon.')
+            ->assertSee('Contact the admin for Premium access after signup. Online eSewa/Khalti payment is coming soon; the admin handles payment for now.')
             ->assertDontSee('Try the Premium payment demo');
 
         // No receiving method configured: no manual action at all.

@@ -6,7 +6,7 @@
 @php($offer=app(\App\Services\PremiumOffer::class))
 @guest
 @include('learner.tier-comparison')
-@if($offer->checkoutAvailable())<p class="muted">{{ __('Online checkout is available after signup.') }}</p>@elseif($offer->manualReal())<p class="muted">{{ __('Request a manual upgrade after signup. Online checkout is coming soon.') }}</p>@elseif($offer->manualDemo())<p class="muted">{{ __('Try the Premium payment demo after signup. No real money is required.') }}</p>@endif
+@if($offer->checkoutAvailable())<p class="muted">{{ __('Online checkout is available after signup.') }}</p>@elseif($offer->manualReal())<p class="muted">{{ __('Contact the admin for Premium access after signup. Online eSewa/Khalti payment is coming soon; the admin handles payment for now.') }}</p>@elseif($offer->manualDemo())<p class="muted">{{ __('Try the Premium payment demo after signup. No real money is required.') }}</p>@endif
 @else
 <div class="page-heading"><p class="eyebrow">{{ __('LEARN FROM EVERY MISTAKE') }}</p><h1>{{ __('A little extra support.') }}<br>{{ __('A clearer way forward.') }}</h1><p class="lead">{{ __('Premium brings your difficult topics together and gives you a study assistant to help explain them.') }}</p></div>
 @if($premium)<p class="badge">{{ __('Premium access active') }}</p>@endif
@@ -19,7 +19,7 @@
 @if($offer->manualDemo())
 {{ __('You can simulate a payment below.') }}
 @elseif($offer->manualReal())
-{{ __('You can pay manually below.') }}
+{{ __('Online eSewa/Khalti payment is coming soon. For now, contact the admin for Premium access below — the admin handles payment and activates Premium after checking it.') }}
 @endif
 @if($offer->manualReal() || ($offer->checkoutAvailable() && config('payments.live')))
 {{ __('If something goes wrong with a payment, contact support and we will look into a refund.') }}

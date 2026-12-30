@@ -204,11 +204,14 @@ JS
             'description' => $sign->description, 'category' => $sign->category,
             'image' => $imageKeyByOwner['s'.$sign->id] ?? null,
         ])->all();
-        $notices = Notice::visibleToLearners()->orderByRaw('COALESCE(publish_at, created_at) DESC')->limit(50)
-            ->get(['title', 'description', 'link', 'publish_at', 'created_at'])
+        $notices = Notice::visibleToLearners()->with('governmentImport')->orderByDisplayDate()->limit(50)
+            ->get()
             ->map(fn ($n) => [
                 'title' => $n->title, 'description' => $n->description, 'link' => $n->link,
-                'published_at' => ($n->publish_at ?? $n->created_at)?->toIso8601String(),
+                // Original government publication date when recorded,
+                // never the import date.
+                'published_at' => $n->displayDate()?->toIso8601String(),
+                'original_published_at' => $n->originalPublishedAt()?->toIso8601String(),
             ])->all();
 
         $meta = $this->meta();
