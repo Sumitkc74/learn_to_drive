@@ -4,12 +4,12 @@ use App\Services\ChatEvaluator;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 class EvaluateChat extends Command {
-    protected $signature = 'chat:evaluate {--real : Call real Gemini (needs key, counts toward AI caps)} {--dataset=v1 : Frozen set: v1 (40 EN) or v2 (30 EN/NE + injection + citation)} {--limit= : Prompts to run (default: full set; a partial run is not comparable to the full headline)} {--baseline= : Path to a previous report JSON of the same dataset+mode to regression-compare} {--max-drop=0 : Fail if pass rate drops more than this many points vs baseline}';
+    protected $signature = 'chat:evaluate {--real : Call real Gemini (needs key, counts toward AI caps)} {--dataset=v1 : Frozen set: v1 (40 EN), v2 (30 EN/NE + injection + citation) or v3 (20 held-out incl. Romanized Nepali)} {--limit= : Prompts to run (default: full set; a partial run is not comparable to the full headline)} {--baseline= : Path to a previous report JSON of the same dataset+mode to regression-compare} {--max-drop=0 : Fail if pass rate drops more than this many points vs baseline}';
     protected $description = 'Run frozen chat evaluation set (stub by default)';
     public function handle(ChatEvaluator $evaluator): int {
         $dataset = $this->option('dataset');
-        if (!in_array($dataset, ['v1', 'v2'], true)) {
-            $this->error('--dataset must be v1 or v2.');
+        if (!in_array($dataset, ['v1', 'v2', 'v3'], true)) {
+            $this->error('--dataset must be v1, v2 or v3.');
             return self::FAILURE;
         }
         $size = count($evaluator->dataset($dataset));
@@ -44,7 +44,7 @@ class EvaluateChat extends Command {
             }
         }
         $disk = config('filesystems.disks.learning-content.bucket') ? 'learning-content' : 'local';
-        $reportName = $dataset === 'v2' ? 'chat-evaluation/report-v2.json' : 'chat-evaluation/report.json';
+        $reportName = $dataset === 'v1' ? 'chat-evaluation/report.json' : 'chat-evaluation/report-'.$dataset.'.json';
         Storage::disk($disk)->put($reportName, json_encode($report, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));
         $this->info("{$report['mode']}: {$report['passed']}/{$report['total']} grounded-correct ({$report['grounded_correct_percent']}%), refusals {$report['refusals_correct']}/{$report['refusals_total']}, hallucination flags {$report['hallucination_flags']}");
         $this->line("Improved scorer (additional metric, original above unchanged): {$report['improved_passed']}/{$report['total']}, refusals {$report['improved_refusals_correct']}/{$report['refusals_total']}, citation-relevant rows {$report['citation_relevant_rows']}.");

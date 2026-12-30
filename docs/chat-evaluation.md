@@ -190,15 +190,19 @@ non-answers ne-sign-2 and ne-cite-1), `LearnerChat` now:
 - Repairs citations deterministically: any Sources block or generic
   source ("DoTM", "study materials", "official sources") the model
   wrote is stripped, and the appended block lists only retrieved
-  records with a specific title that share terms with the answer (or,
-  for a paraphrase, with the question), up to 5, under `Sources:` or
-  `स्रोत:` for a Nepali question. Refusals and greeting-only replies
+  records with a specific title that share at least two distinctive
+  (non-generic) terms with the answer, or one long distinctive term,
+  up to 3, under `Sources:`, `स्रोत:` or `Srot:`. There is no
+  question-only fallback (removed 29 Dec 2026): a record matching
+  only the question is not evidence the answer used it, so an
+  unsupported answer now cites nothing rather than padding the
+  block. Term overlap is still a proxy, not proof of support. Refusals and greeting-only replies
   cite nothing. Lesson citations name the school instead of a bare id.
 - Fixes Nepali retrieval terms: Devanagari vowel signs (`\p{M}`) stay
   attached to their letters, so Nepali words match records instead of
   splitting into fragments that never match.
 
-Covered by `LearnerChatLanguageCitationTest` (14 tests, faked Gemini,
+Covered by `LearnerChatLanguageCitationTest` (18 tests, faked Gemini,
 no quota). These are code changes only: no real-model rerun has
 measured them yet, so the recorded v1/v2 numbers above are unchanged
 and must not be quoted as improved until a fresh `--real` run.
@@ -234,3 +238,19 @@ reclassified to their category wherever they are displayed
 the demo admin and the real admin alike, and a failure recorded
 with no reason displays "No reason was recorded for this older
 failure." instead of a guessed cause.
+
+## v3 held-out set (29 Dec 2026, prep only — no real run yet)
+
+`backend/database/data/chat-evaluation-v3.json` (20 prompts, frozen
+2026-12-29 PST) is the fresh-evaluation set for the language/citation
+fixes above: 10 Romanized Nepali rows (bank/sign/platform, 2 citation,
+refusal, injection, admin-data), 4 Devanagari held-out rows, and 6
+English held-out rows (2 citation, bank, injection, refusal, admin).
+It is wired through the evaluator, `chat:evaluate --dataset=v3`, the
+background runner (`report-v3.json`, separate history) and the admin
+dataset selector. Stub harness verified 20/20 (harness only, never
+quote as model quality). The fresh real run is still pending quota:
+Admin → Chat Evaluation → v3 → "Run real v3 evaluation" (~20 Gemini
+calls), or `php artisan chat:evaluate --dataset=v3 --real`. Quote v3
+separately from v1/v2, never blended, and do not quote the fixes as
+improved until that run exists.

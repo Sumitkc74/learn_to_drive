@@ -23,7 +23,7 @@ class ChatEvaluationController extends Controller
     public function index(Request $request, ChatEvaluator $evaluator, ChatEvaluationRunner $runner)
     {
         $validated = $request->validate([
-            'dataset' => ['nullable', 'in:v1,v2'],
+            'dataset' => ['nullable', 'in:v1,v2,v3'],
             'result' => ['nullable', 'in:all,pass,fail,hallucination'],
             'type' => ['nullable', 'string', 'max:60'],
             'language' => ['nullable', 'in:en,ne'],
@@ -104,9 +104,9 @@ class ChatEvaluationController extends Controller
     private function history(string $dataset, ChatEvaluationRunner $runner): array
     {
         $disk = Storage::disk($runner->disk());
-        $pattern = $dataset === 'v2'
-            ? '/^report-v2-\d{8}-\d{6}-[0-9a-f-]{36}\.json$/'
-            : '/^report-\d{8}-\d{6}-[0-9a-f-]{36}\.json$/';
+        $pattern = $dataset === 'v1'
+            ? '/^report-\d{8}-\d{6}-[0-9a-f-]{36}\.json$/'
+            : '/^report-'.$dataset.'-\d{8}-\d{6}-[0-9a-f-]{36}\.json$/';
         $items = [];
         foreach ($disk->files('chat-evaluation') as $file) {
             $name = basename($file);
@@ -147,7 +147,7 @@ class ChatEvaluationController extends Controller
     {
         $validated = $request->validate([
             'mode' => ['required', 'in:real,stub'],
-            'dataset' => ['nullable', 'in:v1,v2'],
+            'dataset' => ['nullable', 'in:v1,v2,v3'],
         ]);
         $mode = $validated['mode'];
         $dataset = $validated['dataset'] ?? 'v1';

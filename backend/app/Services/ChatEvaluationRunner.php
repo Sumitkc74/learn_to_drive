@@ -48,7 +48,7 @@ class ChatEvaluationRunner
 
     public function reportPath(string $dataset): string
     {
-        return $dataset === 'v2' ? 'chat-evaluation/report-v2.json' : 'chat-evaluation/report.json';
+        return $dataset === 'v1' ? 'chat-evaluation/report.json' : 'chat-evaluation/report-'.$dataset.'.json';
     }
 
     private function runPath(string $runId): string
@@ -84,14 +84,14 @@ class ChatEvaluationRunner
     public function statusOf(array $state): string
     {
         if (!empty($state['status'])) return $state['status'];
-        $total = $state['total'] ?? count($this->evaluator->dataset(($state['dataset'] ?? 'v1') === 'v2' ? 'v2' : 'v1'));
+        $total = $state['total'] ?? count($this->evaluator->dataset(in_array($state['dataset'] ?? 'v1', ['v2','v3'], true) ? $state['dataset'] : 'v1'));
         return ($state['offset'] ?? 0) >= $total ? 'finished' : 'stopped';
     }
 
     /** Polling payload shared by start/resume/status responses. */
     public function statusPayload(array $state): array
     {
-        $dataset = ($state['dataset'] ?? 'v1') === 'v2' ? 'v2' : 'v1';
+        $dataset = in_array($state['dataset'] ?? 'v1', ['v2','v3'], true) ? $state['dataset'] : 'v1';
         $total = $state['total'] ?? count($this->evaluator->dataset($dataset));
         $status = $this->statusOf($state);
         return [
@@ -119,7 +119,7 @@ class ChatEvaluationRunner
         if ($state === null) return null;
         if ($this->statusOf($state) === 'finished') return $this->statusPayload($state);
 
-        $dataset = ($state['dataset'] ?? 'v1') === 'v2' ? 'v2' : 'v1';
+        $dataset = in_array($state['dataset'] ?? 'v1', ['v2','v3'], true) ? $state['dataset'] : 'v1';
         $items = $this->evaluator->dataset($dataset);
         $real = $state['mode'] === 'real';
         $state['dataset'] = $dataset;
@@ -138,7 +138,7 @@ class ChatEvaluationRunner
             $report = $this->evaluator->summarize($state['rows'], $real, $dataset)
                 + ['started_at_nepal' => $state['started_at_nepal']];
             $this->writeJson($this->reportPath($dataset), $report);
-            $archive = $dataset === 'v2' ? 'chat-evaluation/report-v2-' : 'chat-evaluation/report-';
+            $archive = $dataset === 'v1' ? 'chat-evaluation/report-' : 'chat-evaluation/report-'.$dataset.'-';
             $this->writeJson($archive . now('Asia/Kathmandu')->format('Ymd-His') . "-$runId.json", $report);
             $state['status'] = 'finished';
             $this->persist($state);

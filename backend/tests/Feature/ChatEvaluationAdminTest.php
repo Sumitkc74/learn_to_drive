@@ -180,8 +180,11 @@ class ChatEvaluationAdminTest extends TestCase
             ->assertOk()->assertSee('Frozen v2 30-prompt set')
             ->assertSee('Run v2 stub (no AI calls)')
             ->assertSee('No v2 evaluation report yet');
-        $this->get(route('admin.chat-evaluation', ['dataset' => 'v3']))->assertStatus(302);
-        $this->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub', 'dataset' => 'v3'])
+        $this->get(route('admin.chat-evaluation', ['dataset' => 'v3']))
+            ->assertOk()->assertSee('Frozen v3 20-prompt set')
+            ->assertSee('v3 · 20 held-out / Romanized Nepali prompts');
+        $this->get(route('admin.chat-evaluation', ['dataset' => 'v4']))->assertStatus(302);
+        $this->postJson(route('admin.chat-evaluation.start'), ['mode' => 'stub', 'dataset' => 'v4'])
             ->assertStatus(422);
         Queue::assertNothingPushed();
 

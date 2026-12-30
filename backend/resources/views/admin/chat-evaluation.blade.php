@@ -3,7 +3,7 @@
 @section('content')
 <div class="ltd-page-header">
     <div><span class="ltd-page-header__eyebrow">Monitoring</span><h1>Chat Evaluation</h1>
-    <p class="text-muted mb-0">Frozen {{ $dataset }} {{ $total }}-prompt set{{ $dataset === 'v2' ? ' (Nepali, citations and prompt-injection attempts)' : '' }} scored against the question bank. Quote v1 and v2 separately, never blended. A real run uses about {{ $total }} Gemini calls (model {{ $model }}), counted under the chat_evaluation AI cap ({{ $caps['per_user_daily'] ?? '—' }}/admin/day, {{ $caps['global_daily'] ?? '—' }} global/day). It runs in the background in small steps, so you can close this page — come back here to see progress and the finished report.</p></div>
+    <p class="text-muted mb-0">Frozen {{ $dataset }} {{ $total }}-prompt set{{ $dataset === 'v2' ? ' (Nepali, citations and prompt-injection attempts)' : ($dataset === 'v3' ? ' (held-out: Romanized Nepali, citations, refusals and injection)' : '') }} scored against the question bank. Quote v1, v2 and v3 separately, never blended. A real run uses about {{ $total }} Gemini calls (model {{ $model }}), counted under the chat_evaluation AI cap ({{ $caps['per_user_daily'] ?? '—' }}/admin/day, {{ $caps['global_daily'] ?? '—' }} global/day). It runs in the background in small steps, so you can close this page — come back here to see progress and the finished report.</p></div>
 </div>
 
 @if(!$configured)
@@ -15,6 +15,7 @@
 <p class="btn-group" role="group" aria-label="Evaluation dataset">
     <a class="btn {{ $dataset === 'v1' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('admin.chat-evaluation') }}" @if($dataset === 'v1') aria-current="page" @endif>v1 · 40 English prompts</a>
     <a class="btn {{ $dataset === 'v2' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('admin.chat-evaluation', ['dataset' => 'v2']) }}" @if($dataset === 'v2') aria-current="page" @endif>v2 · 30 Nepali / citation / injection prompts</a>
+    <a class="btn {{ $dataset === 'v3' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('admin.chat-evaluation', ['dataset' => 'v3']) }}" @if($dataset === 'v3') aria-current="page" @endif>v3 · 20 held-out / Romanized Nepali prompts</a>
 </p>
 <input type="hidden" id="evalCsrf" value="{{ csrf_token() }}">
 @if(\App\Support\DemoPrivacy::isDemoAdmin())

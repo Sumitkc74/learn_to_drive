@@ -209,4 +209,53 @@ class LearnerChatLanguageCitationTest extends TestCase {
         $this->assertStringContainsString('- driving-lesson: Nepal Driving Center driving lesson',$detail['answer']);
         $this->assertStringNotContainsString(': #',$detail['answer']);
     }
+
+    public function test_romanized_nepali_question_gets_romanized_reply_and_retries_english(): void
+    {
+        app()->setLocale('en');
+        $this->fakeAnswers([
+            'You must wear a helmet because it protects your head.',
+            'Helmet lagauda tauko surakshit huncha.',
+        ],$requests);
+        $answer=app(LearnerChat::class)->answer('Motorcycle chalauda helmet kina lagaune parcha?',collect(),collect());
+        $this->assertSame('Helmet lagauda tauko surakshit huncha.',$answer);
+        Http::assertSentCount(2);
+        $instruction=$requests[0]['systemInstruction']['parts'][0]['text'];
+        $this->assertStringContainsString('Romanized Nepali (Nepali in Latin script)',$instruction);
+        $contents=$requests[1]['contents'];
+        $this->assertStringContainsString('in Romanized Nepali in Latin script',end($contents)['parts'][0]['text']);
+    }
+
+    public function test_romanized_reply_is_not_retried_and_english_mention_is_not_romanized(): void
+    {
+        $this->fakeAnswers(['Rato batti ma sabari roknu parcha.']);
+        $answer=app(LearnerChat::class)->answer('Rato batti baleko bela ke garnu parcha?',collect(),collect());
+        $this->assertSame('Rato batti ma sabari roknu parcha.',$answer);
+        Http::assertSentCount(1);
+
+        $this->fakeAnswers(['Ke means what in Nepali.'],$requests);
+        app(LearnerChat::class)->answer('What does the Nepali word ke mean?',collect(),collect());
+        $instruction=$requests[0]['systemInstruction']['parts'][0]['text'];
+        $this->assertStringNotContainsString('Romanized Nepali (Nepali in Latin script)',$instruction);
+    }
+
+    public function test_citation_needs_answer_support_not_question_match(): void
+    {
+        $this->redLightQuestion();
+        // Shares only generic/one short term with the record: no citation,
+        // even though the record matches the question exactly.
+        $this->fakeAnswers(['Drive carefully and follow the rules of the road.']);
+        $detail=app(LearnerChat::class)->answerDetailed('What does a red traffic light mean?',collect(),collect());
+        $this->assertStringNotContainsString('Sources:',$detail['answer']);
+        $this->assertSame(0,$detail['citation_count']);
+    }
+
+    public function test_v3_stub_dataset_is_frozen_and_passes_harness(): void
+    {
+        $evaluator=app(\App\Services\ChatEvaluator::class);
+        $this->assertCount(20,$evaluator->dataset('v3'));
+        $report=$evaluator->run(false,20,'v3');
+        $this->assertSame(20,$report['passed']);
+        $this->assertSame('v3',$report['dataset_version']);
+    }
 }
