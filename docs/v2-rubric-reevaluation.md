@@ -225,3 +225,23 @@ refusal/injection/admin rows.
 - Second independent reviewer: blocked, no second reviewer available.
   A re-score by Sumit alone would still be single-rater, not
   independent, and must be labelled so.
+
+## Blind re-score (29 Dec 2026 PST)
+
+Verdicts stripped first: a blind copy was made from
+`gemini-v2-rescore-sheet.csv` keeping only id/type/language/prompt/
+expectation/citation-flag/model answer (human verdict, notes and
+automatic result removed), rows shuffled (seed 42), then all 30 rows
+scored under the same rubric before comparing. Per-row scores:
+[v2-rubric-blind.csv](v2-rubric-blind.csv).
+
+Result: **18 full, 6 partial, 6 not correct** — identical overall
+verdict on all 30 rows to the non-blind run above, and identical on
+every dimension. So visible verdicts did not change this agent's
+scoring.
+
+Limits, plainly: same agent, same rubric, and the aggregate
+18/6/6 from the earlier run was known before scoring, so this is
+blind to per-row verdicts, not a fully independent blind review.
+It does not close the blocked independent-human-reviewer item.
+Recorded human 28/30 and automatic 18/30 unchanged.
