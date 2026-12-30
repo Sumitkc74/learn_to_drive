@@ -4,7 +4,7 @@
     "ci": {
         "status": "success",
         "commit_sha": "adc29b636a343aa48e45020990b05e714ba35ea0",
-        "run_url": "https:\/\/github.com\/Sumitkc74\/learn_to_drive\/actions\/runs\/52661903068"
+        "run_url": "https://github.com/Sumitkc74/learn_to_drive/actions/runs/52661903068"
     },
     "tests": {
         "total": 1419,
