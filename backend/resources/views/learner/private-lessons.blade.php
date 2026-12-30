@@ -113,13 +113,13 @@
     @endif
     @if($req->status === 'PriceProposed')<p>{{ __('Proposed price') }}: {{ 'Rs' }} {{ number_format($req->proposed_price_npr) }}</p>
     @if($req->isPracticeBooking())@include('learner.practice-notice', ['forcePractice' => true])@endif
-    <form method="post" action="{{ route('learn.private-lessons.accept-price', $req->id) }}">@csrf<button>{{ __('Accept price') }}</button></form>
+    <form method="post" action="{{ route('learn.private-lessons.accept-price', $req->id) }}">@csrf<button class="button small">{{ __('Accept price') }}</button></form>
     <details><summary>{{ __('Decline price') }}</summary><form method="post" action="{{ route('learn.private-lessons.decline-price', $req->id) }}" class="stack">@csrf
         <label>{{ __('Decline reason (optional)') }}<input name="decline_reason" maxlength="500"></label>
         <button class="button">{{ __('Decline price') }}</button>
     </form></details>@endif
     @if($req->status === 'Accepted' && $req->lesson)<p><a href="{{ route('learn.lessons.bookings') }}">{{ __('My driving bookings') }}</a></p>@endif
-    @if($req->status === 'Pending')<form method="post" action="{{ route('learn.private-lessons.cancel', $req->id) }}">@csrf<button>{{ __('Cancel request') }}</button></form>@endif
+    @if($req->status === 'Pending')<form method="post" action="{{ route('learn.private-lessons.cancel', $req->id) }}">@csrf<button class="button small secondary">{{ __('Cancel request') }}</button></form>@endif
 </article>@empty<p>{{ __('You have no private session requests yet.') }}</p>@endforelse
 {{ $myRequests->links('pagination::simple-default') }}
 @endauth

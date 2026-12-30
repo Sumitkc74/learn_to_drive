@@ -88,6 +88,7 @@ Route::prefix('learner')->middleware([\App\Http\Middleware\ForceJsonResponse::cl
     Route::get('library/{type}', [$controller,'library']);
     Route::get('library/{type}/{id}', [$controller,'detail'])->whereNumber('id');
     Route::middleware(['auth:sanctum', \App\Http\Middleware\MobileLearner::class, \App\Http\Middleware\DemoReadOnly::class])->group(function () use ($controller,$practice,$driving) {
+        Route::get('calendar', [\App\Http\Controllers\LessonCalendarController::class, 'mobile'])->middleware('throttle:60,1');
         Route::get('bookings', [$driving,'bookings']);
         Route::post('courses/{lesson}/book', [$driving,'book'])->whereNumber('lesson')->middleware('throttle:10,1');
         Route::delete('bookings/{booking}', [$driving,'cancelBooking'])->whereNumber('booking')->middleware('throttle:10,1');

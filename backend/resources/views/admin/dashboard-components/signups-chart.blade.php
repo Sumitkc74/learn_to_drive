@@ -28,6 +28,11 @@
     @elseif($signupEmpty)
         <p class="text-muted mb-0" role="status">No new users signed up in this range yet.</p>
     @else
+        <dl class="ltd-chart-summary">
+            <div><dt>Total signups</dt><dd>{{ number_format($signupTotal) }}</dd></div>
+            <div><dt>Peak &middot; {{ $signupLabelsList[$signupPeakIndex] }}</dt><dd>{{ number_format($signupCountsList[$signupPeakIndex]) }}</dd></div>
+            <div><dt>Latest &middot; {{ $signupLabelsList[$signupLatestIndex] }}</dt><dd>{{ number_format($signupCountsList[$signupLatestIndex]) }}</dd></div>
+        </dl>
         <canvas id="ltdSignupsChart" height="90" role="img" aria-label="{{ $signupSummary }}" aria-describedby="ltd-signups-data-summary">{{ $signupSummary }}</canvas>
     @endif
     @if($signupLabelsList->isNotEmpty())

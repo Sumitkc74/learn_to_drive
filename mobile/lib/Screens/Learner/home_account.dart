@@ -11,6 +11,7 @@ import 'package:learn_to_drive/models/current_user_model.dart';
 import 'package:learn_to_drive/Services/session.dart';
 import 'package:learn_to_drive/Screens/navigator.dart';
 import 'common.dart';
+import 'lesson_calendar.dart';
 import 'practice.dart';
 import 'resources.dart';
 import 'support_premium.dart';
@@ -377,12 +378,30 @@ Widget learningHome() => LearnerDataPage(
         '${'Welcome'.tr}, ${data['user']['name']}',
         style: const TextStyle(fontSize: 24),
       ),
-      Text(
-        '${'Sessions'.tr}: ${p['sessions']}  |  ${'Answered questions'.tr}: ${p['answered']}',
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 18,
+        runSpacing: 8,
+        children: [
+          Text('${'Sessions'.tr}: ${p['sessions']}'),
+          Text('${'Answered questions'.tr}: ${p['answered']}'),
+          Text('${'Study streak'.tr}: ${p['streak']}'),
+          Text(
+            '${'Accuracy'.tr}: ${p['accuracy'] == null ? '\u2014' : "${p['accuracy']}%"}',
+          ),
+        ],
       ),
-      Text(
-        '${'Study streak'.tr}: ${p['streak']}  •  ${'Accuracy'.tr}: ${p['accuracy'] ?? 0}%',
-      ),
+      if (p['accuracy'] is num)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: LinearProgressIndicator(
+            value: (p['accuracy'] as num).clamp(0, 100) / 100,
+            semanticsLabel: 'Accuracy'.tr,
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+      const SizedBox(height: 12),
       Wrap(
         spacing: 8,
         children: [
@@ -395,6 +414,7 @@ Widget learningHome() => LearnerDataPage(
             ),
         ],
       ),
+      const SizedBox(height: 16),
       Text('Recommended next step'.tr, style: const TextStyle(fontSize: 20)),
       learnerTile(
         data['next_step']['label'],
@@ -428,6 +448,7 @@ Widget learningHome() => LearnerDataPage(
       ),
       if (data['premium'])
         learnerTile('Your revision modules', () => Get.to(revisionPage)),
+      calendarTile('mine'),
       Text('Your practice sessions'.tr, style: const TextStyle(fontSize: 20)),
       for (final a in data['attempts'])
         learnerTile(

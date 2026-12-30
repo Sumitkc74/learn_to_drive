@@ -12,6 +12,7 @@
         </div>
     </div>
 
+    <p><a class="btn btn-primary" href="{{ route('admin.lessons.calendar') }}"><i class="fas fa-calendar-alt mr-2" aria-hidden="true"></i>Lesson calendar</a></p>
     <div class="ltd-panel">
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
             <h2 class="ltd-panel__title mb-0">{{ __('Lessons') }}</h2>

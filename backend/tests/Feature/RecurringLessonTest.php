@@ -28,6 +28,28 @@ class RecurringLessonTest extends TestCase
         return [$school, $owner, $teacher, $learner, $other, $car];
     }
 
+    public function test_schedule_uses_nepal_midnight_and_orders_the_selected_day(): void
+    {
+        [, , $teacher, , , $car] = $this->setupSchool();
+        $day = Carbon::parse('2030-03-15', 'Asia/Kathmandu')->utc();
+        foreach ([1440, 1439, 0, -1] as $offset) {
+            $start = $day->copy()->addMinutes($offset);
+            DrivingLesson::create([
+                'lesson_vehicle_id' => $car->id, 'starts_at' => $start,
+                'ends_at' => $start->copy()->addHour(), 'price_npr' => 1000,
+                'meeting_point' => 'Office',
+            ]);
+        }
+        $this->actingAs($teacher)
+            ->get(route('learn.instructor.lessons', ['lesson_date' => '2030-03-15']))
+            ->assertOk()
+            ->assertViewHas('lessons', fn ($lessons) => $lessons->total() === 2
+                && $lessons->first()->starts_at->equalTo($day)
+                && $lessons->last()->starts_at->equalTo($day->copy()->addMinutes(1439)));
+        $this->get(route('learn.instructor.lessons', ['lesson_date' => '2030-02-30']))
+            ->assertSessionHasErrors('lesson_date');
+    }
+
     private function expectedStarts(array $days, string $time): array
     {
         $starts = [];

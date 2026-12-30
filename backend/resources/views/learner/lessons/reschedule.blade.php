@@ -2,6 +2,7 @@
 @section('title',__('Reschedule lesson'))
 @section('content')
 <h1>{{ __('Reschedule lesson') }}</h1>
+<p><a class="button secondary" href="{{ route('learn.calendar',['reschedule'=>$booking->id,'date'=>$booking->lesson->starts_at->copy()->timezone('Asia/Kathmandu')->toDateString()]) }}">{{ __('Lesson calendar') }}</a></p>
 <p>{{ __('Choose an available lesson at the same school and price. Your receipt and payment stay attached to your booking.') }}</p>
 <a href="{{ route('learn.lessons.bookings') }}">{{ __('My driving bookings') }}</a>
 @forelse($lessons as $lesson)<section class="card">@include('learner.lessons.details')

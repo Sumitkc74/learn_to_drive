@@ -36,7 +36,8 @@
 @auth
 <section class="section" aria-label="{{ __('Guest, free and Premium compared') }}">
 <h2>{{ __('Guest, free and Premium') }}</h2>
-<div class="compare-wrap"><table class="compare-table">
+<div class="compare-wrap" tabindex="0" role="region" aria-label="{{ __('Guest, free and Premium compared') }}">
+<table class="compare-table plan-comparison">
 <thead><tr><th scope="col"></th><th scope="col">{{ __('Guest') }}</th><th scope="col">{{ __('Free account') }}</th><th scope="col">Premium</th></tr></thead>
 <tbody>
 <tr><th scope="row">{{ __('Library, signs, flashcards, notices') }}</th><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td></tr>

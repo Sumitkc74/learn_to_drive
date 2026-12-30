@@ -183,10 +183,13 @@ class _LearnerFormPageState extends State<LearnerFormPage> {
   final Map<String, TextEditingController> controllers = {};
   final Set<String> visiblePasswords = {};
   bool busy = false;
+  Map<String, String> fieldErrors = {};
+  final fieldKeys = <String, GlobalKey>{};
   @override
   void initState() {
     super.initState();
     for (final key in widget.fields.keys) {
+      fieldKeys[key] = GlobalKey();
       controllers[key] = TextEditingController(
         text:
             widget.initial[key]?.toString() ??
@@ -205,8 +208,11 @@ class _LearnerFormPageState extends State<LearnerFormPage> {
 
   Future<void> submit() async {
     if (busy) return;
-    setState(() => busy = true);
-    await learnerAction(() async {
+    setState(() {
+      busy = true;
+      fieldErrors = {};
+    });
+    try {
       final result = await LearnerApi.call(
         widget.path,
         method: widget.method,
@@ -218,140 +224,213 @@ class _LearnerFormPageState extends State<LearnerFormPage> {
       if (!mounted) return;
       Get.back(result: result);
       Get.snackbar('Success'.tr, (result['message'] ?? 'Saved.').toString().tr);
-    });
-    if (mounted) setState(() => busy = false);
+    } on LearnerApiError catch (error) {
+      if (!mounted) return;
+      final first = widget.fields.keys
+          .where(error.fields.containsKey)
+          .firstOrNull;
+      if (first == null) {
+        Get.snackbar('Unable to continue'.tr, error.message.tr);
+      } else {
+        setState(() => fieldErrors = Map.of(error.fields));
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final field = fieldKeys[first]?.currentContext;
+          if (mounted && field != null) {
+            Scrollable.ensureVisible(field, alignment: .2);
+          }
+        });
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.title.tr)),
-    body: ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        for (final field in widget.fields.entries)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 18),
-            child: widget.choices.containsKey(field.key)
-                ? DropdownButtonFormField<String>(
-                    initialValue:
-                        widget.choices[field.key]!.containsKey(
-                          controllers[field.key]!.text,
-                        )
-                        ? controllers[field.key]!.text
-                        : null,
-                    isExpanded: true,
-                    decoration: InputDecoration(labelText: field.value.tr),
-                    items: widget.choices[field.key]!.entries
-                        .map(
-                          (e) => DropdownMenuItem(
-                            value: e.key,
-                            child: Text(
-                              e.value.tr,
-                              overflow: TextOverflow.ellipsis,
+    body: SafeArea(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final field in widget.fields.entries)
+                  Padding(
+                    key: fieldKeys[field.key],
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: widget.choices.containsKey(field.key)
+                        ? DropdownButtonFormField<String>(
+                            initialValue:
+                                widget.choices[field.key]!.containsKey(
+                                  controllers[field.key]!.text,
+                                )
+                                ? controllers[field.key]!.text
+                                : null,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              labelText: field.value.tr,
+                              errorText: fieldErrors[field.key]?.tr,
+                              errorMaxLines: 5,
+                              border: const OutlineInputBorder(),
+                            ),
+                            items: widget.choices[field.key]!.entries
+                                .map(
+                                  (e) => DropdownMenuItem(
+                                    value: e.key,
+                                    child: Text(
+                                      e.value.tr,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: busy
+                                ? null
+                                : (value) => setState(() {
+                                    controllers[field.key]!.text = value ?? '';
+                                    fieldErrors.remove(field.key);
+                                  }),
+                          )
+                        : TextField(
+                            controller: controllers[field.key],
+                            enabled: !busy,
+                            keyboardType: switch (field.key) {
+                              'email' => TextInputType.emailAddress,
+                              'phone' => TextInputType.phone,
+                              'notes' || 'message' => TextInputType.multiline,
+                              _ => null,
+                            },
+                            onChanged: (_) {
+                              if (fieldErrors.containsKey(field.key)) {
+                                setState(() => fieldErrors.remove(field.key));
+                              }
+                            },
+                            obscureText:
+                                field.key.contains('password') &&
+                                !visiblePasswords.contains(field.key),
+                            autocorrect: !field.key.contains('password'),
+                            enableSuggestions: !field.key.contains('password'),
+                            maxLines: ['message', 'notes'].contains(field.key)
+                                ? 5
+                                : 1,
+                            decoration: InputDecoration(
+                              labelText: field.value.tr,
+                              errorText: fieldErrors[field.key]?.tr,
+                              errorMaxLines: 5,
+                              suffixIcon: field.key.contains('password')
+                                  ? IconButton(
+                                      tooltip:
+                                          (visiblePasswords.contains(field.key)
+                                                  ? 'Hide password'
+                                                  : 'Show password')
+                                              .tr,
+                                      icon: Icon(
+                                        visiblePasswords.contains(field.key)
+                                            ? Icons.visibility_off
+                                            : Icons.visibility,
+                                      ),
+                                      onPressed: () => setState(() {
+                                        visiblePasswords.contains(field.key)
+                                            ? visiblePasswords.remove(field.key)
+                                            : visiblePasswords.add(field.key);
+                                      }),
+                                    )
+                                  : dateFields.contains(field.key)
+                                  ? IconButton(
+                                      tooltip: 'Choose date'.tr,
+                                      icon: const Icon(Icons.calendar_month),
+                                      onPressed: busy
+                                          ? null
+                                          : () async {
+                                              final entered = DateTime.tryParse(
+                                                controllers[field.key]!.text,
+                                              );
+                                              final selected =
+                                                  await showDatePicker(
+                                                    context: context,
+                                                    initialDate:
+                                                        entered != null &&
+                                                            !entered.isBefore(
+                                                              DateTime(1900),
+                                                            ) &&
+                                                            !entered.isAfter(
+                                                              DateTime(2200),
+                                                            )
+                                                        ? entered
+                                                        : null,
+                                                    firstDate: DateTime(1900),
+                                                    lastDate: DateTime(2200),
+                                                  );
+                                              if (selected != null && mounted) {
+                                                setState(
+                                                  () => fieldErrors.remove(
+                                                    field.key,
+                                                  ),
+                                                );
+                                                controllers[field.key]!.text =
+                                                    selected
+                                                        .toIso8601String()
+                                                        .substring(0, 10);
+                                              }
+                                            },
+                                    )
+                                  : null,
+                              hintText:
+                                  [
+                                    'exam_date',
+                                    'result_date',
+                                    'issued_on',
+                                    'expires_on',
+                                    'from',
+                                    'to',
+                                  ].contains(field.key)
+                                  ? 'YYYY-MM-DD'
+                                  : null,
+                              border: const OutlineInputBorder(),
                             ),
                           ),
-                        )
-                        .toList(),
-                    onChanged: busy
-                        ? null
-                        : (value) => controllers[field.key]!.text = value ?? '',
-                  )
-                : TextField(
-                    controller: controllers[field.key],
-                    enabled: !busy,
-                    obscureText:
-                        field.key.contains('password') &&
-                        !visiblePasswords.contains(field.key),
-                    autocorrect: !field.key.contains('password'),
-                    enableSuggestions: !field.key.contains('password'),
-                    maxLines: ['message', 'notes'].contains(field.key) ? 5 : 1,
-                    decoration: InputDecoration(
-                      labelText: field.value.tr,
-                      suffixIcon: field.key.contains('password')
-                          ? IconButton(
-                              tooltip: 'Show password'.tr,
-                              icon: Icon(
-                                visiblePasswords.contains(field.key)
-                                    ? Icons.visibility_off
-                                    : Icons.visibility,
-                              ),
-                              onPressed: () => setState(() {
-                                visiblePasswords.contains(field.key)
-                                    ? visiblePasswords.remove(field.key)
-                                    : visiblePasswords.add(field.key);
-                              }),
-                            )
-                          : dateFields.contains(field.key)
-                          ? IconButton(
-                              tooltip: 'Choose date'.tr,
-                              icon: const Icon(Icons.calendar_month),
-                              onPressed: busy
-                                  ? null
-                                  : () async {
-                                      final entered = DateTime.tryParse(
-                                        controllers[field.key]!.text,
-                                      );
-                                      final selected = await showDatePicker(
-                                        context: context,
-                                        initialDate:
-                                            entered != null &&
-                                                !entered.isBefore(
-                                                  DateTime(1900),
-                                                ) &&
-                                                !entered.isAfter(DateTime(2200))
-                                            ? entered
-                                            : null,
-                                        firstDate: DateTime(1900),
-                                        lastDate: DateTime(2200),
-                                      );
-                                      if (selected != null && mounted) {
-                                        controllers[field.key]!.text = selected
-                                            .toIso8601String()
-                                            .substring(0, 10);
-                                      }
-                                    },
-                            )
-                          : null,
-                      hintText:
-                          [
-                            'exam_date',
-                            'result_date',
-                            'issued_on',
-                            'expires_on',
-                            'from',
-                            'to',
-                          ].contains(field.key)
-                          ? 'YYYY-MM-DD'
-                          : null,
-                      border: const OutlineInputBorder(),
-                    ),
                   ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                  onPressed: busy ? null : submit,
+                  child: Text((busy ? 'Saving...' : 'Continue').tr),
+                ),
+              ],
+            ),
           ),
-        ElevatedButton(
-          onPressed: busy ? null : submit,
-          child: Text((busy ? 'Saving...' : 'Continue').tr),
         ),
-      ],
+      ),
     ),
   );
 }
 
-Future<void> website(String destination, {int? attemptId}) => learnerAction(
-  () async {
-    final language = Get.locale?.languageCode ?? 'en';
-    final result = await LearnerApi.call(
-      'mobile/handoff',
-      method: 'POST',
-      data: {
-        'destination': destination,
-        'language': language,
-        'practice_language': GetStorage().read('practice_language') ?? language,
-        if (attemptId != null) 'attempt_id': attemptId,
-      },
-    );
-    await SafeLinks.open(result['data']['url']);
-  },
-);
+Future<void> website(
+  String destination, {
+  int? attemptId,
+  String? calendarScope,
+  String? calendarDate,
+}) => learnerAction(() async {
+  final language = Get.locale?.languageCode ?? 'en';
+  final result = await LearnerApi.call(
+    'mobile/handoff',
+    method: 'POST',
+    data: {
+      'destination': destination,
+      'language': language,
+      'practice_language': GetStorage().read('practice_language') ?? language,
+      if (attemptId != null) 'attempt_id': attemptId,
+      if (calendarScope != null) 'calendar_scope': calendarScope,
+      if (calendarDate != null) 'calendar_date': calendarDate,
+    },
+  );
+  await SafeLinks.open(result['data']['url']);
+});
 
 /// Defensive payload helpers: backend keys may vary between the web
 /// contract and the mobile contract, so pages read through these

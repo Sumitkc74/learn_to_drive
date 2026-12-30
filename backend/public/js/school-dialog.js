@@ -65,6 +65,7 @@
         const current = Number(carousel.dataset.carouselIndex || 0);
         slides[current]?.querySelector('video')?.pause();
         const index = (next + slides.length) % slides.length;
+        slides.forEach((slide, i) => { slide.inert = i !== index; });
         carousel.dataset.carouselIndex = String(index);
         track.style.transform = 'translateX(-' + (index * 100) + '%)';
         carousel.querySelectorAll('[data-carousel-dot]').forEach((dot, i) => {
@@ -89,6 +90,7 @@
         else carouselGo(carousel, Number(dot.dataset.carouselDot));
     });
     document.addEventListener('keydown', (event) => {
+        if (event.target.closest?.('video')) return;
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
         const viewport = event.target.closest?.('.school-carousel-viewport');
         const carousel = viewport?.closest('[data-school-carousel]');
@@ -105,6 +107,10 @@
         if (!viewport || event.target.closest?.('button, video')) return;
         swipeCarousel = viewport.closest('[data-school-carousel]');
         swipeStartX = event.clientX;
+    });
+    document.addEventListener('pointercancel', () => {
+        swipeStartX = null;
+        swipeCarousel = null;
     });
     document.addEventListener('pointerup', (event) => {
         if (swipeStartX === null || !swipeCarousel) return;

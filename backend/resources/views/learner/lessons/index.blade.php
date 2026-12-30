@@ -5,6 +5,8 @@
 <div class="page-heading"><h1>{{ __('Available courses') }}</h1><p>{{ __('Book a course with a car and instructor together. Each course is one driving session: the time shown is when it starts and ends in Nepal time, and the price is for that one session.') }}</p></div>
 @if($lessons->contains(fn ($l) => ($l->vehicle->school->booking_mode ?? 'practice') !== 'live'))@include('learner.practice-notice')@endif
 @if(auth()->user()?->is_demo && $lessons->contains(fn($l)=>!$l->vehicle->school->isPartner()))<p class="directory-muted">{{ __('Sample data, not provided by this school') }}</p>@endif
+
+<p><a class="button small secondary" href="{{ route('learn.calendar', ['scope' => 'browse']) }}">{{ __('Lesson calendar') }}</a></p>
 @auth<p><a href="{{ route('learn.lessons.bookings') }}">{{ __('My driving bookings') }}</a></p>@endauth
 @php($schoolHasNoCourses = $school && $lessons->isEmpty() && !collect(['transmission', 'date', 'car', 'instructor'])->contains(fn ($key) => request()->filled($key)) && request('availability') !== 'booked')
 @if($schoolHasNoCourses)

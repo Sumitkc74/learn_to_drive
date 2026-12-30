@@ -78,6 +78,7 @@
         {{-- After confirm-modal.js on purpose: its submit handler runs
              first, so admin-loading.js can tell a confirm-held submit
              (event.defaultPrevented) from a real navigation. --}}
+        <script src="{{ asset('js/edit-form.js') }}" defer></script>
         <script src="{{ asset('js/admin-loading.js') }}" defer></script>
 
         <script>

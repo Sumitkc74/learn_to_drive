@@ -24,5 +24,5 @@
             <button id="adminChatSend" type="submit">Send</button>
         </form>
     </section>
-    <button type="button" id="adminChatToggle" class="admin-chat__toggle" aria-expanded="false" aria-controls="adminChatPanel"><i class="fas fa-comment-dots" aria-hidden="true"></i> AI Assistant</button>
+    <button type="button" id="adminChatToggle" class="admin-chat__toggle" aria-label="AI Assistant" aria-expanded="false" aria-controls="adminChatPanel"><i class="fas fa-comment-dots" aria-hidden="true"></i> <span>AI Assistant</span></button>
 </aside>

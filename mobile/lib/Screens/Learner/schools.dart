@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:learn_to_drive/Services/learner_api.dart';
 import 'common.dart';
+import 'lesson_calendar.dart';
 import 'driving.dart';
 import 'student_records.dart';
 
@@ -117,6 +118,7 @@ Widget schoolPage(int id, {int page = 1}) => LearnerDataPage(
       if (sampleDataLabel(data['school']).isNotEmpty)
         Text(sampleDataLabel(data['school'])),
       Text(member['role'].toString().tr),
+      calendarTile(student ? 'mine' : member['role']=='Instructor' ? 'teach' : 'school'),
       if (['Owner', 'Manager'].contains(member['role']))
         learnerTile('School reports', () => Get.to(() => schoolReportPage(id))),
       learnerTile(

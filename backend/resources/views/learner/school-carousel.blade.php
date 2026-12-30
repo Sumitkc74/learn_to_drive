@@ -17,11 +17,11 @@
     <div class="school-carousel-viewport" @if($slides->count() > 1) tabindex="0" role="group" aria-roledescription="carousel" aria-label="{{ __(':school photos', ['school' => $school->name]) }}" @endif>
         <div class="school-carousel-track">
             @forelse($slides as $slide)
-            <div class="school-carousel-slide">
+            <div class="school-carousel-slide" @if(!$loop->first) inert @endif>
                 @if($slide['video'])
                 <video src="{{ $slide['url'] }}" controls preload="none" aria-label="{{ __('School gallery video') }}"></video>
                 @else
-                <img src="{{ $slide['src'] }}" @if($slide['srcset'] ?? null) srcset="{{ $slide['srcset'] }}" sizes="(max-width: 640px) 100vw, 1024px" @endif alt="" width="1024" height="768" decoding="async" @if(($eagerCarousel ?? false) && $loop->first) loading="eager" fetchpriority="high" @else loading="lazy" @endif>
+                <img src="{{ $slide['src'] }}" @if($slide['srcset'] ?? null) srcset="{{ $slide['srcset'] }}" sizes="(max-width: 640px) 100vw, 1024px" @endif alt="{{ $school->name }} &middot; {{ __('Photo :number', ['number' => $loop->iteration]) }}" width="1024" height="768" decoding="async" @if(($eagerCarousel ?? false) && $loop->first) loading="eager" fetchpriority="high" @else loading="lazy" @endif>
                 @endif
             </div>
             @empty

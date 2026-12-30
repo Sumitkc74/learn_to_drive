@@ -5,6 +5,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:learn_to_drive/Screens/splashscreen.dart';
 import 'package:learn_to_drive/Services/locale_string.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 import 'package:learn_to_drive/Services/storage_helper.dart';
 import 'package:learn_to_drive/Services/session.dart';
@@ -56,6 +57,8 @@ Future<void> main() async {
           secondary: Color(0xFFFACC15),
         ),
       ),
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('en', 'US'), Locale('ne', 'NP')],
       translations: LocaleString(),
       locale: Locale(language, language == 'ne' ? 'NP' : 'US'),
       home: const SplashScreen(),

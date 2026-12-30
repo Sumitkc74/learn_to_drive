@@ -60,6 +60,7 @@ Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name
 
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/school-payments',[\App\Http\Controllers\Admin\SchoolPaymentController::class,'index'])->name('admin.school-payments');
+    Route::get('/admin/lessons/calendar', [\App\Http\Controllers\LessonCalendarController::class, 'index'])->name('admin.lessons.calendar');
     Route::get('/admin/lessons', [LessonController::class, 'lessons'])->name('admin.lessons.index');
     Route::delete('/admin/lessons/{lesson}', [LessonController::class, 'cancel'])->whereNumber('lesson')->middleware('throttle:10,1')->name('admin.lessons.cancel');
     Route::get('/admin/lesson-bookings', [LessonController::class, 'bookings'])->name('admin.lesson-bookings.index');

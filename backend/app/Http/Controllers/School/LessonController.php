@@ -30,9 +30,15 @@ class LessonController extends Controller
         $schools = $this->schools($request);
         abort_if($schools->isEmpty(), 403);
         $vehicles = LessonVehicle::where('instructor_id', $request->user()->id)->whereIn('driving_school_id', $schools->pluck('driving_school_id'))->with('school')->get();
+        $date = $request->validate(['lesson_date' => ['nullable', 'date_format:Y-m-d']])['lesson_date'] ?? null;
+        $day = $date ? \Carbon\CarbonImmutable::parse($date, 'Asia/Kathmandu')->startOfDay() : null;
         $lessons = DrivingLesson::whereHas('vehicle', fn ($q) => $q->where('instructor_id', $request->user()->id))
             ->with(['vehicle.school.media', 'vehicle.instructor', 'bookings' => fn ($q) => $q->where('status', 'Booked')->with('learner:id,name,email')])
-            ->orderByDesc('starts_at')->paginate(20);
+            ->when($day, fn ($query) => $query
+                ->where('starts_at', '>=', $day->utc())
+                ->where('starts_at', '<', $day->addDay()->utc()))
+            ->orderBy('starts_at', $day ? 'asc' : 'desc')
+            ->paginate(20)->appends(['lesson_date' => $date])->fragment('lesson-schedule');
         $requests = PrivateLessonRequest::where('instructor_id', $request->user()->id)
             ->with(['learner:id,name,email', 'school:id,name', 'vehicle'])
             ->orderByRaw("CASE WHEN status = 'Pending' THEN 0 ELSE 1 END")->orderBy('starts_at')->take(20)->get();

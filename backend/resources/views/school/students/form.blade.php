@@ -2,7 +2,7 @@
     $formKey=$kind.':'.($record?->id ?? 'new');
     $value=fn($field,$default='')=>old('form_key')===$formKey?old($field,$record?->$field ?? $default):($record?->$field ?? $default);
 @endphp
-<form method="post" action="{{ route('learn.school.students.save',[$school->id,$student->id,$kind]) }}" class="stack">
+<form method="post" action="{{ route('learn.school.students.save',[$school->id,$student->id,$kind]) }}" class="stack" data-edit-form>
 @csrf
 <input type="hidden" name="form_key" value="{{ $formKey }}">
 @if($record)<input type="hidden" name="id" value="{{ $record->id }}"><input type="hidden" name="version" value="{{ $record->version }}">@endif

@@ -1,13 +1,18 @@
 @extends('learner.layout')
 @section('title', $school->name)
 @section('content')
-<p><a class="button" href="{{ route('learn.school.students',$school->id) }}">{{ __('Student exams and licences') }}</a></p>
-<p><a class="button" href="{{ route('learn.school.partner', $school->id) }}">{{ __('Courses, invitations and attendance') }}</a></p>
-@if($membershipRole === 'Instructor')<p><a class="button" href="{{ route('learn.instructor.lessons') }}">{{ __('My vehicles and lesson times') }}</a></p>@endif
 <div class="page-heading">
     <p class="eyebrow">{{ __('PARTNER SCHOOL') }}</p>
     <h1>{{ $school->name }}</h1>
     <p class="lead">{{ __('Manage enrolled learners and help them prepare with Learn to Drive.') }}</p>
+</div>
+<div class="school-shortcuts">
+    <a class="button secondary" href="{{ route('learn.calendar', ['scope' => $membershipRole === 'Instructor' ? 'teach' : 'school', 'school' => $school->id]) }}">{{ __('Lesson calendar') }}</a>
+    <a class="button secondary" href="{{ route('learn.school.students',$school->id) }}">{{ __('Student exams and licences') }}</a>
+    <a class="button secondary" href="{{ route('learn.school.partner', $school->id) }}">{{ __('Courses, invitations and attendance') }}</a>
+    @if($membershipRole === 'Instructor')
+        <a class="button secondary" href="{{ route('learn.instructor.lessons') }}">{{ __('My vehicles and lesson times') }}</a>
+    @endif
 </div>
 @if($schools->count() > 1)
 <form method="get" class="card stack"><label>{{ __('Choose school') }}<select name="school_id">@foreach($schools as $schoolMembership)<option value="{{ $schoolMembership->driving_school_id }}" @selected($schoolMembership->driving_school_id === $school->id)>{{ $schoolMembership->school->name }}</option>@endforeach</select></label><button class="button">{{ __('Open school') }}</button></form>

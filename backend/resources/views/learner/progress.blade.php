@@ -1,4 +1,4 @@
-<section class="engagement-section" aria-label="{{ __('Your daily learning') }}">
+<section id="daily-learning" class="engagement-section" aria-label="{{ __('Your daily learning') }}">
     <div class="section-heading"><div><p class="eyebrow">{{ __('A SMALL WIN EVERY DAY') }}</p><h2>{{ __($progress['todayDone'] ? 'Today’s goal? Done.' : 'Make today a learning day.') }}</h2></div><span class="badge">{{ __('Daily goal · Nepal time') }}</span></div>
     <div class="engagement-grid">
         <article class="card daily-goal">
@@ -28,6 +28,7 @@
                 @foreach($progress['week'] as $day)<div><span @class(['activity-dot','completed'=>$day['done']]) aria-label="{{ $day['date'] }}: {{ __($day['done'] ? 'practice completed' : 'no completed practice') }}">@include('learner.icon',['icon'=>$day['done']?'check':'dot'])</span><small>{{ __($day['label']) }}</small></div>@endforeach
             </div>
             @if($progress['accuracy'] !== null)
+            <progress class="practice-accuracy" max="100" value="{{ $progress['accuracy'] }}" aria-label="{{ __('accuracy') }}">{{ $progress['accuracy'] }}%</progress>
             <p class="readiness"><strong>{{ __('Exam readiness (estimate)') }}:</strong> {{ __($progress['accuracy'] >= 80 && $progress['sessions'] >= 5 ? 'Almost ready — keep practising to stay sharp.' : ($progress['accuracy'] >= 60 ? 'Building up — review your weak topics.' : 'Getting started — short daily sessions help most.')) }}</p>
             @endif
             @if(($progress['recentMocks']['considered'] ?? 0) > 0 || !empty($progress['topicScores']))

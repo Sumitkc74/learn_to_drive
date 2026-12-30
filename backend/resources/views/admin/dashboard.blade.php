@@ -11,6 +11,13 @@
         </div>
     </div>
 
+    <nav class="ltd-dashboard-links" aria-label="Dashboard sections">
+        <a href="#attention">Needs attention</a>
+        <a href="#overview">At a glance</a>
+        <a href="#revenue">Money</a>
+        <a href="{{ route('admin.lessons.calendar') }}">Lesson calendar</a>
+    </nav>
+
     @if(config('demo.scenarios_enabled') && !\App\Support\DemoPrivacy::isDemoAdmin())
     <div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center ltd-gap">
         <div style="flex:1 1 320px">
@@ -25,7 +32,7 @@
 
     {{-- Urgent work first, money last: alerts and review queues need
          action today; totals and revenue are reference numbers. --}}
-    <h2 class="ltd-panel__title">Needs attention</h2>
+    <h2 id="attention" class="ltd-panel__title">Needs attention</h2>
     @include('admin.dashboard-components.import-alerts')
     @include('admin.dashboard-components.start-here')
     @include('admin.dashboard-components.review-workload')
@@ -33,10 +40,10 @@
     @include('admin.dashboard-components.chat-failures')
     @include('admin.dashboard-components.link-check')
 
-    <h2 class="ltd-panel__title">At a glance</h2>
+    <h2 id="overview" class="ltd-panel__title">At a glance</h2>
     @include('admin.dashboard-components.stat-boxes')
     @include('admin.dashboard-components.recent-activity')
 
-    <h2 class="ltd-panel__title">Money</h2>
+    <h2 id="revenue" class="ltd-panel__title">Money</h2>
     @include('admin.dashboard-components.revenue')
 @endsection

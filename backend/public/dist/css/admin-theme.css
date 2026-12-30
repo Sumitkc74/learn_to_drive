@@ -680,20 +680,20 @@ body.ltd-body {
     margin-bottom: 1rem;
 }
 
-/* Keep expanded filter controls and actions on one scrollable row. */
+/* Wrap filters so Apply and Reset remain visible without a horizontal swipe. */
 .ltd-filter-panel__body--row {
     display: flex;
     align-items: flex-end;
     gap: 0.65rem;
-    overflow-x: auto;
+    flex-wrap: wrap;
 }
 .ltd-filter-panel__body--row .ltd-filter-grid { display: contents; }
-.ltd-filter-panel__body--row .ltd-filter-field { flex: 1 0 120px; min-width: 120px; }
+.ltd-filter-panel__body--row .ltd-filter-field { flex: 1 1 10rem; min-width: 0; }
 .ltd-filter-panel__body--row .ltd-filter-panel__actions {
     flex-direction: row;
-    flex-shrink: 0;
+    flex-wrap: wrap;
+    min-width: 0;
     margin-top: 0;
-    white-space: nowrap;
 }
 
 .ltd-global-search-form { display: flex; gap: 0.65rem; }
@@ -910,7 +910,9 @@ body.ltd-body {
     width: 64px;
     height: 64px;
     border-radius: 8px;
-    object-fit: cover;
+    object-fit: contain;
+    padding: 3px;
+    border: 1px solid var(--border);
     background: var(--surface-secondary);
 }
 .ltd-list-table .ltd-thumb--wide {
@@ -976,7 +978,7 @@ body.ltd-body {
 }
 
 .ltd-body .table-responsive::-webkit-scrollbar-thumb {
-    background: var(--border);
+    background: var(--text-muted);
     border-radius: 999px;
 }
 
@@ -1482,7 +1484,20 @@ body.ltd-body {
     .ltd-topbar { height: auto; min-height: var(--topbar-h); flex-wrap: wrap; gap: 0.75rem; padding: 0.75rem 1rem; }
     .ltd-topbar__left { width: 100%; min-width: 0; }
     .ltd-topbar__search { flex: 1; width: auto; }
-    .ltd-topbar__right { width: 100%; justify-content: flex-end; gap: 1rem; }
+    .ltd-topbar__right { width: 100%; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .ltd-topbar__theme-toggle, .ltd-topbar__logout { min-height: 44px; padding: 6px 12px; }
+    .ltd-topbar__icon-btn, .ltd-topbar__toggle {
+        display: inline-grid;
+        place-items: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .ltd-topbar__left { gap: 8px; }
+    .ltd-filter-panel__body--row .ltd-filter-panel__actions { width: 100%; }
+    .ltd-filter-panel__actions .btn { flex: 1 1 auto; white-space: normal; }
+}
+@media (max-height: 480px), (max-width: 640px) {
+    .ltd-topbar { position: relative; }
 }
 
 /* ==========================================================================
@@ -1999,16 +2014,17 @@ body.ltd-body { overflow-x: clip; }
     max-height: min(70dvh, 42rem);
     overflow-x: auto;
     overflow-y: auto;
-    overscroll-behavior: contain;
+    container-type: inline-size;
+    overscroll-behavior-x: contain;
+    scroll-padding-top: 4rem;
     scrollbar-gutter: stable;
-    scrollbar-width: thin;
-    scrollbar-color: var(--border) var(--surface-secondary);
+    scrollbar-color: var(--text-muted) var(--surface-secondary);
 }
 .ltd-body .table-responsive:focus-visible {
     outline: 2px solid var(--yellow-dark);
     outline-offset: -2px;
 }
-.ltd-body .table-responsive::-webkit-scrollbar { width: 8px; height: 8px; }
+.ltd-body .table-responsive::-webkit-scrollbar { width: 12px; height: 12px; }
 .ltd-body .table-responsive > .table { width: 100%; margin-bottom: 0; }
 .ltd-body .table-responsive .table thead th {
     position: sticky;
@@ -2193,3 +2209,65 @@ body.ltd-body {
     z-index: 3;
     background: var(--surface-secondary);
 }
+
+/* Keep the header pinned vertically, but let the 14rem action column
+   scroll away when it would cover most of the user details. */
+@container (max-width: 34rem) {
+    .ltd-body .table.ltd-table-sticky-actions thead th:last-child,
+    .ltd-body .table.ltd-table-sticky-actions tbody td:last-child {
+        right: auto;
+    }
+}
+.ltd-body .table tbody tr:focus-within > td {
+    box-shadow: inset 0 2px var(--yellow-dark), inset 0 -2px var(--yellow-dark);
+}
+
+/* Use one spacing mechanism for grouped actions. */
+.ltd-body .btn-group > .btn + .btn { margin-left: -1px; }
+.ltd-body .d-flex.gap-2 > .btn + .btn { margin-left: 0; }
+.ltd-content .ltd-form-actions > .btn {
+    min-height: 2.5rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 767px), (pointer: coarse) {
+    .ltd-content .btn,
+    .ltd-content .form-control {
+        min-height: 44px;
+    }
+    .ltd-content .btn { min-width: 44px; }
+    .ltd-content .form-control { font-size: 1rem; }
+    .ltd-content .ltd-form-actions > .btn { min-height: 44px; }
+}
+
+[data-add-form] .required-mark { font-weight: 800; }
+[data-add-form] .form-control:user-invalid { border: 2px solid #b42318; }
+.ltd-theme-dark [data-add-form] .form-control:user-invalid { border-color: #ff9990; }
+
+.ltd-dashboard-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: 1.5rem;
+}
+.ltd-dashboard-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .5rem .9rem;
+    color: var(--text);
+    font-weight: 600;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+.ltd-dashboard-links a:is(:hover,:focus-visible) { border-color: var(--yellow-dark); text-decoration: underline; }
+.ltd-panel__title[id] { scroll-margin-top: calc(var(--topbar-h) + 1rem); }
+.ltd-chart-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .75rem;
+}
+.ltd-chart-summary > div { padding: .75rem 1rem; border-radius: 10px; background: var(--surface-secondary); }
+.ltd-chart-summary dt { font-size: .875rem; color: var(--text-muted); }
+.ltd-chart-summary dd { margin: .25rem 0 0; font-weight: 700; font-size: 1.4rem; }

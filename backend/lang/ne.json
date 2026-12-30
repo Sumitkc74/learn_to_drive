@@ -2205,5 +2205,20 @@
     "One private copy is shared across your role switches and expires within 24 hours. Sample school data is labelled and never changes the public listing.": "एउटै निजी प्रतिलिपि भूमिका बदल्दा साझा हुन्छ र २४ घण्टाभित्र समाप्त हुन्छ। नमुना विद्यालय तथ्याङ्कमा लेबल हुन्छ र सार्वजनिक सूची कहिल्यै बदलिँदैन।",
     "Search sourced schools. In a demo session, sample instructors, cars, prices and courses are labelled and bookings are simulated.": "स्रोतसहितका विद्यालय खोज्नुहोस्। डेमो सत्रमा नमुना प्रशिक्षक, गाडी, मूल्य र पाठ्यक्रममा लेबल हुन्छ र बुकिङ अनुकरण मात्र हो।",
     "TRY A ROLE": "भूमिका प्रयास गर्नुहोस्",
-    "You are exploring a private demo copy. Nothing here affects real users.": "तपाईं निजी डेमो प्रतिलिपि हेर्दै हुनुहुन्छ। यहाँको कुनै कुराले वास्तविक प्रयोगकर्तालाई असर गर्दैन।"
+    "You are exploring a private demo copy. Nothing here affects real users.": "तपाईं निजी डेमो प्रतिलिपि हेर्दै हुनुहुन्छ। यहाँको कुनै कुराले वास्तविक प्रयोगकर्तालाई असर गर्दैन।",
+    "No lessons on this date.": "यस मितिमा कक्षा छैन।",
+    "Lesson calendar": "कक्षा पात्रो",
+    "My calendar": "मेरो पात्रो",
+    "Teaching": "मैले पढाउने कक्षा",
+    "Month": "महिना",
+    "Week": "हप्ता",
+    "Calendar view": "पात्रो दृश्य",
+    "Some events are hidden. Open a week or day to see more.": "केही कार्यक्रम देखिएका छैनन्। थप हेर्न हप्ता वा दिन खोल्नुहोस्।",
+    "No lessons match these filters.": "यी फिल्टरसँग मिल्ने कक्षा छैनन्।",
+    "Practice mode": "अभ्यास मोड",
+    "Past": "बितेको",
+    "Open schedule": "तालिका खोल्नुहोस्",
+    "Batch class": "समूह कक्षा",
+    "Package appointment": "प्याकेजको कक्षा",
+    "Private session request": "निजी कक्षाको अनुरोध"
 }

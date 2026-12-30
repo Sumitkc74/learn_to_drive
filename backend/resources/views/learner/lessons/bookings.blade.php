@@ -2,6 +2,7 @@
 @section('title', __('My driving bookings'))
 @section('content')
 <div class="page-heading"><h1>{{ __('My driving bookings') }}</h1><a href="{{ route('learn.lessons') }}">{{ __('Browse courses') }}</a></div>
+<p><a class="button small secondary" href="{{ route('learn.calendar', ['scope' => 'mine']) }}">{{ __('Lesson calendar') }}</a></p>
 @php($anyLiveBooking = $bookings->contains(fn ($b) => ! $b->isPracticeBooking()))
 @if($anyLiveBooking)
 <p>{{ __(config('schools.payments_enabled') ? 'Pay online using your booking receipt, or arrange payment with the school. Do not pay twice.' : 'Arrange payment directly with the school. Check this page for booking status before travelling.') }}</p>
@@ -32,7 +33,7 @@
     <p>{{ __('Payment next: the school processes the refund. No action needed.') }}</p>
     @endif
     @elseif(! $practiceBooking && config('schools.payments_enabled') && $booking->status==='Booked' && $booking->lesson->price_npr>=10 && $booking->lesson->starts_at->isFuture())
-    <form method="post" action="{{ route('learn.lesson-payment.checkout',$booking->id) }}">@csrf<select name="gateway" aria-label="{{ __('Payment method') }}">@foreach(['khalti'=>'Khalti','esewa'=>'eSewa'] as $value=>$label)@if(app(\App\Services\SchoolLessonGateway::class)->ready($value))<option value="{{ $value }}">{{ $label }}</option>@endif @endforeach</select><button>{{ __('Pay online') }}</button></form>
+    <form method="post" action="{{ route('learn.lesson-payment.checkout',$booking->id) }}">@csrf<select name="gateway" aria-label="{{ __('Payment method') }}">@foreach(['khalti'=>'Khalti','esewa'=>'eSewa'] as $value=>$label)@if(app(\App\Services\SchoolLessonGateway::class)->ready($value))<option value="{{ $value }}">{{ $label }}</option>@endif @endforeach</select><button class="button small">{{ __('Pay online') }}</button></form>
     @endif
     @if(! $practiceBooking && $booking->lesson->vehicle->school->phone)<p>{{ __('School phone') }}: {{ $booking->lesson->vehicle->school->phone }}</p>@endif
     @if($booking->status === 'Booked' && $booking->lesson->starts_at->isFuture())

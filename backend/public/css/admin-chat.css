@@ -16,3 +16,16 @@
 .admin-chat button:disabled { opacity: .6; cursor: wait; }
 .admin-chat :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 #adminChatStatus { font-size: 13px; margin: 6px 0; }
+
+@media (max-width: 640px), (max-height: 480px) {
+    .admin-chat__toggle { width: 48px; height: 48px; justify-content: center; padding: 0; font-size: 20px; }
+    .admin-chat__toggle span { display: none; }
+    .admin-chat__header button { min-width: 44px; min-height: 44px; }
+}
+@media (max-height: 480px) {
+    .admin-chat__panel { height: calc(100dvh - 32px); margin: 0; }
+    .admin-chat__toggle[aria-expanded=true] { display: none; }
+    .admin-chat__header { padding-block: 2px; }
+    .admin-chat__history { flex: 1 1 45%; }
+    .admin-chat form { flex: 1 1 55%; min-height: 0; }
+}

@@ -1,14 +1,16 @@
 @extends('learner.layout')
 @section('title',__('Student exams and licences'))
 @section('content')
-<h1>{{ __('Student exams and licences') }}</h1>
-<p>{{ $school->name }} · <a href="{{ route('learn.school.partner',$school->id) }}">{{ __('My school') }}</a></p>
-<form method="get" class="card stack">
+<div class="page-heading">
+    @include('school.breadcrumbs', ['pageTitle' => __('Student exams and licences')])
+    <h1>{{ __('Student exams and licences') }}</h1>
+</div>
+<form method="get" class="card record-filters">
 <label>{{ __('Search students') }}<input name="q" value="{{ request('q') }}" maxlength="100"></label>
 <label>{{ __('Result') }}<select name="result"><option value="">{{ __('All') }}</option>@foreach($results as $result)<option value="{{ $result }}" @selected(request('result')===$result)>{{ __($result) }}</option>@endforeach</select></label>
 <label>{{ __('From exam date') }}<input type="date" name="date_from" value="{{ request('date_from') }}"></label>
 <label>{{ __('To exam date') }}<input type="date" name="date_to" value="{{ request('date_to') }}"></label>
-<button class="button">{{ __('Search') }}</button><a href="{{ route('learn.school.students',$school->id) }}">{{ __('Clear') }}</a>
+<div class="actions"><button class="button small">{{ __('Search') }}</button><a class="text-link" href="{{ route('learn.school.students',$school->id) }}">{{ __('Clear') }}</a></div>
 </form>
 <h2>{{ __('School exam schedule') }}</h2>
 <p><a href="{{ route('learn.school.students',[$school->id,'date_from'=>now('Asia/Kathmandu')->toDateString(),'result'=>'Scheduled']) }}">{{ __('Upcoming exams') }}</a></p>

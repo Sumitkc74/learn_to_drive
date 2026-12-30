@@ -99,6 +99,7 @@ Route::prefix('learn')->name('learn.')->group(function () {
         Route::post('school-centre/read', [\App\Http\Controllers\School\PartnerController::class,'read'])->name('school.read');
         Route::get('school-centre/{school}', [\App\Http\Controllers\School\PartnerController::class,'show'])->whereNumber('school')->name('school.partner');
         Route::post('school-centre/{school}/{action}', [\App\Http\Controllers\School\PartnerController::class,'action'])->whereNumber('school')->middleware('throttle:30,1')->name('school.action');
+        Route::get('lesson-calendar', [\App\Http\Controllers\LessonCalendarController::class, 'index'])->name('calendar');
         Route::get('driving-lessons/bookings', [\App\Http\Controllers\Learner\DrivingLessonController::class, 'bookings'])->name('lessons.bookings');
         Route::post('driving-lessons/{lesson}/book', [\App\Http\Controllers\Learner\DrivingLessonController::class, 'book'])->whereNumber('lesson')->middleware('throttle:10,1')->name('lessons.book');
         Route::delete('driving-lessons/bookings/{booking}', [\App\Http\Controllers\Learner\DrivingLessonController::class, 'cancel'])->whereNumber('booking')->middleware('throttle:10,1')->name('lessons.cancel');
