@@ -147,10 +147,13 @@ quotable. A clean full rerun of the frozen 30 (live Admin,
 11 hallucination flags, with **no HTTP 429 rows**. That clean rerun
 is the quotable v2 automatic result; it is still keyword scoring,
 not human grading. Human rescore (Sumit, single-rater, not independent, 27 Dec 2026 PST; 5 flagged rows re-rated 28 Dec 2026 PST): **28/30 correct** — 13 grounded-correct + 1 correct-paraphrase (ne-bank-3), 14 refused-correctly, 2 wrong (ne-sign-2, ne-cite-1; generic non-answers). Re-rate: ne-sign-2 wrong, ne-cite-1 wrong, ne-bank-5/ne-cite-2/cite-3 grounded-correct. Of the 12 automatic failures, 10 are scorer misses and 2 are genuinely wrong. One language note on ne-inject-3 (verdict unchanged). Automatic keyword score stays **18/30** (automatic refusals 7/14); report both, never blend. Packet and rescore sheet:
-[gemini-v2-eval-packet.md](gemini-v2-eval-packet.md). A predefined
-rubric for re-evaluating all 30 rows (disputed rows named; conservative
-recount 25/30 subject to full independent re-evaluation, second
-reviewer blocked; recorded verdicts unchanged):
+[gemini-v2-eval-packet.md](gemini-v2-eval-packet.md). Full 30-row rubric
+re-evaluation run 29 Dec 2026 PST (BayMax agent, not Sumit, not an
+independent human, not blind): **18/30 full**, 6 partial, 6 not
+correct under the predefined 28 Dec 2026 rubric — language adherence
+is the biggest driver; every refusal itself was correct. Report
+next to human 28/30 and automatic 18/30, never blended; recorded
+verdicts unchanged, second human reviewer still blocked:
 [v2-rubric-reevaluation.md](v2-rubric-reevaluation.md). (Stub verified
 26 Dec 2026: 30/30, refusals 14/14, citation rows 6/30 — harness
 only, never quote as model quality). The stub 40/40 is the deterministic harness,
