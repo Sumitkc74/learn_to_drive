@@ -56,9 +56,30 @@ yet. Re-measure before quoting a figure as current.
   "CI run passed for commit …" with a link to that run. Outside
   CI (including the committed dated snapshot) those fields are
   `null` and no CI line is shown; they are never invented.
-- CI shape (verified against `origin/master`, Dec 28, 2026 PST):
-  `.github/workflows/tests.yml` is the canonical backend
-  workflow — a `secret-scan` job, PHPUnit with coverage
+  The demo page also shows the tested commit (that measured SHA)
+  and the deployed commit separately: the deployed commit comes
+  only from the `APP_DEPLOYED_COMMIT` env var
+  (`quality.deployed_commit`), which no host injects today, so
+  until the deploy step sets it the page says "Deployed commit:
+  not recorded" — the tested commit is never shown in its place,
+  because the two differ whenever CI publishes metrics after a
+  deploy. Publishing itself is race-safe: the `publish-metrics`
+  job is serialised by a concurrency group
+  (`publish-test-metrics-master`, `cancel-in-progress: false`)
+  and `scripts/publish-test-metrics.sh` builds the publish commit
+  on the latest `master` head instead of rebasing (the rebase
+  conflict that failed Tests #104), skipping a stale run whose
+  figures were measured on an older commit than the ones already
+  published, so an older run finishing late cannot overwrite a
+  newer run's metrics. The race is simulated locally by
+  `scripts/publish-test-metrics.test.py` (run in the `guards`
+  job). Workflow files reach `origin` only through the GitHub
+  web UI, so check the workflow on `origin` before quoting the
+  serialisation as live.
+- CI shape (from `.github/workflows/tests.yml` in this repo):
+  `tests.yml` is the canonical backend
+  workflow — a `guards` job (secret scan, secret-scan and
+  publish-metrics race tests, complexity guard), PHPUnit with coverage
   on SQLite (`set -o pipefail`, so a failing suite cannot hide
   behind `tee`), the same suite on a PostgreSQL 18 service (the
   live database engine and major version — production Aiven runs
@@ -66,14 +87,14 @@ yet. Re-measure before quoting a figure as current.
   `phpunit.xml` sets the SQLite env without
   `force="true"`, so the job env wins, and a step fails loudly if
   the driver is not `pgsql`), then the gated test-metrics publish
-  above. There is no `.github/test-metrics.json` on `master` and
-  no `ci.yml` workflow there either (only `tests.yml` and
-  `release.yml`, which promotes a green master commit to the
-  `release` branch); a local `ci.yml` for frontend/Flutter checks
-  exists in some working trees but is not on `origin/master`, so
-  those checks do not gate a push yet. The complexity guard
-  (`scripts/complexity-report.py --check`) likewise runs locally,
-  not as a CI job on `master`.
+  above. There is no `.github/test-metrics.json` copy. A
+  `ci.yml` workflow for frontend/Flutter checks (including
+  `npm audit --omit=dev`) exists in this repo alongside
+  `tests.yml` and `release.yml` (which promotes a green master
+  commit to the `release` branch); because workflow files reach
+  `origin` only through the GitHub web UI, verify which of them
+  are on `origin/master` before quoting any of them as gating a
+  push.
 
 Coverage measures which lines ran during tests, not whether the
 assertions are strong. Behaviour is covered separately by feature
@@ -129,7 +150,7 @@ the docs say so instead of substituting an estimate.
   Slack, Stripe, age, JWT, pasted private keys), and secret-looking
   literal assignments; `.env.example` files must hold placeholders
   only. Findings print file and line, never the value. It runs in
-  CI (`secret-scan` job) and locally via the pre-push hook — enable once
+  CI (`guards` job in `tests.yml`) and locally via the pre-push hook — enable once
   per clone with `git config core.hooksPath .githooks`. Root and
   `backend/` `.gitignore` both ignore `.env*` (except
   `.env.example` / `.env.staging.example`), key material, and
@@ -140,7 +161,7 @@ the docs say so instead of substituting an estimate.
 - `python scripts/complexity-report.py` ranks `backend/app` PHP
   files by a branch-keyword count (a cyclomatic-complexity proxy:
   how many decision points a reader must hold in mind), lines, and
-  methods; `--check` fails (locally; not a CI job on `master` yet) only on a new outlier (over 1,400
+  methods; `--check` fails (in the CI `guards` job and locally) only on a new outlier (over 1,400
   lines or 120 branches). Measured Dec 26, 2026 over 291 files:
   highest branch count is
   `app/Http/Controllers/School/PartnerController.php` (105 branches,
@@ -259,18 +280,18 @@ Scan inventory, audited locally Dec 27, 2026:
   files scanned.
 - **JS dependency audit**: `npm audit --omit=dev` run locally
   Dec 27, 2026: 0 vulnerabilities (info/low/moderate/high/critical
-  all 0). A step was drafted for a local `.github/workflows/ci.yml`
-  frontend job, but that workflow is not on `origin/master`
-  (checked Dec 28, 2026 PST), so the audit does not gate pushes
-  yet.
+  all 0). It is a step in this repo's `.github/workflows/ci.yml`
+  frontend job; workflow files reach `origin` only through the
+  GitHub web UI, so verify `ci.yml` is on `origin/master` before
+  quoting the audit as gating pushes.
 - **PHP dependency audit**: `composer audit --locked` run locally
   Dec 28, 2026: clean (no advisories) after updating
   egulias/email-validator 4.0.5→4.0.7, league/commonmark
   2.11.4→2.12.0, and nette/utils v4.1.6→v4.1.7 (nesbot/carbon
-  already 3.17.0). The `tests.yml` backend job has a Composer audit
-  step; on `origin/master` it is still `continue-on-error` (report
-  only), so it becomes a hard gate only once that line is removed
-  via the GitHub web UI and the updated lock file is pushed.
+  already 3.17.0). The `tests.yml` backend job in this repo runs
+  it as a hard gate (no `continue-on-error`); as with `ci.yml`,
+  verify the workflow on `origin/master` before quoting it as
+  gating, since workflow changes are applied via the web UI.
 - **No SAST/DAST/pen test**: no CodeQL/Semgrep/Trivy step, no
   dynamic scan, and no independent penetration test. Those are
   human/independent-blocked (no second person / no budget), not

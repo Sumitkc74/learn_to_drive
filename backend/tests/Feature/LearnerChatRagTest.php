@@ -103,7 +103,7 @@ class LearnerChatRagTest extends TestCase {
         $this->actingAs($user);
         $this->post(route('learn.premium.message'),['message'=>'Explain a concept'])->assertSessionHas('error');
         $turn=PremiumChatTurn::where('status','Failed')->firstOrFail();
-        $this->assertStringContainsString('Chat unavailable (HTTP 503',$turn->error);
+        $this->assertStringContainsString('The AI provider was unavailable (HTTP 503)',$turn->error);
     }
     public function test_admin_dashboard_shows_failed_chat_reason(): void
     {
@@ -113,7 +113,7 @@ class LearnerChatRagTest extends TestCase {
         $this->actingAs($admin)->get(route('adminDashboard'))->assertOk()
             ->assertSee('Failed Study Chats')
             ->assertSee('Test Learner')
-            ->assertSee('Chat unavailable (HTTP 503');
+            ->assertSee('The AI provider was unavailable (HTTP 503)');
     }
     public function test_timeout_then_success_retries_once(): void
     {
@@ -151,7 +151,7 @@ class LearnerChatRagTest extends TestCase {
         $this->actingAs($user);
         $this->post(route('learn.premium.message'),['message'=>'Explain a concept'])->assertSessionHas('error');
         $turn=PremiumChatTurn::where('status','Failed')->firstOrFail();
-        $this->assertStringContainsString('Chat unavailable (HTTP 503',$turn->error);
+        $this->assertStringContainsString('The AI provider was unavailable (HTTP 503)',$turn->error);
         $this->assertStringContainsString('after 1 retry',$turn->error);
         Http::assertSentCount(2);
     }

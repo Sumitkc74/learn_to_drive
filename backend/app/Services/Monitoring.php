@@ -77,7 +77,9 @@ class Monitoring
             if (is_array($value)) {
                 $clean[$key] = $this->sanitize($value);
             } elseif (is_string($value)) {
-                $clean[$key] = mb_substr($value, 0, 500);
+                // Messages can embed emails/keys/tokens; scrub before
+                // they reach the log file or the admin health page.
+                $clean[$key] = mb_substr((string) \App\Support\AiFailureReason::scrub($value), 0, 500);
             } elseif (is_scalar($value) || $value === null) {
                 $clean[$key] = $value;
             }

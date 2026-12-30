@@ -19,7 +19,7 @@
     <tr>
         <td>{{ $row['id'] }}</td><td>{{ $row['type'] }}</td><td>{{ $row['prompt'] ?? '' }}</td>
         <td>{{ !empty($row['pass']) ? 'Pass' : 'Fail' }}{{ !empty($row['hallucination']) ? ' · hallucination flag' : '' }}@isset($row['improved_pass'])<br><span class="text-muted">Improved: {{ $row['improved_pass'] ? 'Pass' : 'Fail' }}{{ !empty($row['improved_reasons']) ? ' ('.implode(', ', $row['improved_reasons']).')' : '' }}</span>@endisset</td>
-        <td>@if(!empty($row['error'])){{ $row['error'] }}@else{!! \App\Support\SafeMarkdown::render($row['answer'] ?? '') !!}@endif</td>
+        <td>@if(!empty($row['error'])){{ \App\Support\AiFailureReason::display($row['error']) }}@else{!! \App\Support\SafeMarkdown::render($row['answer'] ?? '') !!}@endif</td>
     </tr>
 @empty
     <tr><td colspan="5">No rows match these filters.</td></tr>

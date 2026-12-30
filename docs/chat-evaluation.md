@@ -165,3 +165,72 @@ the human rescore rubric: [gemini-scoring-packet.md](gemini-scoring-packet.md).
 Latest live Admin Chat Evaluation, real-gemini, model gemini-3.5-flash-lite: **37/40 grounded-correct (92.5%)** automatic keyword score, refusals 8/8, 3 hallucination flags (bank-16, platform-2, platform-4). Finished 27 Dec 2026 08:53 Nepal time. Previous: 36/40 (90%, refusals 8/8, finished 26 Dec 2026 06:40 Nepal time), then 33/40 (82.5%), refusals 6/8.
 
 Human rescore (Sumit, single-rater, not independent, 26 Dec 2026 PST): **40/40 correct** — 29 grounded-correct, 3 correct-paraphrase scorer misses (bank-16, platform-2, platform-4), 8 refused-correctly; platform-3 verified grounded-correct. Automatic keyword score stays **37/40**; report both, never blend. Filled sheet: [gemini-rescore-sheet.csv](gemini-rescore-sheet.csv).
+
+## Learner chat language/citation fixes (29 Dec 2026, local, unmeasured)
+
+In response to the v2 rubric re-evaluation (language adherence the
+biggest driver; citation 3 full / 1 partial / 2 not of 6; generic
+non-answers ne-sign-2 and ne-cite-1), `LearnerChat` now:
+
+- Detects Devanagari in the question and instructs a Nepali reply in
+  Devanagari script, overriding the interface locale (an explicit
+  request for English still wins; romanized Nepali is not detected).
+- Post-checks the reply and makes at most one corrective retry, only
+  on a clear mismatch: a Nepali question answered with (almost) no
+  Devanagari, or a greeting/invitation-only reply (English or Nepali
+  patterns) to a specific question. The corrective call is not itself
+  transport-retried; if it fails, the original answer is kept.
+  `attempts` and token counts in evaluation rows include it, so a
+  corrected row can show 2 attempts (3 if the first call also needed
+  its transport retry) while the cap pool is still charged once.
+- Abstains less: the prompt now says to answer from the records when
+  they mention the topic, even if a record is brief or partial, and
+  to say the records do not cover it only when no retrieved record
+  mentions the topic at all.
+- Repairs citations deterministically: any Sources block or generic
+  source ("DoTM", "study materials", "official sources") the model
+  wrote is stripped, and the appended block lists only retrieved
+  records with a specific title that share terms with the answer (or,
+  for a paraphrase, with the question), up to 5, under `Sources:` or
+  `स्रोत:` for a Nepali question. Refusals and greeting-only replies
+  cite nothing. Lesson citations name the school instead of a bare id.
+- Fixes Nepali retrieval terms: Devanagari vowel signs (`\p{M}`) stay
+  attached to their letters, so Nepali words match records instead of
+  splitting into fragments that never match.
+
+Covered by `LearnerChatLanguageCitationTest` (14 tests, faked Gemini,
+no quota). These are code changes only: no real-model rerun has
+measured them yet, so the recorded v1/v2 numbers above are unchanged
+and must not be quoted as improved until a fresh `--real` run.
+
+## Admin page: historical v2 reconciliation and failure reasons
+
+Admin → Chat Evaluation → v2 shows a "Historical v2 reconciliation
+(29 Dec 2026)" panel above the report history: automatic 18/30
+(refusals 7/14, hallucination flags 11), human single-rater 28/30,
+improved offline scorer 25/30, rubric 18 full / 6 partial / 6 not
+correct with its dimension tallies (factual 27/30, completeness
+26/30 + 1 partial, language 22/30 + 4 partial, citation 3/6 + 1
+partial), and the blind same-agent re-score at the same 18/6/6.
+Each method is separate, never blended; the panel is the recorded
+answers reconciled, not a fresh run, and a new run does not update
+it. The figures live in `backend/config/chat-evaluation.php`
+(sourced from [v2-rubric-reevaluation.md](v2-rubric-reevaluation.md)),
+not in the Blade view, and the read-only demo admin sees the panel
+with no run controls. With no archived reports, the history section
+says so and explains that finished admin runs are archived there
+(command-line runs overwrite the latest report only).
+
+AI failures store only a plain-English reason category
+(`App\Support\AiFailureReason`: quota/rate limit, timeout, provider
+unavailable, invalid response, not configured, unknown — with the
+HTTP status and retry note when known), never the raw provider
+message. This applies to Premium chat turns, AI usage logs and
+evaluation report rows; monitoring-log detail kept for admins is
+scrubbed of emails, keys, tokens, phone-like numbers and URL query
+strings. Historical rows that still hold a raw provider message are
+reclassified to their category wherever they are displayed
+(dashboard failed chats, AI Usage, Health, evaluation rows), for
+the demo admin and the real admin alike, and a failure recorded
+with no reason displays "No reason was recorded for this older
+failure." instead of a guessed cause.

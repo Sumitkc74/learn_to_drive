@@ -240,14 +240,17 @@ class DemoPrivacy
     }
 
     /**
-     * Scrub email addresses and phone-like numbers out of free text
-     * (AI error strings, audit labels) that may embed them.
+     * Scrub email addresses, phone-like numbers, and keys/tokens out
+     * of free text (AI error strings, audit labels) that may embed
+     * them.
      */
     public static function scrubText(?string $text): ?string
     {
         if ($text === null || $text === '') {
             return $text;
         }
+
+        $text = AiFailureReason::scrubSecrets($text);
 
         $text = preg_replace('/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/', 'masked@masked.invalid', $text);
         // Nepali mobile numbers (98/97… 10 digits, optional +977) and

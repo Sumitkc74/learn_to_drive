@@ -67,7 +67,9 @@ class AiUsage
             'completion_tokens' => $tokens['completion'] ?? null,
             'total_tokens' => $tokens['total'] ?? null,
             'duration_ms' => $durationMs,
-            'error' => $error ? mb_substr($error, 0, 500) : null,
+            // Store only the plain-English category, never the raw
+            // provider message (it can embed emails/keys/tokens).
+            'error' => $error ? \App\Support\AiFailureReason::fromMessage($error) : null,
         ]);
     }
 

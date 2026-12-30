@@ -157,6 +157,45 @@ class SliceAPremiumMetricsMonitoringTest extends TestCase
         }
     }
 
+    // Tested vs deployed commit are shown separately; the deployed
+    // commit comes only from APP_DEPLOYED_COMMIT config and is
+    // "not recorded" when unset or invalid, never the tested commit.
+    public function test_demo_page_shows_tested_and_deployed_commits_separately(): void
+    {
+        $path = storage_path('app/test-metrics-commits.json');
+        file_put_contents($path, json_encode(['generated_at' => '2026-12-30', 'source' => 'CI',
+            'ci' => ['status' => 'success',
+                'commit_sha' => 'adc29b636a343aa48e45020990b05e714ba35ea0',
+                'run_url' => 'https://github.com/Sumitkc74/learn_to_drive/actions/runs/52661903068'],
+            'tests' => ['total' => 1419, 'passed' => 1412, 'failed' => 0, 'skipped' => 7],
+            'coverage' => ['line_percent' => 90.53, 'lines_covered' => 11069, 'lines_total' => 12227]]));
+        config(['quality.test_metrics_path' => $path]);
+        try {
+            config(['quality.deployed_commit' => null]);
+            $metrics = app(TestMetrics::class)->current();
+            $this->assertSame('adc29b636a343aa48e45020990b05e714ba35ea0', $metrics['tested_commit']);
+            $this->assertNull($metrics['deployed_commit']);
+            $this->get(route('learn.demo'))->assertOk()
+                ->assertSee('Tested commit: adc29b6.')
+                ->assertSee('Deployed commit: not recorded.');
+
+            config(['quality.deployed_commit' => '6A5CEBE1234567890abcdef1234567890abcdef1']);
+            $this->assertSame('6a5cebe1234567890abcdef1234567890abcdef1',
+                app(TestMetrics::class)->current()['deployed_commit']);
+            $this->get(route('learn.demo'))->assertOk()
+                ->assertSee('Tested commit: adc29b6.')
+                ->assertSee('Deployed commit: 6a5cebe.');
+
+            // A branch name / placeholder is not a commit: dropped.
+            config(['quality.deployed_commit' => 'master']);
+            $this->assertNull(app(TestMetrics::class)->current()['deployed_commit']);
+            $this->get(route('learn.demo'))->assertOk()
+                ->assertSee('Deployed commit: not recorded.');
+        } finally {
+            @unlink($path);
+        }
+    }
+
     public function test_demo_page_labels_dated_snapshot_fallback(): void
     {
         // The committed file is the single source: a dated snapshot

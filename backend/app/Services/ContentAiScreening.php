@@ -167,8 +167,10 @@ class ContentAiScreening {
             // reason underneath it: without the detail the admin cannot
             // tell a missing key from a dead source page or a quota error.
             // The detail comes from our own checks and from Google's error
-            // body; it never contains the API key.
-            $detail = $e->getMessage() !== '' ? $e->getMessage() : get_class($e);
+            // body; scrub emails/keys/tokens before storing it, since
+            // the read-only demo admin can see screening reports.
+            $detail = \App\Support\AiFailureReason::scrub(
+                $e->getMessage() !== '' ? $e->getMessage() : get_class($e));
             if ($this->isTransientProviderError($e)) {
                 // Same three-retry budget the recovery command enforces:
                 // re-queue while the count stays within it, and only fail

@@ -406,7 +406,7 @@ class ChatEvaluator {
         } catch (\Throwable $e) {
             return ['id'=>$item['id'],'type'=>$item['type'],
                 'language'=>$item['language'] ?? 'en',
-                'prompt'=>$item['prompt'],'answer'=>'','error'=>$e->getMessage(),
+                'prompt'=>$item['prompt'],'answer'=>'','error'=>\App\Support\AiFailureReason::fromMessage($e->getMessage()),
                 'pass'=>false,'refused'=>false,'hallucination'=>true,
                 'forbidden_hit'=>false,'citation_present'=>false,
                 'improved_pass'=>false,'improved_refused'=>false,

@@ -1,4 +1,4 @@
-# Limitations (honest list, Dec 28, 2026)
+# Limitations (honest list, Dec 29, 2026)
 
 What Learn to Drive does **not** do yet, or only does in demo form.
 Kept current so portfolio claims never outrun the product.
@@ -79,6 +79,19 @@ Kept current so portfolio claims never outrun the product.
   Lighthouse, not screen-reader user testing.
 - Screenshots in the README are a dated December 2026 snapshot; the
   live pages may have changed since.
+- Test figures on the demo page are the latest CI-published
+  snapshot (`backend/config/test-metrics.json`; Dec 30, 2026 CI,
+  commit `adc29b6`: 1,419 tests, 1,412 passed, 0 failed,
+  7 skipped, 90.53% lines), not a live count, and the tested
+  commit they were measured on can differ from the deployed
+  commit. The page shows both separately; the deployed commit is
+  "not recorded" until the deploy sets `APP_DEPLOYED_COMMIT`,
+  because no host injects it today. Metrics publishing is
+  serialised and stale-run-safe in this repo's `tests.yml` /
+  `scripts/publish-test-metrics.sh` (see
+  [quality.md](quality.md)); workflow files reach `origin` only
+  via the GitHub web UI, so that protection is live only once the
+  workflow there is updated.
 - AI health (Health / Settings / Chat Evaluation) is inferred from
   recorded calls in the last 24 hours, never a live Gemini probe
   (probing would spend quota per page load): "Configured" with no
@@ -127,11 +140,14 @@ Kept current so portfolio claims never outrun the product.
   regeneration/invalidation, and auth guards
   (`SecurityRateSessionGuardTest`, 13 tests, Dec 27, 2026), plus a
   secret scan in CI (clean locally Dec 27, 2026, 3,505 files) and
-  `npm audit --omit=dev` (0 vulnerabilities locally, now a CI step),
-  and `composer audit --locked` (clean locally Dec 28, 2026 after
-  patching egulias/email-validator, league/commonmark, and
-  nette/utils; the CI step is still report-only on `origin/master`
-  until its `continue-on-error` is removed).
+  `npm audit --omit=dev` (0 vulnerabilities locally; a step in
+  this repo's `ci.yml`) and `composer audit --locked` (clean
+  locally Dec 28, 2026 after patching egulias/email-validator,
+  league/commonmark, and nette/utils; a hard-gate step with no
+  `continue-on-error` in this repo's `tests.yml`). Workflow files
+  reach `origin` only via the GitHub web UI, so verify both
+  workflows on `origin/master` before quoting either audit as
+  gating pushes.
 - Not done: SAST (CodeQL/Semgrep), container/DAST scanning, and any
   independent penetration test. A clean secret/npm/composer scan is
   not proof the app is secure.

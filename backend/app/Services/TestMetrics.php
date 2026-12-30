@@ -26,7 +26,16 @@ class TestMetrics
     }
 
     /**
+     * Tested vs deployed commit are reported separately: the tested
+     * commit is the one CI measured (ci.commit_sha in the metrics
+     * file), the deployed commit is what this deployment was built
+     * from (quality.deployed_commit / APP_DEPLOYED_COMMIT). They
+     * differ whenever CI publishes metrics after a deploy, so one is
+     * never substituted for the other; an unset or invalid deployed
+     * commit stays null and the page says it is not recorded.
+     *
      * @return array{generated_at:?string,source:string,is_fallback:bool,
+     *               tested_commit:?string,deployed_commit:?string,
      *               ci:array{status:?string,commit_sha:?string,run_url:?string},
      *               tests:array,coverage:array}
      */
@@ -38,6 +47,8 @@ class TestMetrics
                 'generated_at' => null,
                 'source' => 'unavailable',
                 'is_fallback' => true,
+                'tested_commit' => null,
+                'deployed_commit' => $this->deployedCommit(),
                 'ci' => ['status' => null, 'commit_sha' => null, 'run_url' => null],
                 'tests' => ['total' => null, 'passed' => null, 'failed' => null, 'skipped' => null],
                 'coverage' => ['line_percent' => null, 'lines_covered' => null, 'lines_total' => null],
@@ -46,7 +57,27 @@ class TestMetrics
 
         // The committed snapshot file is labelled as such until CI
         // overwrites it with source "CI".
-        return $decoded + ['is_fallback' => $decoded['source'] === 'dated snapshot'];
+        return $decoded + [
+            'is_fallback' => $decoded['source'] === 'dated snapshot',
+            'tested_commit' => $decoded['ci']['commit_sha'],
+            'deployed_commit' => $this->deployedCommit(),
+        ];
+    }
+
+    /**
+     * Deployed commit from config, accepted only as a git SHA (short
+     * or full, hex). Anything else — unset, empty, a branch name, a
+     * placeholder — is null, never displayed as if it were a commit.
+     */
+    private function deployedCommit(): ?string
+    {
+        $commit = config('quality.deployed_commit');
+        if (! is_string($commit)) {
+            return null;
+        }
+        $commit = strtolower(trim($commit));
+
+        return preg_match('/^[0-9a-f]{7,40}$/', $commit) ? $commit : null;
     }
 
     private function readGenerated(): ?array

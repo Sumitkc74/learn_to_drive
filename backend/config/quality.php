@@ -7,4 +7,13 @@ return [
     // reports and read by the demo page. Do not add a second copy
     // (e.g. .github/test-metrics.json) — see App\Services\TestMetrics.
     'test_metrics_path' => env('TEST_METRICS_PATH', config_path('test-metrics.json')),
+
+    // Commit this deployment was built from, set by the host/deploy
+    // step as APP_DEPLOYED_COMMIT (full or short git SHA). There is
+    // no host-provided source for it today (Northflank does not
+    // inject one into the container), so it stays null until the
+    // deploy sets it and the demo page then says the deployed commit
+    // is not recorded — it is never guessed from the tested commit,
+    // because the two differ whenever metrics publish after a deploy.
+    'deployed_commit' => env('APP_DEPLOYED_COMMIT'),
 ];

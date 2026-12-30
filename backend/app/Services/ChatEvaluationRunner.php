@@ -152,7 +152,8 @@ class ChatEvaluationRunner
         $state = $this->state($runId);
         if ($state === null || $this->statusOf($state) === 'finished') return;
         $state['status'] = 'failed';
-        $state['error'] = $error ? Str::limit($error->getMessage(), 300) : 'The background job failed.';
+        // Admin-only job detail, scrubbed of emails/keys/tokens.
+        $state['error'] = $error ? \App\Support\AiFailureReason::scrub(Str::limit($error->getMessage(), 300)) : 'The background job failed.';
         $this->persist($state);
     }
 

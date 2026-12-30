@@ -43,6 +43,25 @@
 </div>
 <div id="evalError" class="alert alert-danger" role="alert" hidden></div>
 
+@if(!empty($historicalV2))
+<section class="ltd-panel mb-4" aria-labelledby="historicalV2Title">
+    <h2 class="ltd-panel__title" id="historicalV2Title">Historical v2 reconciliation ({{ $historicalV2['recorded_on'] }})</h2>
+    <p class="text-muted">These are the recorded answers from the historical v2 run, scored by different methods and reconciled on {{ $historicalV2['recorded_on'] }}. This is not a fresh run, and it does not replace the report below. Each method is shown separately — never blended into one number.</p>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Historical v2 reconciliation by method"><table class="table"><thead><tr><th scope="col">Method</th><th scope="col">Result</th><th scope="col">Detail</th></tr></thead><tbody>
+    @foreach($historicalV2['methods'] as $method)
+        <tr><td>{{ $method['label'] }}</td><td><strong>{{ $method['result'] }}</strong></td><td>{{ $method['detail'] }}</td></tr>
+    @endforeach
+    </tbody></table></div>
+    <p class="mb-1"><strong>Rubric dimensions</strong> (separate tallies, not added into the headline):</p>
+    <ul class="mb-2">
+    @foreach($historicalV2['rubric_dimensions'] as $dimension)
+        <li>{{ $dimension['label'] }}: <strong>{{ $dimension['result'] }}</strong></li>
+    @endforeach
+    </ul>
+    <p class="text-muted small mb-0">Sources: {{ $historicalV2['sources'] }}</p>
+</section>
+@endif
+
 @if(!empty($history))
 <h2>Report history ({{ $dataset }})</h2>
 <p class="text-muted">Finished admin runs are archived; newest first, up to 20 shown. Command-line runs overwrite the latest report only and do not appear here.</p>
@@ -54,6 +73,9 @@
 @endforeach
 </tbody></table></div>
 @if($selectedHistory)<p><a href="{{ route('admin.chat-evaluation', ['dataset' => $dataset]) }}">Back to latest {{ $dataset }} report</a></p>@endif
+@else
+<h2>Report history ({{ $dataset }})</h2>
+<p class="text-muted">No archived {{ $dataset }} reports yet. When an admin run finishes, its report is archived here (newest first, up to 20 shown) so it can be viewed again later. Command-line runs overwrite the latest report only and do not appear here.</p>
 @endif
 
 <div id="evalReport">
@@ -87,7 +109,7 @@
     </form>
     @include('admin.chat-evaluation-report', ['report' => $report, 'selectedHistory' => $selectedHistory])
 @else
-    <p class="text-muted">No {{ $dataset }} evaluation report yet. Run one above; the latest {{ $dataset }} report is stored and shown here on page load.</p>
+    <p class="text-muted">No {{ $dataset }} evaluation report yet. @if(\App\Support\DemoPrivacy::isDemoAdmin())A finished report will appear here once an admin runs the {{ $dataset }} evaluation; the read-only demo cannot start a run.@else Run one above; the latest {{ $dataset }} report is stored and shown here on page load.@endif</p>
 @endif
 </div>
 

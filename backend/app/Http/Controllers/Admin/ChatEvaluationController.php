@@ -70,6 +70,10 @@ class ChatEvaluationController extends Controller
             'resume' => $runner->latestRun($dataset, ['stopped', 'failed']),
             'history' => $history,
             'selectedHistory' => $selectedHistory,
+            // Recorded v2 results by method (config/chat-evaluation.php),
+            // shown next to — never blended with — the live report.
+            'historicalV2' => $dataset === 'v2'
+                ? config('chat-evaluation.historical_v2_reconciliation') : null,
             'filters' => $filters,
             'types' => $types,
         ]);

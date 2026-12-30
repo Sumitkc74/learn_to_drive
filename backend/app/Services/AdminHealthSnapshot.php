@@ -86,7 +86,8 @@ class AdminHealthSnapshot
             );
             $service['last_failure_at'] = $last['datetime'] ?? null;
             $service['last_failure'] = $last
-                ? mb_substr((string) ($last['context']['message'] ?? $last['message'] ?? ''), 0, 300)
+                ? mb_substr((string) \App\Support\AiFailureReason::scrub(
+                    (string) ($last['context']['message'] ?? $last['message'] ?? '')), 0, 300)
                 : null;
             // One status vocabulary everywhere: Not configured /
             // Degraded / Configured. Gemini uses AiHealth (recorded
@@ -122,7 +123,19 @@ class AdminHealthSnapshot
             unset($service['key']);
         }
 
-        return ['services' => $services, 'recent_failures' => array_slice($failures, 0, 20)];
+        // Gemini entries show the plain-English category, not the
+        // raw provider message; other services keep scrubbed detail.
+        $recentFailures = array_map(function ($entry) {
+            if (($entry['context']['service'] ?? null) === 'gemini'
+                && ! empty($entry['context']['message'])) {
+                $entry['context']['message'] = \App\Support\AiFailureReason::display(
+                    (string) $entry['context']['message']);
+            }
+
+            return $entry;
+        }, array_slice($failures, 0, 20));
+
+        return ['services' => $services, 'recent_failures' => $recentFailures];
     }
 
     private function safeSystemHealth(): ?array

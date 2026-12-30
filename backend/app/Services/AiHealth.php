@@ -59,8 +59,9 @@ class AiHealth
                 ->latest('updated_at')->latest('id')->first();
             if ($lastFailed) {
                 $lastFailureAt = $lastFailed->updated_at;
-                $lastFailure = $lastFailed->error
-                    ? mb_substr((string) $lastFailed->error, 0, 300) : null;
+                // Category sentence only; historical raw provider
+                // messages are reclassified, never shown as-is.
+                $lastFailure = \App\Support\AiFailureReason::display($lastFailed->error);
             }
             $lastSuccessAt = AiUsageLog::where('provider', 'gemini')->where('status', 'success')
                 ->latest('updated_at')->latest('id')->value('updated_at');
@@ -84,7 +85,9 @@ class AiHealth
             }
             if ($lastFailureAt === null || $at->gt($lastFailureAt)) {
                 $lastFailureAt = $at;
-                $lastFailure = mb_substr((string) ($entry['context']['message'] ?? ''), 0, 300) ?: $lastFailure;
+                $lastFailure = ! empty($entry['context']['message'])
+                    ? \App\Support\AiFailureReason::display((string) $entry['context']['message'])
+                    : $lastFailure;
             }
             break; // recent() is newest first; first Gemini entry is latest
         }

@@ -48,7 +48,7 @@
 @forelse($recent as $log)
     <tr><td>{{ \App\Support\NepalTime::format($log->created_at, 'd M Y H:i') }}</td><td>{{ $log->feature }}</td>
     <td>{{ $log->user?->email ?? 'system' }}</td><td>{{ $log->model ?? $log->provider }}</td><td><span class="badge badge-{{ $log->status === 'failed' ? 'danger' : 'secondary' }}">{{ $log->status }}</span></td>
-    <td>{{ $log->total_tokens ?? '—' }}</td><td>{{ $log->error }}</td></tr>
+    <td>{{ $log->total_tokens ?? '—' }}</td><td>@if(in_array($log->status, ['failed', 'blocked'], true)){{ \App\Support\AiFailureReason::display($log->error) }}@endif</td></tr>
 @empty<tr><td colspan="7">No AI calls recorded yet.</td></tr>@endforelse
 </tbody></table></div>
 @endsection
