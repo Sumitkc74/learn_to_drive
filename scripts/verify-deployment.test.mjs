@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 
-import { commitFromVersionBody, commitsMatch, parseArgs, verify } from './verify-deployment.mjs';
+import { commitFromVersionBody, commitsMatch, deployedCommitFromDemoBody, parseArgs, verify } from './verify-deployment.mjs';
 
 async function serve(handler) {
   const server = createServer(handler);
@@ -84,4 +84,40 @@ test('wrong branch fails, dirty tree and dead health are reported', async () => 
     assert.equal(dirty.checks.find((c) => c.name === 'release-branch').state, 'warn');
     assert.match(dirty.checks.find((c) => c.name === 'release-branch').detail, /NOT what is deployed/);
   } finally { server.close(); }
+});
+
+test('demo page deployed-commit line is parsed, not-recorded included', () => {
+  assert.equal(deployedCommitFromDemoBody('<p>Tested commit: aaaaaaa. Deployed commit: bbbbbbb.</p>'), 'bbbbbbb');
+  assert.equal(deployedCommitFromDemoBody('<p>Deployed commit: not recorded.</p>'), 'not-recorded');
+  assert.equal(deployedCommitFromDemoBody('<p>nothing here</p>'), null);
+});
+
+test('recorded deployed commit on demo page: match passes, mismatch and not-recorded do not', async () => {
+  const demoBody = (line) => async (req, res) => {
+    if (req.url === '/healthz') { res.end('{"status":"ok"}'); }
+    else if (req.url === '/learn/demo') { res.end(`<p>${line}</p>`); }
+    else if (req.url === '/') { res.end('Learn to drive well'); }
+    else { res.statusCode = 404; res.end('Not Found'); }
+  };
+  const match = await serve(demoBody('Deployed commit: aaaaaaa.'));
+  try {
+    const result = await verify(parseArgs(['--base', match.url]), { gitInfo: cleanMaster });
+    assert.equal(result.checks.find((c) => c.name === 'version').state, 'pass');
+  } finally { match.server.close(); }
+
+  const stale = await serve(demoBody('Deployed commit: bbbbbbb.'));
+  try {
+    const result = await verify(parseArgs(['--base', stale.url]), { gitInfo: cleanMaster });
+    assert.equal(result.ok, false);
+    assert.match(result.checks.find((c) => c.name === 'version').detail, /does NOT match/);
+  } finally { stale.server.close(); }
+
+  const unset = await serve(demoBody('Deployed commit: not recorded.'));
+  try {
+    const warn = await verify(parseArgs(['--base', unset.url]), { gitInfo: cleanMaster });
+    assert.equal(warn.ok, true);
+    assert.match(warn.checks.find((c) => c.name === 'version').detail, /not recorded/);
+    const strict = await verify(parseArgs(['--base', unset.url, '--require-version']), { gitInfo: cleanMaster });
+    assert.equal(strict.ok, false);
+  } finally { unset.server.close(); }
 });

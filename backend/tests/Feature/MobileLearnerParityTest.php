@@ -72,7 +72,8 @@ class MobileLearnerParityTest extends TestCase
         $this->patchJson('/api/learner/practice/'.$id,['answers'=>[]])->assertNotFound();
         $this->getJson('/api/learner/chat')->assertForbidden();
         $this->postJson('/api/learner/chat',['message'=>'Help'])->assertForbidden();
-        $this->getJson('/api/learner/revision')->assertForbidden();
+        // Mistake review is free, but it only ever shows own mistakes.
+        $this->getJson('/api/learner/revision')->assertOk()->assertJsonPath('data',[]);
     }
     public function test_browser_login_requires_approval_and_is_single_use(): void
     {

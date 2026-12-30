@@ -17,7 +17,10 @@ class LearnerPremiumTest extends TestCase {
         $this->get(route('learn.premium.chat'))->assertRedirect(route('learn.premium'));
         $this->post(route('learn.premium.message'),['message'=>'hello'])->assertRedirect(route('learn.premium'));
         $this->get(route('learn.premium.modules'))->assertRedirect(route('learn.premium'));
-        $this->post(route('learn.practice.start'),['mode'=>'revision','count'=>5])->assertForbidden();
+        // Simple mistake retry is free; the personalized set is not.
+        $this->get(route('learn.revision'))->assertOk();
+        $this->post(route('learn.practice.start'),['mode'=>'revision','count'=>5])->assertRedirect(route('learn.revision'));
+        $this->post(route('learn.practice.start'),['mode'=>'personalized','count'=>5])->assertForbidden();
         $this->post(route('learn.premium.request'),['role'=>'PremiumUser'])->assertRedirect();
         $this->post(route('learn.premium.request'))->assertRedirect();
         $this->assertSame(1,SupportTicket::count());$this->assertSame('User',$user->fresh()->role);

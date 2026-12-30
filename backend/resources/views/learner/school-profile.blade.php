@@ -37,6 +37,7 @@
             </section>
             <section class="school-profile-section">
                 <h3 class="school-staff-heading">{{ __('Instructors') }}</h3>
+                @if($school->isPracticeBooking())<p class="directory-muted">{{ __('Practice mode: instructor names are demo staff for trying bookings. They are not confirmed by the school.') }}</p>@endif
                 @if(!empty($staff) && $staff['instructors']->isNotEmpty())
                 <ul class="school-staff-list">
                     @foreach($staff['instructors'] as $instructor)

@@ -61,7 +61,12 @@ yet. Re-measure before quoting a figure as current.
   only from the `APP_DEPLOYED_COMMIT` env var
   (`quality.deployed_commit`), which no host injects today, so
   until the deploy step sets it the page says "Deployed commit:
-  not recorded" — the tested commit is never shown in its place,
+  not recorded" — the recording path is
+  `scripts/deployed-commit.mjs` plus the exact Northflank owner
+  step in [operations.md](operations.md), and
+  `scripts/verify-deployment.mjs` reads the demo-page line back and
+  fails on a stale/mismatched value. The tested commit is never
+  shown in its place,
   because the two differ whenever CI publishes metrics after a
   deploy. Publishing itself is race-safe: the `publish-metrics`
   job is serialised by a concurrency group
@@ -95,6 +100,23 @@ yet. Re-measure before quoting a figure as current.
   `origin` only through the GitHub web UI, verify which of them
   are on `origin/master` before quoting any of them as gating a
   push.
+
+- Flutter tests are **separate from backend coverage**: the
+  percentage above is PHPUnit line coverage of `backend/app` only.
+  Local run 30 Dec 2026 (Flutter 3.47.9, `flutter test --no-pub
+  --coverage` in `mobile/`): **30/30 tests passed**, line coverage
+  **32.33%** (1,047/3,238 lcov lines across the 37 Dart files the
+  tests import, of 74 Dart files under `mobile/lib/` — a floor for
+  the tested code, not whole-app coverage). Re-run before quoting
+  either figure as current; `ci.yml` in this repo runs
+  `flutter analyze` + `flutter test` (verify it is on
+  `origin/master` before quoting it as gating).
+- Browser tests are separate again: Playwright specs in `e2e/`
+  (demo student/school/admin, plus sign-up, mock exam and booking
+  in `learner-flows.spec.ts`) exercise real HTTP sessions and forms
+  that line coverage cannot see. Local run 30 Dec 2026 and the
+  last-seat race gap (SQLite 302+500; PostgreSQL HTTP race unrun)
+  are recorded in [load-and-e2e-testing.md](load-and-e2e-testing.md).
 
 Coverage measures which lines ran during tests, not whether the
 assertions are strong. Behaviour is covered separately by feature
@@ -379,6 +401,8 @@ figure is "unknown", with the call/token bounds above.
 | Measurement | Where | Tool |
 | --- | --- | --- |
 | Tests + coverage | GitHub Actions CI, every push | PHPUnit + PCOV |
+| Flutter tests + coverage | Local, 30 Dec 2026 (30/30, 32.33% lcov lines) | `flutter test --coverage` |
+| Browser e2e | Local Playwright vs throwaway seeded instance | `e2e/` specs |
 | Secret scan | CI `guards` job + local pre-push hook | `scripts/check-secrets.py` |
 | Complexity | CI `guards` job (`--check`) | `scripts/complexity-report.py` |
 | Lighthouse scores | Live site, mobile emulation | Google PageSpeed Insights |

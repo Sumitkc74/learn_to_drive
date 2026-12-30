@@ -85,8 +85,11 @@ Kept current so portfolio claims never outrun the product.
   7 skipped, 90.53% lines), not a live count, and the tested
   commit they were measured on can differ from the deployed
   commit. The page shows both separately; the deployed commit is
-  "not recorded" until the deploy sets `APP_DEPLOYED_COMMIT`,
-  because no host injects it today. Metrics publishing is
+  "not recorded" until the owner records `APP_DEPLOYED_COMMIT`
+  after a deploy (`scripts/deployed-commit.mjs` + the Northflank
+  step in [operations.md](operations.md)), because no host injects
+  it today; a value not updated after the next deploy goes stale,
+  which `scripts/verify-deployment.mjs --expected-commit` catches. Metrics publishing is
   serialised and stale-run-safe in this repo's `tests.yml` /
   `scripts/publish-test-metrics.sh` (see
   [quality.md](quality.md)); workflow files reach `origin` only

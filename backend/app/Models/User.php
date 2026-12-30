@@ -36,6 +36,8 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'phone_verified_at',
         'must_change_password',
         'is_demo',
+        'licence_category',
+        'exam_date',
     ];
 
     /**
@@ -67,6 +69,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'is_active' => 'boolean',
         'suspended_at' => 'datetime',
         'last_login_at' => 'datetime',
+        'exam_date' => 'date',
     ];
 
     /**

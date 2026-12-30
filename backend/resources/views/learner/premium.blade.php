@@ -43,14 +43,14 @@
 <tr><th scope="row">{{ __('Scored practice and mock exam') }}</th><td>{{ __('Samples') }}</td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td></tr>
 <tr><th scope="row">{{ __('Saved progress and streaks') }}</th><td aria-label="{{ __('Not included') }}"><span aria-hidden="true">—</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td></tr>
 <tr><th scope="row">{{ __('School booking') }}</th><td aria-label="{{ __('Not included') }}"><span aria-hidden="true">—</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td></tr>
-<tr><th scope="row">{{ __('AI study assistant and weak-topic revision') }}</th><td aria-label="{{ __('Not included') }}"><span aria-hidden="true">—</span></td><td aria-label="{{ __('Not included') }}"><span aria-hidden="true">—</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td></tr>
+<tr><th scope="row">{{ __('AI study assistant and personalized revision set') }}</th><td aria-label="{{ __('Not included') }}"><span aria-hidden="true">—</span></td><td aria-label="{{ __('Not included') }}"><span aria-hidden="true">—</span></td><td aria-label="{{ __('Included') }}"><span aria-hidden="true">✓</span></td></tr>
 </tbody></table></div></section>
 @endauth
 <section class="section" aria-label="{{ __('Premium preview') }}">
 <h2>{{ __('See it before you decide') }}</h2>
 <div class="grid">
 <article class="card"><p class="eyebrow">{{ __('EXAMPLE · AI STUDY ASSISTANT') }}</p><p><strong>{{ __('You:') }}</strong> {{ __('Why is the answer “stop” at this sign?') }}</p><p><strong>{{ __('Assistant:') }}</strong> {{ __('Because the sign requires a complete stop before the line, even when the road looks clear. Check for traffic, then proceed when safe.') }}</p></article>
-<article class="card"><p class="eyebrow">{{ __('EXAMPLE · WEAK-TOPIC REVISION') }}</p><p>{{ __('Your recent mistakes cluster around traffic signals. Premium builds a short revision set from those topics so you practise what you actually miss.') }}</p></article>
+<article class="card"><p class="eyebrow">{{ __('EXAMPLE · WEAK-TOPIC REVISION') }}</p><p>{{ __('Your recent mistakes cluster around traffic signals. Premium mixes those missed questions with related ones, so you practise the topic, not just the answers you remember.') }}</p></article>
 </div></section>
-<p class="muted premium-note">{{ __('Regular practice and the learning library remain available without Premium. AI explanations can be mistaken; refer to published resources and current official guidance.') }}</p>
+<p class="muted premium-note">{{ __('Regular practice, retrying questions you missed and the learning library remain available without Premium. AI explanations can be mistaken; refer to published resources and current official guidance.') }}</p>
 @endsection

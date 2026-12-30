@@ -72,6 +72,43 @@ class Question extends Model implements HasMedia
         'source_url',
     ];
 
+    // Collection-year label, derived from the existing source fields
+    // (no migration, seeders unchanged): the official pool is seeded
+    // with source 'dotm-2082-83' and source_document naming the
+    // 2082-83 collection. App-written questions have no collection
+    // year and return null — never guessed.
+    //
+    // Yearly replacement plan: when DoTM publishes a new collection
+    // (e.g. 2083-84), seed it under a new source value
+    // ('dotm-2083-84') alongside the old pool, verify counts/diagrams,
+    // then switch practice serving to the new source and archive (do
+    // not delete) the old pool so past attempts keep their source
+    // label. Update question-source wording and this label's tests in
+    // the same change.
+    public function collectionYear(): ?string
+    {
+        foreach ([$this->source, $this->source_document] as $value) {
+            if (preg_match('/(\d{4})\s*-\s*(\d{2})\b/', (string) $value, $m)) {
+                return $m[1].'-'.$m[2];
+            }
+        }
+        return null;
+    }
+
+    public function collectionYearLabel(): ?string
+    {
+        $year = $this->collectionYear();
+        return $year ? __('Collection year :year (official pool)', ['year' => $year]) : null;
+    }
+
+    // Same derivation for a practice-attempt snapshot row, which
+    // stores source but not source_document.
+    public static function collectionYearForSource(?string $source): ?string
+    {
+        return preg_match('/(\d{4})\s*-\s*(\d{2})\b/', (string) $source, $m)
+            ? $m[1].'-'.$m[2] : null;
+    }
+
     public function reviewEvents()
     {
         return $this->hasMany(ContentReviewEvent::class, 'content_id')

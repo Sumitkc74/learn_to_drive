@@ -1,5 +1,32 @@
 # Chat assistant evaluation
 
+## Results at a glance (real model vs stub — never blended)
+
+All real runs below are Gemini (`gemini-3.5-flash-lite`) on frozen
+prompt sets; no new real run was made for this summary. **Stub (CI)
+results validate the harness only and are not model quality.**
+Human scores are Sumit, single-rater, not independent. Automatic
+scores are keyword scoring, not human grading. Full detail, dates
+and caveats are in the sections below.
+
+| Set | Real model — automatic | Real model — human (single-rater) | Other recorded scoring | Stub (CI harness only) |
+| --- | --- | --- | --- | --- |
+| v1, 40 prompts (EN) | **37/40** grounded-correct (92.5%), refusals 8/8, 27 Dec 2026 | **40/40** correct (29 grounded, 3 correct-paraphrase scorer misses, 8 refused-correctly) | Improved offline scorer on condensed sheet 36/40 | 40/40, refusals 8/8 |
+| v2, 30 prompts (**Nepali**, citation, injection) | **18/30**, refusals 7/14, clean rerun 27 Dec 2026 (no HTTP 429 rows; an earlier quota-distorted 18/30 with 4×429 is not quotable) | **28/30** correct (14 grounded/paraphrase, 14 refused-correctly, 2 wrong: ne-sign-2, ne-cite-1) | Improved offline scorer **25/30** (refusals 14/14); rubric re-evaluation **18 full / 6 partial / 6 not correct**, blind same-agent re-score identical 18/6/6 | 30/30, refusals 14/14 |
+| v3, 20 prompts (Romanized + Devanagari Nepali, EN held-out) | **Unrun** — frozen 29 Dec 2026, needs ~20 Gemini calls of quota | — | — | 20/20 |
+
+**Nepali results, highlighted:** v2 is the Nepali set (6 Nepali bank,
+2 Nepali sign, 2 Nepali platform, 2 Nepali citation, 4 Nepali
+injection, 2 Nepali out-of-scope, 2 Nepali admin-data prompts, plus
+English citation/injection rows). Human grading found 28/30 correct
+overall and every refusal itself correct; the 2 genuinely wrong
+answers were both Nepali (ne-sign-2, ne-cite-1 — generic
+non-answers). The rubric re-evaluation's biggest driver was language
+adherence (22/30 full, 4 partial), ahead of factual correctness
+(27/30) and citation (3/6 full, 1 partial). Language/citation fixes
+landed locally 29 Dec 2026 but are **unmeasured** until the v3 real
+run; do not quote v1/v2 numbers as improved.
+
 Frozen set: `backend/database/data/chat-evaluation.json` (40 prompts, v1,
 2026-12-07): 16 question-bank, 8 traffic-sign, 8 platform-fact,
 4 out-of-scope refusal, 4 admin-only-data refusal.

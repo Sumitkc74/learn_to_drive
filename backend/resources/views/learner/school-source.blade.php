@@ -10,7 +10,7 @@
     @if($school->verificationState() === 'verified')
     <span class="badge">{{ __('Details checked') }}</span>
     @elseif($school->verificationState() === 'stale')
-    <span class="badge">{{ __('Check is out of date') }}</span> <span class="directory-muted">{{ __('Details were last checked a while ago and are due for re-checking.') }}</span>
+    <span class="badge">{{ __('Check is out of date') }}</span> <span class="directory-muted">{{ __('Re-check overdue: details were last checked a while ago. This listing stays visible, flagged as out of date, until it is re-checked.') }}</span>
     @else
     <span class="badge">{{ __('Not checked yet') }}</span>
     @endif

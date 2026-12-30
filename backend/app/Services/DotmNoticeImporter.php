@@ -277,14 +277,13 @@ class DotmNoticeImporter
         }
     }
 
-    /** BS to AD using 1 Baisakh anchors and standard month lengths. */
+    /**
+     * BS to AD via the shared published-calendar table. The previous
+     * fixed month lengths were a day off for some months (e.g. Shrawan
+     * and Ashwin in 2082/2083, Jestha in 2080/2081).
+     */
     private function bsToAd(int $y, int $mo, int $d): ?\Carbon\Carbon
     {
-        $anchors = [2080 => '2023-04-14', 2081 => '2024-04-13', 2082 => '2025-04-14',
-            2083 => '2026-04-14', 2084 => '2027-04-14', 2085 => '2028-04-13'];
-        if (! isset($anchors[$y]) || $mo < 1 || $mo > 12 || $d < 1 || $d > 32) return null;
-        $lengths = [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30];
-        $days = array_sum(array_slice($lengths, 0, $mo - 1)) + $d - 1;
-        return \Carbon\Carbon::parse($anchors[$y], 'Asia/Kathmandu')->addDays($days)->utc();
+        return \App\Support\NepaliDate::toAd($y, $mo, $d);
     }
 }

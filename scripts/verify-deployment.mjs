@@ -7,13 +7,14 @@
 //      wrong branch means what you see locally is not what deployed.
 //   2. Health: does GET /healthz return 200 {"status":"ok"} (app +
 //      database) and does the home page serve its marker?
-//   3. Version/hash: does the live site expose a version endpoint
-//      whose commit matches --expected-commit? As of Dec 2026 there
-//      is NO such endpoint (/version is 404, /healthz deliberately
-//      returns no versions), so the deployed hash is UNVERIFIED from
-//      outside — confirm it in the Northflank dashboard deploy list.
-//      --require-version turns that gap into a failure once an
-//      endpoint exists.
+//   3. Version/hash: the demo page prints "Deployed commit: <sha>"
+//      (or "not recorded") from APP_DEPLOYED_COMMIT; compare it with
+//      --expected-commit. A /version JSON endpoint, if one ever
+//      exists, is the fallback. While neither records a commit the
+//      deployed hash is UNVERIFIED from outside — record it with
+//      scripts/deployed-commit.mjs (owner step in docs/operations.md)
+//      and confirm it in the Northflank dashboard deploy list.
+//      --require-version turns "not recorded" into a failure.
 //
 // Usage:
 //   node scripts/verify-deployment.mjs [--base <url>]
@@ -91,6 +92,16 @@ export function commitFromVersionBody(body) {
   return null;
 }
 
+// Extract the deployed commit the demo page prints from
+// APP_DEPLOYED_COMMIT: "Deployed commit: abc1234." or
+// "Deployed commit: not recorded." Returns the SHA, 'not-recorded',
+// or null when the page carries no such line.
+export function deployedCommitFromDemoBody(body) {
+  const match = /Deployed commit:\s*([0-9a-f]{7,40}|not recorded)\b/i.exec(body ?? '');
+  if (!match) return null;
+  return match[1].toLowerCase() === 'not recorded' ? 'not-recorded' : match[1].toLowerCase();
+}
+
 export function commitsMatch(live, expected) {
   if (!live || !expected) return false;
   return live.startsWith(expected) || expected.startsWith(live);
@@ -157,12 +168,21 @@ export async function verify(opts, { fetchImpl = fetch, gitInfo } = {}) {
     add('home', 'fail', `GET / expected 200 with home marker, got ${home.status ?? home.error} (${home.latencyMs} ms)`);
   }
 
-  const version = await get(fetchImpl, `${opts.base}/version`, opts.timeoutMs);
-  const liveCommit = version.status === 200 ? commitFromVersionBody(version.body) : null;
+  const demo = await get(fetchImpl, `${opts.base}/learn/demo`, opts.timeoutMs);
+  const demoCommit = demo.status === 200 ? deployedCommitFromDemoBody(demo.body) : null;
+  let liveCommit = demoCommit && demoCommit !== 'not-recorded' ? demoCommit : null;
+  let versionStatus = null;
+  if (!liveCommit) {
+    const version = await get(fetchImpl, `${opts.base}/version`, opts.timeoutMs);
+    versionStatus = version.status ?? version.error;
+    liveCommit = version.status === 200 ? commitFromVersionBody(version.body) : null;
+  }
   const expected = opts.expectedCommit || local?.head || null;
   if (!liveCommit) {
     add('version', opts.requireVersion ? 'fail' : 'warn',
-      `no version/hash endpoint (GET /version -> ${version.status ?? version.error}); deployed commit UNVERIFIED from outside, confirm in the Northflank dashboard`);
+      demoCommit === 'not-recorded'
+        ? 'demo page says "Deployed commit: not recorded" (APP_DEPLOYED_COMMIT unset on the host); deployed commit UNVERIFIED — record it per docs/operations.md (scripts/deployed-commit.mjs)'
+        : `no recorded deployed commit (GET /learn/demo -> ${demo.status ?? demo.error}, GET /version -> ${versionStatus}); deployed commit UNVERIFIED from outside, confirm in the Northflank dashboard`);
   } else if (expected && commitsMatch(liveCommit, expected)) {
     add('version', 'pass', `live commit ${liveCommit.slice(0, 7)} matches expected ${expected.slice(0, 7)}`);
   } else if (expected) {

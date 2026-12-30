@@ -149,10 +149,17 @@ class LearnerController extends Controller
         return response()->json(['message'=>__('Saved resource removed.')]);
     }
 
+    // Simple mistake review is free, same as the web revision page;
+    // the personalized set (practice start) and AI coach stay Premium.
     public function revision(Request $request,PracticeRevision $revision)
     {
-        abort_unless($request->user()->hasPremium(),403);
-        return response()->json(['data'=>$revision->questions($request->user()->id)->map(fn($q)=>$q->only(['id','question','category','explanation','correctOption','option1','option2','option3','option4','image_url'])+['image_alt'=>$q->image_url?$q->imageAltText():null])->values()]);
+        $display=app(\App\Services\QuestionExplanationDisplay::class);
+        return response()->json(['data'=>$revision->questions($request->user()->id)->map(function($q)use($display){
+            $explanation=$display->forQuestion($q);
+            return $q->only(['id','question','category','correctOption','option1','option2','option3','option4','image_url'])
+                +['explanation'=>$explanation['text'],'explanation_is_fallback'=>$explanation['is_fallback'],
+                'image_alt'=>$q->image_url?$q->imageAltText():null];
+        })->values()]);
     }
 
     public function chat(Request $request)

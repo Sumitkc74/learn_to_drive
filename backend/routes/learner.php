@@ -6,7 +6,7 @@ Route::get('sitemap.xml', function () {
     $urls = ['/', '/learn/schools', '/learn/driving-lessons', '/learn/practice', '/learn/library',
         '/learn/library/traffic-sign', '/learn/library/question-bank', '/learn/library/exam-information',
         '/learn/library/tutorial', '/learn/library/vision-test', '/learn/library/notice',
-        '/learn/sign-flashcards', '/learn/premium', '/learn/private-lessons', '/learn/demo',
+        '/learn/sign-flashcards', '/learn/licence-journey', '/learn/trial-prep', '/learn/premium', '/learn/private-lessons', '/learn/demo',
         '/learn/privacy', '/learn/terms', '/learn/cookies', '/learn/data-deletion', '/learn/changelog'];
     foreach (\App\Models\DrivingSchool::where('status', 'Approved')->pluck('id') as $id) {
         $urls[] = '/learn/schools/'.$id;
@@ -47,6 +47,8 @@ Route::prefix('learn')->name('learn.')->group(function () {
     Route::get('offline-progress',[\App\Http\Controllers\Learner\OfflinePackController::class,'progressShow'])->middleware('auth')->name('offline-progress.show');
     Route::post('offline-progress',[\App\Http\Controllers\Learner\OfflinePackController::class,'progressSave'])->middleware(['auth','throttle:30,1'])->name('offline-progress.save');
     Route::view('library','learner.library-hub')->name('library.home');
+    Route::view('licence-journey','learner.licence-journey')->name('licence-journey');
+    Route::view('trial-prep','learner.trial-prep')->name('trial-prep');
     Route::get('library-search',[LibraryController::class,'search'])->name('library.search');
     Route::get('sign-flashcards',[LibraryController::class,'flashcards'])->name('flashcards');
     Route::get('library/{type}',[LibraryController::class,'index'])->name('library');
@@ -121,6 +123,10 @@ Route::prefix('learn')->name('learn.')->group(function () {
         Route::get('premium/payments/{id}/return',[\App\Http\Controllers\Learner\PaymentController::class,'verify'])->middleware('throttle:6,1,payment-check')->name('payments.return');
         Route::post('premium/payments/{id}/verify',[\App\Http\Controllers\Learner\PaymentController::class,'verify'])->middleware('throttle:6,1,payment-check')->name('payments.verify');
         Route::post('premium/request',[\App\Http\Controllers\Learner\PremiumController::class,'requestUpgrade'])->middleware('throttle:3,1,premium-upgrade')->name('premium.request');
+        // Simple mistake review is free; only the personalized set and
+        // AI coach on that page are Premium (premium/revision kept for
+        // existing links).
+        Route::get('revision',[\App\Http\Controllers\Learner\PremiumController::class,'modules'])->name('revision');
         Route::middleware(\App\Http\Middleware\RequirePremium::class)->group(function(){
             Route::get('premium/revision',[\App\Http\Controllers\Learner\PremiumController::class,'modules'])->name('premium.modules');
             Route::get('premium/chat',[\App\Http\Controllers\Learner\PremiumController::class,'chat'])->name('premium.chat');
@@ -143,6 +149,10 @@ Route::prefix('learn')->name('learn.')->group(function () {
         Route::put('settings/password',[\App\Http\Controllers\Learner\SettingsController::class,'password'])->middleware('throttle:5,1')->name('settings.password');
         Route::get('account',[LibraryController::class,'account'])->name('account');
         Route::get('saved',[\App\Http\Controllers\Learner\BookmarkController::class,'index'])->name('saved');
+        Route::get('review',[\App\Http\Controllers\Learner\ReviewController::class,'index'])->name('review');
+        Route::post('review/signs/import',[\App\Http\Controllers\Learner\ReviewController::class,'importSigns'])->middleware('throttle:10,1')->name('review.signs.import');
+        Route::post('review/signs/{sign}',[\App\Http\Controllers\Learner\ReviewController::class,'markSign'])->whereNumber('sign')->middleware('throttle:60,1')->name('review.sign');
+        Route::post('review/plan',[\App\Http\Controllers\Learner\ReviewController::class,'savePlan'])->middleware('throttle:10,1')->name('review.plan');
         Route::get('notifications',[\App\Http\Controllers\Learner\NotificationController::class,'index'])->name('notifications');
         Route::get('notifications/{id}',[\App\Http\Controllers\Learner\NotificationController::class,'open'])->whereNumber('id')->name('notifications.open');
         Route::post('push-subscriptions',[\App\Http\Controllers\Learner\PushSubscriptionController::class,'store'])->middleware('throttle:10,1')->name('push-subscriptions.store');

@@ -180,7 +180,16 @@ diagram is unmatched, rather than serving broken questions.
   28 Dec 2026 PST) 28/30 correct — 14 grounded/paraphrase,
   14 refused-correctly, 2 wrong (ne-sign-2, ne-cite-1); 10 of 12
   automatic failures are scorer misses, one language note on
-  ne-inject-3. Detail:
+  ne-inject-3. The improved offline scorer re-scores the same v2
+  answers 25/30 (refusals 14/14), and a rubric re-evaluation scored
+  18 full / 6 partial / 6 not correct (blind same-agent re-score
+  identical) — language adherence was the biggest driver, and both
+  genuinely wrong answers were Nepali (ne-sign-2, ne-cite-1). The
+  v3 20-prompt held-out set (Romanized/Devanagari Nepali + English)
+  is frozen but **unrun** — it needs Gemini quota, and the
+  29 Dec 2026 language/citation fixes are unmeasured until it runs.
+  Stub (CI) runs (v1 40/40, v2 30/30, v3 20/20) validate the
+  harness only and are never model quality. Detail:
   [docs/chat-evaluation.md](docs/chat-evaluation.md),
   [docs/gemini-v2-eval-packet.md](docs/gemini-v2-eval-packet.md).
 
@@ -189,6 +198,8 @@ diagram is unmatched, rather than serving broken questions.
 ```text
 backend/   Laravel API, admin panel, learner website, and scheduled jobs
 mobile/    Flutter mobile application
+e2e/       Playwright browser tests (student / school / admin / learner flows)
+scripts/   Deployment verification, secret scan, load and uptime checks
 docs/      Feature documentation and operational guides
 ```
 
@@ -284,15 +295,37 @@ Current test counts: CI published 1,419 backend PHPUnit tests
 CI regenerates the file on every green master run — see
 [docs/quality.md](docs/quality.md)); a local count can differ
 while unpushed tests exist.
-Flutter 30 test cases (28 `test`/`testWidgets` declarations, one
-looped over 3 screen sizes). Passing status is whatever the latest
-CI run shows (badge above); native installed-app testing is done
+Flutter tests are counted **separately from backend coverage** —
+the 90.53% above is PHPUnit line coverage of `backend/app` only and
+says nothing about the Flutter app. Local run 30 Dec 2026
+(Flutter 3.47.9, `flutter test --no-pub --coverage` in `mobile/`):
+**30/30 tests passed**, line coverage **32.33%** (1,047/3,238
+lcov lines). That denominator covers only the 37 Dart files the
+tests import (of 74 Dart files under `mobile/lib/`), so it is a
+floor for the tested code, not whole-app coverage; re-run before
+quoting it as current. Native installed-app testing is done
 separately on a physical device/emulator. CI
 (`.github/workflows/tests.yml`) runs the suite on SQLite and on
 PostgreSQL, plus a secret scan (`scripts/check-secrets.py`); the
 complexity guard (`scripts/complexity-report.py`) runs locally.
 There is no `ci.yml` on `master` yet, so frontend/Flutter checks
 do not gate a push.
+
+Browser end-to-end tests (Playwright, `e2e/`, desktop + mobile
+projects) cover the demo student/school/admin workflows plus
+sign-up, the mock exam, and booking book→confirmed→cancel
+(`e2e/tests/learner-flows.spec.ts`; sign-up is gated behind
+`E2E_ALLOW_SIGNUP=1` for local/staging, and the two-racer last-seat
+spec behind `E2E_ALLOW_BOOKING_RACE=1` for local/staging
+PostgreSQL). Local run 30 Dec 2026 against a throwaway seeded
+SQLite instance: sign-up, mock exam and booking passed on desktop
+and mobile; the last-seat race on SQLite gave one 302 winner and
+one 500 loser ("database is locked" — a local-engine artifact), so
+the race invariant through real HTTP is **not yet proven on
+PostgreSQL**; the authoritative race proof remains
+`PostgresParallelConcurrencyTest` (8 forked racers, exactly 1
+winner) in the CI `backend-postgres` job. Detail:
+[docs/load-and-e2e-testing.md](docs/load-and-e2e-testing.md).
 
 ## AI-assisted development
 
@@ -304,6 +337,7 @@ I used AI-assisted development tools to help draft and expand parts of Learn to 
 - Local disk on the container is ephemeral, so media and backups live on Cloudflare R2; seeded sign diagrams and library PDFs are re-attached on boot if their files are missing.
 - A weekly scheduled backup (Sundays 22:45 Nepal time) creates and verifies an age-encrypted archive and uploads it to the private R2 bucket, keeping the 7 most recent copies. A daily check emails the owner if the backup is overdue, a failed run alerts immediately, and missed-run catch-up is implemented (the daily check runs the missed backup, at most once per 20 hours by default; no production catch-up run recorded yet). The exact cause of an earlier ~20.6-day gap between retained backups is unproven, and the owner-run age-key restore drill is blocked on the owner and not yet executed (see [docs/backup-restore.md](docs/backup-restore.md) and [docs/backup-restore-drill.md](docs/backup-restore-drill.md)).
 - The Northflank container is always on, so there is no wake-up wait; the small free-tier size (0.2 vCPU / 512 MB) is the main limit.
+- The demo page's "Deployed commit" comes only from the `APP_DEPLOYED_COMMIT` env var, which Northflank does not inject; until the owner records it after a deploy (`node scripts/deployed-commit.mjs <sha>`, then set the variable in Northflank and restart — exact steps in [docs/operations.md](docs/operations.md)) the page says "not recorded" rather than guessing from the tested commit.
 - After each deploy, run the post-deploy smoke test for the public school directory. It first waits for the app to respond (up to about 2 minutes, so a slow boot does not cause a false failure; pass `--no-wait` to skip), then checks that `/learn/schools` returns HTTP 200, that A–Z and Z–A sorting return opposite orders, and that search handles both a match and an empty result:
 
 ```powershell
@@ -320,7 +354,8 @@ Feature and operational guides are available in [docs/](docs/). Open [learn-to-d
 - [Engineering case study](docs/case-study.md) — real problems hit (map tiles, Apache `/icons`, PostgreSQL camelCase search, revenue exclusion, offline diagrams, WebP variants) and their fixes.
 - [Quality and benchmark methodology](docs/quality.md) — dated, measured coverage, Lighthouse, and response-time numbers with how each was measured.
 - [Limitations](docs/limitations.md) — what the demo does not do yet, kept current so claims never outrun the product.
-- [Chat evaluation](docs/chat-evaluation.md) — frozen v1/v2 AI evaluation sets, recorded results, and what is still blocked.
+- [Chat evaluation](docs/chat-evaluation.md) — frozen v1/v2/v3 AI evaluation sets, recorded real-model results vs stub CI, Nepali results, and what is still blocked (v3 unrun, needs quota).
+- [Operations](docs/operations.md) — error monitoring (`/admin/health`, log channels, `/healthz`), tested backup restore with the owner-blocked age-key drill named, security checklist, and recording the deployed commit.
 - [Changelog](docs/CHANGELOG.md) — major changes with recorded dates; public version at `/learn/changelog`.
 - [Monitoring and admin health](docs/monitoring.md) — structured error/job/external log channels, the `/admin/health` page, and uptime checking: the free self-hosted `scripts/uptime-check.mjs` (no signup) vs an external monitor service (owner signup, not done).
 - [Staging setup](docs/staging.md) — free staging recipe (not created yet) and the separation checklist: staging never shares the production database, buckets, keys, mail, or payment settings.

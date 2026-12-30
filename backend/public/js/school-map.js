@@ -112,7 +112,7 @@
         const point = [Number(card.dataset.lat), Number(card.dataset.lng)];
         if (!point.every(Number.isFinite) || Math.abs(point[0]) > 90 || Math.abs(point[1]) > 180) return;
         const name = card.querySelector('[data-school-name]')?.textContent || '';
-        const icon = L.divIcon({className: 'school-marker', html: '<span></span>', iconSize: [28, 28]});
+        const icon = L.divIcon({className: 'school-marker', html: '<svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true"><path d="M12 31C12 31 2 19.5 2 11a10 10 0 1 1 20 0C22 19.5 12 31 12 31z" fill="var(--accent)" stroke="#292929" stroke-width="2"/><circle cx="12" cy="11" r="3.5" fill="#292929"/></svg>', iconSize: [24, 32], iconAnchor: [12, 32]});
         L.marker(point, {title: name, alt: name, icon}).addTo(map)
             .on('click', () => window.openSchoolDialog?.(card.dataset.schoolId));
         points.push(point);

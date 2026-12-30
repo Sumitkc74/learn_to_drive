@@ -49,7 +49,7 @@ class ScreenReaderAuditTest extends TestCase
         $language = file_get_contents(resource_path('views/learner/language-switch.blade.php'));
         $this->assertStringNotContainsString('aria-pressed', $language);
         $this->assertStringContainsString('aria-current="true"', $language);
-        $flashcards = file_get_contents(resource_path('views/learner/flashcards.blade.php'));
+        $flashcards = file_get_contents(resource_path('views/learner/flashcards.blade.php')).file_get_contents(resource_path('views/learner/flashcard-card.blade.php'));
         $this->assertStringContainsString('data-mark="known" aria-pressed="false"', $flashcards);
     }
 }

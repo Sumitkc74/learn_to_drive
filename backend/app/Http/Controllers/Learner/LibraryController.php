@@ -45,13 +45,56 @@ class LibraryController extends \App\Http\Controllers\Controller {
     }
     public function flashcards(\Illuminate\Http\Request $request){
         $category=in_array($request->query('category'),['Mandatory','Prohibitory','Warning','Information'],true)?$request->query('category'):null;
+        $mode=$request->query('mode')==='reverse'?'reverse':'normal';
         $ids=collect(explode(',',(string)$request->query('ids','')))->map(fn($i)=>(int)$i)->filter()->take(50)->values();
-        $total=TrafficSign::whereHas('media')->when($ids->isNotEmpty(),fn($q)=>$q->whereIn('id',$ids))->when($category,fn($q)=>$q->where('category',$category))->count();
+        $pool=fn()=>TrafficSign::whereHas('media')->when($ids->isNotEmpty(),fn($q)=>$q->whereIn('id',$ids))->when($category,fn($q)=>$q->where('category',$category));
+        $total=$pool()->count();
+        // Filters that must survive next/previous/shuffle/mode links;
+        // dropping them silently reset the deck to every sign.
+        $filters=array_filter(['category'=>$category,'mode'=>$mode==='reverse'?'reverse':null,'ids'=>$ids->isNotEmpty()?$ids->implode(','):null]);
         if($request->boolean('shuffle') && $total>1){
-            return redirect()->route('learn.flashcards',['page'=>random_int(1,$total)]);
+            return redirect()->route('learn.flashcards',$filters+['page'=>random_int(1,$total)]);
         }
-        $signs=TrafficSign::with('media')->whereHas('media')->when($ids->isNotEmpty(),fn($q)=>$q->whereIn('id',$ids))->when($category,fn($q)=>$q->where('category',$category))->orderBy('id')->simplePaginate(1)->withPath(route('learn.flashcards',[],false));
-        return view('learner.flashcards',compact('signs','total','ids','category'));
+        $signs=$pool()->with('media')->orderBy('id')->simplePaginate(1)->withPath(route('learn.flashcards',[],false))->appends($filters);
+        $sign=$signs->first();
+        $choices=collect();
+        $choice=null;
+        if($mode==='reverse' && $sign){
+            $choices=$this->reverseChoices($sign,$category);
+            $picked=(int)$request->query('choice',0);
+            // Only a choice actually offered for this card counts, so a
+            // hand-edited URL cannot mark an unrelated sign correct.
+            $choice=$choices->contains('id',$picked)?$picked:null;
+        }
+        $data=compact('signs','total','ids','category','mode','choices','choice');
+        // Progressive enhancement: the JS next/previous fetch asks for
+        // just the card; without JS the same URL is the full page.
+        if($sign && $request->header('X-Flashcard-Fragment')==='1'){
+            return view('learner.flashcard-card',$data+['sign'=>$sign]);
+        }
+        return view('learner.flashcards',$data);
+    }
+    /**
+     * Reverse mode options: the card's sign plus up to three others,
+     * preferring the same category so the distractors look alike.
+     * Selection and order are deterministic for a given sign, so the
+     * no-JS check-answer reload shows the same options in the same
+     * places instead of reshuffling under the learner.
+     */
+    private function reverseChoices(TrafficSign $sign,?string $category){
+        $candidates=TrafficSign::with('media')->whereHas('media')->where('id','!=',$sign->id)
+            ->when($category,fn($q)=>$q->where('category',$category))->orderBy('id')->get();
+        if($candidates->count()<3){
+            $extra=TrafficSign::with('media')->whereHas('media')->where('id','!=',$sign->id)
+                ->whereNotIn('id',$candidates->pluck('id'))->orderBy('id')->get();
+            $candidates=$candidates->concat($extra);
+        }
+        if($candidates->isNotEmpty()){
+            $offset=$sign->id % $candidates->count();
+            $candidates=$candidates->slice($offset)->concat($candidates->slice(0,$offset));
+        }
+        return $candidates->take(3)->push($sign)
+            ->sortBy(fn($item)=>md5($sign->id.':'.$item->id))->values();
     }
     public function index(Request $request,string $type){
         abort_unless(isset(self::TYPES[$type]),404);[$class,$title,$field,$intro]=self::TYPES[$type];
@@ -123,6 +166,8 @@ class LibraryController extends \App\Http\Controllers\Controller {
         // Same rule as User::hasPremium(): a practice enrollment only
         // carries Premium while the school is still practice.
         $schoolPremium=$enrollments->contains(fn($e)=>$e->isEnrollmentActive() && $e->school?->status==='Approved' && (!$e->isPracticeBooking() || $e->school->isPracticeBooking()));
-        return view('learner.account',compact('attempts','total','progress','nextStep','enrollments','premiumActive','schoolPremium'));
+        $reviewSummary=app(\App\Services\SpacedReview::class)->summary($request->user()->id);
+        $studyPlan=app(\App\Services\StudyPlan::class)->forUser($request->user(),$reviewSummary['due']);
+        return view('learner.account',compact('attempts','total','progress','nextStep','enrollments','premiumActive','schoolPremium','reviewSummary','studyPlan'));
     }
 }

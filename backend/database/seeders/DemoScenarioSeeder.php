@@ -61,8 +61,10 @@ class DemoScenarioSeeder extends Seeder
 
         DB::transaction(function () {
             $accounts = $this->accounts();
+            $this->ensureRegionalSchools();
 
             $school = $this->realSchool();
+            if (! $school) return; // real schools only; never invent one
 
             foreach ($accounts as $key => $user) {
                 SchoolMembership::updateOrCreate(
@@ -97,7 +99,6 @@ class DemoScenarioSeeder extends Seeder
             $this->resetFull($full, $accounts['booked'], $accounts['waitlist']);
 
             $this->resetPrivateProposal($school, $vehicle, $accounts['instructor'], $accounts['proposal']);
-            $this->ensureRegionalSchools();
             $this->ensureOriginalSchoolSources();
             $this->ensureSchoolStaff();
             $this->ensurePracticeCourses();
@@ -462,18 +463,13 @@ class DemoScenarioSeeder extends Seeder
         }
     }
 
-    // Scenarios use real school information: the first approved school
-    // (Nepal Driving Center when present). Only a deployment with no
-    // approved school at all gets a plainly named academy created.
-    private function realSchool(): DrivingSchool
+    // Scenarios use real school information only: the first approved
+    // school (Nepal Driving Center when present). No school is ever
+    // invented here; with none approved, scenarios are skipped.
+    private function realSchool(): ?DrivingSchool
     {
-        $school = DrivingSchool::where('status', 'Approved')->where('name', 'Nepal Driving Center')->first()
+        return DrivingSchool::where('status', 'Approved')->where('name', 'Nepal Driving Center')->first()
             ?? DrivingSchool::where('status', 'Approved')->where('name', '!=', self::OLD_SCHOOL)->orderBy('id')->first();
-        if ($school) return $school;
-        return DrivingSchool::firstOrCreate(
-            ['name' => 'Kathmandu Driving Academy'],
-            ['address' => 'Kathmandu', 'status' => 'Approved', 'latitude' => 27.7172, 'longitude' => 85.3240]
-        );
     }
 
     // Move scenario rows off the old fictional school and remove it once

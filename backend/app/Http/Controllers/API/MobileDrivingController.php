@@ -362,7 +362,8 @@ class MobileDrivingController extends Controller
             'questions' => $samples->map(fn ($q) => [
                 'id' => $q->id, 'question' => $q->question, 'category' => $q->category,
                 'options' => ['A' => $q->option1, 'B' => $q->option2, 'C' => $q->option3, 'D' => $q->option4],
-                'correct' => $q->correctOption, 'explanation' => $q->explanation,
+                'correct' => $q->correctOption,
+                'explanation' => app(\App\Services\QuestionExplanationDisplay::class)->forQuestion($q)['text'],
                 'image_url' => $q->image_url, 'image_alt' => $q->image_url ? $q->imageAltText() : null,
             ])->values(),
         ]]);

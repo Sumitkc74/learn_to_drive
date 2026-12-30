@@ -347,8 +347,8 @@ html[data-theme=dark] .directory { --directory-soft: #29323d; }
 .school-photo img { display: block; width: 100%; height: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; }
 .school-profile .school-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
 .school-profile .school-gallery img, .school-profile .school-gallery video { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; }
-.school-directory .school-marker { color: #292929; display: grid; place-items: center; border-radius: 50%; background: var(--accent); border: 2px solid #292929; }
-.school-directory .school-marker span { width: 8px; height: 8px; border-radius: 50%; background: #292929; }
+.school-directory .school-marker { background: none; border: 0; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .45)); }
+.school-directory .school-marker svg { display: block; }
 
 /* Dec 2026 directory fixes: search button must not wrap, map toggle sits
    in the toolbar, school profile spans the directory width with pictures
@@ -758,3 +758,50 @@ html[data-theme=dark] .screenshot-card img{background:#29323d}
 .school-map-about { padding: 0 14px 8px; text-align: center; color: var(--muted); font-size: 14px; }
 .school-map-about summary { cursor: pointer; }
 .school-map-about p { margin: 6px 0 0; }
+
+/* Flashcard mode switch and reverse (meaning -> sign) choices.
+   Choices reuse .option correct/incorrect colours; images sit in a
+   fixed box so cards do not jump as diagrams load. */
+.flashcard .directory-chips{margin-bottom:14px}
+.flashcard-reverse{border:0;margin:18px 0 0;padding:0;min-width:0}
+.flashcard-reverse legend{font-size:12px;font-weight:700;padding:0}
+.flashcard-meaning{font-size:20px;line-height:1.5;margin:12px 0 18px}
+.flashcard-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.flashcard-choice{flex-direction:column;align-items:center;text-align:center;margin:0;cursor:pointer}
+.flashcard-choice img{width:120px;height:108px;max-width:100%;object-fit:contain}
+.flashcard-choice:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.flashcard-choice.correct{border-color:#6b9463}
+.flashcard-choice.incorrect{border-color:#cd967b}
+[data-reverse-feedback]{font-weight:650;margin:16px 0 0}
+@media(max-width:600px){.flashcard-choices{gap:10px}.flashcard-choice{padding:12px 8px}.flashcard-choice img{width:96px;height:86px}}
+
+/* First-visit language choice (learner/language-choice.blade.php).
+   Only rendered until a language is saved, so it can afford to be
+   clear; colours come from the theme variables for light and dark. */
+.language-choice{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:18px;padding:14px 18px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+.language-choice-text{margin:0;font-size:1rem}
+.language-choice-options{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
+.language-choice-options button{min-height:44px;padding:10px 22px;border:1px solid var(--ink);border-radius:9px;background:transparent;color:var(--ink);font-weight:650;cursor:pointer}
+.language-choice-options button:hover{background:var(--accent);color:#292929}
+.language-choice-dismiss{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.language-choice-dismiss:hover{color:var(--ink)}
+@media(max-width:600px){.language-choice-options{margin-left:0}}
+
+/* Accessibility pass: text size, focus, contrast, closed dialogs.
+   - 1rem body text follows the browser font-size setting (the old
+     fixed 16px ignored it); zoom already worked and still does.
+   - A visible focus ring on anything focusable, not only links,
+     buttons and inputs; in the light header the ring is dark gold
+     because the yellow one was ~1.3:1 on white.
+   - #777 small text on near-white was under 4.5:1; #595959 passes.
+   - The hero accent word in light mode was ~2.4:1; #7c6600 is the
+     gold already used for the eyebrow above it.
+   - Closed auth dialogs never render, whatever future display
+     rules say; the skip-link target takes focus without a ring. */
+body{font-size:1rem}
+:focus-visible{outline:3px solid #a38b00;outline-offset:3px}
+html:not([data-theme=dark]) .account-menu summary:focus-visible,html:not([data-theme=dark]) .notice-bell summary:focus-visible{outline:3px solid #7c6600;outline-offset:3px}
+.activity-dot,.milestone-symbol{color:#595959}
+html:not([data-theme=dark]) .hero .accent{color:#7c6600}
+.auth-dialog:not([open]){display:none}
+#main:focus{outline:none}

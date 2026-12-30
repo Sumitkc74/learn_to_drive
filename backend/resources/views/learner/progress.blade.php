@@ -30,6 +30,18 @@
             @if($progress['accuracy'] !== null)
             <p class="readiness"><strong>{{ __('Exam readiness (estimate)') }}:</strong> {{ __($progress['accuracy'] >= 80 && $progress['sessions'] >= 5 ? 'Almost ready — keep practising to stay sharp.' : ($progress['accuracy'] >= 60 ? 'Building up — review your weak topics.' : 'Getting started — short daily sessions help most.')) }}</p>
             @endif
+            @if(($progress['recentMocks']['considered'] ?? 0) > 0 || !empty($progress['topicScores']))
+            <div class="readiness-facts">
+            <p><strong>{{ __('Recent mocks') }}:</strong> {{ __(':passed of last :total mocks passed (pass mark 60%).', ['passed'=>$progress['recentMocks']['passed'],'total'=>$progress['recentMocks']['considered']]) }}</p>
+            @if(!empty($progress['topicScores']))
+            <p><strong>{{ __('Topic scores (weakest first)') }}</strong></p>
+            <ul>
+            @foreach($progress['topicScores'] as $row)<li>{{ __($row['topic']) }} — {{ $row['percent'] }}% ({{ __(':correct of :answered correct', ['correct'=>$row['correct'],'answered'=>$row['answered']]) }})</li>@endforeach
+            </ul>
+            @endif
+            <p class="muted">{{ __('This is a guide from your practice only. It does not promise your exam result.') }}</p>
+            </div>
+            @endif
             @if(count($progress['trend'] ?? []) > 1)
             <div class="trend" role="img" aria-label="{{ __('Accuracy over your last sessions') }}">@foreach($progress['trend'] as $value)<span style="height:{{ max(8,$value) }}%" title="{{ $value }}%"></span>@endforeach</div>
             <small class="muted">{{ __('Accuracy, last :count sessions', ['count' => count($progress['trend'])]) }}</small>

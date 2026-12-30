@@ -8,5 +8,9 @@
 @continue($type==='notice')
 <a class="card resource-card" href="{{ route('learn.library',$type) }}"><span class="card-number">@include('learner.icon',['icon'=>['traffic-sign'=>'car','question-bank'=>'document','exam-information'=>'document','tutorial'=>'bookmark','vision-test'=>'check'][$type] ?? 'document']) <span aria-hidden="true">@include('learner.icon',['icon'=>'arrow'])</span></span><h2>{{ __($info[1]) }}</h2><p>{{ __($info[3]) }}</p><span class="badge">{{ number_format($info[0]::count()) }} {{ __('resources') }}</span></a>
 @endforeach</div>
+<div class="grid">
+<a class="card resource-card" href="{{ route('learn.licence-journey') }}"><h2>{{ __('Licence journey checklist') }}</h2><p>{{ __('Online application, written exam, trial and card collection, step by step with official sources.') }}</p></a>
+<a class="card resource-card" href="{{ route('learn.trial-prep') }}"><h2>{{ __('Trial preparation') }}</h2><p>{{ __('Illustrative trial-course diagram, common mistakes and where to find trial videos.') }}</p></a>
+</div>
 <section class="card"><h2>{{ __('Download the offline study pack') }}</h2><p>{{ __('All practice questions, traffic signs and notices in one file. It works without internet after downloading.') }}</p><p><a class="button" href="{{ route('learn.offline-pack') }}">{{ __('Download offline pack (HTML)') }}</a></p></section>
 @endsection

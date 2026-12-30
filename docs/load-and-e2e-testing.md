@@ -73,6 +73,16 @@ mobile projects):
   PHPUnit so e2e cannot create real-looking school data.
 - `e2e/tests/admin.spec.ts` — read-only demo admin: dashboard,
   schools, lesson bookings, and a mutating POST refused with 403.
+- `e2e/tests/learner-flows.spec.ts` — sign-up (real account, gated
+  behind `E2E_ALLOW_SIGNUP=1`, local/staging only, unique
+  `example.test` address), mock exam via the demo student (start →
+  answer all → graded Mock result pass/fail line), booking
+  book → confirmed → cancel via the demo student (practice booking),
+  and a last-seat race: two simultaneous booking POSTs from two
+  demo-student sessions at the same lesson must produce exactly one
+  winner (redirect to bookings) and one clean loser. The race is
+  gated behind `E2E_ALLOW_BOOKING_RACE=1` for local/staging
+  **PostgreSQL** only (see the 30 Dec 2026 run below for why).
 
 ```powershell
 cd e2e
@@ -221,3 +231,31 @@ Re-check 28 Dec 2026: `BookingConcurrencyTest|PostgresParallelConcurrencyTest`
 → 5 passed (31 assertions), 4 skipped (Postgres parallel races,
 CI-only). No staging instance exists to run the seat-contention
 benchmark against; that row stays pending, not substituted away.
+
+## Learner-flows run — 30 Dec 2026 (local, throwaway SQLite)
+
+Target: local PHP 8.3 built-in server (4 workers) against a scratch
+SQLite database migrated fresh and seeded (1,118 questions, 46
+lessons, 22 schools; `APP_URL` matching `E2E_BASE_URL`). Not
+production-like; this proves the specs work, nothing about capacity.
+
+- Desktop: sign-up, mock exam, booking **3 passed**, last-seat race
+  skipped (gate off). Mobile (Pixel 7): mock exam and booking
+  passed; sign-up failed once on the one-time "account is ready"
+  flash assertion and passed on re-run — the spec now asserts the
+  durable signed-in state instead of the flash.
+- Last-seat race run once on this SQLite instance with the gate on:
+  **302 (winner) + 500 (loser)** — the known SQLite "database is
+  locked" artifact, not a clean validation response. So the
+  exactly-one-winner invariant through real HTTP sessions/CSRF is
+  **written but unproven**: it needs a local/staging PostgreSQL
+  instance with a seeded 1-seat future lesson, run as
+  `E2E_ALLOW_BOOKING_RACE=1 npx playwright test
+  tests/learner-flows.spec.ts -g "last seat"`. Until that run is
+  recorded here, the authoritative race proof remains
+  `PostgresParallelConcurrencyTest::test_parallel_last_seat_exactly_one_winner`
+  (8 forked racers on separate Postgres connections, exactly 1
+  winner + 7 validation failures + 1 Booked row) in the CI
+  `backend-postgres` job, plus the sequential
+  `BookingConcurrencyTest` cases. The browser race adds HTTP/session
+  coverage on top of that; it does not replace it.

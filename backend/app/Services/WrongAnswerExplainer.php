@@ -5,7 +5,9 @@ class WrongAnswerExplainer {
     public function __construct(private LearnerChat $chat) {}
     /** Returns [explanation, source] where source is stored|cache|ai. */
     public function explain(Question $question, string $chosen, bool $premium): array {
-        if (trim((string)$question->explanation) !== '') {
+        // A source-only line (official pool) is not a reason, so it
+        // must not block the AI explanation the way a stored reason does.
+        if (!QuestionExplanationDisplay::isSourceOnly($question->explanation)) {
             return [$question->explanation, 'stored'];
         }
         if (!$premium) {

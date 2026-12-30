@@ -22,15 +22,19 @@ Checks three separate things and never blends them:
   no versions, counts or config) and the home page serves its
   marker. Read-only curl equivalent:
   `curl -s https://learn-to-drive.sumitkc74.com.np/healthz`
-- **Version/hash** — there is **no version endpoint** as of Dec 2026
-  (`GET /version` is 404, checked 27 Dec 2026), so the deployed
-  commit cannot be proven from outside: the script prints
-  `WARN version: ... deployed commit UNVERIFIED` and still exits 0
-  when health passes. Confirm the deployed commit in the Northflank
-  dashboard deploy list against the pushed `master` SHA. If a
-  `/version` JSON endpoint returning `{"commit": "<sha>"}` is ever
-  added, the same script compares it automatically;
-  `--require-version` then makes a missing endpoint fail.
+- **Version/hash** — the script reads "Deployed commit: <sha>" (or
+  "not recorded") from `/learn/demo`, which prints the host's
+  `APP_DEPLOYED_COMMIT` value, and compares it with
+  `--expected-commit`: a mismatch (stale value from the previous
+  deploy) fails, "not recorded" warns and still exits 0 when health
+  passes, and `--require-version` makes "not recorded" fail too.
+  There is no `/version` endpoint (404, checked 27 Dec 2026); if one
+  returning `{"commit": "<sha>"}` is ever added, the script uses it
+  as a fallback. Recording the value is an owner step after each
+  deploy — `node scripts/deployed-commit.mjs <sha>` prints the exact
+  Northflank steps (see [operations.md](operations.md)); also
+  confirm the commit in the Northflank dashboard deploy list against
+  the pushed `master` SHA.
 
 Exit codes: 0 = healthy (warnings may remain), 1 = a check failed,
 2 = usage error. Tests: `node --test scripts/verify-deployment.test.mjs`.

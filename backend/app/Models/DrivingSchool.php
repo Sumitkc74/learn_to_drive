@@ -218,6 +218,17 @@ class DrivingSchool extends Model implements HasMedia
             ? 'verified' : 'stale';
     }
 
+    // Re-check expiry policy: when the re-check date is missed the
+    // listing is FLAGGED (badge on listing/detail/compare, flag in
+    // admin) and stays visible — it is never hidden for staleness
+    // alone, so learners still see the school with an honest
+    // out-of-date label. Only status (Pending/Suspended) hides a
+    // listing. See config/schools.php reverification_days.
+    public function isReverificationOverdue(): bool
+    {
+        return $this->verificationState() === 'stale';
+    }
+
     public function nextReverificationDue(): ?\Carbon\Carbon
     {
         return $this->last_verified_at?->copy()->addDays(

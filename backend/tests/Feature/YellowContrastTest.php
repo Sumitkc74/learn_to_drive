@@ -15,7 +15,6 @@ class YellowContrastTest extends TestCase {
         '.widget-question' => 'inside the study-chat panel, which is always light with dark text',
         '.language-options button[aria-pressed=true]' => 'inside the language panel, which is always light with dark text',
         '.practice-history-bar>span' => 'an empty progress fill, no text',
-        '.school-marker span' => 'a map marker dot, no text',
     ];
     private function rules(string $css): array {
         $css = preg_replace('/\/\*.*?\*\//s', '', $css);

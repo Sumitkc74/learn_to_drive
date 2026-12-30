@@ -42,7 +42,8 @@ class DemoScenarioSeederTest extends TestCase
             $this->assertDatabaseCount($table, $count);
         }
 
-        $school = DrivingSchool::where('name', 'Kathmandu Driving Academy')->firstOrFail();
+        $this->assertSame(0, DrivingSchool::where('name', 'Kathmandu Driving Academy')->count());
+        $school = DrivingSchool::where('name', 'ABC Driving and Pre-Test Center')->firstOrFail();
         $this->assertSame('Approved', $school->status);
 
         $available = DrivingLesson::where('scenario_key', 'available')->orderBy('id')->firstOrFail();

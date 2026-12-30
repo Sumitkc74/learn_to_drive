@@ -43,7 +43,7 @@ class RegionalOfflineNoticeDateTest extends TestCase
         $this->assertSame(22, DrivingSchool::whereNotNull('source_url')->count());
         $chitwan = DrivingSchool::where('name', 'New Chitwan Driving Center')->sole();
         $this->assertSame('School website, Bharatpur Height, Bharatpur', $chitwan->source_name);
-        $this->assertNull(DrivingSchool::where('name', 'Kathmandu Driving Academy')->sole()->source_name);
+        $this->assertSame(0, DrivingSchool::where('name', 'Kathmandu Driving Academy')->count());
 
         // Practice course exists for the regional school too.
         $this->assertTrue(\App\Models\LessonVehicle::where('driving_school_id', $pokhara->id)

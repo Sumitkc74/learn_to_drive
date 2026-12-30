@@ -80,3 +80,27 @@ verified.
 3. Independent verification still needs a second reviewer; that is
    blocked (no second reviewer available), for the samples and for
    formal verification alike.
+
+## Bank size: seeded 1,118 vs live 1,178
+
+These are different denominators, not a contradiction:
+
+- **Seeded bank (code):** `RealContentSeeder` creates **1,118**
+  questions = 1,000 official DoTM rows + 118 authored (44 EN + 44 NE
+  + 15 EN sign + 15 NE sign); **1,116 Published, 2 Draft**
+  (A/K415, duplicate B336). This is the number README/quality quote
+  as "seeded published questions".
+- **Live bank (production DB, recorded Dec 2026):** **1,178**
+  questions = **1,170 Published, 8 Draft**. This is the readiness /
+  formal-verification denominator (0/1178).
+- **Difference: 60 live-only rows** (54 Published + 6 Draft beyond
+  the seeded split). They are not created by the current seeder;
+  they accumulated in the live database (earlier seeder wordings
+  whose text later changed, and/or admin/PDF imports — question
+  rows are keyed by wording, so a wording change seeds a new row
+  and the old row stays). Their exact composition is only provable
+  from the live DB (Admin → Content Readiness groups verification
+  by source; rows without `source = dotm-2082-83` and not matching
+  the 118 authored texts are the live-only set). Until that audit
+  is run, do not quote 1,170 as the seeded count or 1,116 as the
+  live published count.

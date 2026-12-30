@@ -49,7 +49,7 @@
     </div>
     @php($listedDate = null)
     @forelse($items as $item)
-        @php($date = $item->displayDate()?->copy()->timezone('Asia/Kathmandu')->format('j M Y'))
+        @php($date = $item->displayDate() ? \App\Support\NepaliDate::formatBoth($item->displayDate()) : null)
         @if($date !== $listedDate)
             <h2 class="notice-date">{{ $date }}</h2>
             @php($listedDate = $date)

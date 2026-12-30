@@ -7,7 +7,7 @@
 @if($schools->count() < 2)
 <div class="empty"><h2>{{ __('Pick at least two schools.') }}</h2><p>{{ __('Tick Compare on up to three schools, then press Compare selected.') }}</p><a class="button" href="{{ route('learn.schools') }}">{{ __('Find your driving school.') }}</a></div>
 @else
-<p class="directory-muted">{{ __('Prices at practice-mode schools are demo prices and payment is simulated. Confirm real prices with the school.') }}</p>
+<p class="directory-muted">{{ __('Prices at practice-mode schools are demo prices and payment is simulated. Confirm real prices with the school.') }} {{ __('Practice mode: instructor names are demo staff for trying bookings. They are not confirmed by the school.') }}</p>
 <div class="compare-wrap" tabindex="0" role="region" aria-label="{{ __('School comparison table') }}"><table class="compare-table"><caption class="directory-muted">{{ __('Comparing :count schools', ['count' => $schools->count()]) }}</caption>
 <thead><tr><th scope="col"></th>@foreach($schools as $school)<th scope="col"><a href="{{ route('learn.schools.show',$school->id) }}">{{ $school->name }}</a></th>@endforeach</tr></thead>
 <tbody>

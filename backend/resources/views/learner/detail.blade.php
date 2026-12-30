@@ -1,5 +1,6 @@
 @extends('learner.layout')
-@section('title',$type==='vision-test'?__('Vision practice'):\App\Support\LearnerContent::text($item,$field))
+@section('title',$type==='traffic-sign'?$item->seoTitle():($type==='vision-test'?__('Vision practice'):\App\Support\LearnerContent::text($item,$field)))
+@if($type==='traffic-sign')@section('description',$item->seoDescription())@endif
 @section('content')
 <div class="page-heading"><a href="{{ route('learn.library',$type) }}">← {{ __($title) }}</a><p class="eyebrow">{{ __($item->language ?? $title) }}</p><h1>{{ $type==='vision-test'?__('What number can you see?'):\App\Support\LearnerContent::text($item,$field) }}</h1></div>
 @auth
