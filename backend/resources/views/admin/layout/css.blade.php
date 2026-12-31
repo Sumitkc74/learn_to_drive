@@ -1,8 +1,10 @@
 
   <!-- Font Awesome -->
   <link rel="stylesheet" href="{{ asset('plugins/fontawesome-free/css/all.min.css')}}">
-  <!-- Theme style (AdminLTE, includes Bootstrap 4) -->
-  <link rel="stylesheet" href="{{ asset('dist/css/adminlte.min.css')}}">
+  <!-- Theme style (AdminLTE incl. Bootstrap 4, trimmed to the
+       components admin uses: 1.4 MB -> ~390 KB. Regenerate with
+       scripts/trim-adminlte-css.py after adding new component classes.) -->
+  <link rel="stylesheet" href="{{ asset('dist/css/adminlte.trim.min.css')}}">
   <!-- Toaster Notifications -->
   <link rel="stylesheet" href="{{ asset('plugins/toastr/toastr.min.css')}}">
   {{-- Removed from every admin page (AdminDashboardPerformanceTest

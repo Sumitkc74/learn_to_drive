@@ -133,6 +133,14 @@ class AdminDashboardPerformanceTest extends TestCase
         ] as $unused) {
             $dashboard->assertDontSee($unused, false);
         }
+        // Trimmed AdminLTE CSS, never the full 1.4 MB build.
+        $dashboard->assertSee('dist/css/adminlte.trim.min.css', false)
+            ->assertDontSee('dist/css/adminlte.min.css', false);
+        $this->assertLessThan(
+            500_000,
+            filesize(public_path('dist/css/adminlte.trim.min.css')),
+            'Trimmed AdminLTE CSS grew back; re-run scripts/trim-adminlte-css.py'
+        );
         // Still-loaded shared pieces the layout actually uses.
         $dashboard->assertSee('plugins/jquery/jquery.min.js', false)
             ->assertSee('plugins/bootstrap/js/bootstrap.bundle.min.js', false)
