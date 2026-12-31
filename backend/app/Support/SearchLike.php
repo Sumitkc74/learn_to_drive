@@ -19,4 +19,18 @@ class SearchLike
     {
         return $query->getConnection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
     }
+
+    /**
+     * "Contains" pattern for a user-typed term: the term's own LIKE
+     * wildcards (% and _) and the escape character itself are escaped
+     * so searching "100%" or "a_b" matches those characters literally
+     * instead of acting as a wildcard. Callers must pair this with an
+     * explicit ESCAPE '\' clause: PostgreSQL and MySQL default to
+     * backslash, but SQLite LIKE has no default escape character, so
+     * without the clause \% would match a literal backslash there.
+     */
+    public static function pattern(string $term): string
+    {
+        return '%'.addcslashes($term, '\\%_').'%';
+    }
 }

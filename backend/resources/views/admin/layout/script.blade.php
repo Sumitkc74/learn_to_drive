@@ -19,8 +19,14 @@
 <script src="{{ asset('plugins/toastr/toastr.min.js')}}"></script>
 <script src="{{ asset('plugins/sweetalert2/sweetalert2.min.js')}}"></script>
 
-<!-- Scripts -->
-@vite(['resources/sass/app.scss', 'resources/js/app.js'])
+{{-- No @vite bundle in admin: it shipped a second Bootstrap
+     (v5 CSS+JS, ~320 KB) plus axios on every admin page, while
+     admin views use Bootstrap 4 (AdminLTE CSS + plugins/bootstrap
+     JS above: data-toggle/data-dismiss, form-group, mr-*/badge-*).
+     Audit found no BS5-only classes, no data-bs-* components and
+     no axios use in admin views/scripts. The Vite bundle stays on
+     layouts/app (home, password reset). Guarded by
+     AdminDashboardPerformanceTest. --}}
 
 <script>
     @if (Session::has('message'))

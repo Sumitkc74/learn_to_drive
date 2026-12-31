@@ -6,6 +6,7 @@ use App\Models\Notice;
 use App\Models\Question;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AdminSearchTest extends TestCase
@@ -53,6 +54,59 @@ class AdminSearchTest extends TestCase
         $this->get(route('adminSearch', ['q' => 'Parking']))->assertOk()
             ->assertViewHas('sections', fn ($sections) => $sections[0]['count'] === 6 && $sections[0]['items']->count() === 5)
             ->assertDontSee('Parking 0');
+    }
+
+    public function test_search_matches_substrings_case_insensitively(): void
+    {
+        $this->actingAs(User::where('is_seed_admin', true)->firstOrFail());
+        Question::create(['question' => 'Parking on a Hill', 'option1' => 'A', 'option2' => 'B', 'option3' => 'C', 'option4' => 'D', 'correctOption' => 'A']);
+        // Lowercase mid-word substring of a capitalised value: LIKE
+        // on SQLite, ILIKE on PostgreSQL (SearchLike::operator).
+        $this->get(route('adminSearch', ['q' => 'arking on a h']))->assertOk()
+            ->assertSee('Parking on a Hill');
+        $this->get(route('adminSearch', ['q' => 'PARKING']))->assertOk()
+            ->assertSee('Parking on a Hill');
+    }
+
+    public function test_search_treats_percent_and_underscore_in_the_term_literally(): void
+    {
+        $this->actingAs(User::where('is_seed_admin', true)->firstOrFail());
+        foreach (['Score 100% pass', 'Score 100x pass', 'Code a_b here', 'Code axb here'] as $text) {
+            Question::create(['question' => $text, 'option1' => 'A', 'option2' => 'B', 'option3' => 'C', 'option4' => 'D', 'correctOption' => 'A']);
+        }
+        // Unescaped, "100%" would also match "100x" and "a_b" would
+        // also match "axb" (SearchLike::pattern + ESCAPE '\').
+        $this->get(route('adminSearch', ['q' => '100%']))->assertOk()
+            ->assertSee('Score 100% pass')->assertDontSee('Score 100x pass');
+        $this->get(route('adminSearch', ['q' => 'a_b']))->assertOk()
+            ->assertSee('Code a_b here')->assertDontSee('Code axb here');
+    }
+
+    public function test_trigram_index_migration_is_safe_to_run_and_reverse(): void
+    {
+        $migration = require database_path('migrations/2026_12_30_000030_add_admin_search_trigram_indexes.php');
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            // SQLite suite: pg_trgm does not exist there, so the
+            // migration must be a no-op in both directions (the
+            // RefreshDatabase migrate above already ran up()).
+            $migration->up();
+            $migration->down();
+            $migration->up();
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+        // PostgreSQL CI: up() is idempotent (IF NOT EXISTS) and
+        // creates one trigram index per searched column (31);
+        // down() drops them, and a final up() restores the migrated
+        // state for the rest of the suite.
+        $count = fn () => DB::table('pg_indexes')->where('indexname', 'like', '%\_trgm\_idx')->count();
+        $migration->up();
+        $this->assertSame(31, $count());
+        $migration->down();
+        $this->assertSame(0, $count());
+        $migration->up();
+        $this->assertSame(31, $count());
     }
 
     public function test_dropdown_controls_apply_search_filters_and_sort_together(): void

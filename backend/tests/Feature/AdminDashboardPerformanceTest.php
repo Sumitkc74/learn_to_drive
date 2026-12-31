@@ -127,6 +127,9 @@ class AdminDashboardPerformanceTest extends TestCase
             'plugins/moment/', 'dist/js/adminlte.js',
             // Chart.js is only needed by the analytics signups chart.
             'plugins/chart.js/Chart.min.js',
+            // Vite bundle = second Bootstrap (v5) + axios; admin
+            // runs on Bootstrap 4 (AdminLTE) only.
+            'build/assets/',
         ] as $unused) {
             $dashboard->assertDontSee($unused, false);
         }

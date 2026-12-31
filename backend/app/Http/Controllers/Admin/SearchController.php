@@ -48,9 +48,17 @@ class SearchController extends Controller
                 ['Lesson bookings', LessonBooking::class, 'admin.lesson-bookings.index', 'id', ['status'], $demoAdmin ? $visitorBookings : null],
             ] as [$title, $model, $route, $label, $columns, $scope]) {
                 $like = \App\Support\SearchLike::operator($model::query());
-                $query = $model::query()->when($scope, $scope)->where(function ($builder) use ($columns, $search, $like) {
+                // pattern() escapes the term's own %/_/\ so they match
+                // literally; the explicit ESCAPE clause is required on
+                // SQLite, whose LIKE has no default escape character
+                // (PostgreSQL defaults to backslash, same value here).
+                // The escape character is bound, not inlined, because a
+                // literal '\' is not portable across drivers' quoting.
+                $pattern = \App\Support\SearchLike::pattern($search);
+                $query = $model::query()->when($scope, $scope)->where(function ($builder) use ($columns, $pattern, $like) {
+                    $grammar = $builder->getQuery()->getGrammar();
                     foreach ($columns as $column) {
-                        $builder->orWhere($column, $like, '%'.$search.'%');
+                        $builder->orWhereRaw($grammar->wrap($column).' '.$like.' ? ESCAPE ?', [$pattern, '\\']);
                     }
                 });
                 // One query per section: window count rides with the
