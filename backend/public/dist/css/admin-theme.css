@@ -1865,6 +1865,55 @@ body.ltd-body {
     to { transform: rotate(360deg); }
 }
 
+/* Skeleton overlay (admin-loading.js): same bg/surface/border tokens
+   as the real admin pages, shown while the next page loads. */
+.ltd-skeleton-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1900;
+    overflow: hidden;
+    background: var(--bg);
+}
+.ltd-skeleton-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: calc(var(--topbar-h) + 24px) 24px 24px;
+}
+.ltd-skeleton-bar {
+    display: block;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--surface-secondary) 25%, var(--border) 50%, var(--surface-secondary) 75%);
+    background-size: 200% 100%;
+    animation: ltd-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes ltd-skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+.ltd-skeleton-title { width: min(380px, 80%); height: 36px; margin-bottom: 24px; }
+.ltd-skeleton-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.ltd-skeleton-card { height: 110px; }
+.ltd-skeleton-table {
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+}
+.ltd-skeleton-row { height: 18px; }
+@media (max-width: 900px) {
+    .ltd-skeleton-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ltd-skeleton-bar { animation: none; }
+}
+
 /* Signups chart data table toggle: same muted small text as the
    panel description above it. */
 .ltd-chart-data {

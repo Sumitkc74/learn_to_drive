@@ -7,7 +7,7 @@
 <section class="section demo-roles-section" id="demo-roles" aria-labelledby="demo-roles-title"><div class="section-heading"><div><p class="eyebrow">{{ __('TRY A ROLE') }}</p><h2 id="demo-roles-title">{{ __('Choose a demo role') }}</h2><p>{{ __('One private copy is shared across your role switches and expires within 24 hours. Sample school data is labelled and never changes the public listing.') }}</p></div></div>
 <div class="grid demo-role-grid">
 @foreach(\App\Services\DemoSessionService::ROLES as $key => $role)
-<article class="card"><h3>{{ __($role['label']) }}</h3><p>{{ __('Try this: :try', ['try' => __($role['try'])]) }}</p><form method="post" action="{{ route('learn.demo-login.role', $key) }}">@csrf<button class="button">{{ __('Try :role', ['role' => __($role['label'])]) }}</button></form></article>
+<article class="card"><h3>{{ __($role['label']) }}</h3><p>{{ __('Try this: :try', ['try' => __($role['try'])]) }}</p><form method="post" data-loading-label="{{ __('Opening your demo…') }}" action="{{ route('learn.demo-login.role', $key) }}">@csrf<button class="button">{{ __('Try :role', ['role' => __($role['label'])]) }}</button></form></article>
 @endforeach
 </div><div class="actions"><a class="button secondary" href="{{ route('learn.practice') }}">{{ __('Start practising ↗') }}</a><a class="button secondary" href="{{ route('learn.schools') }}">{{ __('Find schools') }}</a><a class="text-link" href="https://github.com/Sumitkc74/learn_to_drive" target="_blank" rel="noopener">{{ __('GitHub repository ↗') }}</a></div></section>
 <section class="section"><div class="section-heading"><div><p class="eyebrow">{{ __('TRY IT') }}</p><h2>{{ __('A short walkthrough') }}</h2></div></div>

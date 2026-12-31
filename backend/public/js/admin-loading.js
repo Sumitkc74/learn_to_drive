@@ -27,6 +27,8 @@
     if (!bar || !status) return;
 
     var active = false;
+    var skeletonTimer = null;
+    var skeletonOverlay = null;
     var pendingConfirm = null; // {form, submitter} held by confirm-modal
     var disabledButtons = [];
     var mirrorInputs = [];
@@ -40,6 +42,29 @@
         return element.closest && element.closest('[data-no-loading]') !== null;
     }
 
+    // Skeleton overlay shaped like an admin page (title, stat
+    // cards, table rows), shown shortly after a navigation starts
+    // so a slow page opens as a skeleton, not only a spinning
+    // favicon. It is an overlay: the submitting form stays in the
+    // DOM and Back (pageshow) removes it.
+    function showSkeleton() {
+        if (skeletonOverlay) return;
+        var rows = '';
+        for (var i = 0; i < 6; i++) {
+            rows += '<span class="ltd-skeleton-bar ltd-skeleton-row"></span>';
+        }
+        skeletonOverlay = document.createElement('div');
+        skeletonOverlay.className = 'ltd-skeleton-overlay';
+        skeletonOverlay.id = 'ltd-skeleton-overlay';
+        skeletonOverlay.setAttribute('aria-hidden', 'true');
+        skeletonOverlay.innerHTML = '<div class="ltd-skeleton-page">'
+            + '<span class="ltd-skeleton-bar ltd-skeleton-title"></span>'
+            + '<div class="ltd-skeleton-cards">'
+            + '<span class="ltd-skeleton-bar ltd-skeleton-card"></span>'.repeat(4)
+            + '</div><div class="ltd-skeleton-table">' + rows + '</div></div>';
+        document.body.appendChild(skeletonOverlay);
+    }
+
     function start() {
         if (active) return;
         active = true;
@@ -47,10 +72,13 @@
         bar.removeAttribute('aria-hidden');
         if (main) main.setAttribute('aria-busy', 'true');
         status.textContent = 'Loading…';
+        skeletonTimer = setTimeout(showSkeleton, 120);
     }
 
     function stop() {
         active = false;
+        if (skeletonTimer) { clearTimeout(skeletonTimer); skeletonTimer = null; }
+        if (skeletonOverlay) { skeletonOverlay.remove(); skeletonOverlay = null; }
         pendingConfirm = null;
         bar.classList.remove('is-active');
         bar.setAttribute('aria-hidden', 'true');

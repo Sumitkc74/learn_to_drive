@@ -69,22 +69,32 @@ class DemoSessionService {
   User::where('is_demo',true)->whereNull('demo_session_id')->where('created_at','<',now()->subHours(24))->delete();
   return $count;
  }
- private function makeUser(DemoSession $session,string $key,string $role,string $name): User {
+ private function makeUser(DemoSession $session,string $key,string $role,string $name,string $passwordHash): User {
   return User::create(['name'=>$name,'email'=>'demo-'.Str::lower(Str::random(16)).'@demo.learntodrive.invalid',
-   'password'=>Hash::make(Str::random(48)),'role'=>$role,'is_demo'=>true,'demo_session_id'=>$session->id,
+   'password'=>$passwordHash,'role'=>$role,'is_demo'=>true,'demo_session_id'=>$session->id,
    'demo_role'=>$key,'is_active'=>true,'profileImage'=>'','phoneNumber'=>'','email_verified_at'=>now(),
    'licence_category'=>'A/K','exam_date'=>now()->addDays(21)->toDateString()]);
  }
  private function seed(DemoSession $session, ?DrivingSchool $source): void {
+  // One bcrypt hash of an unknown random password, shared by the
+  // five demo accounts: nobody signs in to them by password (entry
+  // is the one-click session), and hashing five times was most of
+  // the demo-login wait on the small production instance.
+  $passwordHash=Hash::make(Str::random(48));
   $users=[
-   'learner'=>$this->makeUser($session,'learner','User','Demo Learner'),
-   'premium'=>$this->makeUser($session,'premium','PremiumUser','Demo Premium Learner'),
-   'owner'=>$this->makeUser($session,'owner','User','Demo School Owner'),
-   'instructor'=>$this->makeUser($session,'instructor','User','Demo Instructor'),
-   'admin'=>$this->makeUser($session,'admin','Admin','Demo Admin'),
+   'learner'=>$this->makeUser($session,'learner','User','Demo Learner',$passwordHash),
+   'premium'=>$this->makeUser($session,'premium','PremiumUser','Demo Premium Learner',$passwordHash),
+   'owner'=>$this->makeUser($session,'owner','User','Demo School Owner',$passwordHash),
+   'instructor'=>$this->makeUser($session,'instructor','User','Demo Instructor',$passwordHash),
+   'admin'=>$this->makeUser($session,'admin','Admin','Demo Admin',$passwordHash),
   ];
-  $this->seedProgress($users['learner']);
-  $this->seedProgress($users['premium']);
+  // One random draw for both learners instead of two full
+  // inRandomOrder scans of the question bank.
+  $questions=Question::where('status','Published')->servableInPractice()->inRandomOrder()->limit(30)->get();
+  // A small bank (tests, fresh install) is shared by both rather
+  // than leaving the Premium learner with no past attempts.
+  $this->seedProgress($users['learner'],$questions->take(15));
+  $this->seedProgress($users['premium'],$questions->count()>15 ? $questions->slice(15)->values() : $questions);
   if (!$source) return;
   $school=DrivingSchool::create([
    'name'=>$source->name,'address'=>$source->address,'phone'=>$source->phone,'email'=>$source->email,
@@ -121,8 +131,7 @@ class DemoSessionService {
    ['user_id'=>$users['instructor']->id,'message'=>'Demo booking: Demo Learner booked your sample course.','kind'=>'booking','link'=>route('learn.instructor.lessons'),'created_at'=>now(),'updated_at'=>now()],
   ]);
  }
- private function seedProgress(User $user): void {
-  $questions=Question::where('status','Published')->servableInPractice()->inRandomOrder()->limit(15)->get();
+ private function seedProgress(User $user, $questions): void {
   foreach ($questions->chunk(5) as $index=>$chunk) {
    $snapshot=$chunk->map(fn($q)=>['id'=>$q->id,'text'=>$q->question,
     'options'=>['A'=>$q->option1,'B'=>$q->option2,'C'=>$q->option3,'D'=>$q->option4],

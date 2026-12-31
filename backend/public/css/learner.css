@@ -568,6 +568,16 @@ html[data-theme=dark] .skeleton-bar,html[data-theme=dark] .skeleton-photo,html[d
 .school-photo:has(img.skeleton-img),.school-carousel-slide:has(img.skeleton-img){background:linear-gradient(90deg,var(--directory-soft,#f5f5f5) 25%,var(--line) 50%,var(--directory-soft,#f5f5f5) 75%);background-size:200% 100%;animation:skeleton-shimmer 1.4s ease-in-out infinite}
 @media (max-width:860px){.skeleton-detail{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.skeleton-bar,.skeleton-photo,.skeleton-search,.school-photo:has(img.skeleton-img),.school-carousel-slide:has(img.skeleton-img){animation:none}}
+/* Full-page skeleton overlay (learner-skeleton.js): covers the page
+   while the next one loads, in the same container width and paper
+   colour, so a slow response opens as a skeleton instead of only a
+   spinning favicon. The real page stays underneath untouched. */
+.skeleton-overlay{position:fixed;inset:0;z-index:900;overflow:hidden;background:var(--paper)}
+body.skeleton-open{overflow:hidden}
+.skeleton-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.skeleton-generic-card{border:1px solid var(--line);border-radius:15px;padding:28px;min-height:150px}
+@media (max-width:900px){.skeleton-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.skeleton-grid{grid-template-columns:1fr}}
 
 /* Collapsible sidebar navigation on smaller screens (MealMate-style drawer).
    Desktop keeps the horizontal bar; the toggle only appears under 900px and
