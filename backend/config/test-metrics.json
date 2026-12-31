@@ -3,18 +3,18 @@
     "source": "CI",
     "ci": {
         "status": "success",
-        "commit_sha": "d4d553be7a867217458f14975cedf96c54bedf60",
-        "run_url": "https:\/\/github.com\/Sumitkc74\/learn_to_drive\/actions\/runs\/52905092243"
+        "commit_sha": "290ad2a4e8259a58d449657bc6d4726651f0d77a",
+        "run_url": "https:\/\/github.com\/Sumitkc74\/learn_to_drive\/actions\/runs\/52921943549"
     },
     "tests": {
-        "total": 1513,
-        "passed": 1506,
+        "total": 1516,
+        "passed": 1509,
         "failed": 0,
         "skipped": 7
     },
     "coverage": {
         "line_percent": 90.95,
-        "lines_covered": 12065,
-        "lines_total": 13265
+        "lines_covered": 12066,
+        "lines_total": 13266
     }
 }
