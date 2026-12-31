@@ -51,7 +51,7 @@ class SchoolStudentRecordTest extends TestCase {
     public function test_assigned_instructor_can_read_but_cannot_edit():void {
         [$school,$owner,$student,$teacher]=$this->school();
         $course=DB::table('school_courses')->insertGetId(['driving_school_id'=>$school->id,'title'=>'Course','description'=>'Basics']);
-        $batch=DB::table('school_batches')->insertGetId(['school_course_id'=>$course,'instructor_id'=>$teacher->id,'name'=>'Batch','starts_on'=>'2026-01-01','ends_on'=>'2026-12-31','capacity'=>10]);
+        $batch=DB::table('school_batches')->insertGetId(['school_course_id'=>$course,'instructor_id'=>$teacher->id,'name'=>'Batch','starts_on'=>now('Asia/Kathmandu')->subMonth()->toDateString(),'ends_on'=>now('Asia/Kathmandu')->addMonth()->toDateString(),'capacity'=>10]);
         DB::table('school_batch_members')->insert(['school_batch_id'=>$batch,'user_id'=>$student->id]);
         $url=$this->url($school,$student);
         $this->actingAs($teacher)->getJson($url)->assertOk()->assertJsonPath('data.canEdit',false);

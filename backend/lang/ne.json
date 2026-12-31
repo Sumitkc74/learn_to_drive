@@ -2248,5 +2248,7 @@
     "Open next upcoming": "अर्को आगामी खोल्नुहोस्",
     "No upcoming lessons in this view.": "यो दृश्यमा आगामी पाठहरू छैनन्।",
     ":count upcoming in this view|:count upcoming in this view": "यो दृश्यमा :count आगामी|यो दृश्यमा :count आगामी",
-    "This demo copy has expired. Start a fresh demo.": "यो डेमो प्रतिलिपिको समय सकियो। नयाँ डेमो सुरु गर्नुहोस्।"
+    "This demo copy has expired. Start a fresh demo.": "यो डेमो प्रतिलिपिको समय सकियो। नयाँ डेमो सुरु गर्नुहोस्।",
+    ":answered of :total answered": ":total मध्ये :answered उत्तर दिइयो",
+    ":count flagged for review": ":count समीक्षाका लागि चिन्ह लगाइयो"
 }
