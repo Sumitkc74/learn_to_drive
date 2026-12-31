@@ -99,7 +99,26 @@ use Illuminate\Support\Facades\Storage;
  */
 class RealContentSeeder extends Seeder
 {
-    public const VERSION = 22;
+    public const VERSION = 23;
+
+    // Secondary human review (AI-assisted), 31 Dec 2026: the official
+    // DoTM key is kept for exam fidelity even where the reviewer
+    // disputed it; the note teaches the correct real-world point.
+    private const REVIEWER_NOTES = [
+        'A/K:269' => 'Blue exhaust smoke generally indicates burning oil; a healthy warmed engine normally has no visible smoke.',
+        'A/K:286' => 'A controller regulates motor speed and torque, not battery charging.',
+        'A/K:391' => 'Proceed only if the crossing is clear; never move immediately without checking.',
+        'A/K:311' => 'Tyre and brake wear generate pollution.',
+        'A/K:321' => 'Euro 5 applies to new two-wheelers under the 2082 standard; Euro 6 applies to standard four-wheelers.',
+        'A/K:361' => 'A freeway has controlled access; a highway is a broader term.',
+        'A/K:371' => 'Check for injury and traffic danger before lifting a fallen motorcycle.',
+        'B:238' => 'An ammeter measures current, not power.',
+        'B:260' => 'Key needs confirmation against the exact DoTM revision: an accessible official copy marks A (one), while two is typical for conventional four-wheel drive.',
+        'B:296' => 'First gear increases wheel torque, not engine power.',
+        'B:331' => 'ABS helps maintain steering control during hard braking, not speeding.',
+        'B:386' => 'Engine oil lubricates the engine; driving at high speed is not its purpose.',
+        'B:391' => 'Proceed only if the crossing is clear.',
+    ];
 
     public function run(): void
     {
@@ -312,6 +331,11 @@ class RealContentSeeder extends Seeder
             $matched = $signImage && $path && is_file($path);
             $holdDraft = $malformed || ($signImage && !$matched)
                 || isset($duplicateHold[$row['licence_category'].':'.$row['number']]);
+            $explanation = 'From the Department of Transport Management 2082-83 question collection for Category '.$row['licence_category'].'.';
+            $reviewerNote = self::REVIEWER_NOTES[$row['licence_category'].':'.$row['number']] ?? null;
+            if ($reviewerNote !== null) {
+                $explanation .= ' Reviewer note: the official answer above is kept for the exam. '.$reviewerNote;
+            }
             $model = Question::firstOrCreate(
                 ['source' => 'dotm-2082-83', 'licence_category' => $row['licence_category'], 'source_number' => $row['number']],
                 [
@@ -323,7 +347,7 @@ class RealContentSeeder extends Seeder
                     'correctOption' => $row['correct'],
                     'category' => $row['subject'],
                     'difficulty' => 'Medium',
-                    'explanation' => 'From the Department of Transport Management 2082-83 question collection for Category '.$row['licence_category'].'.',
+                    'explanation' => $explanation,
                     // A sign question is created as Draft and only
                     // published below, after its diagram is attached,
                     // so it is never live without the image it needs.
@@ -356,6 +380,9 @@ class RealContentSeeder extends Seeder
                     'option4' => $row['options'][3],
                     'correctOption' => $row['correct'],
                 ])->saveQuietly();
+            }
+            if ($model->explanation !== $explanation) {
+                $model->forceFill(['explanation' => $explanation])->saveQuietly();
             }
             // A repaired row held as Draft only for malformed text
             // publishes once its text is fixed in the source data.
@@ -449,6 +476,9 @@ class RealContentSeeder extends Seeder
     public static function cleanOfficialText(string $text, int $number): string
     {
         $text = trim($text);
+        // PDF extraction hyphen-space typos (reviewer-flagged):
+        // "two- wheeler", "well- conditioned".
+        $text = preg_replace('/(\w)- (\w)/', '$1-$2', $text);
         $text = preg_replace('/\s*\d+\s+Q\.?No?\.?\s+Correct (?:Question|Answer)(?:\s+Answer)?\s+A\s+B\s+C\s+D\s*/', ' ', $text);
         $text = preg_replace('/\s*\d*\s*(?:Q\.?No?\.?\s+)?Correct (?:Question|Answer)(?:\s+Answer)?\s+(?:Q\.?No?\.?\s+)?(?:Question\s+)?A\s+B\s+C\s+D\s*/', ' ', $text);
         $text = preg_replace('/^(?:.*?\b)?Correct (?:Question|Answer)(?:\s+Answer)?\s+A\s+B(?:\s+C\s+D)?\s+/', '', $text);

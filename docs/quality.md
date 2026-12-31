@@ -155,7 +155,9 @@ what it covers and what it cannot prove:
   27 Dec 2026 PST): questions **101/101 agree/ok**, translations
   **56/60 ok, 4/60 awkward** (one fixed to English per his note,
   three unchanged without a supplied correction). The pool sample
-  and Nepali copy are still **not** independently validated, and no
+  and Nepali copy were later reviewed by a secondary human
+  (AI-assisted, 31 Dec 2026; translations 37/60 ok, 22 corrections
+  applied) — still **not** independently validated, and no
   confidence figure is claimed for them.
 - **Frozen-set chat evaluation**: 40 fixed prompts scored the same
   way each run ([chat-evaluation.md](chat-evaluation.md)); the

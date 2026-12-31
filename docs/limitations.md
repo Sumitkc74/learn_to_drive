@@ -165,13 +165,14 @@ These need a second person or real users and are **blocked**, not
 done; single-rater results above must never be quoted as
 independent validation:
 
-- Independent (second-person) review of the 210 answer keys, the
-  educational/translation sample, and the chat-evaluation rescore —
-  all so far single-rater by Sumit.
-- Independent (second-person) rescore of the v2 chat evaluation:
-  Sumit's single-rater rescore is done (28/30 vs automatic 18/30,
-  27 Dec 2026 PST), but no second rater has checked it. Stub
-  results are harness-only.
+- A secondary human (not the author), AI-assisted, completed the
+  441-row review sheet on 31 Dec 2026 (answer keys 203/210 agree,
+  validation, translations, AI v1/v2 rescores; see
+  `docs/independent-review-answered-2026-12-31.md`). Because AI
+  assistance was used, this is a secondary review, **not**
+  independent validation; formal verification remains 0/1,178.
+- Independent (no AI assistance) second-person review and rescore
+  remain blocked. Stub results are harness-only.
 - Moderated usability testing, screen-reader user testing, and
   physical-device checks (real Android/iOS, PWA install, camera).
 - Real-school pilot and real payments (merchant keys not
