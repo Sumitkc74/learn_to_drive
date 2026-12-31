@@ -28,7 +28,7 @@
                 <li><strong>Published question coverage</strong> is a snapshot of today (published out of all questions); it does not change with the date range. <strong>Answer-verified coverage</strong> is separate: verified means the answer key was checked, so a question can be published but not yet verified.</li>
                 <li><strong>Answers by licence category</strong> counts answered questions in the range by the question's licence category (A/K, B, or Not categorised for general questions).</li>
                 <li><strong>Sessions completed</strong> is completed sessions out of sessions started in the range. <strong>Came back another day</strong> is active learners who completed attempts on at least two different Nepal days in the range.</li>
-                <li>Demo, test and admin/owner accounts are not counted in any number on this page.</li>
+                @if($demoAdminScope ?? false)<li><strong>Demo:</strong> every number on this page comes from your demo copy only — the sample sessions seeded for the demo learners and the five demo accounts. Real learner results and real signups are hidden.</li>@else<li>Demo, test and admin/owner accounts are not counted in any number on this page.</li>@endif
             </ul>
         </details>
     </div>

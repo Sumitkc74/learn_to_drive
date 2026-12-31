@@ -17,7 +17,9 @@
         $attentionRows = array_values(array_filter($alertRows, fn ($row) => $row[1] === null || (int) $row[1] > 0));
         $clearCount = count($alertRows) - count($attentionRows);
     @endphp
-    @if($attentionRows === [])
+    @if($demoAdminScope ?? false)
+        <p class="text-muted mb-0"><span class="badge badge-warning">Demo</span> Import alerts describe real content operations, so they are hidden in the demo. Your demo copy has no import queue.</p>
+    @elseif($attentionRows === [])
         <p class="text-muted mb-0">Nothing needs attention here right now.</p>
     @else
         <div class="table-responsive" tabindex="0" role="region" aria-label="Import alerts table"><table class="table table-sm table-hover mb-0">

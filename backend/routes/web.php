@@ -119,6 +119,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/chat-evaluation/{run}/status', [\App\Http\Controllers\Admin\ChatEvaluationController::class, 'status'])->whereUuid('run')->middleware('throttle:120,1')->name('admin.chat-evaluation.status');
     Route::post('/admin/chat-evaluation/{run}/resume', [\App\Http\Controllers\Admin\ChatEvaluationController::class, 'resume'])->whereUuid('run')->middleware('throttle:6,10')->name('admin.chat-evaluation.resume');
     Route::get('/admin/ai-usage', [\App\Http\Controllers\Admin\AiUsageController::class, 'index'])->name('admin.ai-usage');
+    Route::get('/admin/ai-usage/report', [\App\Http\Controllers\Admin\AiUsageController::class, 'report'])->name('admin.ai-usage.report');
     Route::get('/admin/health', [\App\Http\Controllers\Admin\HealthController::class, 'index'])->name('admin.health');
     Route::get('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatController::class, 'index'])->name('admin.ai-chat');
     Route::post('/admin/ai-chat', [\App\Http\Controllers\Admin\AiChatController::class, 'send'])->middleware('throttle:10,1,admin-ai-chat')->name('admin.ai-chat.send');

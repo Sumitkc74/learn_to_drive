@@ -1,6 +1,8 @@
-<article class="cal-event">
+@php($isNextEvent = isset($nextEventKey) && $nextEventKey !== null && ($event['kind'].'-'.$event['id'].'-'.$event['start']) === $nextEventKey)
+<article @class(['cal-event','cal-next-event'=>$isNextEvent])>
     <div>
         <strong>{{ substr($event['start'],11) }} – {{ substr($event['end'],0,10)===$day ? substr($event['end'],11) : $event['end'] }}</strong>
+        @if($isNextEvent)<span class="cal-tag cal-next-tag" data-status="{{ $event['status'] }}">{{ __('Next upcoming') }}</span>@endif
         <span class="cal-tag" data-status="{{ $event['status'] }}">{{ __($event['status']) }}</span>
         @if(!empty($event['recurring']))<span class="cal-tag" data-status="Recurring">{{ __('Recurring') }}</span>@endif
     </div>
@@ -34,14 +36,14 @@
                 <a href="{{ route('learn.lessons',['date'=>$day,'availability'=>'booked','car'=>$event['car']]) }}#lesson-results">{{ __('Join waitlist') }}</a>
             @elseif(($scope==='mine' || ($scope==='browse' && $event['own'])) && $event['status']==='Booked')
                 @if($scope==='mine')
-                    <a href="{{ route('learn.calendar',['reschedule'=>$event['booking'],'date'=>$day]) }}">{{ __('Reschedule lesson') }}</a>
+                    <a href="{{ route('learn.calendar', array_merge(['reschedule'=>$event['booking'],'date'=>$day,'view'=>$view ?? 'month'], array_diff_key($filters ?? [], array_flip(['school','status'])))) }}">{{ __('Reschedule lesson') }}</a>
                     <details><summary>{{ __('Cancel booking') }}</summary>
                         <form method="post" action="{{ route('learn.lessons.cancel',$event['booking']) }}">@csrf @method('DELETE')
                             <button>{{ __('Confirm cancellation') }}</button>
                         </form>
                     </details>
                 @else
-                    <a href="{{ route('learn.calendar',['date'=>$day,'view'=>'day']) }}">{{ __('My driving bookings') }}</a>
+                    <a href="{{ route('learn.calendar', array_merge(['date'=>$day,'view'=>'day','scope'=>'mine'], array_diff_key($filters ?? [], array_flip(['status'])))) }}">{{ __('My driving bookings') }}</a>
                 @endif
             @elseif($scope==='teach' || ($admin && !\App\Support\DemoPrivacy::isDemoAdmin()))
                 <details><summary>{{ __('Cancel lesson') }}</summary>

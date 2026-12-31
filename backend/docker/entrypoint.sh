@@ -44,6 +44,28 @@ mkdir -p storage/framework/views storage/framework/cache storage/framework/sessi
 # So hand the whole tree to www-data on every boot.
 chown -R www-data:www-data storage bootstrap/cache || true
 
+# Deployed commit: prefer an explicit runtime value, then other
+# hosts' runtime names, then the build-time stamp file the
+# Dockerfile wrote from a build arg. Only a real git SHA is
+# exported; anything else stays unset and the demo page says the
+# deployed commit is not recorded (never guessed).
+if [ -z "${APP_DEPLOYED_COMMIT:-}" ]; then
+    for candidate in "${SOURCE_COMMIT:-}" "${RENDER_GIT_COMMIT:-}" "${GIT_COMMIT_SHA:-}" "${COMMIT_SHA:-}"; do
+        case "$candidate" in ''|*[!0-9a-fA-F]*) continue ;; esac
+        if [ "${#candidate}" -ge 7 ] && [ "${#candidate}" -le 40 ]; then
+            APP_DEPLOYED_COMMIT="$candidate"; break
+        fi
+    done
+fi
+if [ -z "${APP_DEPLOYED_COMMIT:-}" ] && [ -f .build-commit ]; then
+    candidate="$(tr -d ' \t\r\n' < .build-commit)"
+    case "$candidate" in ''|*[!0-9a-fA-F]*) candidate="" ;; esac
+    if [ "${#candidate}" -ge 7 ] && [ "${#candidate}" -le 40 ]; then
+        APP_DEPLOYED_COMMIT="$candidate"
+    fi
+fi
+export APP_DEPLOYED_COMMIT="${APP_DEPLOYED_COMMIT:-}"
+
 # Render sets env vars at runtime, so cache config on boot, not at build time.
 php artisan config:cache
 php artisan route:cache || true

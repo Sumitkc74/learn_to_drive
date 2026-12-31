@@ -19,7 +19,7 @@
 </tbody></table></div>
 <p class="small text-muted mb-0">Image checks cover Road Signs and imported questions flagged for diagrams. Explanations are recommended; neither check changes publishing rules.</p>
 @else
-<p class="text-muted mb-0">Content readiness is currently unavailable.</p>
+@if(\App\Support\DemoPrivacy::isDemoAdmin())<p class="text-muted mb-0"><span class="badge badge-warning">Demo</span> Content readiness counts real questions waiting for checks, so they are hidden in the demo. Your demo copy has no readiness queue.</p>@else<p class="text-muted mb-0">Content readiness could not be loaded just now. Try reloading the dashboard.</p>@endif
 @endif
 </section>
 <details class="ltd-panel mb-4" @if($systemHealth && (!$systemHealth['worker_recent'] || !$systemHealth['storage_writable'] || $systemHealth['failed'] || $systemHealth['stalled'])) open @endif><summary class="ltd-panel__title">System Health <span class="small text-muted">— background processing and storage</span></summary>
@@ -40,6 +40,6 @@
 @forelse($systemHealth['sources'] as $source)<tr><td>{{ $source['name'] }}</td><td><span class="badge {{ $source['status'] === 'Failed' ? 'badge-danger' : ($source['status'] === 'Success' ? 'badge-success' : 'badge-secondary') }}">{{ $source['status'] }}</span></td><td>{{ $source['checked_at'] ? \Carbon\Carbon::parse($source['checked_at'])->diffForHumans() : 'Not recorded' }}</td><td>{{ $source['found'] ?? '—' }}</td></tr>@empty<tr><td colspan="4" class="text-muted text-center">No official sources recorded yet.</td></tr>@endforelse
 </tbody></table></div><p class="small text-muted mb-0">Results are recorded when you check a source. Loading this dashboard does not contact external websites. No earlier check history is assumed.</p>
 @else
-<p class="text-muted mb-0">System health is currently unavailable.</p>
+@if(\App\Support\DemoPrivacy::isDemoAdmin())<p class="text-muted mb-0"><span class="badge badge-warning">Demo</span> System health describes the real server, worker and storage, so it is hidden in the demo.</p>@else<p class="text-muted mb-0">System health could not be loaded just now. Try reloading the dashboard.</p>@endif
 @endif
 </details>

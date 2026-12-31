@@ -1,5 +1,7 @@
 @php($phoneNudgeUser = auth()->user())
-@if($phoneNudgeUser && $phoneNudgeUser->role !== 'Admin' && blank($phoneNudgeUser->phoneNumber) && ! request()->cookie('phone_number_nudge_dismissed_'.$phoneNudgeUser->id))
+{{-- Demo accounts are seeded without a phone number on purpose:
+     never prompt a demo visitor to complete a throwaway profile. --}}
+@if($phoneNudgeUser && ! $phoneNudgeUser->is_demo && $phoneNudgeUser->role !== 'Admin' && blank($phoneNudgeUser->phoneNumber) && ! request()->cookie('phone_number_nudge_dismissed_'.$phoneNudgeUser->id))
 <section class="phone-number-nudge" aria-labelledby="phone-number-nudge-title">
 <div>
 <h2 id="phone-number-nudge-title">{{ __('Add your phone number') }}</h2>

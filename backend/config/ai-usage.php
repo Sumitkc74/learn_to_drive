@@ -5,6 +5,11 @@
 // feature; a very large number effectively disables that cap.
 return [
     'alert_threshold' => (float) env('AI_USAGE_ALERT_THRESHOLD', 0.8),
+    // Optional operator-configured prices for cost ESTIMATES in
+    // AiUsageReport: JSON map of model => [input USD per 1M tokens,
+    // output USD per 1M tokens]. Empty/unset means cost is reported
+    // as unknown (null), never guessed from a hard-coded price.
+    'pricing' => json_decode((string) env('AI_PRICING_JSON', ''), true) ?: [],
     'features' => [
         'learner_chat' => [
             'per_user_daily' => (int) env('PREMIUM_CHAT_DAILY_LIMIT', 30),

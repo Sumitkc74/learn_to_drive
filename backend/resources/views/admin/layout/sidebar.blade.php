@@ -17,8 +17,32 @@
         // guarded on its own so a missing table degrades to "no
         // badge", never a broken sidebar — and a failed count is not
         // cached, so it retries on the next page instead of sticking.
-        $navBadges = \Illuminate\Support\Facades\Cache::get('admin:nav-badges:v1');
-        if (! is_array($navBadges)) {
+        // Demo admin badges describe the visitor's demo copy only,
+        // matching the dashboard: content review queues have no
+        // visitor-copy equivalent, so they show no count instead of
+        // the real queue size. Never read or write the shared cache
+        // here — it holds real-admin counts.
+        $demoAdminBadges = \App\Support\DemoPrivacy::isDemoAdmin();
+        $navBadges = $demoAdminBadges ? null : \Illuminate\Support\Facades\Cache::get('admin:nav-badges:v1');
+        if ($demoAdminBadges) {
+            $navBadge = function (callable $count): ?int {
+                try {
+                    $value = (int) $count();
+                    return $value > 0 ? $value : null;
+                } catch (\Throwable) {
+                    return null;
+                }
+            };
+            $navBadges = [
+                'review' => null,
+                'learning' => null,
+                'readiness' => null,
+                'government' => null,
+                'support' => $navBadge(fn () => \App\Models\SupportTicket::where('status', 'New')->whereIn('user_id', \App\Support\DemoPrivacy::visitorUserIds())->count()),
+                'schools' => $navBadge(fn () => \App\Support\DemoPrivacy::visitorSchools()->where('status', 'Pending')->count()),
+                'premium' => $navBadge(fn () => \App\Models\PremiumPayment::where('status', 'Pending')->where('gateway', 'manual')->whereIn('user_id', \App\Support\DemoPrivacy::visitorUserIds())->count()),
+            ];
+        } elseif (! is_array($navBadges)) {
             $navBadgeFailed = false;
             $navBadge = function (callable $count) use (&$navBadgeFailed): ?int {
                 try {

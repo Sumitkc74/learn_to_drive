@@ -6,10 +6,38 @@
 
 <section class="section demo-roles-section" id="demo-roles" aria-labelledby="demo-roles-title"><div class="section-heading"><div><p class="eyebrow">{{ __('TRY A ROLE') }}</p><h2 id="demo-roles-title">{{ __('Choose a demo role') }}</h2><p>{{ __('One private copy is shared across your role switches and expires within 24 hours. Sample school data is labelled and never changes the public listing.') }}</p></div></div>
 <div class="grid demo-role-grid">
+@php($demoWalkthroughs = [
+    'learner' => [
+        __('Open My learning to see the sample practice history and review plan.'),
+        __('Take a short practice session, then review the questions you missed.'),
+        __('Book the available sample course, then find it in My calendar.'),
+    ],
+    'premium' => [
+        __('Open the revision modules built from the sample mistakes.'),
+        __('Ask the AI study assistant a question — demo answers are capped.'),
+        __('Check your sample booking in My calendar.'),
+    ],
+    'owner' => [
+        __('Open the school dashboard for your sample school.'),
+        __('See the sample learner bookings for the school.'),
+        __('Check the sample courses, car and instructor.'),
+    ],
+    'instructor' => [
+        __('Open your lesson times to see the sample courses and car.'),
+        __('See which sample learners are booked.'),
+        __('Open the teaching calendar and try publishing a lesson time.'),
+    ],
+    'admin' => [
+        __('Open the dashboard — it shows only your demo copy.'),
+        __('Check the users list and search, scoped to the demo copy.'),
+        __('Notice changes are disabled: this role is read-only and real details stay hidden.'),
+    ],
+])
 @foreach(\App\Services\DemoSessionService::ROLES as $key => $role)
-<article class="card"><h3>{{ __($role['label']) }}</h3><p>{{ __('Try this: :try', ['try' => __($role['try'])]) }}</p><form method="post" data-loading-label="{{ __('Opening your demo…') }}" action="{{ route('learn.demo-login.role', $key) }}">@csrf<button class="button">{{ __('Try :role', ['role' => __($role['label'])]) }}</button></form></article>
+<article class="card"><h3>{{ __($role['label']) }}</h3><p>{{ __('Try this: :try', ['try' => __($role['try'])]) }}</p>@isset($demoWalkthroughs[$key])<ol class="demo-walkthrough">@foreach($demoWalkthroughs[$key] as $step)<li>{{ $step }}</li>@endforeach</ol>@endisset<form method="post" data-loading-label="{{ __('Opening your demo…') }}" action="{{ route('learn.demo-login.role', $key) }}">@csrf<button class="button">{{ __('Try :role', ['role' => __($role['label'])]) }}</button></form></article>
 @endforeach
-</div><div class="actions"><a class="button secondary" href="{{ route('learn.practice') }}">{{ __('Start practising ↗') }}</a><a class="button secondary" href="{{ route('learn.schools') }}">{{ __('Find schools') }}</a><a class="text-link" href="https://github.com/Sumitkc74/learn_to_drive" target="_blank" rel="noopener">{{ __('GitHub repository ↗') }}</a></div></section>
+</div>
+<p class="muted">{{ __('Resetting the demo gives you a fresh copy but keeps the time left — it does not add another 24 hours.') }}</p><div class="actions"><a class="button secondary" href="{{ route('learn.practice') }}">{{ __('Start practising ↗') }}</a><a class="button secondary" href="{{ route('learn.schools') }}">{{ __('Find schools') }}</a><a class="text-link" href="https://github.com/Sumitkc74/learn_to_drive" target="_blank" rel="noopener">{{ __('GitHub repository ↗') }}</a></div></section>
 <section class="section"><div class="section-heading"><div><p class="eyebrow">{{ __('TRY IT') }}</p><h2>{{ __('A short walkthrough') }}</h2></div></div>
 <div class="grid">
 <a class="card" href="{{ route('learn.practice') }}"><span class="badge">01</span><h3>{{ __('Mock examination') }}</h3><p>{{ __('25 timed questions with explanations after. Choose Category A/K or B for only that category’s official DoTM 2082-83 pool; All categories mixes both official pools with app-written general questions. Pass mark 60% (15 of 25); this is a study mock, not the official exam.') }}</p><span class="text-link">{{ __('Open practice →') }}</span></a>

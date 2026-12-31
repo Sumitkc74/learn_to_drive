@@ -83,6 +83,36 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY . /var/www/html
 COPY --from=frontend /app/public/build /var/www/html/public/build
 
+# Deployed-commit stamp, without guessing: hosts name the built
+# commit differently (Render passes SOURCE_COMMIT as a build arg;
+# Northflank passes only build arguments the service defines, so
+# defining APP_DEPLOYED_COMMIT there — or any name below — is a
+# one-time service setting, after which every build stamps itself
+# with no manual env edit per deploy). The first candidate that is
+# a real git SHA (7-40 hex) is written to .build-commit, which
+# config/quality.php and the entrypoint read. No candidate, no
+# stamp: the demo page then says the deployed commit is not
+# recorded. It is never derived from the tested-commit metrics,
+# the branch name, or a committed file (.dockerignore excludes
+# .git, and .build-commit is gitignored).
+ARG APP_DEPLOYED_COMMIT=
+ARG SOURCE_COMMIT=
+ARG GIT_COMMIT_SHA=
+ARG COMMIT_SHA=
+ARG NORTHFLANK_GIT_SHA=
+RUN rm -f .build-commit; \
+    for candidate in "$APP_DEPLOYED_COMMIT" "$SOURCE_COMMIT" "$GIT_COMMIT_SHA" "$COMMIT_SHA" "$NORTHFLANK_GIT_SHA"; do \
+        case "$candidate" in \
+            ''|*[!0-9a-fA-F]*) continue ;; \
+        esac; \
+        if [ "${#candidate}" -ge 7 ] && [ "${#candidate}" -le 40 ]; then \
+            printf '%s' "$candidate" | tr 'A-F' 'a-f' > .build-commit; \
+            break; \
+        fi; \
+    done; \
+    if [ -f .build-commit ]; then echo "Deployed commit stamped: $(cat .build-commit)"; \
+    else echo "No build-arg commit provided; deployed commit will be reported as not recorded."; fi
+
 # Provision the PDF/OCR runtime the same way scripts/setup-ocr.ps1 does
 # on Windows: Python modules in one fixed directory, Nepali + English
 # language data in another, then a `check` run that fails the build if

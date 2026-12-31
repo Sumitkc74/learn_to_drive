@@ -32,9 +32,14 @@ in the linked pages; this page only claims what those pages prove.
   site itself is fine.
 - **Uptime alerting**: `scripts/uptime-check.mjs` (free, no signup,
   runs outside the production container, webhook alert once per
-  outage and once on recovery) is implemented; an external monitor
-  service is the independent backstop and needs an owner signup that
-  has **not** been done. There is no third-party error tracker
+  outage and once on recovery) is implemented, and a GitHub Actions
+  scheduled check (`.github/workflows/uptime.yml`, every 30 min,
+  2 consecutive failures = failed run, optional webhook secret) is
+  wired locally as the independent backstop — it starts only once
+  the workflow reaches the default branch via the GitHub web UI,
+  and its detection latency/alerting limits are stated in
+  [monitoring.md](monitoring.md) Option C. An external monitor
+  service still needs an owner signup that has **not** been done. There is no third-party error tracker
   (Sentry etc.) — `/admin/health` plus the log channels are the error
   monitoring that exists. Setup and limits: [monitoring.md](monitoring.md).
 
@@ -132,11 +137,19 @@ today — the manual step above is the recording path that exists.
 - [x] **No secrets in monitoring**: log context is sanitized,
   `/admin/health` never displays secret values, AI failure reasons
   are plain-English categories, never raw provider messages.
-- [ ] **Not done**: no SAST (CodeQL/Semgrep), no container/DAST
-  scanning, no independent penetration test, no third-party error
-  tracker, no external uptime monitor account. These are
-  owner/independent-blocked, not silently skipped — see
-  [limitations.md](limitations.md) and [quality.md](quality.md).
+- [~] **SAST/container scanning wired locally, report-only, not
+  on origin** (31 Dec 2026): `.github/workflows/security.yml` —
+  Semgrep `p/php`+`p/javascript` (CodeQL has no PHP extractor),
+  Gitleaks full-history, Trivy filesystem per push/PR, Trivy image
+  weekly. Findings are artifacts until triaged, then jobs become
+  gates one at a time. Verify on origin after the web-UI push
+  before quoting it as running.
+- [ ] **Not done**: no DAST/dynamic scanning, no independent
+  penetration test, no third-party error tracker, no external
+  uptime monitor account. These are owner/independent-blocked, not
+  silently skipped — see [limitations.md](limitations.md),
+  [quality.md](quality.md) and
+  [review-25-tracker.md](review-25-tracker.md).
 
 ## After every deploy
 

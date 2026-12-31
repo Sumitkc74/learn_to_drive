@@ -4,7 +4,11 @@
 //
 //   node scripts/load/load-local.mjs [--base http://127.0.0.1:8000]
 //        [--vus 3] [--iterations 10] [--book] [--ai] [--allow-remote]
+//        [--check]
 //
+// --check validates arguments and the target-safety rules and exits
+// without any network traffic (the repeatable smoke for this script
+// itself; it proves nothing about the app or capacity).
 // Defaults: localhost only, no booking writes, no AI quota spend.
 // Each VU reuses one isolated demo student (demo-login throttles
 // 10/min/IP). Exit 1 if any step's error rate exceeds 5% or a
@@ -19,10 +23,31 @@ const vus = Number(opt('vus', 3));
 const iterations = Number(opt('iterations', 10));
 const book = args.includes('--book');
 const ai = args.includes('--ai');
-const host = new URL(base).hostname;
-if (!['127.0.0.1', 'localhost', '::1'].includes(host) && !args.includes('--allow-remote')) {
+let host;
+try { host = new URL(base).hostname; } catch {
+  console.error(`Invalid --base URL: ${base}`);
+  process.exit(2);
+}
+if (!Number.isInteger(vus) || vus < 1 || vus > 20) {
+  console.error(`--vus must be an integer 1-20 (got ${vus}); this is a small-instance check, not a stress tool.`);
+  process.exit(2);
+}
+if (!Number.isInteger(iterations) || iterations < 1 || iterations > 500) {
+  console.error(`--iterations must be an integer 1-500 (got ${iterations}).`);
+  process.exit(2);
+}
+const local = ['127.0.0.1', 'localhost', '::1'].includes(host);
+if (!local && !args.includes('--allow-remote')) {
   console.error(`Refusing non-local base ${base} without --allow-remote (live demo is a tiny free container).`);
   process.exit(2);
+}
+if (!local && ai) {
+  console.error('Refusing --ai against a remote target: it spends real AI quota. Run AI load locally only.');
+  process.exit(2);
+}
+if (args.includes('--check')) {
+  console.log(`check ok: base=${base} vus=${vus} iterations=${iterations} book=${book} ai=${ai} local=${local} (no network traffic sent)`);
+  process.exit(0);
 }
 
 const steps = new Map(); // step -> {times:[], errors, statuses:Map}
@@ -40,6 +65,7 @@ async function call(step, token, method, path, body) {
   let status = 0, json = null;
   try {
     const res = await fetch(base + path, {
+      signal: AbortSignal.timeout(15_000),
       method,
       headers: {
         Accept: 'application/json',

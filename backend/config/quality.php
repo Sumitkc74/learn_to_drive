@@ -8,12 +8,32 @@ return [
     // (e.g. .github/test-metrics.json) — see App\Services\TestMetrics.
     'test_metrics_path' => env('TEST_METRICS_PATH', config_path('test-metrics.json')),
 
-    // Commit this deployment was built from, set by the host/deploy
-    // step as APP_DEPLOYED_COMMIT (full or short git SHA). There is
-    // no host-provided source for it today (Northflank does not
-    // inject one into the container), so it stays null until the
-    // deploy sets it and the demo page then says the deployed commit
-    // is not recorded — it is never guessed from the tested commit,
-    // because the two differ whenever metrics publish after a deploy.
-    'deployed_commit' => env('APP_DEPLOYED_COMMIT'),
+    // Commit this deployment was built from (full or short git SHA).
+    // Resolution order, first valid SHA wins: APP_DEPLOYED_COMMIT,
+    // other hosts' names (SOURCE_COMMIT / RENDER_GIT_COMMIT /
+    // GIT_COMMIT_SHA / COMMIT_SHA), then the .build-commit stamp
+    // file the Dockerfile writes from a build arg of any of those
+    // names. Northflank injects no commit by itself: defining one
+    // build argument on the service (once) makes every build stamp
+    // itself; until then it stays null and the demo page says the
+    // deployed commit is not recorded. It is never guessed from the
+    // tested commit, because the two differ whenever metrics
+    // publish after a deploy. TestMetrics re-validates the value.
+    'deployed_commit' => (function () {
+        foreach (['APP_DEPLOYED_COMMIT', 'SOURCE_COMMIT', 'RENDER_GIT_COMMIT',
+            'GIT_COMMIT_SHA', 'COMMIT_SHA'] as $name) {
+            $value = env($name);
+            if (is_string($value) && preg_match('/^[0-9a-fA-F]{7,40}$/', trim($value))) {
+                return strtolower(trim($value));
+            }
+        }
+        $stamp = env('BUILD_COMMIT_FILE', base_path('.build-commit'));
+        if (is_string($stamp) && is_file($stamp)) {
+            $value = trim((string) file_get_contents($stamp));
+            if (preg_match('/^[0-9a-fA-F]{7,40}$/', $value)) {
+                return strtolower($value);
+            }
+        }
+        return null;
+    })(),
 ];

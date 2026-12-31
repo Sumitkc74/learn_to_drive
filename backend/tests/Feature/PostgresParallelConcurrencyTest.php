@@ -117,6 +117,23 @@ class PostgresParallelConcurrencyTest extends TestCase
         $this->assertSame(1, LessonBooking::where('status', 'Booked')->count());
     }
 
+    public function test_parallel_same_learner_same_lesson_double_submit_one_booking(): void
+    {
+        // Double-click / retry storm: the same learner submits the
+        // same lesson from parallel requests. book() serialises on
+        // the learner row and returns the existing booking, so every
+        // request succeeds idempotently and exactly one Booked row
+        // exists — never a duplicate, never a 500.
+        $slot = $this->slot($this->school(), now()->addDays(2));
+        $learner = User::factory()->create(['is_active' => true]);
+        $jobs = array_fill(0, 6, $this->bookJob($learner->id, $slot->id));
+        $outcomes = $this->race($jobs);
+        $this->assertSame(6, count(array_filter($outcomes, fn ($o) => $o === 'ok')), implode(',', $outcomes));
+        $this->assertSame(1, LessonBooking::where('learner_id', $learner->id)
+            ->where('driving_lesson_id', $slot->id)->where('status', 'Booked')->count());
+        $this->assertSame(1, LessonBooking::count());
+    }
+
     public function test_parallel_same_learner_overlapping_lessons_one_winner(): void
     {
         $school = $this->school();

@@ -859,7 +859,7 @@ html:not([data-theme=dark]) .hero .accent{color:#7c6600}
 .demo-bar{position:sticky;top:0;z-index:60;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;padding:.55rem max(1rem,calc((100% - 1180px)/2));background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5}
 .demo-bar form{margin:0}.demo-bar button{font:inherit;font-weight:600;background:transparent;border:0;color:inherit;cursor:pointer;padding:.2rem}
 .demo-switch{position:relative}.demo-switch summary{cursor:pointer;font-weight:600}.demo-switch>div{position:absolute;right:0;top:calc(100% + .4rem);background:var(--surface,#fff);color:var(--text,#222);border:1px solid var(--border,#ddd);border-radius:.6rem;padding:.5rem;min-width:12rem;box-shadow:0 8px 24px rgb(0 0 0/.15)}
-.demo-switch button{display:block;width:100%;text-align:left}.demo-role-grid .card{display:flex;flex-direction:column;gap:.5rem}.demo-role-grid form{margin-top:auto}
+.demo-switch button{display:block;width:100%;text-align:left}.demo-role-grid .card{display:flex;flex-direction:column;gap:.5rem}.demo-role-grid form{margin-top:auto}.demo-bar-note{font-size:.85em}.demo-walkthrough{margin:0;padding-left:1.25rem;color:var(--muted);display:grid;gap:.35rem}
 .main-nav>a.demo-nav-link,html.js .main-nav>a.demo-nav-link{background:var(--accent);color:#292929;border-radius:9px;padding:0 14px;font-weight:700}
 .main-nav>a.demo-nav-link:hover,html.js .main-nav>a.demo-nav-link:hover{background:#e6c400;color:#292929}
 .demo-home-strip{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:24px}

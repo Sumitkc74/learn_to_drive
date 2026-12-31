@@ -22,7 +22,7 @@
 @endphp
 <div class="ltd-panel ltd-chart-panel">
     <h2 class="ltd-panel__title">User Signups (Last {{ $analyticsRange ?? 180 }} Days)</h2>
-    <p class="text-muted small mb-2">New registered users per {{ $signupPeriod }} in the selected range. Demo, test and admin/owner accounts are not counted.</p>
+    <p class="text-muted small mb-2">@if($demoAdminScope ?? false)<span class="badge badge-warning">Demo copy only</span> Accounts created in your demo copy per {{ $signupPeriod }} in the selected range. Real signups are hidden in the demo.@else New registered users per {{ $signupPeriod }} in the selected range. Demo, test and admin/owner accounts are not counted.@endif</p>
     @if($signupUnavailable)
         <p class="text-muted mb-0" role="status">Signup data is not available right now. Please try again later.</p>
     @elseif($signupEmpty)

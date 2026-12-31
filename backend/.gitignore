@@ -42,3 +42,4 @@ yarn-error.log
 /storage/learner-browser/
 /storage/learner-*.png
 /storage/learner-tests.txt
+/.build-commit

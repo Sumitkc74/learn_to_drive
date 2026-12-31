@@ -109,23 +109,56 @@ class LearnerChat {
                 }
             }
             $usage->finish($log,true,$tokens,(int)round((microtime(true)-$started)*1000),null,$attempts);
-            $citationCount=0;
+            $citationCount=0; $supportedClaims=0; $unsupportedClaims=0;
             if($systemInstruction===null){
-                // Deterministic citation repair: drop any Sources block or
-                // generic source the model wrote, then append only
-                // retrieved records with a specific title that relate to
-                // the answer (or, for a paraphrase, to the question).
+                // Deterministic citation repair: drop any Sources block
+                // the model wrote, validate each claim sentence against
+                // the retrieved records (CitationSupport), strip
+                // specific claims no record supports (invented fees,
+                // ages, antonym conflicts on a retrieved topic), then
+                // append only records that support a surviving claim.
+                // Refusals and greeting-only replies cite nothing and
+                // are left untouched.
                 $answer=$this->stripModelSources($answer);
-                $cited=$this->validatedCitations($retrieved,$message,$answer);
-                $citationCount=count($cited);
-                if($cited){
-                    $header=$nepaliPrompt && !$this->wantsEnglish($message)?'स्रोत:':($romanizedPrompt && !$this->wantsEnglish($message)?'Srot:':'Sources:');
-                    $answer.="\n\n".$header."\n".implode("\n",array_map(fn($label)=>'- '.$label,$cited));
+                if(!$this->isRefusal($answer) && !$this->isGreetingOnly($message,$answer)){
+                    $support=app(CitationSupport::class);
+                    $analysis=$support->analyze($answer,$retrieved->all());
+                    $supportedClaims=count($analysis['supported']);
+                    $unsupportedClaims=count($analysis['unsupported']);
+                    if($analysis['specific_unsupported']){
+                        foreach($analysis['specific_unsupported'] as $claim){
+                            $answer=trim(str_replace($claim,'',$answer));
+                        }
+                        $answer=trim(preg_replace('/\n{3,}/',"\n\n",$answer));
+                        if($support->claimSentences($answer)===[]){
+                            // Nothing verifiable survives: abstain in
+                            // the learner's language instead of serving
+                            // an unsupported specific claim.
+                            $answer=$nepaliPrompt && !$this->wantsEnglish($message)
+                                ?'यहाँका अध्ययन अभिलेखबाट यो पुष्टि गर्न सकिनँ। कृपया प्रश्न बैंकमा हेर्नुहोस् वा अभिलेखमा भएको विषय सोध्नुहोस्।'
+                                :($romanizedPrompt && !$this->wantsEnglish($message)
+                                ?'Yahanka adhyayan record bata yo pushti garna sakina. Kripaya question bank ma hernus wa record ma bhayeko bisaya sodhnus.'
+                                :'I could not verify that from the study records here. Please check the question bank or ask about a topic in the records.');
+                            $analysis['cited_indexes']=[];
+                        }
+                    }
+                    $cited=[];
+                    foreach($analysis['cited_indexes'] as $index){
+                        $label=isset($retrieved[$index])?$this->citationLabel($retrieved[$index]):null;
+                        if($label!==null && !in_array($label,$cited,true))$cited[]=$label;
+                        if(count($cited)>=3)break;
+                    }
+                    $citationCount=count($cited);
+                    if($cited){
+                        $header=$nepaliPrompt && !$this->wantsEnglish($message)?'स्रोत:':($romanizedPrompt && !$this->wantsEnglish($message)?'Srot:':'Sources:');
+                        $answer.="\n\n".$header."\n".implode("\n",array_map(fn($label)=>'- '.$label,$cited));
+                    }
                 }
             }
             return ['answer'=>$answer,'latency_ms'=>(int)round((microtime(true)-$started)*1000),
                 'prompt_tokens'=>$tokens['prompt'] ?? null,'completion_tokens'=>$tokens['completion'] ?? null,
-                'total_tokens'=>$tokens['total'] ?? null,'attempts'=>$attempts,'citation_count'=>$citationCount];
+                'total_tokens'=>$tokens['total'] ?? null,'attempts'=>$attempts,'citation_count'=>$citationCount,
+                'supported_claim_count'=>$supportedClaims,'unsupported_claim_count'=>$unsupportedClaims];
         }catch(\Throwable $e){
             $usage->finish($log,false,$tokens,(int)round((microtime(true)-$started)*1000),$e->getMessage(),$attempts);
             throw $e;
@@ -257,39 +290,6 @@ class LearnerChat {
         $answer=preg_replace('/\n\s*(?:Sources|Srot|स्रोत(?:हरू)?)\s*:.*$/su','',$answer);
         $answer=preg_replace('/\s*\((?:source|स्रोत)\s*:\s*(?:dotm|department of transport management|study materials?|official sources?)\)/iu','',$answer);
         return trim($answer);
-    }
-
-    /**
-     * Specific, retrieved-only citation labels, best first. Support
-     * must come from the ANSWER, not the question: a record is cited
-     * only when it shares at least two distinctive (non-generic)
-     * terms with the answer, or one long distinctive term. A record
-     * that merely matches the question is not evidence the answer
-     * used it, so there is no question-only fallback; no citation is
-     * better than an unsupported one. Refusals and greeting-only
-     * replies cite nothing. This is still a term-overlap proxy, not
-     * proof the record supports every claim in the answer.
-     */
-    private function validatedCitations($retrieved,string $message,string $answer): array
-    {
-        if($retrieved->isEmpty() || $this->isRefusal($answer) || $this->isGreetingOnly($message,$answer))return [];
-        $generic=['driving','driver','licence','license','question','questions','test','tests',
-            'road','vehicle','vehicles','nepal','traffic','sign','signs','study','material',
-            'materials','learn','lesson','lessons','school','schools','answer','correct',
-            'option','options','bank','platform','premium','practice','library','account'];
-        $answerTerms=array_diff($this->terms($answer),$generic);
-        $scored=[];
-        foreach($retrieved->values() as $index=>$record){
-            $label=$this->citationLabel($record);
-            if($label===null)continue;
-            $recordTerms=array_diff($this->terms(implode(' ',array_filter($record,fn($value)=>is_string($value) || is_numeric($value)))),$generic);
-            $shared=array_values(array_intersect($answerTerms,$recordTerms));
-            $long=array_filter($shared,fn($term)=>mb_strlen($term)>=7);
-            if(count($shared)<2 && !$long)continue;
-            $scored[]=['label'=>$label,'index'=>$index,'support'=>count($shared)+count($long)];
-        }
-        usort($scored,fn($a,$b)=>[$b['support'],$a['index']]<=>[$a['support'],$b['index']]);
-        return array_map(fn($row)=>$row['label'],array_slice($scored,0,3));
     }
 
     /** "type: specific title", or null when the record has no specific

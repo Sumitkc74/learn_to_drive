@@ -243,3 +243,12 @@ cause is still unproven and needs production logs / R2 listing
 to prevent a silent repeat once deployed and running (no
 production catch-up run recorded yet), and it does not prove
 what happened then.
+
+Re-run 31 Dec 2026 (same substitute script, fresh scratch):
+wrong passphrase rejected; 3 restores 963 ms / 808 ms / 1,410 ms;
+counts exact (300 users, 1,200 questions, 100 notices, 5,000
+attempts), integrity `ok`, 0 FK violations, content checksum match
+on all 3. `RESULT=PASS` — local substitute only (synthetic SQLite +
+openssl; not age, not R2, not Postgres, not production). The
+owner-run encrypted R2 drill above remains blocked on the owner's
+age key and unexecuted; see [review-25-tracker.md](review-25-tracker.md) C6.

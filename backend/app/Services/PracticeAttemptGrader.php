@@ -65,6 +65,17 @@ class PracticeAttemptGrader
             $payload['option'.$letter] = json_encode(array_map(fn ($q) => $q['options'][$letter], $attempt->questions));
         }
         UserHistory::create($payload);
+        // Fold this attempt into the spaced-review queue now, so the
+        // review page never replays history. Best-effort: the attempt
+        // stays unapplied on failure and the next review sync picks
+        // it up; grading itself must not fail over the queue.
+        try {
+            app(SpacedReview::class)->syncQuestions((int) $attempt->user_id);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Spaced-review sync failed after grading', [
+                'attempt_id' => $attempt->id, 'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**

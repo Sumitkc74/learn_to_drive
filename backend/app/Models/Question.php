@@ -20,6 +20,20 @@ class Question extends Model implements HasMedia
                 $question->language = preg_match('/\p{Devanagari}/u', $question->question ?? '') ? 'ne' : 'en';
             }
             $question->forceFill(QuestionReviewIndex::question($question->question ?? ''));
+            // Stable source-based bank identifier for the bank audit
+            // (derived, never hand-edited). Guarded so code deployed
+            // before the migration cannot try to write a missing column.
+            static $hasBankKey = null;
+            $hasBankKey ??= \Illuminate\Support\Facades\Schema::hasColumn('questions', 'bank_key');
+            if ($hasBankKey) {
+                $question->forceFill(['bank_key' => \App\Services\QuestionBankAudit::stableKey([
+                    'question' => $question->question, 'option1' => $question->option1,
+                    'option2' => $question->option2, 'option3' => $question->option3,
+                    'option4' => $question->option4, 'correctOption' => $question->correctOption,
+                    'source' => $question->source, 'licence_category' => $question->licence_category,
+                    'source_number' => $question->source_number,
+                ])]);
+            }
             if ($question->answer_review_hash && ! hash_equals($question->answer_review_hash, ContentReadiness::answerHash($question))) {
                 $question->forceFill(['answer_verified_at' => null, 'answer_verified_by' => null, 'answer_review_hash' => null]);
             }

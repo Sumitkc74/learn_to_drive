@@ -151,9 +151,13 @@ Kept current so portfolio claims never outrun the product.
   reach `origin` only via the GitHub web UI, so verify both
   workflows on `origin/master` before quoting either audit as
   gating pushes.
-- Not done: SAST (CodeQL/Semgrep), container/DAST scanning, and any
-  independent penetration test. A clean secret/npm/composer scan is
-  not proof the app is secure.
+- SAST/container scanning is wired locally but report-only and not
+  yet on origin (Semgrep/Gitleaks/Trivy in
+  `.github/workflows/security.yml`, 31 Dec 2026; first reports not
+  triaged, nothing gates on it). DAST/dynamic scanning and any
+  independent penetration test are not done. A clean
+  secret/npm/composer/Semgrep/Trivy scan is not proof the app is
+  secure.
 
 ## Human / independent validation — blocked
 

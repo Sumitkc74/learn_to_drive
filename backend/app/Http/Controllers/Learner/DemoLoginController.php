@@ -23,14 +23,34 @@ class DemoLoginController extends \App\Http\Controllers\Controller {
   $service=app(DemoSessionService::class); $session=$service->fromRequest($request);
   abort_unless($session && $request->user()?->is_demo && (int)$request->user()->demo_session_id===(int)$session->id,403);
   $role=$request->user()->demo_role ?: 'learner';
-  Auth::logout(); $session=$service->reset($session); $user=$session->userForRole($role);
+  Auth::logout();
+  try { $session=$service->reset($session); }
+  catch (\RuntimeException $e) {
+   return redirect()->route('learn.demo')->with('status',__('This demo copy has expired. Start a fresh demo.'))
+    ->withCookie(cookie()->forget(DemoSessionService::COOKIE));
+  }
+  $user=$session->userForRole($role);
   Auth::login($user); $request->session()->regenerate();
   return redirect()->to($this->destination($role,$session))->with('status',__('Demo reset. You have a fresh private copy.'));
  }
  public function exit(Request $request) {
   $service=app(DemoSessionService::class); $session=$service->fromRequest($request);
+  $user=$request->user();
+  if ($user && !$user->is_demo) {
+   // Real account with a stale demo cookie: closing the demo must
+   // not log the real user out or delete the demo graph.
+   return redirect()->route('learn.demo')
+    ->withCookie(cookie()->forget(DemoSessionService::COOKIE));
+  }
   Auth::logout(); $request->session()->invalidate(); $request->session()->regenerateToken();
-  if ($session) $session->delete();
+  if ($user?->demo_session_id) {
+   // Delete the graph this demo user belongs to, even if the
+   // cookie points at a different visitor's session (tab mix-up):
+   // that other session is left untouched.
+   \App\Models\DemoSession::whereKey($user->demo_session_id)->get()->each->delete();
+  } elseif ($session) {
+   $session->delete();
+  }
   return redirect()->route('learn.demo')->with('status',__('Demo closed and its private data deleted.'))
    ->withCookie(cookie()->forget(DemoSessionService::COOKIE));
  }

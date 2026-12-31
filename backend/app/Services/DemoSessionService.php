@@ -32,7 +32,27 @@ class DemoSessionService {
  public function resolve(Request $request): array {
   $existing=$this->fromRequest($request);
   if ($existing && $existing->users()->count()>=5) return [$existing,(string)$request->cookie(self::COOKIE),false];
-  if ($existing) $existing->delete();
+  if ($existing) {
+   // Incomplete graph (interrupted seed/reset): replace it under
+   // its row lock so a second tab cannot delete the fresh graph
+   // this request is about to create or resurrect the partial one.
+   DB::transaction(function() use($existing){
+    $locked=DemoSession::whereKey($existing->id)->lockForUpdate()->first();
+    if ($locked && $locked->users()->count()<5) { $this->clearAuthIfInGraph($locked); $locked->delete(); }
+   });
+   // Another tab may have completed the graph meanwhile; reuse it.
+   $existing=$this->fromRequest($request);
+   if ($existing && $existing->users()->count()>=5) return [$existing,(string)$request->cookie(self::COOKIE),false];
+  } else {
+   // Expired graph for this cookie: delete it now instead of
+   // leaving its users/school behind until the hourly prune.
+   $raw=$request->cookie(self::COOKIE);
+   if (is_string($raw) && strlen($raw)>=32) {
+    DemoSession::where('token_hash',hash('sha256',$raw))
+     ->where('expires_at','<=',now())->get()
+     ->each(function($expired){ $this->clearAuthIfInGraph($expired); $expired->delete(); });
+   }
+  }
   $token=Str::random(64);
   $session=DB::transaction(function() use($token){
    $source=DrivingSchool::where('status','Approved')->whereNull('demo_session_id')->orderBy('id')->first();
@@ -43,13 +63,29 @@ class DemoSessionService {
   });
   return [$session,$token,true];
  }
+ /** If the signed-in user belongs to a graph about to be deleted,
+  * sign them out first: seeding the replacement graph writes audit
+  * rows with auth()->id() as actor, and a deleted actor breaks the
+  * audit foreign key (simultaneous reset / expired re-entry 500). */
+ private function clearAuthIfInGraph(DemoSession $session): void {
+  $user=auth()->user();
+  if ($user && (int)($user->demo_session_id ?? 0)===(int)$session->id) auth()->logout();
+ }
  public function cookie(string $token, DemoSession $session, Request $request) {
   $minutes=max(1,(int)now()->diffInMinutes($session->expires_at,false));
   return cookie(self::COOKIE,$token,$minutes,'/',null,$request->isSecure(),true,false,'lax');
  }
  public function reset(DemoSession $session): DemoSession {
   return DB::transaction(function() use($session){
+   // Serialize simultaneous resets (two tabs): the second reset
+   // waits, then re-seeds the graph the first one left, instead of
+   // both seeding into one session (duplicate users/schools).
+   $session=DemoSession::whereKey($session->id)->lockForUpdate()->firstOrFail();
+   if ($session->isExpired()) {
+    throw new \RuntimeException('This demo copy has expired. Start a fresh demo.');
+   }
    $sourceId=$session->source_school_id;
+   $this->clearAuthIfInGraph($session);
    // Cascade removes users, clone school, memberships, vehicle,
    // lessons and bookings. Keep token + original expiry.
    $session->users()->delete();

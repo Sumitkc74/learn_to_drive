@@ -259,3 +259,29 @@ production-like; this proves the specs work, nothing about capacity.
   `backend-postgres` job, plus the sequential
   `BookingConcurrencyTest` cases. The browser race adds HTTP/session
   coverage on top of that; it does not replace it.
+
+## Local substitute smoke — 31 Dec 2026 (not staging)
+
+No staging instance exists, so the staging seat-contention row
+above stays "not run yet"; this is the labelled substitute.
+`scripts/load/load-local.mjs` was hardened (argument bounds:
+`--vus` 1–20, `--iterations` 1–500; `--ai` refused against remote
+targets so quota cannot be spent by accident; 15 s fetch timeout)
+and gained a no-network `--check` mode. Smoke run 31 Dec 2026:
+
+- `node scripts/load/load-local.mjs --check` → `check ok:
+  base=http://127.0.0.1:8000 vus=3 iterations=10 book=false
+  ai=false local=true`, exit 0, no traffic sent.
+- `--base https://learn-to-drive.sumitkc74.com.np --check` →
+  refused (non-local without `--allow-remote`), exit 2.
+- `--vus 99 --check` → refused, exit 2. Remote `--allow-remote
+  --ai --check` → refused, exit 2.
+- `--base http://127.0.0.1:9 --vus 1 --iterations 1` (nothing
+  listening) → clean `demo-login failed (0)` message, exit 1, no
+  writes.
+
+This proves the script's safety rails and error path only. The
+last recorded flow numbers remain the 28 Dec 2026 local substitute
+above; capacity and seat contention still need a staging
+PostgreSQL instance (procedure above) — see
+[review-25-tracker.md](review-25-tracker.md) C4.

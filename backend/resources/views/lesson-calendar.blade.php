@@ -18,18 +18,31 @@
     $days = $view === 'agenda' ? $byDate : collect([$date=>$selected]);
     $dateLink = fn ($key) => $url(['date'=>$key]).'#cal-details';
     $statuses = ['Available','Booked','Pending','Recurring','Completed','Cancelled','Scheduled','Seat held','Past'];
+    // Next upcoming event inside the displayed period, after filters:
+    // start strings are Nepal-time 'Y-m-d H:i', so they compare
+    // directly against the current Nepal time. Cancelled, completed
+    // and past events are never "next", even later today.
+    $nowNepal = \Carbon\CarbonImmutable::now('Asia/Kathmandu')->format('Y-m-d H:i');
+    $upcoming = $events->filter(fn ($event) => $event['start'] > $nowNepal
+        && ! in_array($event['status'], ['Cancelled', 'Completed', 'Past'], true))->values();
+    $nextEvent = $upcoming->first();
+    $nextDay = $nextEvent ? substr($nextEvent['start'], 0, 10) : null;
+    $nextEventKey = $nextEvent ? $nextEvent['kind'].'-'.$nextEvent['id'].'-'.$nextEvent['start'] : null;
 @endphp
 <div class="lesson-cal">
     <div class="cal-heading">
         <div><small>{{ __('Nepal time') }} · UTC+05:45</small><h1>{{ __('Lesson calendar') }}</h1></div>
         @if($moving)
-            <a href="{{ route('learn.calendar',['date'=>$moving->lesson->starts_at->copy()->timezone('Asia/Kathmandu')->toDateString()]) }}">{{ __('My calendar') }}</a>
+            <a href="{{ route('learn.calendar', array_merge(['scope'=>'mine','view'=>$view,'date'=>$moving->lesson->starts_at->copy()->timezone('Asia/Kathmandu')->toDateString()], array_diff_key($filters, array_flip(['school','status'])))) }}">{{ __('My calendar') }}</a>
         @elseif($admin)
             <a href="{{ route('admin.lessons.index') }}">{{ __('Lessons') }}</a>
         @else
             <nav class="cal-links" aria-label="{{ __('Lesson calendar') }}">
                 @foreach($scopes as $key)
-                    <a href="{{ $url(['scope'=>$key,'school'=>null,'instructor'=>null,'car'=>null,'status'=>null]) }}" @if($scope===$key) aria-current="page" @endif>{{ $titles[$key] }}</a>
+                    {{-- Keep school/instructor/car filters across scopes;
+                         status is cleared because a status that exists in
+                         one scope (e.g. Available) may not in another. --}}
+                    <a href="{{ $url(['scope'=>$key,'status'=>null]) }}" @if($scope===$key) aria-current="page" @endif>{{ $titles[$key] }}</a>
                 @endforeach
             </nav>
         @endif
@@ -41,6 +54,22 @@
             <p>{{ __('Choose an available lesson at the same school and price. Your receipt and payment stay attached to your booking.') }}</p>
         </div>
     @endif
+    <section class="cal-panel cal-next-summary" aria-labelledby="cal-next-title">
+        <div>
+            <h2 id="cal-next-title">{{ __('Next upcoming') }}</h2>
+            @if($nextEvent)
+                <p><strong>{{ $anchor->modify($nextDay)->translatedFormat('D, j M Y') }} · {{ substr($nextEvent['start'], 11) }}–{{ substr($nextEvent['end'], 11) }}</strong>
+                <span class="cal-tag" data-status="{{ $nextEvent['status'] }}">{{ __($nextEvent['status']) }}</span></p>
+                <p>{{ $nextEvent['title'] }} · {{ $nextEvent['schoolName'] }}@if($nextEvent['teacher']) · {{ $nextEvent['teacher'] }}@endif</p>
+                <p class="cal-next-count">{{ trans_choice(':count upcoming in this view|:count upcoming in this view', $upcoming->count(), ['count' => $upcoming->count()]) }}</p>
+            @else
+                <p>{{ __('No upcoming lessons in this view.') }}</p>
+            @endif
+        </div>
+        @if($nextEvent)
+            <a class="cal-primary cal-next-open" href="{{ $url(['date' => $nextDay, 'view' => 'day']) }}#cal-details">{{ __('Open next upcoming') }}</a>
+        @endif
+    </section>
     <section class="cal-panel" aria-label="{{ $views[$view] }}">
         <div class="cal-tools">
             <div class="cal-switch">
@@ -89,8 +118,8 @@
                         $key = $d->toDateString();
                         $items = $byDate->get($key,collect());
                     @endphp
-                    <a href="{{ $dateLink($key) }}" @class(['cal-cell','cal-out'=>$d->month!==$anchor->month,'cal-selected'=>$key===$date])
-                       aria-label="{{ $d->translatedFormat('l, j F Y') }}{{ $items->count() ? ', '.$items->count().' '.__('Lessons') : '' }}" @if($key===$today) aria-current="date" @endif>
+                    <a href="{{ $dateLink($key) }}" @class(['cal-cell','cal-out'=>$d->month!==$anchor->month,'cal-selected'=>$key===$date,'cal-next-cell'=>$key===$nextDay])
+                       aria-label="{{ $d->translatedFormat('l, j F Y') }}{{ $items->count() ? ', '.$items->count().' '.__('Lessons') : '' }}{{ $key===$nextDay ? ', '.__('next upcoming') : '' }}" @if($key===$today) aria-current="date" @endif>
                         <span><b>{{ $d->day }}</b>@if($items->count())<small>{{ $items->count() }}</small>@endif</span>
                         @foreach($items->take(2) as $item)
                             <em class="cal-tag" data-status="{{ $item['status'] }}">{{ substr($item['start'],11) }} {{ $item['title'] }}</em>
@@ -112,7 +141,7 @@
                         @for($d=$first;$d<=$last;$d=$d->addDay())
                             <td>@foreach($group as $item)
                                 @if(str_starts_with($item['start'],$d->toDateString()))
-                                    <a class="cal-tag" data-status="{{ $item['status'] }}" href="{{ $dateLink($d->toDateString()) }}">{{ substr($item['start'],11) }} {{ $item['title'] }}</a>
+                                    <a @class(['cal-tag','cal-next-tag'=>($item['kind'].'-'.$item['id'].'-'.$item['start'])===$nextEventKey]) data-status="{{ $item['status'] }}" href="{{ $dateLink($d->toDateString()) }}">{{ substr($item['start'],11) }} {{ $item['title'] }}</a>
                                 @endif
                             @endforeach</td>
                         @endfor</tr>

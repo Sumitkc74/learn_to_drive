@@ -8,6 +8,7 @@
             <span class="ltd-page-header__eyebrow">Admin Panel</span>
             <h1>Dashboard</h1>
             <p class="text-muted mb-0">Review incoming content, prepare drafts, and respond to users.</p>
+            @if($demoAdminScope ?? false)<p class="text-muted mb-0 mt-2"><span class="badge badge-warning">Demo</span> Figures below describe your demo copy and its sample activity only. Panels about real operations say so instead of showing real counts.</p>@endif
         </div>
     </div>
 

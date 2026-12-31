@@ -207,6 +207,24 @@ class RealContentSeeder extends Seeder
 
 
     /**
+     * Authored (non-official-pool) seeded questions as manifest rows
+     * for QuestionBankAudit: English, Nepali, and sign questions in
+     * both languages, before option-position balancing (the audit
+     * compares option sets + correct text, so order does not matter).
+     *
+     * @return array<int, array{question:string,options:array,correct:string}>
+     */
+    public function authoredQuestionRows(): array
+    {
+        $rows = [];
+        foreach (array_merge($this->questions(), $this->nepaliQuestions(),
+            $this->signQuestions(), $this->nepaliSignQuestions()) as $row) {
+            $rows[] = ['question' => $row[0], 'options' => $row[1], 'correct' => $row[2]];
+        }
+        return $rows;
+    }
+
+    /**
      * Official DoTM 2082-83 written-exam question pools (English),
      * parsed from the PDFs published on dotm.gov.np (Category A/K and
      * Category B, 500 questions each with the published answer key).
@@ -247,8 +265,8 @@ class RealContentSeeder extends Seeder
         // copy as Draft: the repo data cannot say which answer key
         // belongs to the question, and inventing one is not an option.
         foreach ($rows as &$cleanRow) {
-            $cleanRow['question'] = $this->cleanOfficialText((string) ($cleanRow['question'] ?? ''), (int) $cleanRow['number']);
-            $cleanRow['options'] = array_map(fn ($o) => $this->cleanOfficialText((string) $o, (int) $cleanRow['number']), $cleanRow['options'] ?? []);
+            $cleanRow['question'] = self::cleanOfficialText((string) ($cleanRow['question'] ?? ''), (int) $cleanRow['number']);
+            $cleanRow['options'] = array_map(fn ($o) => self::cleanOfficialText((string) $o, (int) $cleanRow['number']), $cleanRow['options'] ?? []);
         }
         unset($cleanRow);
         $duplicateHold = $this->officialDuplicateHolds($rows, $signImages);
@@ -426,7 +444,9 @@ class RealContentSeeder extends Seeder
      * a trailing number is removed only when it matches this row's
      * number (or the next), which is how the artifacts appear.
      */
-    private function cleanOfficialText(string $text, int $number): string
+    // Public + static so QuestionBankAudit cleans manifest rows
+    // exactly as seeding does (one cleaning implementation).
+    public static function cleanOfficialText(string $text, int $number): string
     {
         $text = trim($text);
         $text = preg_replace('/\s*\d+\s+Q\.?No?\.?\s+Correct (?:Question|Answer)(?:\s+Answer)?\s+A\s+B\s+C\s+D\s*/', ' ', $text);

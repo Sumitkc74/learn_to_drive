@@ -119,3 +119,30 @@ is an owner action and has **not** been done; the probe is already
 compatible, so it is a dashboard-only step whenever wanted. Options
 A and B can run together — A is the no-signup default, B is the
 independent backstop.
+
+### Option C — GitHub Actions scheduled check (independent, wired locally 31 Dec 2026)
+
+`.github/workflows/uptime.yml` runs `scripts/uptime-check.mjs` on
+GitHub's runners every 30 minutes against production `/healthz`,
+requiring 2 consecutive failures (attempt, 60 s pause, retry; only
+the second failure alerts). It is independent of both the Northflank
+container and the owner's machine, which is the gap Options A/B
+leave. Alerting and limits, honestly:
+
+- A failed scheduled run is the alert; GitHub emails the owner
+  about it only if their Actions notification settings allow it —
+  verify once in Settings → Notifications.
+- Optional webhook: set the repo secret
+  `UPTIME_ALERT_WEBHOOK_URL` and the second failure also POSTs the
+  Option A JSON alert. Without the secret nothing is sent.
+- GitHub schedules run only from the default branch, can be delayed
+  or dropped under load, and stop after 60 days without repo
+  activity on forks. Detection latency is up to ~30 minutes plus
+  delay: a backstop, not a pager. Option A (5-minute self-hosted)
+  or B (external monitor) remains the faster path.
+- Each run bills at least 1 Actions minute (~1,440 runs/month at
+  this cadence); on a private repo widen the cron to hourly if
+  minutes matter.
+- The workflow file reaches origin only through the GitHub web UI;
+  the schedule starts once it is on the default branch there. Until
+  a scheduled run is seen in Actions, this is wired, not proven.

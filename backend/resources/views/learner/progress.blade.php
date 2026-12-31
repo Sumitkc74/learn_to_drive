@@ -24,6 +24,7 @@
             @auth
             <h3>{{ trans_choice(':count day in a row|:count days in a row', $progress['streak'], ['count' => $progress['streak']]) }}</h3>
             <p>{{ __('Complete a session each day to build your streak. Missing a day starts a fresh streak.') }}</p>
+            @if(auth()->user()?->is_demo)<p class="muted"><span class="badge">{{ __('Sample activity') }}</span> {{ __('This includes sample sessions added for the demo.') }}</p>@endif
             <div class="activity-week" aria-label="{{ __('Practice activity for the past seven days') }}">
                 @foreach($progress['week'] as $day)<div><span @class(['activity-dot','completed'=>$day['done']]) aria-label="{{ $day['date'] }}: {{ __($day['done'] ? 'practice completed' : 'no completed practice') }}">@include('learner.icon',['icon'=>$day['done']?'check':'dot'])</span><small>{{ __($day['label']) }}</small></div>@endforeach
             </div>

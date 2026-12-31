@@ -65,6 +65,7 @@ class User extends Authenticatable implements HasMedia, MustVerifyEmail
         'mfa_secret' => 'encrypted',
         'mfa_recovery_codes' => 'encrypted:array',
         'email_verified_at' => 'datetime',
+        'review_backfilled_at' => 'datetime',
         'phone_verified_at' => 'datetime',
         'phone_verification_expires_at' => 'datetime',
         'is_seed_admin' => 'boolean',

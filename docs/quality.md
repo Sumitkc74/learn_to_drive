@@ -314,10 +314,16 @@ Scan inventory, audited locally Dec 27, 2026:
   it as a hard gate (no `continue-on-error`); as with `ci.yml`,
   verify the workflow on `origin/master` before quoting it as
   gating, since workflow changes are applied via the web UI.
-- **No SAST/DAST/pen test**: no CodeQL/Semgrep/Trivy step, no
-  dynamic scan, and no independent penetration test. Those are
-  human/independent-blocked (no second person / no budget), not
-  done — see [limitations.md](limitations.md).
+- **SAST/container scanning wired locally, report-only (31 Dec
+  2026)**: `.github/workflows/security.yml` adds Semgrep
+  (`p/php` + `p/javascript`; CodeQL has no PHP extractor), Gitleaks
+  full-history, Trivy filesystem scan per push/PR and a weekly
+  Trivy scan of the built backend image. Findings are artifacts,
+  not gates, until the first reports are triaged; the file reaches
+  origin only via the GitHub web UI, so none of it is proven live
+  yet. Still no DAST/dynamic scan and no independent penetration
+  test — see [limitations.md](limitations.md) and
+  [review-25-tracker.md](review-25-tracker.md) C2.
 
 Rate-limit / session / guard test audit (same date): login throttles
 (per-account 5/min + per-IP 60/min, `api-login`) were already tested

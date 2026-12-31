@@ -23,6 +23,27 @@
         ['School payout (not platform revenue)', $revenue['school_payout_paisa'] ?? null],
     ];
 @endphp
+@if($demoAdminScope ?? false)
+{{-- Demo revenue is synthesized from the visitor copy only: one
+     simulated total, no real-revenue breakdown to misread. --}}
+<div class="ltd-panel mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start">
+        <div>
+            <h3 class="ltd-panel__title mb-1">Demo money <span class="badge badge-warning">Simulated only</span></h3>
+            <p class="text-muted mb-2">Payments in your demo copy are simulated and never count as revenue. Real revenue is hidden in the demo.</p>
+        </div>
+        <div class="text-right mb-2">
+            <div class="ltd-stat-card__label">Simulated payments in demo copy</div>
+            <div class="ltd-stat-card__value">{{ $money($revenue['simulated_paisa'] ?? null) }}</div>
+        </div>
+    </div>
+    <p class="text-muted mb-3">Real platform revenue from this demo copy: <strong>Rs 0</strong> — demo and simulated payments are not counted as revenue.</p>
+    <div class="d-flex flex-wrap">
+        <a class="btn btn-sm btn-outline-secondary mr-2 mb-2" href="{{ route('admin.premium-payments.index') }}">Premium payments</a>
+        <a class="btn btn-sm btn-outline-secondary mb-2" href="{{ route('admin.school-payments') }}">School payments</a>
+    </div>
+</div>
+@else
 <div class="ltd-panel mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-start">
         <div>
@@ -103,4 +124,5 @@
         </div>
     @endif
 </div>
+@endif
 @endisset

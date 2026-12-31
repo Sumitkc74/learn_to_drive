@@ -86,6 +86,15 @@
 .cal-tag[data-status=Cancelled] { --tone: #e24f52; }
 .cal-tag[data-status=Recurring] { --tone: #9961dd; }
 .cal-key { margin-top: 10px; gap: 8px; }
+.cal-next-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; border-inline-start: 4px solid #ffde17; }
+.cal-next-summary h2 { margin-bottom: 6px; }
+.cal-next-summary p { margin-bottom: 4px; }
+.cal-next-summary .cal-tag { display: inline-block; margin-top: 0; margin-inline-start: 6px; }
+.cal-next-count { font-size: 13px; }
+.lesson-cal .cal-next-open { text-decoration: none; border-radius: 9px; padding: 8px 12px; }
+.lesson-cal .cal-next-cell { box-shadow: inset 0 0 0 2px #ad8e00; }
+.lesson-cal .cal-next-tag { outline: 2px solid #ad8e00; outline-offset: -2px; font-weight: 700; }
+.cal-next-event { border-inline-start: 4px solid #ffde17; }
 .cal-scroll { overflow: auto; max-height: 65dvh; }
 .cal-week { border-spacing: 0; min-width: 900px; width: 100%; table-layout: fixed; }
 .cal-week th, .cal-week td { border-bottom: 1px solid var(--cal-line); padding: 6px; vertical-align: top; }
