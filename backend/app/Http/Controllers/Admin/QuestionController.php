@@ -20,7 +20,10 @@ class QuestionController extends Controller
     //show questions from database
     public function allQuestion(Request $request)
     {
-        $questions = AdminTable::paginate(Question::with('creator'), $request,
+        // image_url reads the media relation per row, so eager-load
+        // media (and only the rendered columns) for the whole page.
+        $questions = AdminTable::paginate(Question::select(['id', 'question', 'correctOption', 'category', 'difficulty', 'status', 'created_by', 'created_at'])
+            ->with(['creator:id,name', 'media']), $request,
             ['question', 'option1', 'option2', 'option3', 'option4', 'category', 'explanation'],
             ['id', 'question', 'category', 'difficulty', 'status', 'correctOption', 'created_at'],
             [
@@ -29,6 +32,13 @@ class QuestionController extends Controller
                 'status' => ['allowed' => ['Draft', 'Published', 'Archived']],
             ]
         );
+        // Prime each media row's parent so image_url generation
+        // does not query the owner again per row.
+        foreach ($questions->items() as $row) {
+            foreach ($row->media as $media) {
+                $media->setRelation('model', $row);
+            }
+        }
         return view('admin.crud.questions.showQuestion', compact('questions'));
     }
 
@@ -45,7 +55,7 @@ class QuestionController extends Controller
         }
 
         $questions = AdminTable::paginate(
-            Question::onlyTrashed(),
+            Question::onlyTrashed()->select(['id', 'question', 'category', 'difficulty', 'status', 'deleted_at', 'created_at']),
             $request,
             ['question', 'category', 'explanation'],
             ['id', 'question', 'category', 'difficulty', 'status', 'deleted_at']

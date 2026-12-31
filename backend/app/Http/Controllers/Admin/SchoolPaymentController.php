@@ -7,7 +7,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 class SchoolPaymentController extends Controller {
     public function index(){
-        $payments=SchoolLessonPayment::with('booking.learner','booking.lesson.vehicle.school','attempts')->latest()->paginate(25);
+        // Only rendered columns, and only the flagged duplicate
+        // attempts the list shows (not every attempt ever made).
+        $payments=SchoolLessonPayment::select(['id','lesson_booking_id','amount_paisa','gateway','status','created_at'])
+            ->with(['booking:id,learner_id,driving_lesson_id','booking.learner:id,name',
+                'booking.lesson:id,lesson_vehicle_id','booking.lesson.vehicle:id,driving_school_id',
+                'booking.lesson.vehicle.school:id,name',
+                'attempts'=>fn($q)=>$q->select(['id','school_lesson_payment_id','gateway','amount_paisa','transaction_id','status','refund_requested_at','refunded_at'])
+                    ->whereNotNull('refund_requested_at')])
+            ->latest()->paginate(25);
         // Demo admin: mask the learner and provider references before
         // render so they never reach the HTML.
         if(DemoPrivacy::isDemoAdmin())foreach($payments->items() as $payment)DemoPrivacy::maskSchoolLessonPayment($payment);

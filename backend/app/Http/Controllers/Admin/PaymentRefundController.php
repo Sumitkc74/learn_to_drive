@@ -26,7 +26,11 @@ class PaymentRefundController extends Controller
         // the latest unfiltered page.
         $demoAdmin = DemoPrivacy::isDemoAdmin();
         $payments = AdminTable::paginate(
-            PremiumPayment::with('user'),
+            PremiumPayment::select(['id', 'user_id', 'gateway', 'live', 'manual_method', 'provider_id',
+                    'manual_sender', 'manual_sender_name', 'manual_note', 'manual_screenshot_path',
+                    'excluded_from_revenue_at', 'excluded_from_revenue_reason',
+                    'amount_paisa', 'status', 'paid_at', 'access_until', 'created_at'])
+                ->with('user:id,name,email'),
             $request,
             // Demo admin: searching by reference or sender would confirm
             // a real payment/sender exists, so only non-personal fields.

@@ -32,10 +32,16 @@ class UserController extends Controller
         // role accounts, shown as-is); real accounts are not listed
         // or searchable at all. The demo=1 filter is ignored for
         // them so it cannot widen the scope to other visitors.
+        // Only the columns the list renders, with creator and media
+        // eager-loaded: avatar_url reads the media relation, so
+        // without this every row lazy-loads its own media query.
+        $query = ($demoAdmin
+            ? DemoPrivacy::visitorUsers()
+            : User::when($request->query('demo') === '1', fn ($q) => $q->where('is_demo', true), fn ($q) => $q->notDemo()))
+            ->select(['id', 'name', 'email', 'phoneNumber', 'role', 'is_active', 'is_seed_admin', 'created_by', 'created_at'])
+            ->with(['creator:id,name,demo_session_id', 'media']);
         $users = AdminTable::paginate(
-            $demoAdmin
-                ? DemoPrivacy::visitorUsers()->with('creator')
-                : User::with('creator')->when($request->query('demo') === '1', fn ($q) => $q->where('is_demo', true), fn ($q) => $q->notDemo()),
+            $query,
             $request,
             $demoAdmin ? ['name', 'role'] : ['name', 'email', 'phoneNumber', 'role'],
             ['id', 'name', 'email', 'role', 'is_active', 'last_login_at', 'created_at'],
@@ -67,13 +73,16 @@ class UserController extends Controller
                 ],
             ]
         );
-        if ($demoAdmin) {
-            // Visitor accounts are synthetic; only a creator outside
-            // the copy (should not happen) would still be masked.
-            foreach ($users->items() as $row) {
-                if ($row->creator && ! DemoPrivacy::isVisitorUser($row->creator)) {
-                    DemoPrivacy::maskUser($row->creator);
-                }
+        foreach ($users->items() as $row) {
+            // Prime each media row's parent so avatar_url generation
+            // does not query the owner again per row.
+            foreach ($row->media as $media) {
+                $media->setRelation('model', $row);
+            }
+            if ($demoAdmin && $row->creator && ! DemoPrivacy::isVisitorUser($row->creator)) {
+                // Visitor accounts are synthetic; only a creator outside
+                // the copy (should not happen) would still be masked.
+                DemoPrivacy::maskUser($row->creator);
             }
         }
 

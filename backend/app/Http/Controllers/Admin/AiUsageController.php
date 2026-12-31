@@ -20,8 +20,9 @@ class AiUsageController extends Controller
 
         $caps = [];
         foreach (config('ai-usage.features', []) as $feature => $limits) {
-            $used = AiUsageLog::whereDate('day', $today)->where('feature', $feature)
-                ->whereIn('status', ['pending', 'success'])->count();
+            // Derive from $byFeature instead of a count per feature.
+            $used = (int) collect($byFeature->get($feature, []))
+                ->whereIn('status', ['pending', 'success'])->sum('calls');
             $global = $limits['global_daily'] ?? null;
             if ($feature === 'screening') {
                 $global = (int) config('content-screening.daily_limit');

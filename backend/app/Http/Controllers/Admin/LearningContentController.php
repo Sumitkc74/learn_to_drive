@@ -127,12 +127,16 @@ class LearningContentController extends Controller
         if ($category !== '') {
             $sources = array_filter($sources, fn ($source) => $source['kind'] === $category);
         }
-        $imports = AdminTable::paginate(LearningContentImport::with(['creator', 'reviewer']), $request,
+        // The list renders only the creator (not the reviewer) and
+        // a few columns; source/asset URLs and review payloads stay
+        // out of the page query.
+        $imports = AdminTable::paginate(LearningContentImport::select(['id', 'title', 'kind', 'source_name', 'fetched_at', 'created_by', 'status', 'created_at'])
+            ->with('creator:id,name'), $request,
             ['title', 'source_name', 'edition'], ['id', 'title', 'status', 'created_at', 'fetched_at'], [
                 'status' => ['allowed' => ['Pending', 'Approved', 'Rejected']],
                 'kind' => ['allowed' => array_keys($categories)],
             ]);
-        // Demo admin: the creator/reviewer are real admins; mask
+        // Demo admin: the creator is a real admin; mask
         // before render (search only covers title/source/edition).
         if (DemoPrivacy::isDemoAdmin()) {
             foreach ($imports->items() as $import) {
@@ -140,7 +144,26 @@ class LearningContentController extends Controller
             }
         }
 
-        return view('admin.learning-content.index', compact('imports', 'sources', 'categories', 'category') + ['screeningCounts' => LearningContentImport::screeningCounts('Pending')] + ['lastChecks' => app(ContentSourceHistory::class)->latestRuns(array_keys($sources)), 'sourceLabels' => array_map(fn ($source) => $source['name'], $sources)]);
+        // Same counts as LearningContentImport::screeningCounts('Pending'),
+        // in one aggregate query instead of six separate counts.
+        $screening = LearningContentImport::where('status', 'Pending')
+            ->selectRaw("COUNT(*) as total"
+                .", SUM(CASE WHEN ai_status = 'Failed' THEN 1 ELSE 0 END) as failed"
+                .", SUM(CASE WHEN ai_status = 'Flagged' THEN 1 ELSE 0 END) as flagged"
+                .", SUM(CASE WHEN ai_status = 'Ready' THEN 1 ELSE 0 END) as ready"
+                .", SUM(CASE WHEN ai_status = 'Deferred' THEN 1 ELSE 0 END) as deferred"
+                .", SUM(CASE WHEN ai_status IN ('Queued', 'Running') THEN 1 ELSE 0 END) as in_progress")
+            ->first();
+        $screeningCounts = [
+            'failed' => (int) $screening->failed, 'flagged' => (int) $screening->flagged,
+            'ready' => (int) $screening->ready, 'deferred' => (int) $screening->deferred,
+            'in_progress' => (int) $screening->in_progress, 'total' => (int) $screening->total,
+        ];
+        $screeningCounts['not_screened'] = $screeningCounts['total'] - $screeningCounts['failed']
+            - $screeningCounts['flagged'] - $screeningCounts['ready']
+            - $screeningCounts['deferred'] - $screeningCounts['in_progress'];
+
+        return view('admin.learning-content.index', compact('imports', 'sources', 'categories', 'category') + ['screeningCounts' => $screeningCounts] + ['lastChecks' => app(ContentSourceHistory::class)->latestRuns(array_keys($sources)), 'sourceLabels' => array_map(fn ($source) => $source['name'], $sources)]);
     }
 
     public function fetch(Request $request, LearningContentCollector $collector)

@@ -11,6 +11,12 @@ use Illuminate\Validation\ValidationException;
 
 class ContentReadiness
 {
+    /** Per-request memo: summary() + selected queue reuse one scan. */
+    private ?array $optionIds = null;
+
+    /** @var array{required: list<int>, optional: list<int>}|null */
+    private ?array $imageIds = null;
+
     /**
      * Issue queues, most urgent first. Every queue covers Draft and
      * Published questions: a problem on a Published question is already
@@ -354,7 +360,7 @@ class ContentReadiness
     /** @return list<int> */
     private function optionIssueIds(): array
     {
-        return Question::whereIn('status', ['Draft', 'Published'])
+        return $this->optionIds ??= Question::whereIn('status', ['Draft', 'Published'])
             ->select(['id', 'question', 'option1', 'option2', 'option3', 'option4', 'correctOption'])
             ->cursor()
             ->filter(fn (Question $question) => $this->optionIssues($question) !== [])
@@ -372,24 +378,26 @@ class ContentReadiness
      */
     private function imageIssueIds(string $requirement): array
     {
-        $needsDiagram = Schema::hasTable('pdf_question_imports')
-            ? DB::table('pdf_question_imports')->where('needs_diagram', true)
-                ->whereNotNull('question_id')->pluck('question_id')->flip()
-            : collect();
+        if ($this->imageIds === null) {
+            $needsDiagram = Schema::hasTable('pdf_question_imports')
+                ? DB::table('pdf_question_imports')->where('needs_diagram', true)
+                    ->whereNotNull('question_id')->pluck('question_id')->flip()
+                : collect();
+            $this->imageIds = ['required' => [], 'optional' => []];
+            $rows = Question::whereIn('status', ['Draft', 'Published'])
+                ->whereDoesntHave('media', fn ($q) => $q->where('collection_name', 'question-images'))
+                ->select(['id', 'question', 'category'])
+                ->cursor();
+            foreach ($rows as $question) {
+                if ($question->requiresImage() || $needsDiagram->has($question->id)) {
+                    $this->imageIds['required'][] = $question->id;
+                } elseif (self::isSignCategory($question->category)) {
+                    $this->imageIds['optional'][] = $question->id;
+                }
+            }
+        }
 
-        return Question::whereIn('status', ['Draft', 'Published'])
-            ->whereDoesntHave('media', fn ($q) => $q->where('collection_name', 'question-images'))
-            ->select(['id', 'question', 'category'])
-            ->cursor()
-            ->filter(function (Question $question) use ($requirement, $needsDiagram) {
-                $required = $question->requiresImage() || $needsDiagram->has($question->id);
-
-                return $requirement === 'required'
-                    ? $required
-                    : ! $required && self::isSignCategory($question->category);
-            })
-            ->map(fn (Question $question) => $question->id)
-            ->values()
-            ->all();
+        return $this->imageIds[$requirement];
     }
+
 }

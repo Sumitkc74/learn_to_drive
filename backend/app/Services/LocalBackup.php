@@ -1,6 +1,6 @@
 <?php
 namespace App\Services;
-use Illuminate\Support\Facades\{DB,Log,Storage};
+use Illuminate\Support\Facades\{Cache,DB,Log,Storage};
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\Process\Process;
@@ -251,6 +251,7 @@ class LocalBackup {
      * keeps serving it. Returns the remote key.
      */
     public function uploadToRemote(string $id, int $keep=7): string {
+        Cache::forget('backup-remote-entries');
         $path=$this->downloadPath($id);
         if($path===null) throw new RuntimeException('Backup is not verified or its archive is missing.');
         $keep=max(1,$keep);
@@ -303,6 +304,9 @@ class LocalBackup {
      */
     public function remoteEntries(): array {
         if(!config('filesystems.disks.learning-content.bucket')) return [];
+        // R2 listing + per-file metadata on every page load is slow;
+        // 60s cache, busted by uploadToRemote().
+        if(($cached=Cache::get('backup-remote-entries'))!==null) return $cached;
         $disk=Storage::disk('learning-content');
         $items=[];
         foreach($disk->files('backups') as $file) {
@@ -324,6 +328,7 @@ class LocalBackup {
             ];
         }
         usort($items,fn($a,$b)=>strcmp($b['created_at'],$a['created_at']));
+        Cache::put('backup-remote-entries',$items,60);
         return $items;
     }
     private function archiveFile(array $info): string { return $info['archive'] ?? ($info['id'].'.zip'); }

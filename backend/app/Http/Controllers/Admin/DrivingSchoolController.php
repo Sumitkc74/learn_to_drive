@@ -24,7 +24,10 @@ class DrivingSchoolController extends Controller
             $request->merge(['status' => ucfirst(strtolower($status))]);
         }
         $data = $request->validate(['status' => ['nullable', Rule::in(['Pending', 'Approved', 'Suspended'])], 'search' => ['nullable', 'string', 'max:100']]);
-        $schools = DrivingSchool::publicListing()->withCount(['memberships', 'partnerMemberships'])
+        // Only the columns the list renders (partner state comes
+        // from the withCount below, not a per-row exists query).
+        $schools = DrivingSchool::publicListing()->select(['id', 'name', 'status', 'last_verified_at'])
+            ->withCount(['memberships', 'partnerMemberships'])
             ->when($data['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             // Demo admin: contact email/phone are masked on the edit
             // page, so searching them here must not confirm them either.

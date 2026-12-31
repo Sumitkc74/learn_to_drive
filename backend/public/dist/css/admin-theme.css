@@ -309,7 +309,7 @@ body.ltd-body {
 }
 
 .ltd-nav__toggle .ltd-nav__badge {
-    margin-left: 0;
+    margin-left: auto;
 }
 
 .ltd-nav__toggle.has-active {
@@ -2309,3 +2309,15 @@ body.ltd-body {
     margin-left: 0;
     margin-top: 0;
 }
+
+/* Demo bars sit above the sticky topbar; if they were sticky too
+   (top:0, higher z-index) they covered the topbar search pill on
+   scroll. Keep them in flow so only the topbar sticks. */
+.ltd-main > .demo-bar,
+.ltd-main > .ltd-demo-banner { position: static; }
+
+/* Sidebar scroll: the <nav> wrapper must shrink inside the fixed
+   sidebar or the nav list grows past it (overflow:hidden) and
+   never scrolls. */
+.ltd-sidebar > nav { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.ltd-sidebar::before { pointer-events: none; }

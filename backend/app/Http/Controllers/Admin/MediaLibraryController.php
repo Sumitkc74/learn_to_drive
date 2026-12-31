@@ -31,7 +31,8 @@ class MediaLibraryController extends Controller {
         $rows = $files->getCollection()->map(function ($media) use ($map) {
             [$key,$type] = $map[$media->model_type];
             $exists = null;
-            try { $exists = Storage::disk($media->disk)->exists($media->getPathRelativeToRoot()); } catch (\Throwable $e) {}
+            // 24 remote HEADs per page on R2; cache existence 5 min.
+            try { $exists = \Illuminate\Support\Facades\Cache::remember('media-exists:'.$media->id.':'.md5($media->getPathRelativeToRoot()), 300, fn () => Storage::disk($media->disk)->exists($media->getPathRelativeToRoot())); } catch (\Throwable $e) {}
             $owner = $media->model;
             return ['media'=>$media,'label'=>$type[1],'exists'=>$exists,
                 'title'=>$owner?->{$type[3]} ?? 'Content unavailable',

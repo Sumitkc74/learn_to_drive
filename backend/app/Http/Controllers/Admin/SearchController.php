@@ -53,14 +53,18 @@ class SearchController extends Controller
                         $builder->orWhere($column, $like, '%'.$search.'%');
                     }
                 });
-                $count = $query->count();
+                // One query per section: window count rides with the
+                // 5 shown rows instead of a separate COUNT scan.
+                $rows = $query->orderByDesc('id')->limit(5)
+                    ->get(['id', $label, \Illuminate\Support\Facades\DB::raw('COUNT(*) OVER () AS total_count')]);
+                $count = (int) ($rows->first()?->total_count ?? 0);
                 $sectionMatches = str_contains(mb_strtolower($title), mb_strtolower($search));
                 if ($count || $sectionMatches) {
                     $sections[] = [
                         'title' => $title,
                         'url' => route($route, $sectionMatches ? [] : ['search' => $search]),
                         'count' => $count,
-                        'items' => $query->orderByDesc('id')->limit(5)->get(['id', $label])->map(fn ($record) => [
+                        'items' => $rows->map(fn ($record) => [
                             'label' => (string) $record->{$label},
                             'url' => route($route, ['search' => $search]),
                         ]),

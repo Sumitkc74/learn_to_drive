@@ -19,7 +19,8 @@ class LessonController extends Controller
     {
         $schools = DrivingSchool::publicListing()->orderBy('name')->pluck('name', 'id');
         $lessons = AdminTable::paginate(
-            DrivingLesson::with(['vehicle.school', 'vehicle.instructor', 'bookings' => fn ($q) => $q->where('status', 'Booked')->with('learner:id,name,email')])->withCount('bookings'),
+            DrivingLesson::select(['id', 'lesson_vehicle_id', 'meeting_point', 'starts_at', 'ends_at', 'price_npr', 'cancelled', 'created_at'])
+                ->with(['vehicle:id,driving_school_id,instructor_id,name,registration', 'vehicle.school:id,name', 'vehicle.instructor:id,name']),
             $request,
             ['meeting_point'],
             ['id', 'starts_at', 'ends_at', 'price_npr', 'created_at'],
@@ -35,10 +36,23 @@ class LessonController extends Controller
             ]
         );
 
-        if (DemoPrivacy::isDemoAdmin()) {
-            foreach ($lessons->items() as $lesson) {
+        // The list shows only the first booked learner per lesson,
+        // so fetch just that one booking per lesson on the page
+        // instead of eager-loading every booking each lesson has.
+        $lessonIds = collect($lessons->items())->pluck('id');
+        $firstBookings = $lessonIds->isEmpty() ? collect() : LessonBooking::select(['id', 'driving_lesson_id', 'learner_id'])
+            ->with('learner:id,name,email')
+            ->whereIn('id', LessonBooking::selectRaw('MIN(id)')
+                ->whereIn('driving_lesson_id', $lessonIds)
+                ->where('status', 'Booked')
+                ->groupBy('driving_lesson_id'))
+            ->get()->keyBy('driving_lesson_id');
+        foreach ($lessons->items() as $lesson) {
+            $booking = $firstBookings->get($lesson->id);
+            $lesson->setRelation('bookings', $booking ? collect([$booking]) : collect());
+            if (DemoPrivacy::isDemoAdmin()) {
                 DemoPrivacy::maskUser($lesson->vehicle?->instructor);
-                foreach ($lesson->bookings as $booking) {
+                if ($booking) {
                     DemoPrivacy::maskUser($booking->learner);
                 }
             }
@@ -74,7 +88,10 @@ class LessonController extends Controller
     {
         $schools = DrivingSchool::publicListing()->orderBy('name')->pluck('name', 'id');
         $bookings = AdminTable::paginate(
-            LessonBooking::with(['lesson.vehicle.school', 'lesson.vehicle.instructor', 'learner:id,name,email', 'payment']),
+            LessonBooking::select(['id', 'driving_lesson_id', 'learner_id', 'status', 'created_at'])
+                ->with(['lesson:id,lesson_vehicle_id,starts_at', 'lesson.vehicle:id,driving_school_id,instructor_id,name',
+                    'lesson.vehicle.school:id,name', 'lesson.vehicle.instructor:id,name',
+                    'learner:id,name,email', 'payment:id,lesson_booking_id,amount_paisa,status']),
             $request,
             ['status'],
             ['id', 'created_at'],

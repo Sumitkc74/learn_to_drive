@@ -108,7 +108,11 @@ class ChatEvaluationController extends Controller
             ? '/^report-\d{8}-\d{6}-[0-9a-f-]{36}\.json$/'
             : '/^report-'.$dataset.'-\d{8}-\d{6}-[0-9a-f-]{36}\.json$/';
         $items = [];
-        foreach ($disk->files('chat-evaluation') as $file) {
+        // Filenames embed Ymd-His: newest first without reading
+        // every archived report (remote disk) to show 20.
+        $files = array_filter($disk->files('chat-evaluation'), fn ($f) => preg_match($pattern, basename($f)));
+        rsort($files);
+        foreach ($files as $file) {
             $name = basename($file);
             if (!preg_match($pattern, $name)) continue;
             $data = $runner->readJson($file);
@@ -123,9 +127,9 @@ class ChatEvaluationController extends Controller
                 'finished_at_nepal' => $data['finished_at_nepal'] ?? null,
                 'modified' => $disk->lastModified($file),
             ];
+            if (count($items) >= 20) break;
         }
-        usort($items, fn ($a, $b) => $b['modified'] <=> $a['modified']);
-        return array_slice($items, 0, 20);
+        return $items;
     }
 
     /** Hand back the current CSRF token so Start/Resume can recover

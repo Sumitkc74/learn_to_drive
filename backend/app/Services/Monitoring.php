@@ -22,6 +22,9 @@ use Throwable;
  */
 class Monitoring
 {
+    /** @var array<string, array> per-request memo (health reads channels twice) */
+    private array $recentCache = [];
+
     private const SECRET_KEY_PATTERN = '/pass(word)?|token|secret|api[_-]?key|authorization|cookie|credential|private[_-]?key/i';
 
     public function error(Throwable $e, array $context = []): void
@@ -96,6 +99,11 @@ class Monitoring
      */
     public function recent(string $channel, int $limit = 20): array
     {
+        return $this->recentCache["$channel:$limit"] ??= $this->readRecent($channel, $limit);
+    }
+
+    private function readRecent(string $channel, int $limit = 20): array
+    {
         $path = config("logging.channels.{$channel}.path");
         if (! is_string($path) || ! is_file($path) || ! is_readable($path)) {
             return [];
@@ -113,8 +121,7 @@ class Monitoring
             if (! is_file($file) || ! is_readable($file)) {
                 continue;
             }
-            $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
-            foreach (array_slice($lines, -200) as $line) {
+            foreach (self::tailLines($file, 200) as $line) {
                 $decoded = json_decode($line, true);
                 if (! is_array($decoded) || ! isset($decoded['message'])) {
                     continue;
@@ -130,5 +137,25 @@ class Monitoring
         usort($entries, fn ($a, $b) => strcmp((string) $b['datetime'], (string) $a['datetime']));
 
         return array_slice($entries, 0, $limit);
+    }
+    /** Last $max lines without loading the whole log into memory. */
+    private static function tailLines(string $file, int $max): array
+    {
+        $handle = @fopen($file, 'rb');
+        if ($handle === false) return [];
+        $size = filesize($file) ?: 0;
+        $chunk = 65536;
+        $data = '';
+        $pos = $size;
+        while ($pos > 0 && substr_count($data, "\n") <= $max) {
+            $read = min($chunk, $pos);
+            $pos -= $read;
+            fseek($handle, $pos);
+            $data = fread($handle, $read).$data;
+        }
+        fclose($handle);
+        $lines = array_values(array_filter(explode("\n", $data), fn ($l) => trim($l) !== ''));
+
+        return array_slice($lines, -$max);
     }
 }

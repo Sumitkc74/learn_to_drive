@@ -43,7 +43,13 @@ class DashboardController extends Controller
         $demoAdmin = DemoPrivacy::isDemoAdmin();
 
         return view('admin.dashboard', $this->dashboardData() + [
-            'contentReadiness' => $demoAdmin ? null : $this->safe(fn () => app(ContentReadiness::class)->summary()),
+            // summary() scans and hashes every Draft/Published question
+            // (plus its media), so the dashboard panel reuses it for a
+            // minute instead of rescanning on every load. The Content
+            // Readiness page itself stays uncached, so the counts an
+            // admin acts on there are always fresh; only this panel can
+            // lag a just-made fix by up to the TTL.
+            'contentReadiness' => $demoAdmin ? null : $this->safe(fn () => Cache::remember('admin:content-readiness-summary:v1', 60, fn () => app(ContentReadiness::class)->summary())),
             'systemHealth' => $demoAdmin ? null : $this->safe(fn () => app(AdminSystemHealth::class)->snapshot()),
             'importAlerts' => $demoAdmin
                 ? ['failed_sources' => 0, 'needs_review' => 0, 'failed_ai' => 0, 'failed_ai_today' => 0, 'expiring' => 0, 'declined_rates' => 0, 'link_check' => null]
@@ -92,30 +98,76 @@ class DashboardController extends Controller
         // (its five role accounts), never from real accounts.
         $demoAdmin = DemoPrivacy::isDemoAdmin();
         $userBase = fn () => $demoAdmin ? DemoPrivacy::visitorUsers() : User::notDemoOrTestAccount();
-        $users = $this->safe(fn () => ['total' => $userBase()->count(), 'premium' => $userBase()->withPremiumAccess()->count(), 'verified' => $userBase()->whereNotNull('email_verified_at')->whereNotNull('phone_verified_at')->count(), 'new_this_month' => $userBase()->where('created_at', '>=', now()->startOfMonth())->count(), 'demo' => $demoAdmin ? DemoPrivacy::visitorUsers()->count() : User::where('is_demo', true)->count()], ['total' => null, 'premium' => null, 'verified' => null, 'new_this_month' => null, 'demo' => null]);
-        $questions = $this->safe(fn () => [
-            'total' => Question::count(),
-            'published' => Question::where('status', 'Published')->count(),
-            'draft' => Question::where('status', 'Draft')->count(),
-            'archived' => Question::where('status', 'Archived')->count(),
+        // One conditional-aggregate query per panel instead of a COUNT
+        // per stat: the scopes (real-account / visitor-copy) are shared,
+        // only the CASE conditions differ. Premium keeps its own query
+        // because withPremiumAccess() adds its own where/exists clauses
+        // that cannot fold into a CASE without duplicating the scope.
+        $users = $this->safe(function () use ($userBase, $demoAdmin) {
+            $row = $userBase()->selectRaw(
+                'COUNT(*) AS total, '
+                .'COALESCE(SUM(CASE WHEN email_verified_at IS NOT NULL AND phone_verified_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS verified, '
+                .'COALESCE(SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END), 0) AS new_this_month',
+                [now()->startOfMonth()->toDateTimeString()]
+            )->first();
+
+            return [
+                'total' => (int) $row->total,
+                'premium' => $userBase()->withPremiumAccess()->count(),
+                'verified' => (int) $row->verified,
+                'new_this_month' => (int) $row->new_this_month,
+                // For a demo admin the demo count IS the visitor-copy
+                // total above; only a real admin counts demo accounts
+                // across the whole users table.
+                'demo' => $demoAdmin ? (int) $row->total : User::where('is_demo', true)->count(),
+            ];
+        }, ['total' => null, 'premium' => null, 'verified' => null, 'new_this_month' => null, 'demo' => null]);
+        $questions = $this->safe(function () {
             // Publication (visible to learners) is not verification
             // (answer key checked, answer_verified_at set): a question
             // can be published but unverified, or verified but Draft.
-            'verified' => Question::whereNotNull('answer_verified_at')->count(),
-            'published_verified' => Question::where('status', 'Published')->whereNotNull('answer_verified_at')->count(),
-            'published_unverified' => Question::where('status', 'Published')->whereNull('answer_verified_at')->count(),
-        ], ['total' => null, 'published' => null, 'draft' => null, 'archived' => null, 'verified' => null, 'published_verified' => null, 'published_unverified' => null]);
+            $row = Question::query()->selectRaw(
+                'COUNT(*) AS total, '
+                ."COALESCE(SUM(CASE WHEN status = 'Published' THEN 1 ELSE 0 END), 0) AS published, "
+                ."COALESCE(SUM(CASE WHEN status = 'Draft' THEN 1 ELSE 0 END), 0) AS draft, "
+                ."COALESCE(SUM(CASE WHEN status = 'Archived' THEN 1 ELSE 0 END), 0) AS archived, "
+                .'COALESCE(SUM(CASE WHEN answer_verified_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS verified, '
+                ."COALESCE(SUM(CASE WHEN status = 'Published' AND answer_verified_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS published_verified, "
+                ."COALESCE(SUM(CASE WHEN status = 'Published' AND answer_verified_at IS NULL THEN 1 ELSE 0 END), 0) AS published_unverified"
+            )->first();
+
+            return [
+                'total' => (int) $row->total,
+                'published' => (int) $row->published,
+                'draft' => (int) $row->draft,
+                'archived' => (int) $row->archived,
+                'verified' => (int) $row->verified,
+                'published_verified' => (int) $row->published_verified,
+                'published_unverified' => (int) $row->published_unverified,
+            ];
+        }, ['total' => null, 'published' => null, 'draft' => null, 'archived' => null, 'verified' => null, 'published_verified' => null, 'published_unverified' => null]);
         $operations = $this->safe(function () use ($demoAdmin) {
+            // Schools total/pending and school-payments count/paid-sum
+            // each share one base query with a CASE split, instead of
+            // two scans of the same filtered set.
+            $schoolRow = ($demoAdmin ? DemoPrivacy::visitorSchools() : DrivingSchool::publicListing())
+                ->selectRaw("COUNT(*) AS schools, COALESCE(SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END), 0) AS schools_pending")
+                ->first();
+            $paymentRow = function ($query) {
+                return $query->selectRaw("COUNT(*) AS school_payments, COALESCE(SUM(CASE WHEN status = 'Paid' THEN amount_paisa ELSE 0 END), 0) AS school_paid_paisa")->first();
+            };
+
             if ($demoAdmin) {
                 // Visitor copy: cloned school, its practice bookings
                 // and any payments those demo accounts made.
-                $bookings = fn () => LessonBooking::whereIn('learner_id', DemoPrivacy::visitorUserIds());
-                $schoolPayments = fn () => SchoolLessonPayment::whereHas('booking', fn ($q) => $q->whereIn('learner_id', DemoPrivacy::visitorUserIds()));
+                $payments = $paymentRow(SchoolLessonPayment::whereHas('booking', fn ($q) => $q->whereIn('learner_id', DemoPrivacy::visitorUserIds())));
 
-                return ['schools' => DemoPrivacy::visitorSchools()->count(), 'schools_pending' => DemoPrivacy::visitorSchools()->where('status', 'Pending')->count(), 'lesson_bookings' => $bookings()->count(), 'school_payments' => $schoolPayments()->count(), 'school_paid_paisa' => $schoolPayments()->where('status', 'Paid')->sum('amount_paisa'), 'premium_payments' => PremiumPayment::whereIn('user_id', DemoPrivacy::visitorUserIds())->count()];
+                return ['schools' => (int) $schoolRow->schools, 'schools_pending' => (int) $schoolRow->schools_pending, 'lesson_bookings' => LessonBooking::whereIn('learner_id', DemoPrivacy::visitorUserIds())->count(), 'school_payments' => (int) $payments->school_payments, 'school_paid_paisa' => (int) $payments->school_paid_paisa, 'premium_payments' => PremiumPayment::whereIn('user_id', DemoPrivacy::visitorUserIds())->count()];
             }
 
-            return ['schools' => DrivingSchool::publicListing()->count(), 'schools_pending' => DrivingSchool::publicListing()->where('status', 'Pending')->count(), 'lesson_bookings' => LessonBooking::whereHas('learner', fn ($q) => $q->notDemoOrTestAccount())->where('booking_mode', 'live')->count(), 'school_payments' => SchoolLessonPayment::where('live', true)->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live')->whereHas('learner', fn ($u) => $u->notDemoOrTestAccount()))->count(), 'school_paid_paisa' => SchoolLessonPayment::where('status', 'Paid')->where('live', true)->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live')->whereHas('learner', fn ($u) => $u->notDemoOrTestAccount()))->sum('amount_paisa'), 'premium_payments' => PremiumPayment::where('live', true)->whereHas('user', fn ($q) => $q->notDemoOrTestAccount())->count()];
+            $payments = $paymentRow(SchoolLessonPayment::where('live', true)->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live')->whereHas('learner', fn ($u) => $u->notDemoOrTestAccount())));
+
+            return ['schools' => (int) $schoolRow->schools, 'schools_pending' => (int) $schoolRow->schools_pending, 'lesson_bookings' => LessonBooking::whereHas('learner', fn ($q) => $q->notDemoOrTestAccount())->where('booking_mode', 'live')->count(), 'school_payments' => (int) $payments->school_payments, 'school_paid_paisa' => (int) $payments->school_paid_paisa, 'premium_payments' => PremiumPayment::where('live', true)->whereHas('user', fn ($q) => $q->notDemoOrTestAccount())->count()];
         }, ['schools' => null, 'schools_pending' => null, 'lesson_bookings' => null, 'school_payments' => null, 'school_paid_paisa' => null, 'premium_payments' => null]);
         $passingScore = AppSetting::read('exam_passing_score');
         // The attempt scan decodes every learner attempt in PHP, so cache
@@ -223,6 +275,10 @@ class DashboardController extends Controller
                 if ($rangeStart !== null) {
                     $legacy->where('created_at', '>=', $rangeStart->copy()->utc());
                 }
+                // Licence categories for legacy rows are resolved in ONE
+                // pluck after the scan (like $pendingLicence above), not
+                // one query per history row.
+                $pendingLegacy = [];
                 foreach ($legacy->select(['id', 'user_id', 'attempted_questions', 'correct_options', 'selected_options', 'created_at'])->cursor() as $attempt) {
                     $questionIds = $this->decode($attempt->attempted_questions);
                     if ($questionIds === [] || array_filter($questionIds, fn ($id) => ! is_numeric($id)) !== []) {
@@ -231,11 +287,18 @@ class DashboardController extends Controller
                     $correct = $this->decode($attempt->correct_options);
                     $selected = $this->decode($attempt->selected_options);
                     $record((int) $attempt->user_id, $attempt->score_percentage, $attempt->created_at);
-                    $categories = Question::withTrashed()->whereIn('id', $questionIds)->pluck('licence_category', 'id');
                     foreach ($questionIds as $index => $id) {
                         if (isset($correct[$index], $selected[$index]) && $selected[$index] !== '') {
-                            $recordAnswer((int) $id, $categories[(int) $id] ?? null, $correct[$index] === $selected[$index]);
+                            $pendingLegacy[] = [(int) $id, $correct[$index] === $selected[$index]];
                         }
+                    }
+                }
+                if ($pendingLegacy !== []) {
+                    $categories = Question::withTrashed()
+                        ->whereIn('id', array_unique(array_column($pendingLegacy, 0)))
+                        ->pluck('licence_category', 'id');
+                    foreach ($pendingLegacy as [$questionId, $correct]) {
+                        $recordAnswer($questionId, $categories[$questionId] ?? null, $correct);
                     }
                 }
 
@@ -248,8 +311,9 @@ class DashboardController extends Controller
                 if ($rangeStart !== null) {
                     $startedQuery->where('created_at', '>=', $rangeStart->copy()->utc());
                 }
-                $started = (clone $startedQuery)->count();
-                $startedCompleted = (clone $startedQuery)->whereNotNull('completed_at')->count();
+                $startedRow = $startedQuery->selectRaw('COUNT(*) AS started, COALESCE(SUM(CASE WHEN completed_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS started_completed')->first();
+                $started = (int) $startedRow->started;
+                $startedCompleted = (int) $startedRow->started_completed;
                 // Retention proxy: active learners who completed
                 // attempts on at least two different Nepal days in the
                 // range (came back another day), out of active learners.
@@ -290,18 +354,36 @@ class DashboardController extends Controller
             default => [collect(range(5, 0))->map(fn ($offset) => Carbon::now('Asia/Kathmandu')->startOfMonth()->subMonths($offset)), fn ($start) => $start->copy()->addMonth(), 'M Y'],
         };
         $signupLabels = $bucketStarts->map(fn ($start) => $start->format($labelFormat));
-        $signupCounts = $this->safe(fn () => $bucketStarts->map(fn ($start) => $userBase()->where('created_at', '>=', $start->copy()->utc())->where('created_at', '<', $bucketEnd($start)->utc())->count()), $bucketStarts->map(fn () => null));
+        // All buckets in ONE conditional-aggregate scan (the 30-day
+        // analytics view used to run 30 separate COUNT queries, each
+        // re-applying the real-account scope). Bucket bounds stay
+        // Nepal-time starts converted to UTC, exactly as before.
+        $signupCounts = $this->safe(function () use ($bucketStarts, $bucketEnd, $userBase) {
+            $cases = [];
+            $bindings = [];
+            foreach ($bucketStarts as $index => $start) {
+                $cases[] = "COALESCE(SUM(CASE WHEN created_at >= ? AND created_at < ? THEN 1 ELSE 0 END), 0) AS bucket_{$index}";
+                $bindings[] = $start->copy()->utc()->toDateTimeString();
+                $bindings[] = $bucketEnd($start)->utc()->toDateTimeString();
+            }
+            $row = $userBase()->selectRaw(implode(', ', $cases), $bindings)->first();
+
+            return $bucketStarts->keys()->map(fn ($index) => (int) $row->{'bucket_'.$index});
+        }, $bucketStarts->map(fn () => null));
         // Dashboard lists are visitor-copy only for a demo admin:
         // audit activity by its own accounts, failed chats from its
         // own accounts, and no real content-review/extraction queue.
-        $recentActivity = $this->safe(fn () => ($demoAdmin ? AuditLog::whereIn('actor_id', DemoPrivacy::visitorUserIds()) : AuditLog::query())->with('actor')->latest()->take(8)->get(), collect());
+        // Only the columns the panels render (plus the ids/keys the
+        // demo masking and route helpers need): audit/chat rows carry
+        // long text that otherwise rides along on every load.
+        $recentActivity = $this->safe(fn () => ($demoAdmin ? AuditLog::whereIn('actor_id', DemoPrivacy::visitorUserIds()) : AuditLog::query())->select(['id', 'actor_id', 'event', 'subject_type', 'subject_id', 'subject_label', 'created_at'])->with('actor:id,name,email,phoneNumber,profileImage,suspension_reason')->latest()->take(8)->get(), collect());
         $mostMissed = $this->safe(fn () => $this->mostMissedQuestions($cached['misses'], $cached['seen'] ?? []), collect());
         $reviewWorkload = $demoAdmin
             ? (object) ['pending' => 0, 'answers' => 0, 'diagrams' => 0, 'ocr' => 0]
             : $this->safe(fn () => PdfQuestionImport::where('status', 'Pending')->selectRaw('COUNT(*) AS pending, COALESCE(SUM(CASE WHEN needs_answer THEN 1 ELSE 0 END),0) AS answers, COALESCE(SUM(CASE WHEN needs_diagram THEN 1 ELSE 0 END),0) AS diagrams, COALESCE(SUM(CASE WHEN is_ocr THEN 1 ELSE 0 END),0) AS ocr')->first(), (object) ['pending' => null, 'answers' => null, 'diagrams' => null, 'ocr' => null]);
         $reviewBanks = $demoAdmin ? collect() : $this->safe(fn () => PdfQuestionImport::where('status', 'Pending')->select('learning_content_import_id')->selectRaw('COUNT(*) AS pending')->groupBy('learning_content_import_id')->orderByDesc('pending')->limit(6)->with('resource:id,title')->get(), collect());
-        $extractionIssues = $demoAdmin ? collect() : $this->safe(fn () => PdfExtractionRun::whereIn('status', ['Queued', 'Running', 'Failed'])->with('resource:id,title')->latest('id')->limit(5)->get(), collect());
-        $chatFailures = $this->safe(fn () => PremiumChatTurn::where('status', 'Failed')->when($demoAdmin, fn ($q) => $q->whereIn('user_id', DemoPrivacy::visitorUserIds()))->with('user:id,name,email')->latest('id')->limit(10)->get(), collect());
+        $extractionIssues = $demoAdmin ? collect() : $this->safe(fn () => PdfExtractionRun::whereIn('status', ['Queued', 'Running', 'Failed'])->select(['id', 'learning_content_import_id', 'status'])->with('resource:id,title')->latest('id')->limit(5)->get(), collect());
+        $chatFailures = $this->safe(fn () => PremiumChatTurn::where('status', 'Failed')->when($demoAdmin, fn ($q) => $q->whereIn('user_id', DemoPrivacy::visitorUserIds()))->select(['id', 'user_id', 'message', 'error', 'created_at'])->with('user:id,name,email,phoneNumber,profileImage,suspension_reason')->latest('id')->limit(10)->get(), collect());
         if (DemoPrivacy::isDemoAdmin()) {
             foreach ($recentActivity as $entry) {
                 DemoPrivacy::maskUser($entry->actor);
@@ -348,30 +430,56 @@ class DashboardController extends Controller
             ->when($demoAdmin, fn ($q) => $q->whereHas('booking', fn ($b) => $b->whereIn('learner_id', DemoPrivacy::visitorUserIds())), fn ($q) => $q->whereHas('booking.learner', fn ($u) => $u->notDemo()));
         $premiumReal = fn () => PremiumPayment::where('status', 'Paid')->countsTowardRevenue()
             ->when($demoAdmin, fn ($q) => $q->whereIn('user_id', DemoPrivacy::visitorUserIds()), fn ($q) => $q->whereHas('user', fn ($u) => $u->notDemoOrTestAccount()));
-        $bookingsReal = fn () => SchoolLessonPayment::where('status', 'Paid')->countsTowardRevenue()
-            ->when($demoAdmin, fn ($q) => $q->whereHas('booking', fn ($b) => $b->whereIn('learner_id', DemoPrivacy::visitorUserIds())), fn ($q) => $q->whereHas('booking.learner', fn ($u) => $u->notDemoOrTestAccount()));
-        $byGateway = fn (string $gateway) => (int) $premiumReal()->where('live', true)->where('gateway', $gateway)->sum('amount_paisa');
-        $manual = $byGateway('manual');
-        $esewa = $byGateway('esewa');
-        $khalti = $byGateway('khalti');
-        $liveBookings = fn () => $bookingsReal()->where('live', true)
-            ->whereHas('booking', fn ($q) => $q->where('booking_mode', 'live'));
+        // Gateway split in one conditional-aggregate scan instead of
+        // one SUM per gateway over the same filtered set.
+        $gatewayRow = $premiumReal()->where('live', true)->selectRaw(
+            "COALESCE(SUM(CASE WHEN gateway = 'manual' THEN amount_paisa ELSE 0 END), 0) AS manual, "
+            ."COALESCE(SUM(CASE WHEN gateway = 'esewa' THEN amount_paisa ELSE 0 END), 0) AS esewa, "
+            ."COALESCE(SUM(CASE WHEN gateway = 'khalti' THEN amount_paisa ELSE 0 END), 0) AS khalti"
+        )->first();
+        $manual = (int) $gatewayRow->manual;
+        $esewa = (int) $gatewayRow->esewa;
+        $khalti = (int) $gatewayRow->khalti;
         // An accepted private-session request creates its own lesson +
         // booking (PrivateLessonRequest.driving_lesson_id), so that link
         // separates private sessions from regular school session bookings.
-        $privateLessonIds = fn () => PrivateLessonRequest::whereNotNull('driving_lesson_id')->select('driving_lesson_id');
-        $privateTotal = (int) $liveBookings()
-            ->whereHas('booking', fn ($q) => $q->whereIn('driving_lesson_id', $privateLessonIds()))->sum('amount_paisa');
-        $sessionTotal = (int) $liveBookings()
-            ->whereHas('booking', fn ($q) => $q->whereNotIn('driving_lesson_id', $privateLessonIds()))->sum('amount_paisa');
-        $bookingTotal = $sessionTotal + $privateTotal;
+        // Private/session/commission/payout all describe the same live
+        // paid bookings, so they are one joined aggregate with CASE
+        // splits (the IN / NOT IN cases keep the old whereIn /
+        // whereNotIn semantics, including for a null lesson id). The
+        // real-learner rule is an IN subquery on the learner id: the
+        // notDemoOrTestAccount scope qualifies columns by its own
+        // model's table, so it cannot run on the payment query itself.
         // Gross booking money is mostly the school's: platform revenue
         // is only the commission slice, the rest is school payout.
-        $commission = (int) $liveBookings()->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(commission_paisa, amount_paisa - COALESCE(school_payout_paisa, amount_paisa))'));
-        $payout = (int) $liveBookings()->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(school_payout_paisa, amount_paisa - COALESCE(commission_paisa, 0))'));
+        $privateLessonIds = PrivateLessonRequest::whereNotNull('driving_lesson_id')->select('driving_lesson_id');
+        $bookingRow = SchoolLessonPayment::query()
+            ->join('lesson_bookings', 'lesson_bookings.id', '=', 'school_lesson_payments.lesson_booking_id')
+            ->where('school_lesson_payments.status', 'Paid')
+            ->whereNull('school_lesson_payments.excluded_from_revenue_at')
+            ->where('school_lesson_payments.live', true)
+            ->where('lesson_bookings.booking_mode', 'live')
+            ->when($demoAdmin,
+                fn ($q) => $q->whereIn('lesson_bookings.learner_id', DemoPrivacy::visitorUserIds()),
+                fn ($q) => $q->whereIn('lesson_bookings.learner_id', User::notDemoOrTestAccount()->select('users.id')))
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN lesson_bookings.driving_lesson_id IN ('.$privateLessonIds->toSql().') THEN school_lesson_payments.amount_paisa ELSE 0 END), 0) AS private_total, '
+                .'COALESCE(SUM(CASE WHEN lesson_bookings.driving_lesson_id NOT IN ('.$privateLessonIds->toSql().') THEN school_lesson_payments.amount_paisa ELSE 0 END), 0) AS session_total, '
+                .'COALESCE(SUM(COALESCE(school_lesson_payments.commission_paisa, school_lesson_payments.amount_paisa - COALESCE(school_lesson_payments.school_payout_paisa, school_lesson_payments.amount_paisa))), 0) AS commission, '
+                .'COALESCE(SUM(COALESCE(school_lesson_payments.school_payout_paisa, school_lesson_payments.amount_paisa - COALESCE(school_lesson_payments.commission_paisa, 0))), 0) AS payout'
+            )
+            ->first();
+        $privateTotal = (int) $bookingRow->private_total;
+        $sessionTotal = (int) $bookingRow->session_total;
+        $bookingTotal = $sessionTotal + $privateTotal;
+        $commission = (int) $bookingRow->commission;
+        $payout = (int) $bookingRow->payout;
         // Enrollment fees recorded as owed by live schools for real
-        // learners (ledger entries arise when a fee is charged).
-        $enrollment = ! $demoAdmin && \Illuminate\Support\Facades\Schema::hasTable('school_enrollment_fee_ledger')
+        // learners (ledger entries arise when a fee is charged). The
+        // hasTable probe hits the schema catalogue on every load, so
+        // its answer is cached briefly; a newly migrated ledger table
+        // is picked up within the TTL.
+        $enrollment = ! $demoAdmin && Cache::remember('admin:has-enrollment-ledger:v1', 300, fn () => \Illuminate\Support\Facades\Schema::hasTable('school_enrollment_fee_ledger'))
             ? (int) \Illuminate\Support\Facades\DB::table('school_enrollment_fee_ledger as ledger')
                 ->join('driving_schools', 'driving_schools.id', '=', 'ledger.driving_school_id')
                 ->whereIn('ledger.user_id', User::notDemoOrTestAccount()->select('users.id'))
@@ -446,7 +554,7 @@ class DashboardController extends Controller
     {
         arsort($misses);
         $top = array_slice($misses, 0, 5, true);
-        $questions = Question::whereIn('id', array_keys($top))->get()->keyBy('id');
+        $questions = Question::whereIn('id', array_keys($top))->select(['id', 'question', 'category'])->get()->keyBy('id');
 
         // 'seen' is the denominator: attempts in range where the
         // question was answered, so misses read as "3 of 10".

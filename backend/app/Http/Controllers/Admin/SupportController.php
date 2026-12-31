@@ -17,7 +17,11 @@ class SupportController extends Controller
         $demoAdmin = DemoPrivacy::isDemoAdmin();
         // Demo admin: searching subject/message/requester would confirm
         // a real person's words or email exist, so only the type field.
-        $tickets = AdminTable::paginate(SupportTicket::with('user'), $request,
+        // The list never renders the message body; leave it (and the
+        // full user row) out of the page query. Search still matches
+        // on the message column in SQL.
+        $tickets = AdminTable::paginate(SupportTicket::select(['id', 'user_id', 'subject', 'type', 'status', 'requester_email', 'created_at', 'updated_at'])
+            ->with('user:id,name'), $request,
             $demoAdmin ? ['type'] : ['subject', 'message', 'requester_email'],
             $demoAdmin ? ['id', 'status', 'created_at', 'updated_at'] : ['id', 'subject', 'status', 'created_at', 'updated_at'],
             ['status' => ['allowed' => SupportTicket::STATUSES], 'type' => ['allowed' => SupportTicket::TYPES]]);

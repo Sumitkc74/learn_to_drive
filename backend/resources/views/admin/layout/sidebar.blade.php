@@ -10,26 +10,38 @@
         $sidebarUserName = $sidebarUser?->name ?? 'Guest';
         $sidebarUserRole = $sidebarUser?->role ?? 'Admin';
 
-        // Waiting-work counts for nav badges. Each count is guarded on
-        // its own so a missing table degrades to "no badge", never a
-        // broken sidebar on every admin page.
-        $navBadge = function (callable $count): ?int {
-            try {
-                $value = (int) $count();
-                return $value > 0 ? $value : null;
-            } catch (\Throwable) {
-                return null;
+        // Waiting-work counts for nav badges. The sidebar renders on
+        // every admin page, so the seven counts are cached for a
+        // minute instead of re-queried per page; a badge can lag a
+        // just-cleared queue by up to that minute. Each count is still
+        // guarded on its own so a missing table degrades to "no
+        // badge", never a broken sidebar — and a failed count is not
+        // cached, so it retries on the next page instead of sticking.
+        $navBadges = \Illuminate\Support\Facades\Cache::get('admin:nav-badges:v1');
+        if (! is_array($navBadges)) {
+            $navBadgeFailed = false;
+            $navBadge = function (callable $count) use (&$navBadgeFailed): ?int {
+                try {
+                    $value = (int) $count();
+                    return $value > 0 ? $value : null;
+                } catch (\Throwable) {
+                    $navBadgeFailed = true;
+                    return null;
+                }
+            };
+            $navBadges = [
+                'review' => $navBadge(fn () => \App\Models\PdfQuestionImport::where('status', 'Pending')->count()),
+                'learning' => $navBadge(fn () => \App\Models\LearningContentImport::where('status', 'Pending')->count()),
+                'readiness' => $navBadge(fn () => \App\Models\Question::where('status', 'Draft')->count()),
+                'government' => $navBadge(fn () => \App\Models\GovernmentNoticeImport::where('status', 'Pending')->count()),
+                'support' => $navBadge(fn () => \App\Models\SupportTicket::where('status', 'New')->count()),
+                'schools' => $navBadge(fn () => \App\Models\DrivingSchool::where('status', 'Pending')->count()),
+                'premium' => $navBadge(fn () => \App\Models\PremiumPayment::where('status', 'Pending')->where('gateway', 'manual')->count()),
+            ];
+            if (! $navBadgeFailed) {
+                \Illuminate\Support\Facades\Cache::put('admin:nav-badges:v1', $navBadges, 60);
             }
-        };
-        $navBadges = [
-            'review' => $navBadge(fn () => \App\Models\PdfQuestionImport::where('status', 'Pending')->count()),
-            'learning' => $navBadge(fn () => \App\Models\LearningContentImport::where('status', 'Pending')->count()),
-            'readiness' => $navBadge(fn () => \App\Models\Question::where('status', 'Draft')->count()),
-            'government' => $navBadge(fn () => \App\Models\GovernmentNoticeImport::where('status', 'Pending')->count()),
-            'support' => $navBadge(fn () => \App\Models\SupportTicket::where('status', 'New')->count()),
-            'schools' => $navBadge(fn () => \App\Models\DrivingSchool::where('status', 'Pending')->count()),
-            'premium' => $navBadge(fn () => \App\Models\PremiumPayment::where('status', 'Pending')->where('gateway', 'manual')->count()),
-        ];
+        }
 
         // Logical groups, urgent work near the top. Each item:
         // [label, url, icon, active path patterns, badge key|null]
@@ -106,8 +118,8 @@
                         aria-expanded="{{ $groupOpen ? 'true' : 'false' }}"
                         aria-controls="{{ $groupKey === 'content' ? 'contentNavItems' : $groupKey.'NavItems' }}">
                     <i class="fas {{ $groupIcon }}" aria-hidden="true"></i><span class="ltd-nav__label">{{ $groupLabel }}</span>
-                    @if($groupBadge > 0)<span class="ltd-nav__badge" aria-label="{{ $groupBadge }} waiting">{{ $groupBadge > 99 ? '99+' : $groupBadge }}</span>@endif
                     <i class="fas fa-chevron-down ltd-nav__toggle-icon" aria-hidden="true"></i>
+                    @if($groupBadge > 0)<span class="ltd-nav__badge" aria-label="{{ $groupBadge }} waiting">{{ $groupBadge > 99 ? '99+' : $groupBadge }}</span>@endif
                 </button>
                 <ul class="ltd-nav__submenu {{ $groupOpen ? 'is-open' : '' }}" id="{{ $groupKey === 'content' ? 'contentNavItems' : $groupKey.'NavItems' }}">
                     @foreach($items as [$label, $url, $icon, $patterns, $badgeKey])

@@ -13,8 +13,11 @@ class AuditLogController extends Controller
     public function index(Request $request)
     {
         $demoAdmin = DemoPrivacy::isDemoAdmin();
+        // Skip old_values/ip/user_agent payloads the list never
+        // renders; search still matches them in SQL where allowed.
         $logs = AdminTable::paginate(
-            AuditLog::with('actor'),
+            AuditLog::select(['id', 'actor_id', 'event', 'subject_type', 'subject_id', 'subject_label', 'new_values', 'created_at'])
+                ->with('actor:id,name'),
             $request,
             // No subject_label/ip search for demo: labels carry user
             // names and searching them would confirm who exists.

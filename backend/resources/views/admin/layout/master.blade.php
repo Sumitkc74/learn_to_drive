@@ -168,6 +168,18 @@
                     localStorage.setItem(storageKey, nextTheme);
                     applyTheme(nextTheme);
                 });
+
+                // Header fullscreen toggle, natively: this was the only
+                // AdminLTE JS widget in use, so the whole adminlte.js
+                // bundle no longer loads for it.
+                document.querySelector('[data-widget="fullscreen"]')?.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    if (document.fullscreenElement) {
+                        document.exitFullscreen?.().catch(() => {});
+                    } else {
+                        document.documentElement.requestFullscreen?.().catch(() => {});
+                    }
+                });
             })();
         </script>
 
