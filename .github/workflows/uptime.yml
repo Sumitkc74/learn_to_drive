@@ -1,0 +1,51 @@
+name: Uptime
+
+# Production uptime probe (docs/monitoring.md, Option C).
+# Runs scripts/uptime-check.mjs every 10 minutes against /healthz.
+# On failure the run goes red and a single GitHub issue is opened
+# (no paging). Set the HEALTH_URL repository secret to override the
+# production default below.
+
+"on":
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  uptime:
+    name: Production /healthz
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Probe production /healthz
+        env:
+          HEALTH_URL: ${{ secrets.HEALTH_URL || 'https://learn-to-drive.sumitkc74.com.np/healthz' }}
+        run: node scripts/uptime-check.mjs
+
+      - name: Open an issue if production is down
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Production uptime check failing"
+          existing="$(gh issue list --state open --search "in:title $title" --json number --jq 'length')"
+          if [ "$existing" = "0" ]; then
+            gh issue create --title "$title" --body "The scheduled uptime probe failed. See the workflow run: $RUN_URL — check /healthz and docs/monitoring.md. Close this issue once production is healthy again."
+          else
+            echo "An open uptime issue already exists; not creating a duplicate."
+          fi
