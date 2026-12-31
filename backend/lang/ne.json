@@ -1774,6 +1774,7 @@
     "server-rendered learner and admin areas, a Flutter mobile app sharing the same API, media and backups on Cloudflare R2, email through Resend, and Gemini for the study chatbot with daily usage caps.": "सर्भरमा बनेका सिकारु र प्रशासक क्षेत्रहरू, एउटै API साझा गर्ने Flutter मोबाइल एप, Cloudflare R2 मा मिडिया र ब्याकअप, Resend मार्फत इमेल, र दैनिक प्रयोग सीमासहित अध्ययन च्याटबटका लागि Gemini।",
     "You are exploring a demo student account. Nothing here affects real users.": "तपाईं डेमो विद्यार्थी खाता हेर्दै हुनुहुन्छ। यहाँको कुनै पनि कुराले वास्तविक प्रयोगकर्तालाई असर गर्दैन।",
     "Calendar": "पात्रो",
+    "Lesson calendar": "पाठ पात्रो",
     "List": "सूची",
     "View": "हेर्नुहोस्",
     "Agenda": "कार्यसूची",

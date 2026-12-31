@@ -16,6 +16,10 @@ class DemoFreshReviewerTest extends TestCase
     {
         config(['demo.scenarios_enabled' => true, 'demo.scenarios_password' => null]);
         $this->seed(DemoScenarioSeeder::class);
+        // Sample courses on a Listed school are demo-only; make the
+        // scenario schools confirmed partners so guests/real learners
+        // see them on the course list (SampleSchoolData).
+        DrivingSchool::where('status', 'Approved')->get()->each(fn ($s) => $this->makePartner($s));
     }
 
     public function test_consumed_available_course_is_replaced_for_next_reviewer_without_cancelling_booking(): void

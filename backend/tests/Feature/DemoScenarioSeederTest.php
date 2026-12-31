@@ -66,6 +66,9 @@ class DemoScenarioSeederTest extends TestCase
         $this->assertSame('Academy reception', $available->meeting_point);
         $this->assertSame('Academy reception', $full->meeting_point);
         $this->assertSame('Academy reception', $proposal->meeting_point);
+        // Sample courses on a Listed school are demo-only; a confirmed
+        // partner school's courses are public (SampleSchoolData).
+        DrivingSchool::where('status', 'Approved')->get()->each(fn ($s) => $this->makePartner($s));
         $this->get(route('learn.lessons'))->assertOk()->assertSee('Academy reception')
             ->assertDontSee('Available course — Academy reception')->assertDontSee('Full course');
         $waitlistLearner = User::findOrFail($waitlist->user_id);
@@ -116,10 +119,10 @@ class DemoScenarioSeederTest extends TestCase
             'status' => 'Booked',
         ]);
         $proposal->update(['status' => 'Accepted', 'driving_lesson_id' => $acceptedLesson->id]);
-        foreach ([$available, $full] as $lesson) {
+        foreach ([$available, $full] as $i => $lesson) {
             $lesson->forceFill([
-                'starts_at' => now()->subDay(),
-                'ends_at' => now()->subDay()->addHour(),
+                'starts_at' => now()->subDays($i + 1),
+                'ends_at' => now()->subDays($i + 1)->addHour(),
             ])->save();
         }
         $proposal->forceFill(['starts_at' => now()->subDay()])->save();
@@ -148,6 +151,7 @@ class DemoScenarioSeederTest extends TestCase
     {
         config(['demo.scenarios_enabled' => true, 'demo.scenarios_password' => null]);
         $this->seed(DemoScenarioSeeder::class);
+        DrivingSchool::where('status', 'Approved')->get()->each(fn ($s) => $this->makePartner($s));
 
         $this->get(route('learn.lessons', ['availability' => 'booked']))
             ->assertOk()
@@ -204,6 +208,7 @@ class DemoScenarioSeederTest extends TestCase
         // the request-session page and the school page.
         $this->assertSame(2, User::whereIn('email', ['bikash.shrestha@manandhar-driving.example.test', 'anjana.poudel@manandhar-driving.example.test'])->count());
         $this->assertSame(2, LessonVehicle::where('driving_school_id', $empty->id)->whereIn('name', ['Hyundai Grand i10', 'Tata Tiago'])->count());
+        $this->makePartner($empty);
         $this->get(route('learn.private-lessons', ['school' => $empty->id]))->assertOk()
             ->assertSee('Bikash Shrestha')->assertSee('Anjana Poudel')
             ->assertSee('Hyundai Grand i10')->assertSee('Tata Tiago')
@@ -279,7 +284,9 @@ class DemoScenarioSeederTest extends TestCase
         $this->assertStringNotContainsString('>Contact<', $dialog);
         // Name sits above the picture in the left column.
         $this->assertLessThan(strpos($dialog, 'school-carousel'), strpos($dialog, 'Himalayan Motor Driving School'));
-        // Detail page: Rs price, no redundant labels.
+        // Detail page: Rs price, no redundant labels. Prices are
+        // public only for a confirmed partner school.
+        $this->makePartner($himalayan);
         $this->get(route('learn.schools.show', $himalayan->id))->assertOk()
             ->assertSee('Rs 8,000')->assertDontSee('View other schools')
             ->assertDontSee('Location not added yet');
