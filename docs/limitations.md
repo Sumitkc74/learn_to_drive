@@ -171,8 +171,12 @@ independent validation:
   `docs/independent-review-answered-2026-12-31.md`). Because AI
   assistance was used, this is a secondary review, **not**
   independent validation; formal verification remains 0/1,178.
-- Independent (no AI assistance) second-person review and rescore
-  remain blocked. Stub results are harness-only.
+- Independent (no AI assistance) second-person sample review is now
+  done: Aditya Sewa completed the 441-row packet on 31 Dec 2026
+  (answer keys 196/210 agree; see
+  `docs/independent-review-aditya-2026-12-31.md`). Formal verification
+  of all 1,178 recorded questions remains incomplete — the packet
+  samples 311 questions. Stub results are harness-only.
 - Moderated usability testing, screen-reader user testing, and
   physical-device checks (real Android/iOS, PWA install, camera).
 - Real-school pilot and real payments (merchant keys not

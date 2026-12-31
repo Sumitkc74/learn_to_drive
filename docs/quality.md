@@ -157,8 +157,12 @@ what it covers and what it cannot prove:
   three unchanged without a supplied correction). The pool sample
   and Nepali copy were later reviewed by a secondary human
   (AI-assisted, 31 Dec 2026; translations 37/60 ok, 22 corrections
-  applied) — still **not** independently validated, and no
-  confidence figure is claimed for them.
+  applied). The same 441-row packet was then completed independently
+  by Aditya Sewa with no AI assistance (31 Dec 2026): answer keys
+  196/210 agree, validation keys 92/101 agree, translations 45/60 ok,
+  AI v2 positive 25/30, AI v1 positive 32/40 — an independent sample
+  review, not formal verification of all 1,178 questions
+  (`docs/independent-review-aditya-2026-12-31.md`).
 - **Frozen-set chat evaluation**: 40 fixed prompts scored the same
   way each run ([chat-evaluation.md](chat-evaluation.md)); the
   keyword-scored result is a smoke headline, not human grading.
