@@ -204,6 +204,17 @@ class LocalBackup {
             foreach($tables as $table) $rows[$table]=(int)$pdo->query('SELECT COUNT(*) FROM '.$this->quotePostgresIdentifier($table))->fetchColumn();
             $handle=fopen($path,'wb');
             if($handle===false) throw new RuntimeException('Could not create backup file.');
+            // pg_dump --schema=public omits CREATE EXTENSION, but the
+            // dump can reference extension objects (the pg_trgm GIN
+            // indexes from the admin-search migration), so restoring
+            // into a fresh database failed with 'operator class
+            // "public.gin_trgm_ops" does not exist' (CI Tests #123).
+            // Prepend idempotent creation for every non-plpgsql
+            // extension so the backup restores standalone.
+            $extensions=$pdo->query("SELECT e.extname, n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace WHERE e.extname<>'plpgsql' ORDER BY e.extname")->fetchAll(\PDO::FETCH_ASSOC);
+            foreach($extensions as $extension) {
+                $this->writeAll($handle,'CREATE EXTENSION IF NOT EXISTS '.$this->quotePostgresIdentifier($extension['extname']).' WITH SCHEMA '.$this->quotePostgresIdentifier($extension['nspname']).";\n");
+            }
             $args=['pg_dump','--no-owner','--no-privileges','--no-comments','--schema=public','--format=plain','-w','--host='.$host,'--port='.$port,'--username='.$username,'--dbname='.$database];
             if(is_string($snapshot) && $snapshot!=='') $args[]='--snapshot='.$snapshot;
             $process=new Process($args,null,['PGPASSWORD'=>$password,'PGSSLMODE'=>$sslmode]);

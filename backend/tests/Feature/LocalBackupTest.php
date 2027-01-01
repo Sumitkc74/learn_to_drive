@@ -59,7 +59,7 @@ class LocalBackupTest extends TestCase {
         $this->assertTrue($process->isSuccessful(),$process->getErrorOutput());
         $zip=new \ZipArchive();$this->assertTrue($zip->open($out));
         $manifest=json_decode($zip->getFromName('manifest.json'),true);
-        $this->assertIsArray($manifest);$this->assertArrayHasKey('database.sqlite',$manifest);
+        $this->assertIsArray($manifest);$this->assertArrayHasKey(\Illuminate\Support\Facades\DB::connection()->getDriverName()==='sqlite' ? 'database.sqlite' : 'database.sql',$manifest);
         $zip->close();
         $this->assertSame('Verified',$backup->verify($info['id'])['status']);
     }
