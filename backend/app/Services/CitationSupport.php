@@ -15,6 +15,21 @@ namespace App\Services;
  *  3. Antonym conflicts (claim says "go", fragment says "stop";
  *     "left" vs "right"; "allowed" vs "prohibited"...) veto support
  *     even when the remaining terms overlap.
+ *  4. Negation is preserved, never a stop word: a claim that negates
+ *     a predicate the fragment affirms ("helmet is not required" vs
+ *     "helmet required", "हेल्मेट लगाउनु पर्दैन", "helmet lagaunu
+ *     pardaina") — or affirms one the fragment negates ("entry is
+ *     allowed" vs "no entry") — is contradictory and vetoed. The
+ *     negation is scoped to the first content term it governs, so a
+ *     correct paraphrase ("do not go at a red light" vs "stop")
+ *     is not vetoed for negating a different predicate.
+ *  5. Two shared terms support a claim only when they cover at
+ *     least half of it (three or more: a third), and Romanized /
+ *     Devanagari equivalents of the generic driving vocabulary
+ *     (bato, sabari, chinha, parcha, सवारी, चालक...) are generic
+ *     too — sharing only those with an unrelated record (the
+ *     roman-sign-1 give-way answer citing a permit question) is
+ *     not support.
  *
  * This is still a lexical check, not entailment: a paraphrase with
  * few shared terms can be flagged unsupported, so callers strip only
@@ -27,8 +42,20 @@ class CitationSupport
         'road', 'vehicle', 'vehicles', 'nepal', 'traffic', 'sign', 'signs', 'study', 'material',
         'materials', 'learn', 'lesson', 'lessons', 'school', 'schools', 'answer', 'correct',
         'option', 'options', 'bank', 'platform', 'premium', 'practice', 'library', 'account',
-        'must', 'should', 'will', 'would', 'can', 'could', 'please', 'also', 'always', 'never',
-        'only', 'every', 'each', 'make', 'sure', 'remember', 'need', 'needs', 'get', 'gets'];
+        'must', 'should', 'will', 'would', 'can', 'could', 'please', 'also', 'always',
+        'only', 'every', 'each', 'make', 'sure', 'remember', 'need', 'needs', 'get', 'gets',
+        'mean', 'means', 'let', 'other',
+        // Romanized Nepali equivalents of the generic vocabulary
+        // above (road/vehicle/driver/sign/rule/must/do/give/wear...).
+        // Negation words (pardaina, hudaina, mildaina, chaina,
+        // sakdina) are deliberately NOT here: they carry meaning.
+        'parcha', 'huncha', 'garnu', 'garnus', 'garne', 'dinu', 'dinus', 'bhaneko',
+        'artha', 'chinha', 'sabari', 'chalak', 'bato', 'sadak', 'niyam', 'tapai',
+        'malai', 'kina', 'kasari', 'gadi', 'lagaunu', 'lagaune', 'sahayog', 'maddat', 'lai',
+        // Devanagari equivalents (matched by stem, so inflections
+        // like चालकले / गर्नुहोस् fold onto these).
+        'चिन्ह', 'सवारी', 'चालक', 'बाटो', 'सडक', 'नियम', 'गर्नुपर्छ', 'दिनुपर्छ',
+        'अर्थ', 'हुन्छ', 'पर्छ', 'तपाईं', 'लगाउनु', 'सहायता', 'मद्दत', 'सहयोग'];
 
     private const ANTONYMS = [
         ['stop', 'go'], ['left', 'right'], ['allowed', 'prohibited'], ['allowed', 'forbidden'],
@@ -40,35 +67,61 @@ class CitationSupport
     /**
      * @param  iterable<array>  $records  retrieved records (LearnerChat shape)
      * @return array{supported:array<int,string>,unsupported:array<int,string>,
-     *   specific_unsupported:array<int,string>,cited_indexes:array<int,int>,
-     *   claims:array<int,array{text:string,supported:bool,specific:bool,record:?int}>}
+     *   specific_unsupported:array<int,string>,contradictory:array<int,string>,
+     *   cited_indexes:array<int,int>,
+     *   claims:array<int,array{text:string,supported:bool,specific:bool,record:?int,negation_conflict:bool}>}
      */
     public function analyze(string $answer, iterable $records): array
     {
         $records = array_values(is_array($records) ? $records : iterator_to_array($records));
         $fragments = array_map(fn ($record) => $this->fragments($record), $records);
         $supported = $unsupported = $specificUnsupported = $claims = [];
+        $contradictory = [];
         $cited = [];
 
         foreach ($this->claimSentences($answer) as $sentence) {
             $terms = $this->distinctiveTerms($sentence);
             if (count($terms) < 2) continue; // greeting/filler, not a claim
             $numbers = $this->numbers($sentence);
+            $claimNegated = $this->negatedTerms($sentence);
+            $claimAffirmed = array_diff($this->contentTerms($terms), $claimNegated);
             $bestRecord = null;
             $conflict = false;
+            $negationConflict = false;
             $topicOverlap = false;
             foreach ($fragments as $index => $recordFragments) {
                 foreach ($recordFragments as $fragment) {
                     $fragmentTerms = $this->distinctiveTerms($fragment);
-                    $shared = array_intersect($terms, $fragmentTerms);
+                    // Shared negation markers ("not" in both) are not
+                    // topic evidence; only content terms count.
+                    $shared = array_intersect($this->contentTerms($terms),
+                        $this->contentTerms($fragmentTerms));
                     if (count($shared) >= 2) $topicOverlap = true;
-                    if ($this->hasAntonymConflict($terms, $fragmentTerms)) {
+                    $fragmentNegated = $this->negatedTerms($fragment);
+                    $fragmentAffirmed = array_diff(
+                        $this->contentTerms($fragmentTerms), $fragmentNegated);
+                    if (array_intersect($claimNegated, $fragmentAffirmed)
+                        || array_intersect($fragmentNegated, $claimAffirmed)) {
+                        // The claim flips the fragment's polarity on
+                        // the same predicate: contradictory, however
+                        // much else overlaps.
+                        $conflict = true;
+                        $negationConflict = true;
+                        $topicOverlap = true;
+                        continue;
+                    }
+                    if ($this->hasAntonymConflict($terms, $fragmentTerms,
+                        $claimNegated, $fragmentNegated)) {
                         if (count($shared) >= 2) $conflict = true;
                         continue;
                     }
                     $ratio = count($shared) / max(1, count($terms));
                     $numbersOk = $numbers === [] || array_diff($numbers, $this->numbers($fragment)) === [];
-                    if ($numbersOk && count($shared) >= 2 && $ratio >= 0.34) {
+                    // Two shared terms must cover half the claim;
+                    // three or more, a third. A 2-of-5 overlap with
+                    // an unrelated record is not support.
+                    if ($numbersOk && ((count($shared) >= 3 && $ratio >= 0.34)
+                        || (count($shared) === 2 && $ratio >= 0.5))) {
                         $bestRecord = $index;
                         break 2;
                     }
@@ -89,18 +142,21 @@ class CitationSupport
             $specific = $specific && ($topicOverlap || $conflict);
             $isSupported = $bestRecord !== null;
             $claims[] = ['text' => $sentence, 'supported' => $isSupported,
-                'specific' => $specific, 'record' => $bestRecord];
+                'specific' => $specific, 'record' => $bestRecord,
+                'negation_conflict' => $negationConflict && !$isSupported];
             if ($isSupported) {
                 $supported[] = $sentence;
                 $cited[$bestRecord] = true;
             } else {
                 $unsupported[] = $sentence;
                 if ($specific) $specificUnsupported[] = $sentence;
+                if ($negationConflict) $contradictory[] = $sentence;
             }
         }
 
         return ['supported' => $supported, 'unsupported' => $unsupported,
             'specific_unsupported' => $specificUnsupported,
+            'contradictory' => $contradictory,
             'cited_indexes' => array_keys($cited), 'claims' => $claims];
     }
 
@@ -157,35 +213,120 @@ class CitationSupport
         return $fragments;
     }
 
-    private function hasAntonymConflict(array $claimTerms, array $fragmentTerms): bool
+    private function hasAntonymConflict(array $claimTerms, array $fragmentTerms,
+        array $claimNegated = [], array $fragmentNegated = []): bool
     {
         foreach (self::ANTONYMS as [$a, $b]) {
-            $claimA = in_array($this->stem($a), $claimTerms, true);
-            $claimB = in_array($this->stem($b), $claimTerms, true);
-            $fragA = in_array($this->stem($a), $fragmentTerms, true);
-            $fragB = in_array($this->stem($b), $fragmentTerms, true);
+            // A negated antonym agrees with its opposite: "do not
+            // go at a red light" does not conflict with "stop".
+            $claimA = in_array($this->stem($a), $claimTerms, true)
+                && !in_array($this->stem($a), $claimNegated, true);
+            $claimB = in_array($this->stem($b), $claimTerms, true)
+                && !in_array($this->stem($b), $claimNegated, true);
+            $fragA = in_array($this->stem($a), $fragmentTerms, true)
+                && !in_array($this->stem($a), $fragmentNegated, true);
+            $fragB = in_array($this->stem($b), $fragmentTerms, true)
+                && !in_array($this->stem($b), $fragmentNegated, true);
             if (($claimA && $fragB && !$fragA) || ($claimB && $fragA && !$fragB)) return true;
         }
         return false;
     }
 
-    /** Distinctive stemmed terms (generic/stop words removed). */
+    /** Negation markers that precede the term they negate (English). */
+    private const PRE_NEGATION = ['not', 'no', 'never', 'none', 'without'];
+    /** Negation markers that follow the term they negate
+     *  (Romanized and Devanagari Nepali verb-final negation). */
+    private const POST_NEGATION = ['pardaina', 'hudaina', 'mildaina', 'chaina',
+        'sakdina', 'sakdaina', 'छैन', 'हुँदैन', 'पर्दैन', 'मिल्दैन', 'सक्दिन', 'होइन'];
+
+    /** Raw lowercased word tokens, contractions expanded so the
+     *  negation in "don't"/"cannot" survives tokenization. */
+    private function words(string $text): array
+    {
+        $text = str_replace(['cannot', "n't", 'n’t'], ['can not', ' not', ' not'],
+            mb_strtolower($text));
+        return preg_split('/[^\p{L}\p{M}\p{N}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    }
+
+    private function isNegation(string $word): bool
+    {
+        if (in_array($word, self::PRE_NEGATION, true)
+            || in_array($word, self::POST_NEGATION, true)) return true;
+        // Devanagari inflections: छैनन्, पर्दैनथ्यो share the marker.
+        foreach (self::POST_NEGATION as $marker) {
+            if (preg_match('/\p{Devanagari}/u', $marker)
+                && str_starts_with($word, $marker)) return true;
+        }
+        return false;
+    }
+
+    /** Distinctive stemmed terms (generic/stop words removed).
+     *  Negation (not/no/never, pardaina, पर्दैन...) is preserved:
+     *  removing it made "helmet is not required" indistinguishable
+     *  from "helmet is required". */
     public function distinctiveTerms(string $text): array
     {
-        $words = preg_split('/[^\p{L}\p{M}\p{N}]+/u', mb_strtolower($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $stop = ['a', 'an', 'and', 'are', 'about', 'be', 'do', 'for', 'how', 'i', 'in', 'is', 'it',
             'me', 'my', 'of', 'on', 'or', 'the', 'to', 'what', 'when', 'why', 'with', 'you', 'your',
-            'at', 'by', 'from', 'that', 'this', 'then', 'than', 'if', 'as', 'so', 'but', 'not', 'no',
-            'के', 'का', 'को', 'मा', 'र', 'कि', 'छ', 'हो', 'पनि', 'गरी', 'भने'];
+            'at', 'by', 'from', 'that', 'this', 'then', 'than', 'if', 'as', 'so', 'but',
+            'के', 'का', 'को', 'मा', 'र', 'कि', 'छ', 'हो', 'पनि', 'गरी', 'भने', 'लाई', 'ले'];
+        // Generic matched by stem too, so drivers/चालकले fold onto
+        // driver/चालक instead of counting as distinctive.
+        $genericStems = array_map(fn ($w) => $this->stem($w), self::GENERIC);
         $terms = [];
-        foreach ($words as $word) {
+        foreach ($this->words($text) as $word) {
             // 'go'/'no' are short but carry antonym/negation meaning.
             if ((mb_strlen($word) <= 2 && !in_array($word, ['go', 'no'], true))
                 || in_array($word, $stop, true)
-                || in_array($word, self::GENERIC, true)) continue;
+                || (!$this->isNegation($word)
+                    && (in_array($word, self::GENERIC, true)
+                        || in_array($this->stem($word), $genericStems, true)))) continue;
             $terms[] = $this->stem($word);
         }
         return array_values(array_unique($terms));
+    }
+
+    /** Distinctive terms minus negation markers (topic evidence). */
+    private function contentTerms(array $terms): array
+    {
+        $markers = array_map(fn ($w) => $this->stem($w),
+            [...self::PRE_NEGATION, ...self::POST_NEGATION]);
+        return array_values(array_diff($terms, $markers));
+    }
+
+    /**
+     * Content terms this text negates, scoped to the first content
+     * term each marker governs: English markers govern the next
+     * content term ("do not need a helmet" -> helmet, need being
+     * generic), Nepali markers the previous one ("helmet lagaunu
+     * pardaina" / "हेल्मेट लगाउनु पर्दैन" -> helmet, lagaunu/लगाउनु
+     * being generic). Scoping wider would veto correct paraphrases
+     * that negate a different predicate than the fragment affirms.
+     */
+    public function negatedTerms(string $text): array
+    {
+        $sequence = []; // ['neg-pre'|'neg-post'|stemmed term]
+        foreach ($this->words($text) as $word) {
+            if ($this->isNegation($word)) {
+                $sequence[] = in_array($word, self::PRE_NEGATION, true)
+                    ? 'neg-pre' : 'neg-post';
+                continue;
+            }
+            $terms = $this->distinctiveTerms($word);
+            if ($terms) $sequence[] = $terms[0];
+        }
+        $negated = [];
+        foreach ($sequence as $i => $entry) {
+            if ($entry === 'neg-pre' && isset($sequence[$i + 1])
+                && !str_starts_with($sequence[$i + 1], 'neg-')) {
+                $negated[] = $sequence[$i + 1];
+            }
+            if ($entry === 'neg-post' && $i > 0
+                && !str_starts_with($sequence[$i - 1], 'neg-')) {
+                $negated[] = $sequence[$i - 1];
+            }
+        }
+        return array_values(array_unique($negated));
     }
 
     /**

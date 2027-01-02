@@ -17,6 +17,14 @@
 //   --threshold <n>      Consecutive failures before a "down" alert
 //                        (default 2; needs --state-file to count across
 //                        runs — without one, a failure alerts at once)
+//   --attempts <n>       Probe up to n times in this run, stopping at
+//                        the first success (default 1). With 2, one
+//                        transient failure (e.g. a deploy restart)
+//                        never alerts: only two consecutive failures
+//                        in the same run count as down. This is the
+//                        confirmation the scheduled workflow uses,
+//                        where no state file survives between runs.
+//   --retry-delay-ms <n> Pause between attempts (default 60000)
 //   --state-file <path>  Persist failure count so alerts fire once on
 //                        down and once on recovery, not every run
 //   --webhook <url>      POST a JSON alert here on down/recovery
@@ -27,7 +35,8 @@
 //   --json               Print one JSON object instead of a text line
 //   --help               Show this help
 //
-// Environment: UPTIME_URL, UPTIME_FAILURE_THRESHOLD,
+// Environment: UPTIME_URL (HEALTH_URL accepted as a legacy alias),
+// UPTIME_FAILURE_THRESHOLD,
 // UPTIME_ALERT_WEBHOOK_URL, UPTIME_ALERT_WEBHOOK_TOKEN. Keep the webhook
 // URL/token in the environment or scheduler config, never in git — a
 // webhook URL is itself a secret for most chat services.
@@ -62,7 +71,7 @@ function intOption(name, value, min, max) {
 
 export function parseArgs(argv, env = process.env) {
   const opts = {
-    url: env.UPTIME_URL || DEFAULT_URL,
+    url: env.UPTIME_URL || env.HEALTH_URL || DEFAULT_URL,
     timeoutMs: 10_000,
     threshold: env.UPTIME_FAILURE_THRESHOLD
       ? intOption('UPTIME_FAILURE_THRESHOLD', env.UPTIME_FAILURE_THRESHOLD, 1, 10)
@@ -71,6 +80,8 @@ export function parseArgs(argv, env = process.env) {
     webhook: env.UPTIME_ALERT_WEBHOOK_URL || null,
     webhookToken: env.UPTIME_ALERT_WEBHOOK_TOKEN || null,
     watchSeconds: 0,
+    attempts: 1,
+    retryDelayMs: 60_000,
     json: false,
     testAlert: false,
     help: false,
@@ -91,6 +102,8 @@ export function parseArgs(argv, env = process.env) {
       case '--state-file': opts.stateFile = next(); break;
       case '--webhook': opts.webhook = next(); break;
       case '--watch': opts.watchSeconds = intOption(arg, next(), 30, 86_400); break;
+      case '--attempts': opts.attempts = intOption(arg, next(), 1, 5); break;
+      case '--retry-delay-ms': opts.retryDelayMs = intOption(arg, next(), 0, 600_000); break;
       default:
         if (arg.startsWith('-')) throw new Error(`Unknown option: ${arg} (see --help)`);
         positional.push(arg);
@@ -230,8 +243,22 @@ async function writeState(stateFile, state) {
 
 // One full run: check, update state, alert on transition.
 // Returns { result, state, alert, alertError, exitCode }.
-export async function runCheck(opts, { fetchImpl = fetch, prevState } = {}) {
-  const result = await checkOnce({ url: opts.url, timeoutMs: opts.timeoutMs, fetchImpl });
+export async function runCheck(opts, { fetchImpl = fetch, prevState, sleepImpl } = {}) {
+  // Confirmation probing: with attempts > 1 a failure is re-probed
+  // after the retry delay and only the final result counts, so a
+  // single transient failure neither alerts nor increments the
+  // persisted consecutive-failure count. A success on any attempt
+  // is an up result for the whole run.
+  const attempts = opts.attempts ?? 1;
+  const sleep = sleepImpl ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  let result = await checkOnce({ url: opts.url, timeoutMs: opts.timeoutMs, fetchImpl });
+  let attemptsUsed = 1;
+  while (!result.ok && attemptsUsed < attempts) {
+    if ((opts.retryDelayMs ?? 0) > 0) await sleep(opts.retryDelayMs);
+    result = await checkOnce({ url: opts.url, timeoutMs: opts.timeoutMs, fetchImpl });
+    attemptsUsed++;
+  }
+  result = { ...result, attemptsUsed };
   const prev = prevState !== undefined ? prevState : await readState(opts.stateFile);
   // Without persisted state there is no "consecutive" to count, so a
   // single failure must alert immediately or it would never alert.
@@ -275,8 +302,10 @@ function printRun({ result, state, alert, alertError, alertDelivered }, json) {
 const HELP = `Free self-hosted uptime check for Learn to Drive /healthz.
 Usage: node scripts/uptime-check.mjs [base-or-healthz-url] [options]
 Options: --timeout-ms <n> --threshold <n> --state-file <path>
-         --webhook <url> --watch <seconds> --json --test-alert --help
-Env: UPTIME_URL, UPTIME_FAILURE_THRESHOLD, UPTIME_ALERT_WEBHOOK_URL,
+         --attempts <n> --retry-delay-ms <n> --webhook <url>
+         --watch <seconds> --json --test-alert --help
+Env: UPTIME_URL (HEALTH_URL alias), UPTIME_FAILURE_THRESHOLD,
+     UPTIME_ALERT_WEBHOOK_URL,
      UPTIME_ALERT_WEBHOOK_TOKEN
 Exit: 0 up, 1 down, 2 usage/config, 3 alert delivery failed.
 See docs/monitoring.md.`;

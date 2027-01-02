@@ -336,22 +336,27 @@ class _LearnerFormPageState extends State<LearnerFormPage> {
   );
 }
 
-Future<void> website(String destination, {int? attemptId}) => learnerAction(
-  () async {
-    final language = Get.locale?.languageCode ?? 'en';
-    final result = await LearnerApi.call(
-      'mobile/handoff',
-      method: 'POST',
-      data: {
-        'destination': destination,
-        'language': language,
-        'practice_language': GetStorage().read('practice_language') ?? language,
-        if (attemptId != null) 'attempt_id': attemptId,
-      },
-    );
-    await SafeLinks.open(result['data']['url']);
-  },
-);
+Future<void> website(
+  String destination, {
+  int? attemptId,
+  String? calendarScope,
+  String? calendarDate,
+}) => learnerAction(() async {
+  final language = Get.locale?.languageCode ?? 'en';
+  final result = await LearnerApi.call(
+    'mobile/handoff',
+    method: 'POST',
+    data: {
+      'destination': destination,
+      'language': language,
+      'practice_language': GetStorage().read('practice_language') ?? language,
+      if (attemptId != null) 'attempt_id': attemptId,
+      if (calendarScope != null) 'calendar_scope': calendarScope,
+      if (calendarDate != null) 'calendar_date': calendarDate,
+    },
+  );
+  await SafeLinks.open(result['data']['url']);
+});
 
 /// Defensive payload helpers: backend keys may vary between the web
 /// contract and the mobile contract, so pages read through these

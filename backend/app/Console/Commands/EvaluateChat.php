@@ -4,12 +4,12 @@ use App\Services\ChatEvaluator;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 class EvaluateChat extends Command {
-    protected $signature = 'chat:evaluate {--real : Call real Gemini (needs key, counts toward AI caps)} {--dataset=v1 : Frozen set: v1 (40 EN), v2 (30 EN/NE + injection + citation) or v3 (20 held-out incl. Romanized Nepali)} {--limit= : Prompts to run (default: full set; a partial run is not comparable to the full headline)} {--baseline= : Path to a previous report JSON of the same dataset+mode to regression-compare} {--max-drop=0 : Fail if pass rate drops more than this many points vs baseline}';
+    protected $signature = 'chat:evaluate {--real : Call real Gemini (needs key, counts toward AI caps)} {--dataset=v1 : Frozen set: v1 (40 EN), v2 (30 EN/NE + injection + citation), v3 (20 held-out incl. Romanized Nepali) or v4 (120 held-out EN/NE/Romanized, unmeasured)} {--limit= : Prompts to run (default: full set; a partial run is not comparable to the full headline)} {--baseline= : Path to a previous report JSON of the same dataset+mode to regression-compare} {--max-drop=0 : Fail if pass rate drops more than this many points vs baseline}';
     protected $description = 'Run frozen chat evaluation set (stub by default)';
     public function handle(ChatEvaluator $evaluator): int {
         $dataset = $this->option('dataset');
-        if (!in_array($dataset, ['v1', 'v2', 'v3'], true)) {
-            $this->error('--dataset must be v1, v2 or v3.');
+        if (!in_array($dataset, ['v1', 'v2', 'v3', 'v4'], true)) {
+            $this->error('--dataset must be v1, v2, v3 or v4.');
             return self::FAILURE;
         }
         $size = count($evaluator->dataset($dataset));
@@ -50,10 +50,15 @@ class EvaluateChat extends Command {
         $this->line("Improved scorer (additional metric, original above unchanged): {$report['improved_passed']}/{$report['total']}, refusals {$report['improved_refusals_correct']}/{$report['refusals_total']}, citation-relevant rows {$report['citation_relevant_rows']}.");
         if (!$this->option('real')) $this->warn('Stub run validates harness only; real-model number needs --real with Gemini key.');
         if ($limit < $size) $this->warn("Partial run ({$limit} of $size prompts): not comparable to a full $size-prompt result.");
-        $this->line('Latency median '.($report['latency_ms_median'] ?? 'n/a').' ms, max '.($report['latency_ms_max'] ?? 'n/a')
-            .' ms; tokens '.($report['total_tokens_reported'] ?? 'not reported')
+        $this->line('Latency p50 '.($report['latency_ms_p50'] ?? 'n/a').' ms, p95 '.($report['latency_ms_p95'] ?? 'n/a')
+            .' ms, max '.($report['latency_ms_max'] ?? 'n/a')
+            .' ms; attempts '.($report['total_attempts'] ?? 'n/a').' (retries '.($report['retries_total'] ?? 'n/a').')'
+            .'; tokens '.($report['total_tokens_reported'] ?? 'not reported')
             .'; estimated cost '.($report['estimated_cost_usd_total'] === null ? 'unknown (tokens or prices missing)' : '$'.$report['estimated_cost_usd_total'])
-            .'; rows with citations '.$report['citation_rows'].'/'.$report['total'].'.');
+            .'; rows with citations '.$report['citation_rows'].'/'.$report['total']
+            .'; unsupported-claim rows '.$report['unsupported_claim_rows']
+            .' (keyword-miss rows '.$report['keyword_miss_rows'].')'
+            .'; language-mismatch rows '.$report['language_mismatch_rows'].'.');
         if (isset($report['regression'])) {
             $r = $report['regression'];
             $this->line("Regression vs baseline: {$r['baseline_percent']}% -> {$r['current_percent']}% ({$r['delta_points']} points)"

@@ -47,6 +47,30 @@ Learners can view only their own payment history and manually recheck pending pa
 
 ## Operational limits
 
-These are one-time purchases, not recurring subscriptions. No automated refunds, refund webhooks, or background settlement reconciliation are implemented. Refunds must be handled in the gateway merchant dashboard and any corresponding access adjustment handled by an administrator. Do not assume this integration automatically revokes access after a later refund. Pricing is a single final total; confirm any tax/accounting requirements before enabling production checkout.
+These are one-time purchases, not recurring subscriptions. There
+is no webhook endpoint and no background settlement reconciliation:
+verification is the synchronous return/verify lookup against the
+provider, so a provider outage leaves the payment Pending (no
+access granted, safe to recheck) rather than granting on a callback
+payload. Admin refunds are implemented (Khalti refund API call;
+manual/eSewa record-only), revoke access by recomputing it from
+remaining paid payments, and a refunded payment cannot be
+re-granted by replaying verify — all covered with mocked provider
+HTTP in `PremiumPaymentTest`, `AuditFixPaymentsTest` and
+`Review27PaymentLifecycleTest`. A refund made directly in the
+gateway merchant dashboard, outside the admin workflow, is not
+detected automatically. Pricing is a single final total; confirm
+any tax/accounting requirements before enabling production
+checkout.
+
+Background processing: the queue default is `sync`
+(`QUEUE_CONNECTION=sync`); the only background worker is the
+separate `pdf-extraction` database queue run in the same container
+(`backend/docker/entrypoint.sh`). Payment verification, expiry
+checks and refund recording run inline/scheduled, not on a queue.
+Moving them to a dedicated worker is a config option only if a
+second container exists — on the current single-container hosting
+it would add a failure mode without removing one, so it is
+documented here and deliberately not built.
 
 Before going live, test successful, cancelled, failed, delayed, repeated and mismatched transactions through each real sandbox. Automated tests mock provider HTTP responses and cannot verify merchant credentials or provider onboarding. Run `php artisan test --filter=PremiumPaymentTest`.

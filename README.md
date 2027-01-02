@@ -150,7 +150,7 @@ Latest CI: see the badge above / Actions tab. Coverage: CI runs PHPUnit with PCO
 `--coverage-clover=coverage.xml`, source = `backend/app` per
 `phpunit.xml`); the measured line-coverage % is printed in each CI
 run's summary and the Clover report is uploaded as the `coverage`
-artifact. Latest published Dec 30, 2026 (CI, commit `adc29b6`): **90.53% lines** (11,069/12,227) and 1,419 tests (1,412 passed, 0 failed, 7 skipped), from `backend/config/test-metrics.json` on `master`; the Dec 23, 2026 snapshot was 89.34% lines (8,628/9,658).
+artifact. Latest published Jan 1, 2027 (CI, commit `88bc370`): **91.08% lines** (12,692/13,935) and 1,571 tests (1,563 passed, 0 failed, 8 skipped), from `backend/config/test-metrics.json` on `master`; the Dec 23, 2026 snapshot was 89.34% lines (8,628/9,658).
 Question-data audit: `php scripts/audit-questions.php`.
 
 Key trade-offs: Blade server-rendering over an SPA (SEO, low-end phones,
@@ -166,7 +166,7 @@ diagram is unmatched, rather than serving broken questions.
 - Lighthouse mobile: SEO and Accessibility 100 on audited pages after adding
   per-page meta descriptions, canonical/OG tags, sitemap, and contrast fixes.
 - Dated test/coverage and PageSpeed results with methodology:
-  [docs/quality.md](docs/quality.md) (coverage 90.53% lines, Dec 30, 2026;
+  [docs/quality.md](docs/quality.md) (coverage 91.08% lines, Jan 1, 2027;
   schools page Lighthouse mobile 99/100/96/100, Dec 24, 2026).
 - AI study chat, frozen v1 40-prompt evaluation: 37/40
   grounded-correct on a real Gemini run (`gemini-3.5-flash-lite`,
@@ -289,14 +289,14 @@ flutter analyze --no-pub
 flutter test --no-pub
 ```
 
-Current test counts: CI published 1,419 backend PHPUnit tests
-(1,412 passed, 0 failed, 7 skipped) on Dec 30, 2026 in
-`backend/config/test-metrics.json` on `master` (commit `adc29b6`;
+Current test counts: CI published 1,571 backend PHPUnit tests
+(1,563 passed, 0 failed, 8 skipped) on Jan 1, 2027 in
+`backend/config/test-metrics.json` on `master` (commit `88bc370`;
 CI regenerates the file on every green master run — see
 [docs/quality.md](docs/quality.md)); a local count can differ
 while unpushed tests exist.
 Flutter tests are counted **separately from backend coverage** —
-the 90.53% above is PHPUnit line coverage of `backend/app` only and
+the 91.08% above is PHPUnit line coverage of `backend/app` only and
 says nothing about the Flutter app. Local run 30 Dec 2026
 (Flutter 3.47.9, `flutter test --no-pub --coverage` in `mobile/`):
 **30/30 tests passed**, line coverage **32.33%** (1,047/3,238

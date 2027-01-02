@@ -917,3 +917,22 @@ a.booking-calendar-day:focus-visible{outline:3px solid #a38b00;outline-offset:2p
   .booking-calendar-count{top:2px;right:2px;min-width:16px;height:16px;font-size:10px}
   .booking-calendar-legend{gap:6px 12px}
 }
+
+/* UX review 27: consolidated account entry points, single primary
+   next step, Devanagari + 360px congestion. Existing palette only. */
+.section-links{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 20px}
+.section-links a{display:inline-flex;align-items:center;min-height:44px;font-weight:650;font-size:14px}
+.next-step{border-left:6px solid var(--accent)}
+html[lang="ne"] .button,html[lang="ne"] .option,html[lang="ne"] .section-links a{line-height:1.6}
+html[lang="ne"] .lead{line-height:1.9}
+html[lang="ne"] .badge{line-height:1.6;letter-spacing:0}
+@media(max-width:400px){
+  .card{padding:20px}
+  .hero{padding:40px 0 36px;gap:32px}
+  .hero h1{font-size:34px}
+  .page-heading{padding:32px 0 18px}
+  .stats{flex-wrap:wrap;gap:18px 24px;margin-top:28px}
+  .actions{gap:14px}
+  .section-links{gap:4px 16px}
+  .practice-banner{padding:24px 20px;flex-wrap:wrap}
+}

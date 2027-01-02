@@ -84,14 +84,14 @@ class ChatEvaluationRunner
     public function statusOf(array $state): string
     {
         if (!empty($state['status'])) return $state['status'];
-        $total = $state['total'] ?? count($this->evaluator->dataset(in_array($state['dataset'] ?? 'v1', ['v2','v3'], true) ? $state['dataset'] : 'v1'));
+        $total = $state['total'] ?? count($this->evaluator->dataset(in_array($state['dataset'] ?? 'v1', ['v2','v3','v4'], true) ? $state['dataset'] : 'v1'));
         return ($state['offset'] ?? 0) >= $total ? 'finished' : 'stopped';
     }
 
     /** Polling payload shared by start/resume/status responses. */
     public function statusPayload(array $state): array
     {
-        $dataset = in_array($state['dataset'] ?? 'v1', ['v2','v3'], true) ? $state['dataset'] : 'v1';
+        $dataset = in_array($state['dataset'] ?? 'v1', ['v2','v3','v4'], true) ? $state['dataset'] : 'v1';
         $total = $state['total'] ?? count($this->evaluator->dataset($dataset));
         $status = $this->statusOf($state);
         return [
@@ -119,7 +119,7 @@ class ChatEvaluationRunner
         if ($state === null) return null;
         if ($this->statusOf($state) === 'finished') return $this->statusPayload($state);
 
-        $dataset = in_array($state['dataset'] ?? 'v1', ['v2','v3'], true) ? $state['dataset'] : 'v1';
+        $dataset = in_array($state['dataset'] ?? 'v1', ['v2','v3','v4'], true) ? $state['dataset'] : 'v1';
         $items = $this->evaluator->dataset($dataset);
         $real = $state['mode'] === 'real';
         $state['dataset'] = $dataset;

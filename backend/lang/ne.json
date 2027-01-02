@@ -1983,7 +1983,7 @@
     "Flag question :number for review": "प्रश्न :number समीक्षाका लागि चिन्ह लगाउनुहोस्",
     "Report an issue with question :number": "प्रश्न :number मा समस्या रिपोर्ट गर्नुहोस्",
     ":answered of :total answered": ":total मध्ये :answered उत्तर दिइयो",
-    ":count flagged for review": "समीक्षाका लागि चिन्ह लगाइएका :count वटा",
+    ":count flagged for review": ":count समीक्षाका लागि चिन्ह लगाइयो",
     ":count known": ":count जानिएको",
     ":count still learning": ":count अझै सिक्दै",
     ":count due for review": ":count समीक्षा गर्ने समय भयो",
@@ -2249,6 +2249,5 @@
     "No upcoming lessons in this view.": "यो दृश्यमा आगामी पाठहरू छैनन्।",
     ":count upcoming in this view|:count upcoming in this view": "यो दृश्यमा :count आगामी|यो दृश्यमा :count आगामी",
     "This demo copy has expired. Start a fresh demo.": "यो डेमो प्रतिलिपिको समय सकियो। नयाँ डेमो सुरु गर्नुहोस्।",
-    ":answered of :total answered": ":total मध्ये :answered उत्तर दिइयो",
-    ":count flagged for review": ":count समीक्षाका लागि चिन्ह लगाइयो"
+    "Practice here prepares you for the written licence exam. Driving lessons at a school teach you to drive the vehicle.": "यहाँको अभ्यासले तपाईंलाई लिखित लाइसेन्स परीक्षाका लागि तयार पार्छ। ड्राइभिङ स्कुलका पाठले तपाईंलाई सवारी चलाउन सिकाउँछन्।"
 }

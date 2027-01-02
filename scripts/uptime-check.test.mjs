@@ -37,6 +37,16 @@ test('parseArgs reads env, validates ranges and unknown options', () => {
   assert.throws(() => parseArgs(['--watch', '5'], {}), /between 30 and/);
   assert.throws(() => parseArgs(['--nope'], {}), /Unknown option/);
   assert.throws(() => parseArgs(['--test-alert'], {}), /needs a webhook/);
+  // HEALTH_URL is a legacy alias; UPTIME_URL wins when both are set.
+  assert.equal(parseArgs([], { HEALTH_URL: 'https://legacy.example' }).url,
+    'https://legacy.example/healthz');
+  assert.equal(parseArgs([], {
+    UPTIME_URL: 'https://new.example', HEALTH_URL: 'https://legacy.example',
+  }).url, 'https://new.example/healthz');
+  const confirmed = parseArgs(['--attempts', '2', '--retry-delay-ms', '60000'], {});
+  assert.equal(confirmed.attempts, 2);
+  assert.equal(confirmed.retryDelayMs, 60_000);
+  assert.throws(() => parseArgs(['--attempts', '0'], {}), /between 1 and 5/);
 });
 
 test('checkOnce: ok only on 200 with {"status":"ok"}', async (t) => {
@@ -160,6 +170,43 @@ test('buildAlertPayload is chat-readable and structured', () => {
   assert.match(payload.text, /DOWN/);
   assert.equal(payload.content, payload.text);
   assert.equal(payload.event, 'uptime.down');
+});
+
+test('runCheck --attempts 2: one transient failure never alerts, two do', async (t) => {
+  let failuresLeft = 1;
+  const site = await serve((req, res) => {
+    const fail = failuresLeft > 0;
+    if (fail) failuresLeft--;
+    res.writeHead(fail ? 503 : 200, { 'content-type': 'application/json' });
+    res.end(fail ? '{"status":"error"}' : '{"status":"ok"}');
+  });
+  t.after(() => site.server.close());
+  const sleeps = [];
+  const opts = {
+    url: `${site.url}/healthz`, timeoutMs: 2_000, threshold: 2,
+    stateFile: null, webhook: null, webhookToken: null,
+    attempts: 2, retryDelayMs: 60_000,
+  };
+  // First probe fails, confirmation probe succeeds: up, no alert,
+  // and the retry delay was honoured (injected, not really slept).
+  let run = await runCheck(opts, { sleepImpl: async (ms) => sleeps.push(ms) });
+  assert.equal(run.exitCode, 0);
+  assert.equal(run.alert, null);
+  assert.equal(run.result.attemptsUsed, 2);
+  assert.deepEqual(sleeps, [60_000]);
+  // Both probes fail: down (stateless run alerts at once).
+  failuresLeft = 5;
+  run = await runCheck(opts, { sleepImpl: async () => {} });
+  assert.equal(run.exitCode, 1);
+  assert.equal(run.alert, 'down');
+  assert.equal(run.result.attemptsUsed, 2);
+  // First probe succeeds: no confirmation probe, no sleep.
+  failuresLeft = 0;
+  sleeps.length = 0;
+  run = await runCheck(opts, { sleepImpl: async (ms) => sleeps.push(ms) });
+  assert.equal(run.exitCode, 0);
+  assert.equal(run.result.attemptsUsed, 1);
+  assert.deepEqual(sleeps, []);
 });
 
 test('CLI: exit 0 when up, 1 when down, 2 on bad usage, --test-alert posts', async (t) => {

@@ -47,13 +47,23 @@ in the linked pages; this page only claims what those pages prove.
 
 The demo page shows the tested commit (from CI-published
 `backend/config/test-metrics.json`) and the deployed commit
-separately. The deployed commit comes only from the
-`APP_DEPLOYED_COMMIT` environment variable (`config/quality.php`);
-Northflank does not inject the built commit into the container, so
-until the owner records it the page honestly says "Deployed commit:
-not recorded" — the tested commit is never shown in its place.
+separately. Resolution order (`config/quality.php`, first valid
+SHA wins): `APP_DEPLOYED_COMMIT` / host runtime names, the
+Dockerfile build-arg stamp (`.build-commit`), then the
+release-branch stamp (`backend/.deployed-commit`). Northflank
+injects no commit by itself, so the automation is: the Release
+workflow promotes each green master commit to `release` with a
+stamp-only commit recording that SHA
+(`scripts/promote-release.sh`; the stamp is gitignored on master
+and force-added on release only, an older commit never overwrites
+a newer stamp, and the push is force-with-lease). Once Northflank
+builds the `release` branch and the workflow files are on origin
+(GitHub web UI), every deploy records itself with no manual step.
+Until then the page honestly says "Deployed commit: not
+recorded" — the tested commit is never shown in its place. The
+manual fallback below still works for a master-branch deploy.
 
-Exact owner step, after each deploy succeeds:
+Exact owner step (manual fallback), after each deploy succeeds:
 
 ```powershell
 node scripts/deployed-commit.mjs <deployed-sha>
@@ -74,12 +84,12 @@ the page would name the older commit (step 4 catches exactly that).
 Never set it before the deploy succeeds, and never copy the tested
 commit instead. For a local/staging env file the same script stamps
 it directly (`--write-env <path>`; it refuses `.example` templates so
-a stamped value can never be committed and go stale). Automated
-stamping at build time would need a Dockerfile build argument fed by
-the host, which Northflank does not populate with the commit SHA
-today — the manual step above is the recording path that exists.
+a stamped value can never be committed and go stale). Build-arg
+stamping also exists in the Dockerfile for hosts that pass a commit
+build argument; Northflank does not populate one today, which is
+why the release-branch stamp above is the automated path.
 
-## Backup restore — tested, with the owner-blocked part named
+## Backup restore — tested, with the partial part named
 
 - **Scheduled backup**: weekly (Sundays 22:45 Nepal time), verified
   age-encrypted archive uploaded to the private R2 bucket, 7 most
@@ -101,13 +111,16 @@ today — the manual step above is the recording path that exists.
   `database.sql` into a throwaway database) is wired into the CI
   `backend-postgres` job; it counts as proven only once that job is
   green with the test — check GitHub Actions, do not assume it.
-- **Blocked on the owner, not done**: restoring a real encrypted R2
-  `.zip.age` copy end to end needs the owner's age private key, which
-  must never go on the server or in CI. The owner-run procedure is in
-  [backup-restore-drill.md](backup-restore-drill.md); until a dated
-  run is recorded there, no live encrypted restore is claimed. If the
-  age private key is lost, encrypted backups cannot be restored at
-  all. RPO/RTO and the full procedure: [backup-restore.md](backup-restore.md),
+- **Partial**: the old age private key was lost and rotated
+  Dec 31, 2026 (old encrypted backups, including shared-key
+  EcoVate/MealMate copies, are undecryptable; Northflank
+  `BACKUP_AGE_PUBLIC_KEY` rotated). The owner decrypted a fresh
+  backup (`e10e0637`) with the new key, so decrypt is proven.
+  Restoring a real R2 `.zip.age` copy end to end into a scratch
+  database is still not recorded — the procedure is in
+  [backup-restore-drill.md](backup-restore-drill.md) and no live
+  encrypted restore is claimed. RPO/RTO and the full procedure:
+  [backup-restore.md](backup-restore.md),
   [backup-restore-drill.md](backup-restore-drill.md).
 
 ## Security checklist — only what is true
@@ -153,7 +166,8 @@ today — the manual step above is the recording path that exists.
 
 ## After every deploy
 
-1. Record the deployed commit (above) and run
+1. Verify the deployed commit was recorded (release stamp, or the
+   manual step above) and run
    `node scripts/verify-deployment.mjs --expected-commit <sha>`.
 2. Run the read-only smoke checks in
    [post-deploy-smoke.md](post-deploy-smoke.md).

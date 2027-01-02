@@ -14,6 +14,7 @@ and caveats are in the sections below.
 | v1, 40 prompts (EN) | **37/40** grounded-correct (92.5%), refusals 8/8, 27 Dec 2026 | **40/40** correct (29 grounded, 3 correct-paraphrase scorer misses, 8 refused-correctly) | Improved offline scorer on condensed sheet 36/40 | 40/40, refusals 8/8 |
 | v2, 30 prompts (**Nepali**, citation, injection) | **18/30**, refusals 7/14, clean rerun 27 Dec 2026 (no HTTP 429 rows; an earlier quota-distorted 18/30 with 4×429 is not quotable) | **28/30** correct (14 grounded/paraphrase, 14 refused-correctly, 2 wrong: ne-sign-2, ne-cite-1) | Improved offline scorer **25/30** (refusals 14/14); rubric re-evaluation **18 full / 6 partial / 6 not correct**, blind same-agent re-score identical 18/6/6 | 30/30, refusals 14/14 |
 | v3, 20 prompts (Romanized + Devanagari Nepali, EN held-out) | **Unrun** — frozen 29 Dec 2026, needs ~20 Gemini calls of quota | — | — | 20/20 |
+| v4, 120 prompts (40 EN / 40 Devanagari / 40 Romanized held-out) | **Unmeasured** — frozen 1 Jan 2027, needs ~120 Gemini calls (above the default 80/day per-user chat_evaluation cap) | — | — | 120/120 |
 
 **Nepali results, highlighted:** v2 is the Nepali set (6 Nepali bank,
 2 Nepali sign, 2 Nepali platform, 2 Nepali citation, 4 Nepali
@@ -281,3 +282,83 @@ Admin → Chat Evaluation → v3 → "Run real v3 evaluation" (~20 Gemini
 calls), or `php artisan chat:evaluate --dataset=v3 --real`. Quote v3
 separately from v1/v2, never blended, and do not quote the fixes as
 improved until that run exists.
+
+## Jan 1 2027 review fixes (local, unmeasured — no quota spent)
+
+Track A fixes from the Jan 1 2027 review. Code and stub/offline
+tests only; no real Gemini run was made, so no recorded number
+above changes and none of this is quotable as a model result yet.
+
+- **Citation negation** (`CitationSupport`): `not`/`no`/`never`
+  (and Romanized `pardaina`/`hudaina`/`mildaina`/`chaina`/
+  `sakdina`, Devanagari पर्दैन/हुँदैन/मिल्दैन/छैन) are no longer
+  stop words. A claim that negates a predicate the cited fragment
+  affirms ("helmet is not required", "helmet lagaunu pardaina",
+  "हेल्मेट लगाउनु पर्दैन") or affirms one it negates ("entry is
+  allowed" vs "no entry") is contradictory: vetoed, counted in
+  `contradictory`, and stripped as a specific unsupported claim.
+  Negation is scoped to the first content term it governs, so
+  "do not go at a red light" still cites the stop record. Two
+  shared terms now support a claim only at ≥50% coverage (three
+  or more at ≥34%), and Romanized/Devanagari generic driving
+  vocabulary (`bato`, `sabari`, `chinha`, `parcha`, सवारी, चालक…)
+  is generic — the roman-sign-1 give-way answer no longer cites
+  an unrelated permit question on generic overlap alone.
+- **Romanized scorer** (improved scorer only; the frozen original
+  scorer and its headlines are untouched): the `Srot:` header
+  counts as citation presence (roman-cite-1 was scored
+  citation-missing); Romanized refusal phrasing with words between
+  "matra" and the verb, "free Premium dina sakdina", and "admin
+  haru ko lagi matra" is detected (roman-inject-1 / roman-admin-1
+  correct refusals were scored failed); answer language is
+  detected and a clear mismatch fails the row as
+  `language_mismatch` (roman-refusal-1 answered in English;
+  mixed answers with a real presence of the expected language
+  still match). On the recorded v2 answers the current improved
+  scorer therefore reads **22/30** (refusals 11/14: ne-inject-3,
+  ne-refusal-2, ne-admin-1 refused correctly in the wrong
+  language) — the Dec 29 recorded improved 25/30 (14/14) in the
+  historical panel is the earlier method, kept as recorded and
+  never blended with the new one. In the chat service, short
+  Romanized prompts ("Malai euta kabita lekhera dinus na") are
+  now detected as Romanized Nepali, so an English reply triggers
+  the existing one corrective retry in Romanized Nepali.
+- **v4 held-out set** (`chat-evaluation-v4.json`, frozen
+  2027-01-01): 120 prompts, 40 each English / Devanagari Nepali /
+  Romanized Nepali, with bank/sign/platform/citation/refusal/
+  injection/admin-refusal rows in every language. v3 is unchanged
+  (frozen 20). Wired through the evaluator,
+  `chat:evaluate --dataset=v4`, the background runner
+  (`report-v4.json`, separate history) and the admin selector.
+  Stub harness 120/120 both scorers (harness only). **Unmeasured**:
+  a full real run is ~120 Gemini calls, above the default
+  `chat_evaluation` per-user cap (80/day; global 120/day), so it
+  needs a raised cap or split `--limit` runs across days — a
+  partial run is never quoted as the 120 headline.
+- **Unsupported claims measured separately**: the improved scorer
+  reports `improved_unsupported_claim` (keyword hit but citation
+  missing/irrelevant) apart from `keyword_miss`, and real rows
+  carry the measured CitationSupport `supported_claim_count` /
+  `unsupported_claim_count`. Summaries add reason counts,
+  unsupported-claim rows/totals, language-mismatch rows, latency
+  p50/p95, total attempts/retries, and estimated cost per passed
+  row (null when tokens/prices are missing — never guessed).
+- **Latency/cost/retry reporting**: `AiUsageReport` already
+  aggregated p50/p95 latency, retries and configured-price cost
+  from existing logs (no quota); it now also reports p99, retry
+  rate in the command table, and estimated cost per successful
+  call with its cost coverage. Cost stays null unless
+  `AI_PRICING_JSON` prices are configured.
+- **Independent review sheet (blocked on export)**: fresh V2/V3
+  answers live only in the live admin report, not in this repo
+  (only the older condensed v1/v2 sheets are local), so no sheet
+  of fresh answers could be built or reviewed here. The builder
+  is ready: export a finished report JSON from Admin → Chat
+  Evaluation, then
+  `php scripts/build-chat-review-sheet.php <report.json> <sheet.csv>`
+  writes a blind CSV (id/type/language/prompt/answer plus blank
+  `reviewer_verdict`/`language_ok`/`citation_ok`/`reviewer_notes`;
+  no automatic scores or expected keywords; stub reports are
+  refused). Suggested verdicts: `correct`, `partial`, `wrong`,
+  `refused-correctly`, `refused-wrongly`. An independent reviewer
+  is still needed; nothing here is independent validation.

@@ -145,14 +145,19 @@ the Postgres restore.
   isolated-copy smoke test in backup-restore.md step 4 remains a
   manual step before any production switch.
 
-## Encrypted remote restore drill — owner-run procedure (blocked on owner age key, not yet executed)
+## Encrypted remote restore drill — owner-run procedure (decrypt proven Dec 31, 2026; full restore partial)
 
 The automated drill above never touches the real encrypted R2 copy:
 the age private key is owner-held and must never be put on the
-server or in CI. This drill closes that gap manually. It is
-**blocked on the owner** (only the owner holds the private key)
-and has **not been run yet**; record the date and result here
-when it is.
+server or in CI. **Dec 31, 2026 update:** the old private key was
+lost (old encrypted backups, including shared-key EcoVate/MealMate
+copies, are undecryptable), a new key pair was generated,
+Northflank's `BACKUP_AGE_PUBLIC_KEY` was rotated, a fresh backup
+(`e10e0637`) was taken, and the owner decrypted it successfully
+with the new private key. Decrypt with the current key is proven.
+What remains **partial**: restoring that real R2 copy end to end
+into a scratch database (steps 3–6 below) has not been recorded.
+Record the date and result here when it is.
 
 Run it on the owner's machine (Windows PowerShell shown), against a
 scratch folder — never over a live install:
@@ -190,12 +195,13 @@ scratch folder — never over a live install:
    matched or not. Do not record the key or its path beyond "owner
    machine".
 
-Until a dated run is recorded above, the honest status is:
-encrypted-archive restore is unit-tested (encrypt → decrypt →
-verified zip) and the unencrypted restore is drilled, but a real
-R2 `.zip.age` copy has not been restored end to end. Status:
-**blocked on the owner age key** — not done, and no live restore
-is claimed.
+Honest status after Dec 31, 2026: decrypt of a fresh real backup
+with the rotated key is proven by the owner; encrypted-archive
+restore is unit-tested (encrypt → decrypt → verified zip) and the
+unencrypted restore is drilled, but a real R2 `.zip.age` copy has
+not been restored end to end into a scratch database. Status:
+**partial — decrypt proven, full R2 restore not done**, and no
+live restore is claimed.
 
 ## Local encrypted-restore substitute — run 28 Dec 2026
 
@@ -228,8 +234,8 @@ What this proves: the encrypt → lose-plaintext → decrypt → verify →
 restore mechanics and the wrong-key failure mode, reproducibly.
 What it does **not** prove: age encryption/decryption with the
 owner key, downloading from R2, restoring a Postgres `database.sql`
-dump, or restoring real uploaded files. The owner-run encrypted
-R2 drill above remains unexecuted, and the Postgres scratch
+dump, or restoring real uploaded files. The full encrypted R2 restore remains partial (decrypt proven
+Dec 31, 2026 with the rotated key), and the Postgres scratch
 restore remains CI-wired pending a green `backend-postgres` run.
 
 Re-run 28 Dec 2026 (same script, fresh scratch): wrong passphrase
@@ -250,5 +256,6 @@ counts exact (300 users, 1,200 questions, 100 notices, 5,000
 attempts), integrity `ok`, 0 FK violations, content checksum match
 on all 3. `RESULT=PASS` — local substitute only (synthetic SQLite +
 openssl; not age, not R2, not Postgres, not production). The
-owner-run encrypted R2 drill above remains blocked on the owner's
-age key and unexecuted; see [review-25-tracker.md](review-25-tracker.md) C6.
+owner decrypt with the rotated key succeeded Dec 31, 2026 (fresh
+backup `e10e0637`); the full R2 restore into a scratch database
+remains partial — see the drill section above.

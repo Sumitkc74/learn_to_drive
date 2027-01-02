@@ -191,7 +191,7 @@ class DashboardController extends Controller
             // Per-visitor cache key: a demo admin must never read the
             // real-account aggregates from cache, nor pollute them.
             $scopeKey = $demoAdmin ? 'demo_'.(DemoPrivacy::sessionId() ?? 'user_'.auth()->id()) : 'real_accounts';
-            $cacheKey = 'admin_dashboard_performance_v4_'.$scopeKey.'_'.($rangeStart?->toDateString() ?? 'all').'_'.$passingScore;
+            $cacheKey = 'admin_dashboard_performance_v5_'.$scopeKey.'_'.($rangeStart?->toDateString() ?? 'all').'_'.$passingScore;
             return Cache::remember($cacheKey, 300, function () use ($passingScore, $rangeStart, $demoAdmin) {
                 $attemptCount = 0;
                 $scoreTotal = 0;
@@ -314,6 +314,19 @@ class DashboardController extends Controller
                 $startedRow = $startedQuery->selectRaw('COUNT(*) AS started, COALESCE(SUM(CASE WHEN completed_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS started_completed')->first();
                 $started = (int) $startedRow->started;
                 $startedCompleted = (int) $startedRow->started_completed;
+                // Task-completion funnel from records that already
+                // exist (no new tracking, no personal data): mock
+                // exams started/completed and lesson bookings made,
+                // same demo/real scope and range as sessions above.
+                $mockRow = (clone $startedQuery)->where('mode', 'mock')
+                    ->selectRaw('COUNT(*) AS mock_started, COALESCE(SUM(CASE WHEN completed_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS mock_completed')->first();
+                $bookingQuery = $demoAdmin
+                    ? LessonBooking::whereIn('learner_id', DemoPrivacy::visitorUserIds())
+                    : LessonBooking::where('booking_mode', 'live')->whereHas('learner', fn ($q) => $q->notDemoOrTestAccount());
+                if ($rangeStart !== null) {
+                    $bookingQuery->where('created_at', '>=', $rangeStart->copy()->utc());
+                }
+                $lessonBookings = $bookingQuery->count();
                 // Retention proxy: active learners who completed
                 // attempts on at least two different Nepal days in the
                 // range (came back another day), out of active learners.
@@ -337,13 +350,16 @@ class DashboardController extends Controller
                         'completion_rate' => $started ? (int) round($startedCompleted / $started * 100) : null,
                         'repeat_learners' => $repeatLearners,
                         'repeat_rate' => count($learners) ? (int) round($repeatLearners / count($learners) * 100) : null,
+                        'mock_started' => (int) $mockRow->mock_started,
+                        'mock_completed' => (int) $mockRow->mock_completed,
+                        'lesson_bookings' => $lessonBookings,
                     ],
                     'misses' => $misses,
                     'seen' => $seen,
                     'licence_breakdown' => $licenceBreakdown,
                 ];
             });
-        }, ['performance' => ['attempts' => null, 'passed' => null, 'average' => null, 'pass_rate' => null, 'active_learners' => null, 'started' => null, 'started_completed' => null, 'completion_rate' => null, 'repeat_learners' => null, 'repeat_rate' => null], 'misses' => [], 'seen' => [], 'licence_breakdown' => []]);
+        }, ['performance' => ['attempts' => null, 'passed' => null, 'average' => null, 'pass_rate' => null, 'active_learners' => null, 'started' => null, 'started_completed' => null, 'completion_rate' => null, 'repeat_learners' => null, 'repeat_rate' => null, 'mock_started' => null, 'mock_completed' => null, 'lesson_bookings' => null], 'misses' => [], 'seen' => [], 'licence_breakdown' => []]);
         $performance = $cached['performance'];
         // Signup buckets match the analytics range: daily for 30 days,
         // weekly for 90, monthly for 180/365 (and the dashboard).

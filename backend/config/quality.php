@@ -13,12 +13,15 @@ return [
     // other hosts' names (SOURCE_COMMIT / RENDER_GIT_COMMIT /
     // GIT_COMMIT_SHA / COMMIT_SHA), then the .build-commit stamp
     // file the Dockerfile writes from a build arg of any of those
-    // names. Northflank injects no commit by itself: defining one
-    // build argument on the service (once) makes every build stamp
-    // itself; until then it stays null and the demo page says the
-    // deployed commit is not recorded. It is never guessed from the
-    // tested commit, because the two differ whenever metrics
-    // publish after a deploy. TestMetrics re-validates the value.
+    // names, then the .deployed-commit stamp the release-promotion
+    // workflow writes on the release branch (the tested master
+    // commit Northflank builds from; scripts/promote-release.sh).
+    // Northflank injects no commit by itself, so one of those
+    // stamps is what records it; with none present it stays null
+    // and the demo page says the deployed commit is not recorded.
+    // It is never guessed from the tested-commit metrics, because
+    // the two differ whenever metrics publish after a deploy.
+    // TestMetrics re-validates the value.
     'deployed_commit' => (function () {
         foreach (['APP_DEPLOYED_COMMIT', 'SOURCE_COMMIT', 'RENDER_GIT_COMMIT',
             'GIT_COMMIT_SHA', 'COMMIT_SHA'] as $name) {
@@ -27,11 +30,15 @@ return [
                 return strtolower(trim($value));
             }
         }
-        $stamp = env('BUILD_COMMIT_FILE', base_path('.build-commit'));
-        if (is_string($stamp) && is_file($stamp)) {
-            $value = trim((string) file_get_contents($stamp));
-            if (preg_match('/^[0-9a-fA-F]{7,40}$/', $value)) {
-                return strtolower($value);
+        foreach ([
+            env('BUILD_COMMIT_FILE', base_path('.build-commit')),
+            env('DEPLOYED_COMMIT_FILE', base_path('.deployed-commit')),
+        ] as $stamp) {
+            if (is_string($stamp) && is_file($stamp)) {
+                $value = trim((string) file_get_contents($stamp));
+                if (preg_match('/^[0-9a-fA-F]{7,40}$/', $value)) {
+                    return strtolower($value);
+                }
             }
         }
         return null;

@@ -80,9 +80,9 @@ Kept current so portfolio claims never outrun the product.
 - Screenshots in the README are a dated December 2026 snapshot; the
   live pages may have changed since.
 - Test figures on the demo page are the latest CI-published
-  snapshot (`backend/config/test-metrics.json`; Dec 30, 2026 CI,
-  commit `adc29b6`: 1,419 tests, 1,412 passed, 0 failed,
-  7 skipped, 90.53% lines), not a live count, and the tested
+  snapshot (`backend/config/test-metrics.json`; Jan 1, 2027 CI,
+  commit `88bc370`: 1,571 tests, 1,563 passed, 0 failed,
+  8 skipped, 91.08% lines), not a live count, and the tested
   commit they were measured on can differ from the deployed
   commit. The page shows both separately; the deployed commit is
   "not recorded" until the owner records `APP_DEPLOYED_COMMIT`
@@ -125,9 +125,12 @@ Kept current so portfolio claims never outrun the product.
   on the server — restore proof is the CI drill
   ([backup-restore-drill.md](backup-restore-drill.md)) — and an
   age-encrypted backup's contents cannot be re-verified server-side
-  at all, only its checksum. The owner-run age-key restore drill
-  (real R2 `.zip.age` decrypted with the owner's private key) is
-  **blocked on the owner** and has not been executed; the local
+  at all, only its checksum. The old age private key was lost and
+  rotated Dec 31, 2026: backups encrypted to the old key (including
+  shared-key EcoVate/MealMate copies) are undecryptable. The owner
+  decrypted a fresh backup (`e10e0637`) with the new key the same
+  day, so decrypt is proven; a full restore of a real R2 copy into
+  a scratch database remains **partial** (not done), and the local
   substitute drill is not production proof.
 - Gemini dollar cost per chat/evaluation is unknown: the price env
   vars (`GEMINI_CHAT_INPUT_PRICE_PER_1M` /

@@ -64,6 +64,16 @@ if [ -z "${APP_DEPLOYED_COMMIT:-}" ] && [ -f .build-commit ]; then
         APP_DEPLOYED_COMMIT="$candidate"
     fi
 fi
+# Release-branch stamp written by scripts/promote-release.sh: the
+# tested master commit this tree was promoted from. Only used when
+# no runtime value and no build-arg stamp exist.
+if [ -z "${APP_DEPLOYED_COMMIT:-}" ] && [ -f .deployed-commit ]; then
+    candidate="$(tr -d ' \t\r\n' < .deployed-commit)"
+    case "$candidate" in ''|*[!0-9a-fA-F]*) candidate="" ;; esac
+    if [ "${#candidate}" -ge 7 ] && [ "${#candidate}" -le 40 ]; then
+        APP_DEPLOYED_COMMIT="$candidate"
+    fi
+fi
 export APP_DEPLOYED_COMMIT="${APP_DEPLOYED_COMMIT:-}"
 
 # Render sets env vars at runtime, so cache config on boot, not at build time.

@@ -124,8 +124,12 @@ independent backstop.
 
 `.github/workflows/uptime.yml` runs `scripts/uptime-check.mjs` on
 GitHub's runners every 30 minutes against production `/healthz`,
-requiring 2 consecutive failures (attempt, 60 s pause, retry; only
-the second failure alerts). It is independent of both the Northflank
+requiring 2 consecutive failures (`--attempts 2
+--retry-delay-ms 60000`: probe, 60 s pause, confirmation probe;
+only the second failure alerts). The workflow passes the target as
+`UPTIME_URL` (secret `UPTIME_URL`, legacy secret `HEALTH_URL` still
+honoured, production URL as default) — the same name the script
+reads. It is independent of both the Northflank
 container and the owner's machine, which is the gap Options A/B
 leave. Alerting and limits, honestly:
 

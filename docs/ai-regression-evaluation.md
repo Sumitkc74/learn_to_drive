@@ -59,3 +59,27 @@ packet, stub verification, and rescore sheet are in
 run, record model, date, and passed/total in
 [chat-evaluation.md](chat-evaluation.md), [quality.md](quality.md),
 and [limitations.md](limitations.md) in the same edit.
+
+## Jan 1 2027 additions
+
+- **v3** (`chat-evaluation-v3.json`): 20 held-out prompts frozen
+  2026-12-29 (Romanized Nepali, Devanagari, English). Unrun.
+- **v4** (`chat-evaluation-v4.json`): 120 held-out prompts frozen
+  2027-01-01 (40 English / 40 Devanagari / 40 Romanized Nepali;
+  bank/sign/platform/citation/refusal/injection/admin-refusal in
+  each language). **Unmeasured** — no real run yet; ~120 Gemini
+  calls exceeds the default 80/day per-user `chat_evaluation`
+  cap, so raise the cap or split `--limit` runs across days.
+  Quote every dataset separately, never blended.
+- Report summaries now also carry latency p50/p95, total
+  attempts/retries, estimated cost per passed row, failure-reason
+  counts, unsupported-claim rows/totals (separate from keyword
+  misses) and language-mismatch rows. `php artisan ai:usage-report`
+  aggregates p50/p95/p99 latency, retries/retry rate, tokens and
+  configured-price cost per successful call from existing logs —
+  read-only, no quota.
+- Independent review: fresh answers live only in the live admin
+  report, so export one and build a blind sheet with
+  `php scripts/build-chat-review-sheet.php <report.json> <sheet.csv>`
+  (stub reports refused). Blocked on that export plus an
+  independent reviewer; see [chat-evaluation.md](chat-evaluation.md).

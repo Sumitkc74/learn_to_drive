@@ -83,6 +83,7 @@ class AiUsageReport
                 'avg' => $durations->isEmpty() ? null : (int) round($durations->avg()),
                 'p50' => $this->percentile($durations->all(), 50),
                 'p95' => $this->percentile($durations->all(), 95),
+                'p99' => $this->percentile($durations->all(), 99),
                 'max' => $durations->isEmpty() ? null : $durations->max(),
             ],
             'provider_attempts' => $attempts,
@@ -93,6 +94,11 @@ class AiUsageReport
             'total_tokens' => $total,
             'tokens_per_success' => $success ? (int) round($total / $success) : null,
             'estimated_cost_usd' => $cost,
+            // Null whenever the cost itself is unknown or nothing
+            // succeeded: a per-success figure from a partial
+            // estimate is read with cost_coverage beside it.
+            'estimated_cost_usd_per_success' => ($cost === null || $success === 0)
+                ? null : round($cost / $success, 6),
             'cost_coverage' => $tokenRows ? round($pricedRows / $tokenRows, 4) : null,
         ];
     }

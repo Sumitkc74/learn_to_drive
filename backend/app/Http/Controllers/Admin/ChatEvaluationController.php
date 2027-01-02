@@ -23,7 +23,7 @@ class ChatEvaluationController extends Controller
     public function index(Request $request, ChatEvaluator $evaluator, ChatEvaluationRunner $runner)
     {
         $validated = $request->validate([
-            'dataset' => ['nullable', 'in:v1,v2,v3'],
+            'dataset' => ['nullable', 'in:v1,v2,v3,v4'],
             'result' => ['nullable', 'in:all,pass,fail,hallucination'],
             'type' => ['nullable', 'string', 'max:60'],
             'language' => ['nullable', 'in:en,ne'],
@@ -151,7 +151,7 @@ class ChatEvaluationController extends Controller
     {
         $validated = $request->validate([
             'mode' => ['required', 'in:real,stub'],
-            'dataset' => ['nullable', 'in:v1,v2,v3'],
+            'dataset' => ['nullable', 'in:v1,v2,v3,v4'],
         ]);
         $mode = $validated['mode'];
         $dataset = $validated['dataset'] ?? 'v1';

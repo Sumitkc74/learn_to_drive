@@ -23,12 +23,15 @@ class AiUsageReportCommand extends Command
         $this->table(['Metric', 'Value'], [
             ['Calls (success/failed/blocked/pending)', "{$t['calls']} ({$t['success']}/{$t['failed']}/{$t['blocked']}/{$t['pending']})"],
             ['Success rate', $t['success_rate'] === null ? 'n/a' : $t['success_rate']],
-            ['Latency ms avg/p50/p95/max', implode('/', array_map(fn ($v) => $v ?? 'n/a',
-                [$t['latency_ms']['avg'], $t['latency_ms']['p50'], $t['latency_ms']['p95'], $t['latency_ms']['max']]))],
-            ['Provider attempts / retries', "{$t['provider_attempts']} / {$t['retries']}"],
+            ['Latency ms avg/p50/p95/p99/max', implode('/', array_map(fn ($v) => $v ?? 'n/a',
+                [$t['latency_ms']['avg'], $t['latency_ms']['p50'], $t['latency_ms']['p95'], $t['latency_ms']['p99'], $t['latency_ms']['max']]))],
+            ['Provider attempts / retries (retry rate)', "{$t['provider_attempts']} / {$t['retries']}"
+                .' ('.($t['retry_rate'] === null ? 'n/a' : $t['retry_rate']).')'],
             ['Tokens prompt/completion/total', "{$t['prompt_tokens']}/{$t['completion_tokens']}/{$t['total_tokens']}"],
-            ['Estimated cost USD', $t['estimated_cost_usd'] === null
-                ? 'unknown (no AI_PRICING_JSON configured)' : $t['estimated_cost_usd']],
+            ['Estimated cost USD (per success, coverage)', $t['estimated_cost_usd'] === null
+                ? 'unknown (no AI_PRICING_JSON configured)'
+                : $t['estimated_cost_usd'].' ('.($t['estimated_cost_usd_per_success'] ?? 'n/a')
+                    .', coverage '.($t['cost_coverage'] ?? 'n/a').')'],
         ]);
         return self::SUCCESS;
     }

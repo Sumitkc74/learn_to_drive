@@ -43,3 +43,6 @@ yarn-error.log
 /storage/learner-*.png
 /storage/learner-tests.txt
 /.build-commit
+# Written only on the release branch by scripts/promote-release.sh
+# (force-added there); a copy committed to master would go stale.
+/.deployed-commit

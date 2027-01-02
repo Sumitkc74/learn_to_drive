@@ -115,6 +115,21 @@ class Question extends Model implements HasMedia
         return $year ? __('Collection year :year (official pool)', ['year' => $year]) : null;
     }
 
+    /**
+     * Official-fidelity dispute: the published DoTM key is kept for
+     * the exam even though reviewers judged it educationally wrong
+     * or misleading; the explanation carries the reviewer note
+     * teaching the correct point (seeded from REVIEWER_NOTES).
+     * Derived from that explanation marker, so no second list can
+     * drift. This is not formal verification and never changes the
+     * key by itself — see docs/verification-reconciliation.md.
+     */
+    public function officialKeyDisputed(): bool
+    {
+        return str_contains((string) $this->explanation,
+            'the official answer above is kept for the exam');
+    }
+
     // Same derivation for a practice-attempt snapshot row, which
     // stores source but not source_document.
     public static function collectionYearForSource(?string $source): ?string

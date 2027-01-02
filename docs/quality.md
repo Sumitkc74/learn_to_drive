@@ -21,11 +21,12 @@ yet. Re-measure before quoting a figure as current.
   line-coverage percentage is printed in each CI run's summary and
   the Clover report is uploaded as the `coverage` artifact, so any
   run's numbers can be checked against its artifact.
-- Latest published **Dec 30, 2026** (CI, commit `adc29b6`, run
-  https://github.com/Sumitkc74/learn_to_drive/actions/runs/52661903068):
-  **1,419 tests — 1,412 passed, 0 failed, 7 skipped — and 90.53%
-  lines** (11,069/12,227), from `backend/config/test-metrics.json`
-  on `origin/master` as checked Dec 29, 2026 (PST). Earlier snapshot
+- Latest published **Jan 1, 2027** (CI, commit `88bc370`, run
+  https://github.com/Sumitkc74/learn_to_drive/actions/runs/53064023274):
+  **1,571 tests — 1,563 passed, 0 failed, 8 skipped — and 91.08%
+  lines** (12,692/13,935), from `backend/config/test-metrics.json`
+  in this tree. Earlier published Dec 30, 2026 (CI, commit
+  `adc29b6`): 1,419 tests, 90.53% lines (11,069/12,227). Earlier snapshot
   Dec 23, 2026 (CI run #16): 89.34% lines (8,628/9,658), 71.44%
   methods, 43.08% classes. Line coverage is the headline figure;
   class coverage is lower because many classes are only partly

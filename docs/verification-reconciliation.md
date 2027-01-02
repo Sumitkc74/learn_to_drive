@@ -104,3 +104,35 @@ These are different denominators, not a contradiction:
   the 118 authored texts are the live-only set). Until that audit
   is run, do not quote 1,170 as the seeded count or 1,116 as the
   live published count.
+
+## Update Jan 1, 2027 — three different claims, kept separate
+
+1. **Official fidelity** — the key matches the published DoTM
+   answer. Disputed keys are kept for exam fidelity even when
+   reviewers judge the official answer educationally wrong; the
+   explanation carries a reviewer note teaching the correct point
+   (`Question::officialKeyDisputed()` derives the flag from that
+   note; 13 seeded rows). B 260 is the one fidelity question still
+   open (accessible official copy marks A, sheet has B).
+2. **Educational correctness** — the key/wording is actually
+   right. Aditya Sewa (independent, no AI) reviewed the seeded
+   1,118 across the 441-row packet and the 825-row remaining sheet
+   (overlap between them; remaining sheet key verdicts: agree 762,
+   disagree 37, unsure 26; packet translations ok 45/60). Disagree
+   mostly means "official key is wrong", not transcription error.
+   No key was changed on verdicts without notes.
+3. **Formal verification** — the in-app per-question flag
+   (`answer_verified_at` + review hash). Still **0/1,178**: no
+   import has been run against production. The 60 live-only rows
+   (see [live-question-audit-2027-01-01.md](live-question-audit-2027-01-01.md))
+   are not covered by the seeded-bank sheets at all; their review
+   sheet is sent and unanswered.
+
+`questions:import-reviewer-verdicts <csv>` now provides the proven
+import path: dry-run by default, marks **agree rows only** (key
+agree + wording ok/blank), requires the CSV wording/key to still
+match the live row (drift is skipped), never marks
+disagree/unsure rows, and `--apply` requires `--reviewer`
+provenance plus an admin `--verified-by`, recording an audit-log
+entry. Running it on production is an owner decision; until then
+formal verification stays 0/1,178 and must be quoted that way.

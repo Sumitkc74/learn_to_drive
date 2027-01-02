@@ -285,3 +285,36 @@ last recorded flow numbers remain the 28 Dec 2026 local substitute
 above; capacity and seat contention still need a staging
 PostgreSQL instance (procedure above) — see
 [review-25-tracker.md](review-25-tracker.md) C4.
+
+## Local PostgreSQL load run — 1 Jan 2027 (bounded, not staging)
+
+Target: throwaway local instance (PHP 8.3.32 built-in server,
+`PHP_CLI_SERVER_WORKERS=4`) against embedded PostgreSQL 18.4 on
+the shared build VM, migrated fresh and seeded (1,118 questions,
+demo scenarios on). Never the live demo. This is the first
+recorded load run on PostgreSQL instead of SQLite.
+
+`node scripts/load/load-local.mjs --base http://127.0.0.1:8124 --vus 3 --iterations 20 --book`
+(wall 53.7 s, exit 1 on thresholds):
+
+| Step | n | Errors | p50 | p95 | max |
+| --- | --- | --- | --- | --- | --- |
+| demo_login | 3 | 0 | 1,486 ms | 1,519 ms | 1,519 ms |
+| courses_list | 21 | 0 | 2,288 ms | 3,799 ms | 4,592 ms |
+| exam_start | 20 | 5 × 429 | 1,597 ms | 3,404 ms | 3,404 ms |
+| exam_submit | 15 | 0 | 1,687 ms | 2,683 ms | 2,683 ms |
+| bookings_list | 20 | 0 | 1,507 ms | 2,603 ms | 2,603 ms |
+| booking_create | 20 | 5 × 429 (15 × 422 contention) | 1,016 ms | 2,589 ms | 2,589 ms |
+
+Reading it honestly: **zero 500s and no "database is locked"** —
+the SQLite write-serialisation artifact from the Dec 25/28 runs
+does not occur on PostgreSQL, and booking contention answered
+422. The threshold failures are the app's own rate limits (429 on
+exam start / booking create at this iteration rate) and p95
+latency on a contended shared VM with the PHP built-in server —
+not a capacity figure for the live container or a staging
+instance. Same cluster, clean env:
+`PostgresParallelConcurrencyTest` 5/5 (21 assertions) and
+`BookingConcurrencyTest` 5/5 (31 assertions). The staging
+seat-contention row above remains "not run yet"; this local
+PostgreSQL run does not replace it.

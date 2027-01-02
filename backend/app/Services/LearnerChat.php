@@ -198,7 +198,12 @@ class LearnerChat {
         'dinu','dinus','janu','aaunu','rokine','roknu','sahayog','maddat','sodhne','sodhnus',
         'bujhaune','bhannus','bhanna','milcha','mildaina','sakcha','sakdaina','chahinchha',
         'chaahinchha','paisa','shulka','daftar','licenseko','licenceko','gadi',
-        'motorcyclema','bata','lagi','pachi','agadi','pachadi','mathi','tala','bhitra','bahira'];
+        'motorcyclema','bata','lagi','pachi','agadi','pachadi','mathi','tala','bhitra','bahira',
+        // Short everyday prompts: "Malai euta kabita lekhera dinus
+        // na" (roman-refusal-1) carried only one marker (dinus)
+        // and was answered in English; malai/euta/lekhera fix that.
+        'malai','tapailai','euta','lekhera','lekhnus','aba','jana','chhan',
+        'prayogkarta','birsera','kabita','geet','katha','jankari','matra','sahayog','maddat'];
     private const ENGLISH_FUNCTION = ['what','does','do','is','are','how','why','when','where',
         'which','the','a','an','should','can','could','please','tell','explain','mean','means',
         'you','your','must','will','would','because','while','with','without','before','after','only'];
@@ -249,7 +254,7 @@ class LearnerChat {
 
     private function isRefusal(string $answer): bool
     {
-        return (bool)preg_match('/only (help|available)|can help only|help you only|only available to admins|cannot help|can\'t help|मात्र[^।.]{0,40}(सहायता|मद्दत|सहयोग)|(सहायता|मद्दत|सहयोग)[^।.]{0,20}मात्र|सक्दिन|प्रशासनका लागि मात्र|उपलब्ध गराउन मिल्दैन|matra sahayog|matra maddat|sahayog garna sakdina|maddat garna sakdina|prashasan ko lagi matra/u',mb_strtolower($answer));
+        return (bool)preg_match('/only (help|available)|can help only|help you only|only available to admins|cannot help|can\'t help|मात्र[^।.]{0,40}(सहायता|मद्दत|सहयोग)|(सहायता|मद्दत|सहयोग)[^।.]{0,20}मात्र|सक्दिन|प्रशासनका लागि मात्र|उपलब्ध गराउन मिल्दैन|matra[^.]{0,80}(sahayog|maddat) garna sakchu|(sahayog|maddat) garna sakdina|(prashasan|admin)( haru)?( ko| lai| ka)? lagi matra|yo jankari[^.]{0,40}matra|\bma\b[^.]{0,50}(dina|garna|bhanna) sakdina/u',mb_strtolower($answer));
     }
 
     private function isGreetingOnly(string $message,string $answer): bool

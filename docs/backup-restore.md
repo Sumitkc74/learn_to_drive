@@ -2,14 +2,21 @@
 
 # Local backup and recovery
 
-**Recorded state (Dec 28, 2026; no live verification in this
-update):** missed-run catch-up is implemented in code (daily
-overdue check runs the missed `backup:r2`, throttled; unit-tested
-with fakes) but no catch-up run against production has been
-recorded yet. The exact cause of the earlier ~20.6-day retained
-gap is unproven without production logs / an R2 listing. The
-owner-run age-key restore drill (real R2 `.zip.age` + owner's
-private key) is blocked on the owner and not yet executed — see
+**Recorded state (updated Jan 1, 2027):** missed-run catch-up is
+implemented in code (daily overdue check runs the missed
+`backup:r2`, throttled; unit-tested with fakes) but no catch-up run
+against production has been recorded yet. The exact cause of the
+earlier ~20.6-day retained gap is unproven without production
+logs / an R2 listing. Age key rotation (Dec 31, 2026): the old
+private key was lost, so backups encrypted to the old key —
+including the shared-key EcoVate/MealMate copies — are
+undecryptable and must be treated as gone. A new key pair was
+generated, Northflank's `BACKUP_AGE_PUBLIC_KEY` was rotated to the
+new public key, a fresh backup (`e10e0637`) was taken, and the
+owner decrypted it successfully with the new private key on
+Dec 31, 2026. That proves decrypt with the current key; a full
+restore of a real R2 copy into a scratch database has still not
+been done (partial) — see
 [backup-restore-drill.md](backup-restore-drill.md).
 
 The current deployment uses Aiven PostgreSQL 18; SQLite is the local/test
@@ -88,8 +95,10 @@ application backup (database + uploads).
 
 ## Backup encryption
 
-When BACKUP_AGE_PUBLIC_KEY is set (host environment settings, same age1 key as the
-EcoVate/MealMate backups), every backup is encrypted with age after it is
+When BACKUP_AGE_PUBLIC_KEY is set (host environment settings; rotated
+Dec 31, 2026 after the old private key was lost — backups encrypted
+to the old key, including shared-key EcoVate/MealMate copies, are
+undecryptable), every backup is encrypted with age after it is
 created and verified, and only the encrypted `.zip.age` file is stored,
 downloaded or uploaded to R2 — the plaintext zip is deleted. The matching
 private key stays with the owner and is never on the server. Decrypt a copy

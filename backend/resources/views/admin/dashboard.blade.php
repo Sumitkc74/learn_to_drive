@@ -41,10 +41,16 @@
     @include('admin.dashboard-components.chat-failures')
     @include('admin.dashboard-components.link-check')
 
-    <h2 id="overview" class="ltd-panel__title">At a glance</h2>
-    @include('admin.dashboard-components.stat-boxes')
-    @include('admin.dashboard-components.recent-activity')
+    {{-- Reference numbers only: collapsed so the action queues above
+         stay the first thing on the page. Content is unchanged. --}}
+    <details>
+        <summary><h2 id="overview" class="ltd-panel__title" style="display:inline">At a glance</h2></summary>
+        @include('admin.dashboard-components.stat-boxes')
+        @include('admin.dashboard-components.recent-activity')
+    </details>
 
-    <h2 id="revenue" class="ltd-panel__title">Money</h2>
-    @include('admin.dashboard-components.revenue')
+    <details>
+        <summary><h2 id="revenue" class="ltd-panel__title" style="display:inline">Money</h2></summary>
+        @include('admin.dashboard-components.revenue')
+    </details>
 @endsection
