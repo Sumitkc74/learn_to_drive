@@ -1,14 +1,18 @@
 name: Uptime
 
 # Production uptime probe (docs/monitoring.md, Option C).
-# Runs scripts/uptime-check.mjs every 10 minutes against /healthz.
-# On failure the run goes red and a single GitHub issue is opened
-# (no paging). Set the HEALTH_URL repository secret to override the
-# production default below.
+# Runs scripts/uptime-check.mjs every 30 minutes against /healthz,
+# requiring two consecutive failures in the same run (probe, 60 s
+# pause, confirmation probe; only the second failure fails the run
+# and opens the issue) so one deploy restart never alerts.
+# Set the UPTIME_URL repository secret to override the production
+# default below (HEALTH_URL is still honoured as a legacy name).
+# Optional: UPTIME_ALERT_WEBHOOK_URL secret also receives the JSON
+# down alert on the confirmed failure.
 
 "on":
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -25,16 +29,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 20
 
-      - name: Probe production /healthz
+      - name: Probe production /healthz (two consecutive failures = down)
         env:
-          HEALTH_URL: ${{ secrets.HEALTH_URL || 'https://learn-to-drive.sumitkc74.com.np/healthz' }}
-        run: node scripts/uptime-check.mjs
+          UPTIME_URL: ${{ secrets.UPTIME_URL || secrets.HEALTH_URL || 'https://learn-to-drive.sumitkc74.com.np/healthz' }}
+          UPTIME_ALERT_WEBHOOK_URL: ${{ secrets.UPTIME_ALERT_WEBHOOK_URL }}
+        run: node scripts/uptime-check.mjs --attempts 2 --retry-delay-ms 60000
 
       - name: Open an issue if production is down
         if: failure()
@@ -45,7 +50,7 @@ jobs:
           title="Production uptime check failing"
           existing="$(gh issue list --state open --search "in:title $title" --json number --jq 'length')"
           if [ "$existing" = "0" ]; then
-            gh issue create --title "$title" --body "The scheduled uptime probe failed. See the workflow run: $RUN_URL — check /healthz and docs/monitoring.md. Close this issue once production is healthy again."
+            gh issue create --title "$title" --body "The scheduled uptime probe failed twice in a row. See the workflow run: $RUN_URL — check /healthz and docs/monitoring.md. Close this issue once production is healthy again."
           else
             echo "An open uptime issue already exists; not creating a duplicate."
           fi

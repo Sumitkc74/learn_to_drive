@@ -1,9 +1,13 @@
 # Promotes a master commit to the `release` branch only after the Tests
 # workflow (both the backend and backend-postgres jobs) has succeeded for
-# that exact commit. Point Northflank's Learn-to-Drive service at the
-# `release` branch (keeping CI and CD on) only after this workflow has
-# promoted once successfully; until then Northflank keeps deploying master
-# and this workflow changes nothing about deployment.
+# that exact commit, stamping backend/.deployed-commit with the promoted
+# SHA (scripts/promote-release.sh) so the deployed commit is recorded
+# automatically — Northflank injects no commit SHA into the container.
+# Point Northflank's Learn-to-Drive service at the `release` branch
+# (keeping CI and CD on) only after this workflow has promoted once
+# successfully; until then Northflank keeps deploying master and this
+# workflow changes nothing about deployment. Workflow files reach
+# origin only through the GitHub web UI.
 name: Release
 
 on:
@@ -26,33 +30,14 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'master'
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - name: Promote tested commit to release branch
-        run: |
-          set -euo pipefail
-          if current=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/release" --jq .object.sha 2>/dev/null); then
-            if [ "$current" = "$SHA" ]; then
-              echo "release already points at tested commit $SHA"
-              exit 0
-            fi
-            status=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${current}...${SHA}" --jq .status)
-            case "$status" in
-              ahead)
-                gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/release" -f sha="$SHA" -F force=false >/dev/null
-                ;;
-              behind|identical)
-                echo "Not promoting $SHA: release is already at newer commit $current"
-                exit 0
-                ;;
-              *)
-                echo "::error::release ($current) has diverged from tested commit $SHA; refusing to force-push. Investigate manually."
-                exit 1
-                ;;
-            esac
-          else
-            gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/heads/release" -f sha="$SHA" >/dev/null
-          fi
-          echo "Promoted tested commit $SHA to the release branch." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          # Full history: the promotion script ancestry-checks the
+          # stamped commit already on release before replacing it.
+          fetch-depth: 0
+      - name: Promote tested commit to release branch with deployed-commit stamp
+        env:
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bash scripts/promote-release.sh

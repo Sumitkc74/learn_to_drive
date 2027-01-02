@@ -1,0 +1,136 @@
+# SAST + secret-history + container scanning (review 25, track C).
+#
+# Tool choice: CodeQL has no PHP extractor, and PHP is the bulk of
+# this codebase, so SAST is Semgrep (p/php + p/javascript rulesets).
+# Gitleaks scans full git history (the per-push gate stays
+# scripts/check-secrets.py in tests.yml). Trivy scans the repo
+# filesystem (dependency + Dockerfile misconfiguration) on every
+# push/PR and the built backend image weekly.
+#
+# Report-only by design for the first runs: findings are uploaded as
+# artifacts and summarised, but do not fail the job, so adopting
+# this cannot break a push before the existing findings are triaged.
+# After triage, make a job a gate by removing its `|| true` /
+# setting Trivy's exit-code to 1 — one job at a time, in the GitHub
+# web UI like every workflow change (the connector has no Workflows
+# permission; this file reaches origin only through the web UI).
+# Tool errors (scanner crash, image build failure) still fail.
+name: Security scan
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    # Weekly image build + scan (Mondays 03:17 UTC). The image build
+    # is the expensive part, so it is not run per push.
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semgrep:
+    name: Semgrep SAST (PHP + JS, report-only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Semgrep scan
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:latest \
+            semgrep scan --config p/php --config p/javascript \
+              --metrics=off --json --output semgrep.json . || true
+          python3 - <<'PY'
+          import json
+          try:
+              results = json.load(open("semgrep.json")).get("results", [])
+          except Exception as exc:
+              print(f"::error::Semgrep produced no readable report: {exc}")
+              raise SystemExit(1)
+          print(f"Semgrep findings: {len(results)} (report-only, see artifact)")
+          for r in results[:20]:
+              print(f"- {r.get('check_id')} {r.get('path')}:{r.get('start', {}).get('line')}")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semgrep-report
+          path: semgrep.json
+          if-no-files-found: ignore
+
+  gitleaks:
+    name: Gitleaks history scan (report-only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks (full history)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Report-only: findings surface in the log/summary; the
+          # hard gate remains scripts/check-secrets.py in tests.yml.
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'true'
+        continue-on-error: true
+
+  trivy-fs:
+    name: Trivy filesystem scan (report-only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy filesystem + config scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
+          format: table
+          output: trivy-fs.txt
+      - name: Show findings
+        if: always()
+        run: cat trivy-fs.txt || echo "No Trivy report produced."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivy-fs-report
+          path: trivy-fs.txt
+          if-no-files-found: ignore
+
+  trivy-image:
+    name: Trivy image scan (weekly, report-only)
+    # Building backend/Dockerfile compiles the OCR toolchain; weekly
+    # (or manual) only, never per push.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t learn-to-drive-backend:scan backend/
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: image
+          image-ref: learn-to-drive-backend:scan
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
+          format: table
+          output: trivy-image.txt
+      - name: Show findings
+        if: always()
+        run: cat trivy-image.txt || echo "No Trivy report produced."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivy-image-report
+          path: trivy-image.txt
+          if-no-files-found: ignore
